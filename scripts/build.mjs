@@ -9,6 +9,8 @@
 //   d30 = average installs per day over about the last 30 days
 //   est = total installs / days since release (a rough estimate, used until history exists)
 //   g   = country andaaj (estimate): [confidence, daily-share lines, total-share lines] (scripts/geo.mjs)
+//   iap / ads = true: the app page says it offers in-app purchases / shows ads; false: not stated (the page shows only
+//               true); left out while the app has not been read since this field was added
 // Per app and topic: fd = when the tracker found it in the topic (ms), via = how, base = found by the topic's first
 // run (not counted as "found today"), fl = rule flags (also-vault, ...), sr = search ranks of the topic's rank term.
 import fs from 'node:fs';
@@ -236,6 +238,9 @@ for (const [id, a] of Object.entries(apps)) {
     upd: updDays,
     // date of the app's last update on Google Play (YYYY-MM-DD)
     ud: a.upd ? new Date(a.upd).toISOString().slice(0, 10) : null,
+    // in-app purchases / ads (from the app page; false = not stated; left out while never read)
+    ...(typeof a.iap === 'boolean' ? { iap: a.iap } : {}),
+    ...(typeof a.ads === 'boolean' ? { ads: a.ads } : {}),
   };
   list.push({ e, a });
   geoIn.push({ e, id, a, manual, t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });

@@ -559,6 +559,10 @@ async function checkApp(id) {
     topics: member,
   });
   delete a.removedAt;
+  // In-app purchases / ads from the app page. google-play-scraper gives false also when the page has no such note (or
+  // Google moved it), so true = the page says so, false = not stated (the page shows only true).
+  if (typeof d.offersIAP === 'boolean') a.iap = Boolean(d.offersIAP);
+  if (typeof d.adSupported === 'boolean') a.ads = Boolean(d.adSupported);
   if (joined.length && isNewIn(a, joined, topics, now)) joinedNew.push(id);
   const hadIcon = fs.existsSync(path.join(ICON_DIR, `${id}.webp`));
   a.icon = await saveIcon(ICON_DIR, id, d.icon);

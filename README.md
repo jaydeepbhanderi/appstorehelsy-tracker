@@ -15,7 +15,8 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   umerayela install, 24 kalak pramane batave chhe (`scripts/ticks.mjs`). **Total** = Google no saacho kul aankdo.
 - **Navi apps jaate aave chhe**: "+ Add app" button have nathi. Topic ma navi app aave to tracker te pote shodhi ne
   umere chhe (niche "Navi apps kevi rite male chhe" juo).
-- Page English ma chhe, app card nu grid (icon, daily installs, total installs, released, updated, rating).
+- Page English ma chhe: nana app tile nu ghattu grid (1280 px screen par line ma ~7), "Details" table view, ane darek app
+  nu alag details page.
 
 ## Page par shu chhe
 
@@ -26,14 +27,26 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   - **Daily installs**: All apps · 🔥 Rising (navi app, roj 2,000+ install) · Stable (6 mahina thi juni). Sort: Daily,
     7-day avg, Total, Newest.
   - **New apps**: upar **"Found today N · Yesterday M · Last 7 days K"** (dabavo to khali te apps). Released: Any · ≤ 7 days ·
-    ≤ 30 days. Sort: Newest found (pehla), Newest released, Daily installs. Darek card par
-    **"Found 19 Dec, 14:17 · via 🇮🇳 New apps chart · Productivity #172"** jevi line: tracker e app kyare ane kyathi shodhi.
+    ≤ 30 days. Sort: Newest found (pehla), Newest released, Daily installs. Darek tile par
+    **"Found 19 Dec, 14:17 via 🇮🇳 New apps chart"** jevi line: tracker e app kyare ane kyathi shodhi.
+- **Grid (tile)**: #kram, icon (navi app par NEW APP), naam, developer, genre + tag, patli line = roj na install (log scale,
+  list ni top app sathe sarkhamani), "1.9B installs | 2.7K/day", "29 d release | upd 4 d", Top Free chart na 4 saara kram
+  ("PK:7 BD:13 MX:16 IT:17"), rating ★ + ratings, ane "iap" / "ads" (Play page kahe to; roj na run pachhi aave chhe).
+- **Tile no rang = app ketli juni** (release date): leelo ≤ 30 divas, vadri 1–3 mahina, peelo 3–12 mahina, gulabi 1–3 varas,
+  safed tethi juni ke tarikh khabar nathi. Sort button pase legend ane **"Age colours"** switch (browser ma yaad rahe chhe).
+  Rang sathe umar lakhi pan hoy chhe ("29 d release").
+- **View: Grid / Details**: Details = table (Total, Daily, 7-day avg, Growth, 30 divas ni nani line, Released, Updated,
+  Rating, chart kram, New apps ma Found). Rang = row ni dabi baaju ni patti. Pasand browser ma yaad rahe chhe.
+- **App details page** (tile ke row dabavo): moto icon, "Open on Google Play", app id, badha aankda (Daily ni rit ane Google
+  no chhello count update), roj na install no chart, desh pramane andaaj nu table, desh pramane Top Free chart kram (▲/▼) ane
+  search kram, ane "Why in this topic". "← Back", Esc ke browser Back thi list ma e j jagya e paachha (e j vibhag, desh, sort).
 - Banne vibhag ma desh na tab (🌍 All countries, 🇮🇳 India, ...) ane desh pramane install no andaaj (niche juo).
   Desh na tab ma te desh na chart/search ma dekhati apps, ane tracker e je apps te desh na chart ke search ma shodhi te.
 - Gallery app jema vault feature pan hoy (naam gallery, vault khali tagline ma) te **"+ vault"** nana tag sathe dekhay chhe.
 - Page ni niche topic ni line: aa topic ma shu aave chhe ane shu nathi aavtu.
 - Page khullu hoy ane navo data aave to "Newer data is ready · Show it" aave chhe; page fari kholo to navo data pote aave chhe.
-- Link: `#gallery`, `#gallery/new`, `#calendar/hot`, `#pdf-reader/stable`. Juna link (`#top`, `#new`, `#mine`) Gallery khole chhe.
+- Link: `#gallery`, `#gallery/new`, `#calendar/hot`, `#pdf-reader/stable`, ek app: `#gallery/app/<appId>`. Juna link (`#top`,
+  `#new`, `#mine`) Gallery khole chhe.
 
 ## Topics (`topics/<id>.json`)
 
@@ -173,8 +186,8 @@ build chalta nathi ("Old data format"): pehla `node scripts/migrate-topics.mjs` 
   jem ke Photography, Tools, Productivity, Lifestyle, Business, Education, Books; top 200) ane topic no mukhya search
   (gallery: "gallery", calendar: "calendar", PDF: "pdf reader"; top 30). 22 desh, roj ek vaar.
 - Desh no tab pasand karo to banne vibhag ma khali te desh ma dekhati apps aave. ▲/▼ = chart ma ~7 divas (sharuaat ma 1 divas) ma kram no ferfar.
-- Desh pasand karya pachhi card ni niche te desh no kram (chart # ane search #) vadri (blue) chip ma aave.
-  Card na "Daily 🌐" ane "Total 🌐" aakhi duniya na install chhe, te desh na nahi (🌐 = worldwide).
+- Desh pasand karya pachhi tile par te desh no kram ("TR #30 · search #2") ane andaaj ("est. ≈712/day · 6%") aave.
+  Tile na "installs" ane "/day" aakhi duniya na install chhe, te desh na nahi.
 - "~" andaaj (kul install ÷ release pachhi na divas) khali 60 divas sudhi ni navi apps mate. Juni apps mate e aakhi umar no
   sarerash chhe, aaj no nahi (jem ke Gallery by Google: sarerash ~734K/divas, saacho ~2.7K/divas), etle Google no pahelo
   update aave tyaa sudhi "—".

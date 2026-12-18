@@ -459,6 +459,8 @@ test('build: one file per topic, found today, data.json = gallery', () => {
     assert.ok(ids.length >= 3);
     const chk = Math.max(...JSON.parse(fs.readFileSync(path.join(tmp, 'data/history.json'), 'utf8')).snaps, ...(ticks.checks || []));
     const [both, gone, fresh] = ids;
+    // the calendar topic holds only the test app (its start then comes from that app's find time alone)
+    for (const a of Object.values(apps)) delete a.topics?.calendar;
     apps[both].topics.calendar = { why: 'test', fl: [], fd: chk - 60e3, via: ['search', 'in', 'calendar', 3], base: false, drops: 0 };
     apps[both].sr.calendar = { in: 3, us: 45 };
     apps[fresh].topics.gallery = { ...apps[fresh].topics.gallery, fd: chk - 2 * 60e3, via: ['newchart', 'in', 'PRODUCTIVITY', 172], base: false };
@@ -492,7 +494,35 @@ test('build: one file per topic, found today, data.json = gallery', () => {
     // a topic's start is never before the tracker's first data, and only the calendar app's find time counts there
     assert.ok(it('gallery').start >= Math.min(...(ticks.checks || [Infinity])));
     assert.equal(it('calendar').start, chk - 60e3);
-    assert.equal(cal.snaps, 0);
+    // days of data of the calendar topic: snapshots from about its start on (an hour of slack)
+    const snapsAll = JSON.parse(fs.readFileSync(path.join(tmp, 'data/history.json'), 'utf8')).snaps;
+    assert.equal(cal.snaps, snapsAll.filter((t) => t >= chk - 60e3 - 3600e3).length);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// In-app purchases / ads (collect.mjs reads them from the app page): passed to the topic files only when known.
+test('build: iap / ads flags only when known', () => {
+  const tmp = tmpRepo();
+  try {
+    const apps = JSON.parse(fs.readFileSync(path.join(tmp, 'data/apps.json'), 'utf8'));
+    const ids = Object.keys(apps).filter((id) => apps[id].topics?.gallery && !apps[id].removed && !apps[id].stale);
+    const [yes, no, unknown] = ids;
+    Object.assign(apps[yes], { iap: true, ads: true });
+    Object.assign(apps[no], { iap: false, ads: false });
+    delete apps[unknown].iap;
+    delete apps[unknown].ads;
+    fs.writeFileSync(path.join(tmp, 'data/apps.json'), JSON.stringify(apps));
+    execFileSync(process.execPath, [path.join(tmp, 'scripts/build.mjs')], { encoding: 'utf8' });
+    const gal = JSON.parse(fs.readFileSync(path.join(tmp, 'site/t/gallery.json'), 'utf8'));
+    const row = (id) => gal.apps.find((a) => a.id === id);
+    assert.ok(row(yes) && row(no) && row(unknown));
+    assert.equal(row(yes).iap, true);
+    assert.equal(row(yes).ads, true);
+    assert.equal(row(no).iap, false);
+    assert.equal(row(no).ads, false);
+    assert.ok(!('iap' in row(unknown)) && !('ads' in row(unknown)));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
