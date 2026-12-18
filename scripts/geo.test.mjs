@@ -379,25 +379,38 @@ test('reviews due: never fetched first, then most overdue, capped', () => {
   assert.equal(reviewsDue(cands, rows, '2026-12-18', { ...R, extraApps: 1 }, 10).length, 2); // ceil(10/14) + 1
 });
 
+// A temporary copy of the repo's build inputs (scripts, config, topics, today's real data/*.json).
+function tmpRepo() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'geo-build-'));
+  fs.mkdirSync(path.join(tmp, 'scripts'));
+  fs.mkdirSync(path.join(tmp, 'data'));
+  for (const f of ['build.mjs', 'geo.mjs', 'ticks.mjs', 'topics.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
+  fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(tmp, 'config.json'));
+  fs.cpSync(path.join(ROOT, 'topics'), path.join(tmp, 'topics'), { recursive: true });
+  for (const f of ['apps.json', 'history.json', 'last-run.json', 'ticks.json']) {
+    if (fs.existsSync(path.join(ROOT, 'data', f))) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(tmp, 'data', f));
+  }
+  return tmp;
+}
+const siteFiles = (tmp) => ['site/topics.json', 'site/data.json', ...fs.readdirSync(path.join(tmp, 'site/t')).sort().map((f) => 'site/t/' + f)];
+
 // Property tests on today's real data (data/*.json), chart ranks only, in a temporary copy of the repo.
 test('build on real data: lines add up, totals add up, a second build changes nothing', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'geo-build-'));
+  const tmp = tmpRepo();
   try {
-    fs.mkdirSync(path.join(tmp, 'scripts'));
-    fs.mkdirSync(path.join(tmp, 'data'));
-    for (const f of ['build.mjs', 'geo.mjs', 'ticks.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
-    fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(tmp, 'config.json'));
-    for (const f of ['apps.json', 'history.json', 'last-run.json', 'ticks.json']) {
-      if (fs.existsSync(path.join(ROOT, 'data', f))) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(tmp, 'data', f));
-    }
     const build = () => execFileSync(process.execPath, [path.join(tmp, 'scripts/build.mjs')], { encoding: 'utf8' });
-    const files = ['site/data.json', 'data/geo-state.json', 'data/geo-calib.json'];
-    const snap = () => files.map((f) => fs.readFileSync(path.join(tmp, f), 'utf8'));
+    const files = ['data/geo-state.json', 'data/geo-calib.json'];
+    const snap = () => [...files, ...siteFiles(tmp)].map((f) => [f, fs.readFileSync(path.join(tmp, f), 'utf8')]);
     const check = () => {
       const d = JSON.parse(fs.readFileSync(path.join(tmp, 'site/data.json'), 'utf8'));
       const st = JSON.parse(fs.readFileSync(path.join(tmp, 'data/geo-state.json'), 'utf8'));
+      // every app once, from all topic files (an app can be in two topics)
+      const all = new Map();
+      for (const f of siteFiles(tmp).filter((x) => x.startsWith('site/t/'))) {
+        for (const a of JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8')).apps) all.set(a.id, a);
+      }
       let n = 0;
-      for (const a of d.apps) {
+      for (const a of all.values()) {
         if (!a.g) continue;
         n++;
         for (const s of a.g.slice(1)) assert.equal(s.split(' ').reduce((t, x) => t + +/\d+$/.exec(x)[0], 0), 10000, a.id);
@@ -430,6 +443,56 @@ test('build on real data: lines add up, totals add up, a second build changes no
     build();
     assert.deepEqual(snap(), again);
     assert.ok(d.geo && after.d.geo);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// Topic files: an app in two topics is in both files with the same numbers; apps found today are counted (the
+// topic's first run is not); an app without a topic is left out; data.json is the gallery file.
+test('build: one file per topic, found today, data.json = gallery', () => {
+  const tmp = tmpRepo();
+  try {
+    const apps = JSON.parse(fs.readFileSync(path.join(tmp, 'data/apps.json'), 'utf8'));
+    const ticks = JSON.parse(fs.readFileSync(path.join(tmp, 'data/ticks.json'), 'utf8'));
+    const ids = Object.keys(apps).filter((id) => apps[id].topics?.gallery && !apps[id].removed && !apps[id].stale);
+    assert.ok(ids.length >= 3);
+    const chk = Math.max(...JSON.parse(fs.readFileSync(path.join(tmp, 'data/history.json'), 'utf8')).snaps, ...(ticks.checks || []));
+    const [both, gone, fresh] = ids;
+    apps[both].topics.calendar = { why: 'test', fl: [], fd: chk - 60e3, via: ['search', 'in', 'calendar', 3], base: false, drops: 0 };
+    apps[both].sr.calendar = { in: 3, us: 45 };
+    apps[fresh].topics.gallery = { ...apps[fresh].topics.gallery, fd: chk - 2 * 60e3, via: ['newchart', 'in', 'PRODUCTIVITY', 172], base: false };
+    delete apps[gone].topics;
+    fs.writeFileSync(path.join(tmp, 'data/apps.json'), JSON.stringify(apps));
+    execFileSync(process.execPath, [path.join(tmp, 'scripts/build.mjs')], { encoding: 'utf8' });
+    const rd = (f) => JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8'));
+    const idx = rd('site/topics.json');
+    const gal = rd('site/t/gallery.json');
+    const cal = rd('site/t/calendar.json');
+    assert.deepEqual(rd('site/data.json'), gal);
+    assert.deepEqual(idx.topics.map((t) => t.id), ['gallery', 'calendar', 'pdf-reader']);
+    assert.equal(idx.def, 'gallery');
+    for (const t of idx.topics) assert.equal(t.n, rd(`site/t/${t.id}.json`).apps.length, t.id);
+    assert.ok(!gal.apps.some((a) => a.id === gone));
+    const g1 = gal.apps.find((a) => a.id === both);
+    const c1 = cal.apps.find((a) => a.id === both);
+    assert.ok(g1 && c1);
+    for (const k of ['inst', 'd1', 'g', 'ranks', 'est']) assert.deepEqual(c1[k], g1[k], k);
+    // per-topic fields
+    assert.deepEqual(c1.sr, { in: 3 }); // only ranks within rankTop
+    assert.deepEqual(c1.via, ['search', 'in', 'calendar', 3]);
+    assert.equal(c1.base, false);
+    assert.equal(g1.base, true);
+    assert.equal(cal.topic.id, 'calendar');
+    assert.equal(cal.rankTerm, 'calendar');
+    const it = (id) => idx.topics.find((t) => t.id === id);
+    assert.equal(it('gallery').today, 1);
+    assert.equal(it('calendar').today, 1);
+    assert.deepEqual(it('gallery').recent, [chk - 2 * 60e3]);
+    // a topic's start is never before the tracker's first data, and only the calendar app's find time counts there
+    assert.ok(it('gallery').start >= Math.min(...(ticks.checks || [Infinity])));
+    assert.equal(it('calendar').start, chk - 60e3);
+    assert.equal(cal.snaps, 0);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

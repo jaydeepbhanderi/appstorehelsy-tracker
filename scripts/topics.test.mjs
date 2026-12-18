@@ -1,0 +1,288 @@
+// Topic rules (scripts/topics.mjs, topics/*.json) against hand-labelled apps (scripts/fixtures/topic-labels.json)
+// and named cases. A rule edit that changes the verdict of a labelled app makes this test fail, so the lists
+// cannot change by accident. Run: npm test
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { classify, compile, followOf, followOk, isNewRel, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TOPICS = Object.fromEntries(loadTopics(ROOT, { all: true }).map((t) => [t.id, t]));
+const T = Object.fromEntries(Object.entries(TOPICS).map(([id, t]) => [id, compile(t)]));
+const FIX = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/fixtures/topic-labels.json'), 'utf8'));
+const rowsOf = (tid) =>
+  FIX.topics[tid].map(([id, title, genre, genreId, summary, description, coreRank, keep, label]) => ({ app: { appId: id, title, genre, genreId, summary, description }, coreRank, keep: Boolean(keep), label }));
+const judge = (tid, Tc = T[tid]) => rowsOf(tid).map((r) => ({ ...r, v: classify(r.app, Tc, { coreRank: r.coreRank }) }));
+const byId = (rows, id) => rows.find((r) => r.app.appId === id);
+
+// Labelled apps the rules still get wrong (accepted for now; the owner can use allow/block lists).
+// A new mismatch fails the test; a fixed one is only reported.
+const KNOWN = {
+  gallery: {
+    'com.ai.gallery.android': 'label vault; description is a near tie, kept as a hybrid with the "+ vault" tag',
+    'jp.scn.android': 'label gallery; "Share" in the name drops it (sharing apps are out)',
+    'com.synology.projectkailash': 'label cloud library; no gallery word and not in the core-search top 10',
+  },
+  calendar: {
+    'me.twentyfour.www': 'label calendar + to-do; description leads with tasks (4 vs 3)',
+  },
+  'pdf-reader': {
+    'com.kmo.pdf.editor': 'label PDF editor; name "PDF Pro" says nothing and the description leads with reading',
+    'com.all.documentreader.pdfeditor.officeapp.wordreader.pdfreader.wordreader.excelviewer': 'label document reader; in Personalization and "Editor" in the name',
+  },
+};
+
+for (const tid of Object.keys(FIX.topics)) {
+  test(`${tid}: verdicts match the hand labels`, () => {
+    const rows = judge(tid);
+    const wrong = rows.filter((r) => r.v.keep !== r.keep);
+    const unknown = wrong.filter((r) => !KNOWN[tid]?.[r.app.appId]);
+    const fixed = Object.keys(KNOWN[tid] || {}).filter((id) => !wrong.some((r) => r.app.appId === id));
+    if (fixed.length) console.log(`# ${tid}: now right (remove from KNOWN): ${fixed.join(', ')}`);
+    assert.deepEqual(
+      unknown.map((r) => `${r.keep ? 'WRONG DROP' : 'WRONG KEEP'} ${r.app.appId} "${r.app.title}" (${r.label}) - ${r.v.why}`),
+      [],
+    );
+    const tp = rows.filter((r) => r.keep && r.v.keep).length;
+    const precision = tp / rows.filter((r) => r.v.keep).length;
+    const recall = tp / rows.filter((r) => r.keep).length;
+    console.log(`# ${tid}: ${rows.length} labelled apps, precision ${(precision * 100).toFixed(1)}%, recall ${(recall * 100).toFixed(1)}%`);
+    assert.ok(precision >= 0.97 && recall >= 0.97);
+  });
+}
+
+test('gallery: vault apps out, real galleries in', () => {
+  const rows = judge('gallery');
+  for (const id of [
+    'com.calculator.hideu', // HideU: Calculator Lock
+    'com.kii.safe', // Private Photo Vault - Keepsafe
+    'com.getkeepsafe.morpheus', // Keepsafe Calculator Vault
+    'com.calculator.lock.hide.photo.video', // Calculator Lock - Photo Vault
+    'com.thinkyeah.galleryvault', // Gallery Vault (visky)
+    'com.morrison.gallerylocklite', // Gallery Lock
+    'ukzzang.android.gallerylocklite', // Safe Gallery (Gallery Lock)
+    'us.mitene', // FamilyAlbum (shared family albums are out)
+  ]) {
+    const r = byId(rows, id);
+    assert.ok(r, `${id} is in the fixture`);
+    assert.equal(r.v.keep, false, `${id} "${r.app.title}" must be dropped: ${r.v.why}`);
+  }
+  for (const id of ['com.google.android.apps.photos', 'com.google.android.apps.photosgo', 'com.simplemobiletools.gallery', 'com.simplemobiletools.gallery.pro', 'com.coloros.gallery3d']) {
+    const r = byId(rows, id);
+    assert.ok(r, `${id} is in the fixture`);
+    assert.equal(r.v.keep, true, `${id} "${r.app.title}" must be kept: ${r.v.why}`);
+  }
+  // Google Photos has no gallery word: kept only for its top place in the "gallery" searches
+  const gp = byId(rows, 'com.google.android.apps.photos');
+  assert.deepEqual(gp.v.fl, ['by-rank']);
+  assert.equal(classify(gp.app, T.gallery, { coreRank: 25 }).keep, false);
+  // Multi Gallery (added by hand before; now found by the rules alone)
+  assert.equal(classify({ appId: 'com.multigallery.app', title: 'Multi Gallery - Photo & Album', genre: 'Productivity' }, T.gallery).keep, true);
+});
+
+test('gallery: hybrids switch ("hybrids": "keep" | "drop")', () => {
+  assert.equal(TOPICS.gallery.rules.hybrids, 'keep');
+  const keepRows = judge('gallery');
+  const hybrids = keepRows.filter((r) => r.v.keep && r.v.fl.includes('also-vault'));
+  assert.ok(hybrids.length >= 20, `${hybrids.length} hybrids`);
+  const galleryit = byId(keepRows, 'gallery.photogallery.pictures.vault.album'); // Galleryit - Photo Vault, Album
+  assert.equal(galleryit.v.keep, true);
+  assert.ok(galleryit.v.fl.includes('also-vault'));
+
+  const off = compile({ ...TOPICS.gallery, rules: { ...TOPICS.gallery.rules, hybrids: 'drop' } });
+  const dropRows = judge('gallery', off);
+  for (const h of hybrids) assert.equal(byId(dropRows, h.app.appId).v.keep, false, h.app.title);
+  // everything else stays as it was
+  for (const r of dropRows) if (!hybrids.some((h) => h.app.appId === r.app.appId)) assert.equal(r.v.keep, byId(keepRows, r.app.appId).v.keep, r.app.title);
+  assert.equal(classify({ title: 'Gallery - Photo Album', genre: 'Photography' }, off).keep, true);
+  assert.equal(classify({ title: 'Gallery: Photo Album & Vault', genre: 'Photography' }, off).keep, false);
+});
+
+test('calendar: local-language titles, special calendars, word boundaries', () => {
+  const keep = [
+    'Calendar Ortodox 2027', // "to ?-?do" used to match inside "Ortodox"
+    'Lịch Vạn Niên – Lịch Âm',
+    'Lịch Vạn Niên - Âm Lịch',
+    'Âm Lịch',
+    'Tết Đến Nơi Rồi - Lịch Âm',
+    'Sổ Lịch - Âm Lịch & Lịch Ta',
+    'Lich Van Nien 2027',
+    'Takvim 2027 - Dini Günler',
+    'التقويم الهجري',
+    'Telugu Calendar 2027: పంచాంగం',
+    'Hindi Calendar 2027 Panchang',
+    'Hijri Calendar Pro',
+    'Riturno: Shift Work Calendar',
+    'Kalender Jawa & Weton Offline',
+    'Google Calendar',
+  ];
+  for (const title of keep) assert.equal(classify({ title, genre: 'Productivity' }, T.calendar).keep, true, title);
+  const drop = [
+    'Du lịch Việt Nam', // travel, not a calendar
+    'Lịch sử Việt Nam', // history
+    'Penly 2 - Notes & Planner',
+    'Agenda 2027: Goals & Planner', // planner without a calendar word (owner decision 3)
+    'Schedule Planner',
+    'Todoist: To Do List & Calendar',
+    'Period Calendar - Cycle Tracker',
+    'Birthday Calendar & Events',
+    'Untilday - Calendar Countdown',
+    'Ramadan Calendar 2027 - Iftar',
+    'Advent Calendar Christmas 2026',
+    'Photo Calendar Maker',
+  ];
+  for (const title of drop) assert.equal(classify({ title, genre: 'Productivity' }, T.calendar).keep, false, title);
+  // the to-do group needs whole words: "Ortodox" is not "todo", a real "Todo" in the tagline is
+  const v = classify({ title: 'Ortodox Calendar: Todo', genre: 'Productivity' }, T.calendar);
+  assert.equal(v.keep, true);
+  assert.deepEqual(v.fl, ['unchecked', 'also-todo']);
+});
+
+test('pdf-reader: readers in, editors / scanners / converters / ebook readers out', () => {
+  for (const title of ['PDF Reader', 'PDF Viewer: Read PDF Offline', 'Adobe Acrobat Reader: Edit PDF', 'All Document Reader - PDF, Word', 'PDF Reader: Merge & Split PDF', 'PDF Reader: Editor Launcher']) {
+    assert.equal(classify({ title, genre: 'Productivity' }, T['pdf-reader']).keep, true, title);
+  }
+  for (const title of ['PDF Editor: Edit, Read & Sign', 'PDF Scanner - Reader & Editor', 'Image to PDF', 'PDF Converter Free', 'PDF Compressor: Size in KB', 'Folio Mio: EPUB & PDF Reader', 'Sign PDF: Fill & Sign Form', 'Text to Speech: Read Aloud PDF']) {
+    assert.equal(classify({ title, genre: 'Productivity' }, T['pdf-reader']).keep, false, title);
+  }
+});
+
+// Wrong keeps seen in the first live runs (2026-12-18).
+test('live finds: words that only look like the topic', () => {
+  for (const title of ['Galeripay - Pulsa dan PPOB', 'PSD, CDR Viewer & Album Tool', 'フォトブック・写真アルバムの【しまうまブック】アルバム作成', 'Albumbook - Photo Album Book', 'アルバス ずっと残る家族のアルバム', 'Gallery Rearrange - Date Fixer']) {
+    assert.equal(classify({ title, genre: 'Tools' }, T.gallery).keep, false, title);
+  }
+  for (const title of ['Fotoğraf Galerisi', 'Galerie Photo', 'Galeria de Fotos', 'Galerim - Fotoğraf']) {
+    assert.equal(classify({ title, genre: 'Photography' }, T.gallery).keep, true, title);
+  }
+  for (const title of ['E2PDF SMS Call Backup Restore', 'iLovePDF - PDF エディター & スキャン', 'Lumin: Editar, Partilhar PDF', 'ZIP File Extractor - PDF, DOC', 'FO Maps: Offline GeoPDF & GPS', 'FBReader PDF plugin', 'Pdf Kitap Oku', 'PDF to MP3: Audio Reader', 'OfficeSuite Pro + PDF', 'PDF Downloader: Pdf Downloader']) {
+    assert.equal(classify({ title, genre: 'Productivity' }, T['pdf-reader']).keep, false, title);
+  }
+  for (const title of ['Email Blue Mail - Calendar', 'Titan Email: Contacts,Calendar', 'mobile-calendar: Hotel PMS', 'FGTS | Saque e Calendário 2026']) {
+    assert.equal(classify({ title, genre: 'Productivity' }, T.calendar).keep, false, title);
+  }
+  for (const title of ['Proton Calendar: Secure Events', 'Lịch Vạn Niên 2027 - Lịch Âm', 'Family Shared Calendar: FamCal']) {
+    assert.equal(classify({ title, genre: 'Productivity' }, T.calendar).keep, true, title);
+  }
+});
+
+test('classify: genre, games, allow and block lists, untrusted description only counted', () => {
+  const g = T.gallery;
+  assert.equal(classify({ title: 'Gallery', genre: 'Puzzle', genreId: 'GAME_PUZZLE' }, g).why, 'game');
+  assert.equal(classify({ title: 'Gallery', genre: 'Shopping' }, g).keep, false);
+  assert.equal(classify({ title: 'Gallery' }, g).keep, true); // no genre known (chart or search row)
+  const lists = compile({ ...TOPICS.gallery, rules: { ...TOPICS.gallery.rules, allow: ['x.allowed'], block: ['x.blocked'] } });
+  assert.equal(classify({ appId: 'x.allowed', title: 'Calculator Vault' }, lists).keep, true);
+  const b = classify({ appId: 'x.blocked', title: 'Gallery' }, lists);
+  assert.equal(b.keep, false);
+  assert.equal(b.hard, true);
+  // a clean name with a one-sided description is dropped; the reason never quotes the description
+  const disguised = { title: 'Gallery', genre: 'Photography', summary: 'Hide photos in a secret vault', description: 'Vault with PIN lock, hidden albums, fake calculator, intruder selfie, password and fingerprint lock.' };
+  const v = classify(disguised, g);
+  assert.equal(v.keep, false);
+  assert.match(v.why, /^description is about vault \(\d+ vs \d+\)$/);
+  assert.equal(classify({ ...disguised, summary: '', description: '' }, g).keep, true);
+});
+
+test('prefilter: title words, soft words only with a core-search rank', () => {
+  assert.equal(prefilter('Lumi Gallery', 'Photography', T.gallery), true);
+  assert.equal(prefilter('Calculator Lock - Gallery Lock', 'Tools', T.gallery), false);
+  assert.equal(prefilter('Gallery Vault - Hide Photos', 'Tools', T.gallery), false);
+  assert.equal(prefilter('Google Photos', 'Photography', T.gallery), false);
+  assert.equal(prefilter('Google Photos', 'Photography', T.gallery, { coreRank: 2 }), true);
+  assert.equal(prefilter('Google Photos', 'Photography', T.gallery, { coreRank: 30 }), false);
+  assert.equal(prefilter('Gallery', 'Racing', T.gallery), false);
+  assert.equal(prefilter('Gallery', undefined, T.gallery), true);
+  assert.equal(prefilter('Lịch Âm 2027', 'Lifestyle', T.calendar), true);
+  assert.equal(prefilter('PDF Reader', 'Productivity', T.calendar), false);
+});
+
+test('classify: an app kept by its core-search rank stays in up to twice softRescue.maxRank (no flip-flop)', () => {
+  const app = { appId: 'io.ente.photos', title: 'Ente Photos', genre: 'Photography', summary: 'Your photos, safe and private', description: 'Store and view all your photos and videos in albums.' };
+  assert.equal(classify(app, T.gallery, { coreRank: 9 }).keep, true);
+  assert.equal(classify(app, T.gallery, { coreRank: 12 }).keep, false); // not a member: needs the top 10
+  assert.equal(classify(app, T.gallery, { coreRank: 12, member: true }).keep, true);
+  assert.equal(classify(app, T.gallery, { coreRank: 21, member: true }).keep, false);
+  assert.equal(classify(app, T.gallery, { coreRank: null, member: true }).keep, false);
+  assert.equal(prefilter('Ente Photos', 'Photography', T.gallery, { coreRank: 12 }), false);
+});
+
+test('memberStep: joins on one keep, leaves after 3 drops in a row, at once when blocked', () => {
+  const keep = { keep: true, why: 'identity "Gallery"', fl: [] };
+  const drop = { keep: false, why: 'title: "Calculat"', fl: [] };
+  const now = 1797600000000;
+  const m1 = memberStep(undefined, keep, { now, add: { via: ['newchart', 'in', 'PRODUCTIVITY', 172] } });
+  assert.deepEqual(m1, { why: keep.why, fl: [], fd: now, via: ['newchart', 'in', 'PRODUCTIVITY', 172], base: false, drops: 0 });
+  assert.equal(memberStep(undefined, drop), null);
+  const m2 = memberStep(m1, drop, { leaveAfterDrops: 3 });
+  assert.equal(m2.drops, 1);
+  assert.equal(m2.fd, now);
+  const m3 = memberStep(m2, drop, { leaveAfterDrops: 3 });
+  assert.equal(m3.drops, 2);
+  assert.equal(memberStep(m3, drop, { leaveAfterDrops: 3 }), null);
+  const back = memberStep(m3, keep, { now: now + 864e5 });
+  assert.equal(back.drops, 0);
+  assert.equal(back.fd, now); // found time and "via" stay
+  assert.deepEqual(back.via, m1.via);
+  assert.equal(memberStep(m1, { ...drop, hard: true }), null);
+});
+
+test('followOk: new apps of any size, older apps from minInstallsOld', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  const cal = followOf(TOPICS.calendar, cfg);
+  assert.equal(cal.newDays, 30);
+  assert.equal(cal.minInstallsOld, 100000);
+  assert.equal(cal.leaveAfterDrops, 3); // from config.json "defaults"
+  assert.equal(followOk({ rel: '2026-12-10', inst: 5 }, cal, now), true);
+  assert.equal(followOk({ rel: '2026-10-01', inst: 50000 }, cal, now), false);
+  assert.equal(followOk({ rel: '2026-10-01', inst: 100000 }, cal, now), true);
+  assert.equal(followOk({ rel: null, inst: 500 }, cal, now), false);
+  assert.equal(followOk({ rel: '2019-01-01', inst: 10 }, followOf(TOPICS.gallery, cfg), now), true); // gallery: all sizes
+  assert.equal(isNewRel('2026-12-10', cal, now), true);
+  assert.equal(isNewRel(Date.parse('2026-11-01'), cal, now), false);
+  assert.equal(isNewRel(null, cal, now), false);
+});
+
+test('topicKeys: rules and search terms are fingerprinted separately; oldData spots the old tracker data', () => {
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
+  const g = TOPICS.gallery;
+  const k = topicKeys(g, cfg);
+  assert.deepEqual(topicKeys(JSON.parse(JSON.stringify(g)), cfg), k);
+  const r2 = topicKeys({ ...g, rules: { ...g.rules, allow: ['com.myalbum.appv4'] } }, cfg);
+  assert.ok(r2.h !== k.h && r2.f === k.f);
+  const f2 = topicKeys({ ...g, find: { ...g.find, quickTerms: [...g.find.quickTerms, 'album app'] } }, cfg);
+  assert.ok(f2.h === k.h && f2.f !== k.f);
+  assert.notEqual(topicKeys({ ...g, follow: { ...g.follow, minInstallsOld: 1000 } }, cfg).h, k.h);
+  assert.deepEqual(topicKeys(g, { ...cfg, defaults: { ...cfg.defaults, risingMinDaily: 500 } }), k); // page settings do not count
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'pt-old-'));
+  try {
+    assert.equal(oldData(tmp, {}), null);
+    assert.equal(oldData(tmp, { a: { t: 'x', topics: { gallery: {} } } }), null);
+    assert.match(oldData(tmp, { a: { t: 'x' }, b: { t: 'y' } }), /topics/);
+    fs.mkdirSync(path.join(tmp, 'data'));
+    fs.writeFileSync(path.join(tmp, 'data/ignored.json'), '{}');
+    assert.match(oldData(tmp, { a: { t: 'x', topics: { gallery: {} } } }), /ignored\.json/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('topic files: order, ids, owner settings', () => {
+  assert.deepEqual(loadTopics(ROOT).map((t) => t.id), ['gallery', 'calendar', 'pdf-reader']);
+  assert.deepEqual(loadTopics(ROOT).map((t) => t.label), ['Gallery', 'Calendar', 'PDF reader']);
+  for (const t of Object.values(TOPICS)) {
+    assert.ok(t.about && t.find.rankTerm && t.find.coreTerms.length && t.find.quickTerms.length && t.find.chartCategories.length, t.id);
+    assert.ok(t.find.coreTerms.every((x) => typeof x === 'string'), t.id);
+    assert.equal(t.follow.newDays, 30, t.id);
+    for (const [term, country, lang] of t.find.local) assert.ok(term && /^[a-z]{2}$/.test(country) && /^[a-z]{2}$/.test(lang), `${t.id} ${term}`);
+  }
+  assert.equal(TOPICS.gallery.follow.minInstallsOld, 0);
+  // seeds that mostly bring vault apps are gone
+  for (const s of ['gallery vault', 'gallery lock', 'hide photos']) assert.ok(!TOPICS.gallery.find.seedTerms.includes(s), s);
+  // the gallery "sharing" exclude group is on (shared family albums are out)
+  assert.ok(TOPICS.gallery.rules.not.sharing);
+});

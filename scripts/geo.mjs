@@ -10,6 +10,11 @@ export const CAT = {
   Productivity: 'PRODUCTIVITY',
   'Video Players & Editors': 'VIDEO_PLAYERS',
   Personalization: 'PERSONALIZATION',
+  Lifestyle: 'LIFESTYLE',
+  Business: 'BUSINESS',
+  Education: 'EDUCATION',
+  'Books & Reference': 'BOOKS_AND_REFERENCE',
+  Events: 'EVENTS',
 };
 // Group lines: hidden countries and ROW groups of these languages share one line; every other hidden key is 'R'.
 const LINE = { en: 'E', es: 'S', ar: 'A' };
@@ -275,7 +280,7 @@ export function stepTotals(st, { t, inst, s, base, young, flags, version }) {
     if (!s) return st; // nothing to start from
     return { v: version, t, inst, e: (st?.v === version ? st.e : 0) | flags, T: lr(inst, young ? s : base) };
   }
-  if (t <= st.t || inst == null) return st; // same snapshot again (e.g. the add-app build): nothing to add
+  if (t <= st.t || inst == null) return st; // same snapshot again (e.g. the build after a quick pass): nothing to add
   const dI = inst - st.inst;
   const T = { ...st.T };
   if (dI >= 0) {

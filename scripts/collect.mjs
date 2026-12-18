@@ -1,28 +1,84 @@
-// Daily collector.
-// 1. Finds gallery apps on Google Play (keyword search, top charts per country, "similar apps").
-// 2. Saves each app's exact total install count for today in data/history.json.
-// 3. Saves app details, country chart ranks and search ranks in data/apps.json.
-// 4. Fetches the review languages of about 1/14 of the apps (data/reviews.json, for the country andaaj).
+// Daily collector, for every switched-on topic (topics/<id>.json; rules in scripts/topics.mjs).
+// 1. Finds apps: Google Play's new-apps and movers charts (scripts/discover.mjs), each topic's searches (seed terms
+//    in countries.search, its rank term in every chart country, local-language terms, "new / 2027 / lite ..."
+//    modifier terms, Google's suggestions refreshed weekly in data/suggest.json), the Top free charts of the topics'
+//    categories in countries.charts (country ranks), and similar apps / developer pages of each topic's leaders.
+// 2. Judges every app page per topic (topics.mjs classify; the page never shows or saves the description). An app
+//    joins a topic on one "keep" (follow rule: new apps of any size, older apps from minInstallsOld installs) and
+//    leaves after defaults.leaveAfterDrops daily "drop" verdicts in a row (one per daily snapshot), or at once when it
+//    is older than newDays and under minInstallsOld installs. An app is followed while it is in a topic.
+//    Apps judged "not in the topic" go to data/seen.json and are not asked for again for discovery.seenKeepDays;
+//    apps that leave a topic are remembered there ("left"), so if they come back they keep their first find.
+// 3. Saves each followed app's exact total install count for today in data/history.json (and data/ticks.json).
+// 4. Saves app details, country chart ranks and per-topic search ranks (sr) in data/apps.json.
+// 5. Fetches the review languages of about 1/14 of the apps (data/reviews.json, for the country andaaj).
+// The first run of a newly switched-on topic is its baseline (data/topics-state.json "start"): its apps are marked
+// base, so the page does not show them all as "found today". For about a day after it, and after a change of the
+// topic's rules or search terms, older apps that join are baseline too (discover.mjs joinFields).
 // Daily installs are worked out later (scripts/build.mjs) from Google's count updates (data/ticks.json,
 // scripts/ticks.mjs) and from the difference between days.
 import gplay from 'google-play-scraper';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  busy,
+  discover,
+  isNewIn,
+  isoDate,
+  joinFields,
+  leftOf,
+  leftPrune,
+  leftPut,
+  makeGate,
+  noteRow,
+  playClient,
+  prepTopics,
+  saveIcon,
+  searchJobs,
+  searchYear,
+  seenPut,
+  statusOf,
+  suggestJobs,
+  suggestPick,
+  syncTopics,
+  topicCats,
+  topicStarts,
+  viaCountry,
+} from './discover.mjs';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 import { addCheck, newTicks, observe, prune } from './ticks.mjs';
+import { classify, followOk, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
-const APPS_FILE = path.join(ROOT, 'data/apps.json');
-const HIST_FILE = path.join(ROOT, 'data/history.json');
-const RUN_FILE = path.join(ROOT, 'data/last-run.json');
-const REV_FILE = path.join(ROOT, 'data/reviews.json');
-const TICKS_FILE = path.join(ROOT, 'data/ticks.json');
-const ICON_DIR = path.join(ROOT, 'site/icons');
+const P = (f) => path.join(ROOT, f);
+const APPS_FILE = P('data/apps.json');
+const HIST_FILE = P('data/history.json');
+const RUN_FILE = P('data/last-run.json');
+const REV_FILE = P('data/reviews.json');
+const TICKS_FILE = P('data/ticks.json');
+const SEEN_FILE = P('data/seen.json');
+const CORE_FILE = P('data/core-rank.json');
+const SUG_FILE = P('data/suggest.json');
+const STATE_FILE = P('data/topics-state.json');
+const ICON_DIR = P('site/icons');
 
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
+const cfg = readJson(P('config.json'));
+const TOPICS = loadTopics(ROOT);
+if (!TOPICS.length) {
+  console.error('No topic is switched on (topics/*.json "on": true): nothing to collect.');
+  process.exit(1);
+}
+const ON = new Set(TOPICS.map((t) => t.id));
 const apps = readJson(APPS_FILE, {});
+{
+  const why = oldData(ROOT, apps);
+  if (why) {
+    console.error(`Old data format (${why}): run node scripts/migrate-topics.mjs first. Nothing collected.`);
+    process.exit(1);
+  }
+}
 const hist = readJson(HIST_FILE, { snaps: [], apps: {} });
 // Recent chart positions: hist.ranks[appId]["country|CHART"] = { snapshotIndex: position }, kept for the last
 // RANK_KEEP snapshots only (enough for a 7-day movement). The chart name is in the key, so a position is never
@@ -31,17 +87,20 @@ hist.ranks ||= {};
 const RANK_KEEP = 12;
 const now = Date.now();
 const today = new Date(now).toISOString().slice(0, 10);
-const titleMatch = new RegExp(cfg.titleMatch, 'i');
-const galleryWord = new RegExp(cfg.galleryWord, 'i');
-const titleExclude = new RegExp(cfg.titleExclude, 'i');
-const termExclude = new RegExp(cfg.termExclude, 'i');
-const IGN_FILE = path.join(ROOT, 'data/ignored.json');
-const ignored = readJson(IGN_FILE, {}); // appId -> date it was judged "not a gallery app"
-const watch = new Set(cfg.watchlist || []);
 const DAY = 864e5;
+// Apps judged "not in a topic": appId -> [title, released, genre, install bucket, day judged, { topic: verdict }]
+const seen = readJson(SEEN_FILE, { v: 1, apps: {} });
+seen.apps ||= {};
+const SEEN_DAYS = cfg.discovery?.seenKeepDays ?? 45;
+const coreRankPrev = readJson(CORE_FILE, {});
+const state = readJson(STATE_FILE, {});
+const LEAVE_AFTER = cfg.defaults?.leaveAfterDrops ?? 3;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const isNotFound = (e) => e?.status === 404 || /\b404\b|not found/i.test(String(e?.message || e));
+// got (inside google-play-scraper) has no default timeout: one unanswered request would hold back the whole run.
+// got's own retries are off: retry() below tries again (and the app-page pass counts "too many requests").
+const requestOptions = { timeout: { request: 30000 }, retry: { limit: 0 } };
 async function retry(fn, tries = 3) {
   for (let i = 1; ; i++) {
     try {
@@ -63,98 +122,200 @@ async function pool(items, n, fn) {
     })
   );
 }
-const isoDate = (s) => {
-  const t = Date.parse(s);
-  return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
-};
+const inTopics = (a) => Object.keys(a?.topics || {}).filter((t) => ON.has(t));
 
 // Bump when the collector starts saving different data: the next code push then collects again at once
 // (instead of waiting for the daily run), so the page never shows old data under new labels.
-const COLLECT_VERSION = 2;
-const stats = { v: COLLECT_VERSION, rankTerm: (cfg.rankTerm || 'gallery').toLowerCase(), date: today, at: now, terms: 0, search: 0, searchFail: 0, searchHits: 0, chart: 0, chartFail: 0, chartHits: 0, similar: 0, similarFail: 0, developers: 0, developersFail: 0, details: 0, detailsFail: 0, removed: 0, newApps: 0, newIcons: 0 };
+const COLLECT_VERSION = 3;
+const rankTerms = Object.fromEntries(TOPICS.map((t) => [t.id, String(t.find?.rankTerm || '').toLowerCase()]));
+const defTopic = TOPICS.find((t) => t.id === cfg.defaultTopic) || TOPICS[0];
+const stats = {
+  v: COLLECT_VERSION,
+  rankTerm: rankTerms[defTopic.id],
+  rankTerms,
+  date: today,
+  at: now,
+  terms: 0,
+  search: 0,
+  searchFail: 0,
+  searchHits: 0,
+  chart: 0,
+  chartFail: 0,
+  chartHits: 0,
+  similar: 0,
+  similarFail: 0,
+  developers: 0,
+  developersFail: 0,
+  details: 0,
+  detailsFail: 0,
+  removed: 0,
+  newApps: 0,
+  newIcons: 0,
+  topics: Object.fromEntries(TOPICS.map((t) => [t.id, { search: 0, searchFail: 0, searchHits: 0, members: 0, joined: 0, found: 0, left: 0 }])),
+};
 const prevRun = readJson(RUN_FILE, null);
 stats.ci = Boolean(process.env.GITHUB_ACTIONS);
 stats.event = process.env.GITHUB_EVENT_NAME || 'local';
 
-// A code push should not add an off-schedule snapshot (daily installs need ~24h steps).
-// It collects only when the latest data is not from the daily job, or is more than 20 hours old.
-if (stats.event === 'push' && prevRun?.ci && prevRun.v === COLLECT_VERSION && now - prevRun.at < 20 * 3600e3) {
+// Changed rules or search terms (data/topics-state.json keys): verdicts of the old rules are forgotten and the topic
+// settles. Topics switched on since the last run (or switched off and on again) have no start yet: this run is
+// their baseline.
+const changedTopics = syncTopics(state, seen, TOPICS, cfg, now);
+const { start: starts, first: firstRun, settle } = topicStarts(state, apps, TOPICS, now);
+// A code push should not add an off-schedule snapshot (daily installs need ~24h steps). It collects only when the
+// latest data is not from the daily job, is more than 20 hours old, comes from an older collector, or a topic was
+// switched on (its first run should not wait for the night).
+if (stats.event === 'push' && prevRun?.ci && prevRun.v === COLLECT_VERSION && now - prevRun.at < 20 * 3600e3 && !firstRun.length) {
   console.log('Push run: the daily job already collected recent data, so collection is skipped.');
   process.exit(0);
 }
-// The backup schedule (a few hours after the main one) collects only when the main run did not save data.
-if (process.env.BACKUP_RUN === 'true' && prevRun?.ci && now - prevRun.at < 12 * 3600e3) {
-  console.log('Backup run: today\'s data is already saved, so collection is skipped.');
+// The 02:17 job is also the backup of the 22:17 run: it collects only when no daily data was saved in 12 hours.
+if (process.env.BACKUP_RUN === 'true' && hist.snaps.length && now - hist.snaps.at(-1) < 12 * 3600e3) {
+  console.log("Backup run: today's data is already saved, so collection is skipped.");
   process.exit(0);
 }
-const seenToday = new Set();
-// Search rank shown on the page: position in ONE search (config.rankTerm, "gallery") per country, top config.rankTop only.
-// (Google returns about 30 results in most countries but 100 in Japan; a best-of-all-searches rank would also count
-// rare searches that match one app's own name.) The other searches are only used to find apps.
-const RANK_TERM = (cfg.rankTerm || 'gallery').toLowerCase();
-const RANK_TOP = cfg.rankTop || 30;
-const searchRank = {}; // appId -> { country: position in the RANK_TERM search }
-const coreRank = {}; // appId -> best position in the core "gallery" searches
-const chartRank = {}; // appId -> { country: { c: category, p: position } }
+if (firstRun.length) console.log(`First run of ${firstRun.join(', ')}: their apps are the baseline (not "found today").`);
+if (changedTopics.length) console.log(`Rules or search terms changed: ${changedTopics.join(', ')} (older apps that join now are baseline).`);
+const base = new Set(firstRun);
+const topics = prepTopics(TOPICS, cfg, base, settle);
+stats.base = firstRun;
+stats.settle = [...settle];
 
-// ---- 1. Keywords: seed terms + Google's own search suggestions
-const terms = new Map(cfg.seedTerms.map((t) => [t.toLowerCase(), cfg.searchCountries]));
-// The rank search runs in every chart country, so each country has a search rank.
-terms.set(RANK_TERM, [...new Set([...(terms.get(RANK_TERM) || []), ...cfg.searchCountries, ...cfg.chartCountries])]);
-for (const s of cfg.suggestFrom) {
-  try {
-    const sug = await retry(() => gplay.suggest({ term: s, lang: 'en', country: 'us' }));
-    for (const t of sug) if (!terms.has(t.toLowerCase()) && !termExclude.test(t)) terms.set(t.toLowerCase(), ['us', 'in']);
-  } catch {}
+// Apps whose topics were all switched off are no longer followed ("left" keeps when they were found).
+for (const id of Object.keys(apps)) {
+  if (!inTopics(apps[id]).length) {
+    console.log(`Not in any switched-on topic any more: ${id}`);
+    for (const [t, m] of Object.entries(apps[id].topics || {})) leftPut(seen, id, t, m, today);
+    delete apps[id];
+    stats.offTopic = (stats.offTopic || 0) + 1;
+  }
 }
-stats.terms = terms.size;
 
-// ---- 2. Keyword search in several countries
-for (const [term, countries] of terms) {
-  for (const c of countries) {
+const client = playClient();
+// List requests (charts, searches, similar, developer pages): 3 at a time, short pauses. HTTP 429/503 pauses them
+// for a minute (twice at most), then stops them; app pages are asked for anyway (they have their own retries).
+const gate = makeGate({ pauses: 2 });
+const log = (s) => console.log(s);
+const searchRank = {}; // topic -> appId -> { country: position in the topic's rank-term search (top rankTop) }
+const coreRank = {}; // topic -> appId -> best position in the topic's core searches
+const chartRank = {}; // appId -> { country: { c: category, p: position } }
+const seenToday = new Set(); // apps seen in a list today that passed a topic's title check (or are followed)
+const cands = new Map(); // apps to judge from their page: appId -> { row, via, todo: Set of topics }
+const candCtx = (cr) => ({ topics, apps, seen, coreRank: cr, now, seenDays: SEEN_DAYS });
+const RANK_TOP = cfg.rankTop || 30;
+
+// ---- 1. New-apps and movers charts (the quick pass's lists; candidates are judged with the others below)
+// Own gate: "too many requests" from these two charts (not part of google-play-scraper) must not stop the searches
+// and Top free charts below.
+{
+  const d = await discover({ cfg, topics: TOPICS, apps, seen, coreRank: coreRankPrev, base, settle, searches: false, pages: false, client, gate: makeGate({ pauses: 1 }), now, mode: 'daily', log });
+  stats.disc = d.disc;
+  for (const id of d.passIds) seenToday.add(id);
+  for (const [id, c] of d.cands) cands.set(id, c);
+  if (d.disc.warn) console.log(`::warning::${d.disc.warn}`);
+}
+
+// ---- 2. Searches per topic: seed, local, modifier and suggestion terms (one request each, ~30 results)
+const SUG_DAYS = cfg.discovery?.suggestRefreshDays ?? 7;
+const SUG_MAX = cfg.discovery?.suggestMax ?? 100;
+const year = searchYear(now);
+const sug = readJson(SUG_FILE, { v: 1, topics: {} });
+sug.topics ||= {};
+for (const t of TOPICS) {
+  const key = JSON.stringify([t.find?.suggestFrom, t.find?.local, t.find?.rankTerm, t.find?.termExclude, cfg.countries?.quickSearch, SUG_MAX, year]);
+  const old = sug.topics[t.id];
+  if (old && old.key === key && now - old.at < SUG_DAYS * DAY) continue;
+  const jobs = suggestJobs(t, cfg);
+  const results = [];
+  await gate.each(jobs, async (j) => {
     try {
-      const res = await retry(() => gplay.search({ term, num: 100, lang: 'en', country: c }));
-      stats.search++;
-      stats.searchHits += res.length;
-      const core = cfg.coreTerms.includes(term);
-      res.forEach((x, i) => {
-        seenToday.add(x.appId);
-        if (term === RANK_TERM && i < RANK_TOP) (searchRank[x.appId] ||= {})[c] = i + 1;
-        if (core && (!coreRank[x.appId] || coreRank[x.appId] > i + 1)) coreRank[x.appId] = i + 1;
-      });
+      results.push([j, await gate.ask(() => client.suggest(j[0], j[1], j[2]))]);
+    } catch {}
+  });
+  // keep the old list when most requests failed
+  if (results.length >= jobs.length / 2 || !old) {
+    results.sort((x, y) => jobs.indexOf(x[0]) - jobs.indexOf(y[0]));
+    sug.topics[t.id] = { at: now, key, terms: suggestPick(results, t, { year, max: SUG_MAX }) };
+  }
+  stats.suggest = (stats.suggest || 0) + jobs.length;
+}
+const searchRows = []; // [row, via, topic] (candidates are noted after all searches: soft titles need today's core rank)
+for (const t of TOPICS) {
+  const jobs = searchJobs(t, cfg, { sug: sug.topics[t.id]?.terms || [], year, maxSug: SUG_MAX });
+  const ts = stats.topics[t.id];
+  ts.terms = new Set(jobs.map((j) => j.term.toLowerCase())).size;
+  stats.terms += ts.terms;
+  searchRank[t.id] = {};
+  coreRank[t.id] = {};
+  await gate.each(jobs, async (j) => {
+    let rows;
+    try {
+      rows = await gate.ask(() => client.search(j.term, j.cc, j.lang));
     } catch {
       stats.searchFail++;
+      ts.searchFail++;
+      return;
     }
-    await sleep(400);
-  }
+    stats.search++;
+    ts.search++;
+    stats.searchHits += rows.length;
+    ts.searchHits += rows.length;
+    rows.forEach((r, i) => {
+      if (j.rank && i < RANK_TOP) (searchRank[t.id][r.appId] ||= {})[j.cc] = i + 1;
+      if (j.core && !(coreRank[t.id][r.appId] <= i + 1)) coreRank[t.id][r.appId] = i + 1;
+      searchRows.push([r, ['search', j.cc, j.term, i + 1]]);
+    });
+  });
 }
+// today's core ranks where the topic's core searches answered, else yesterday's
+const coreNow = Object.fromEntries(TOPICS.map((t) => [t.id, Object.keys(coreRank[t.id] || {}).length ? coreRank[t.id] : coreRankPrev[t.id] || {}]));
+const ctx = candCtx(coreNow);
+for (const [r, via] of searchRows) {
+  const pass = noteRow(cands, r, via, ctx);
+  if (pass.length || apps[r.appId]) seenToday.add(r.appId);
+}
+searchRows.length = 0;
+console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed${gate.stop ? ` (stopped: ${gate.stop})` : ''}.`);
 
-// ---- 3. Top free charts per country (gives country ranks and finds apps that search misses)
+// ---- 3. Top free charts per country (country ranks; finds apps that search misses)
 // Failed charts are remembered per snapshot, so a failed request is not read as "dropped out of the top 200".
 const chartFailNow = [];
-for (const c of cfg.chartCountries) {
-  for (const cat of cfg.chartCategories) {
-    try {
-      const list = await retry(() =>
-        gplay.list({ collection: gplay.collection.TOP_FREE, category: gplay.category[cat], country: c, lang: 'en', num: cfg.chartNum })
-      );
-      stats.chart++;
-      stats.chartHits += list.length;
-      list.forEach((x, i) => {
-        if (!(apps[x.appId] || seenToday.has(x.appId) || galleryWord.test(x.title || '') || titleMatch.test(x.title || ''))) return;
-        seenToday.add(x.appId);
-        const cr = (chartRank[x.appId] ||= {});
-        if (!cr[c] || cr[c].p > i + 1) cr[c] = { c: cat, p: i + 1 };
-      });
-    } catch {
-      stats.chartFail++;
-      chartFailNow.push(`${c}|${cat}`);
-    }
-    await sleep(400);
+const cats = topicCats(TOPICS);
+const chartJobs = (cfg.countries?.charts || []).flatMap((c) => cats.map((cat) => ({ c, cat })));
+await gate.each(chartJobs, async ({ c, cat }) => {
+  let list;
+  try {
+    list = await gate.ask(() => client.chart('topselling_free', cat, c, cfg.chartNum || 200));
+  } catch {
+    stats.chartFail++;
+    chartFailNow.push(`${c}|${cat}`);
+    return;
+  }
+  stats.chart++;
+  stats.chartHits += list.length;
+  list.forEach((x, i) => {
+    const pass = noteRow(cands, x, ['top', c, cat, i + 1], ctx);
+    if (!(pass.length || apps[x.appId])) return;
+    seenToday.add(x.appId);
+    const cr = (chartRank[x.appId] ||= {});
+    if (!cr[c] || cr[c].p > i + 1) cr[c] = { c: cat, p: i + 1 };
+  });
+});
+// Every search or every chart failed (Google is blocking us or changed its pages): stop now, before the long
+// app-page pass. Nothing is saved.
+{
+  const early = [];
+  if (stats.searchHits === 0) early.push('every search came back empty');
+  if (stats.chart === 0) early.push('every chart request failed');
+  if (early.length) {
+    stats.listStop = gate.stop;
+    fs.writeFileSync(RUN_FILE, JSON.stringify({ ...stats, failed: early }, null, 2));
+    console.error(`Data not saved: ${early.join(', ')}${gate.stop ? ` (stopped: ${gate.stop})` : ''}. Google Play may be blocking or has changed its pages.`);
+    process.exit(1);
   }
 }
 
-// ---- 4. "Similar apps" next to the leaders (finds brand-new apps Google shows beside them)
+// ---- 4. "Similar apps" and other apps of the developers of each topic's leaders (brand-new apps show up there)
 function momentum(id) {
   const arr = hist.apps[id];
   if (!arr) return 0;
@@ -168,89 +329,63 @@ function momentum(id) {
   const rel = a?.rel ? Date.parse(a.rel) : NaN;
   return idx.length && !Number.isNaN(rel) ? arr[idx[0]] / Math.max(1, (now - rel) / DAY) : 0;
 }
-const leaders = Object.keys(apps)
-  .filter((id) => !apps[id].removed)
-  .sort((a, b) => momentum(b) - momentum(a))
-  .slice(0, cfg.similarFromTop);
-await pool(leaders, 3, async (id) => {
+// similarFromTop / developersFromTop are totals, shared by the topics.
+const leadersOf = (n) => {
+  const out = new Set();
+  const per = Math.ceil(n / TOPICS.length);
+  for (const t of TOPICS) {
+    Object.keys(apps)
+      .filter((id) => !apps[id].removed && apps[id].topics?.[t.id])
+      .sort((a, b) => momentum(b) - momentum(a))
+      .slice(0, per)
+      .forEach((id) => out.add(id));
+  }
+  return [...out];
+};
+const leaders = leadersOf(cfg.similarFromTop || 60);
+await gate.each(leaders, async (id) => {
   try {
-    const sim = await retry(() => gplay.similar({ appId: id, lang: 'en', country: 'us' }));
+    const rows = await gate.ask(() => client.similar(id));
     stats.similar++;
-    for (const x of sim) if (galleryWord.test(x.title || '') || titleMatch.test(x.title || '')) seenToday.add(x.appId);
+    for (const r of rows) if (noteRow(cands, r, ['similar', id], ctx).length) seenToday.add(r.appId);
   } catch {
     stats.similarFail++;
   }
-  await sleep(300);
 });
-
-// ---- 4b. Other apps of gallery developers (gallery makers often launch new gallery apps)
-// app() returns named developer ids URL-encoded ("InShot+Inc."); developer() wants the plain name.
-const devName = (v) => {
-  const s = String(v);
-  if (/^\d+$/.test(s)) return s;
+const devIds = [...new Map(leadersOf(cfg.developersFromTop || 80).filter((id) => apps[id].devId).map((id) => [client.devName(apps[id].devId), apps[id].devId])).values()];
+await gate.each(devIds, async (devId) => {
   try {
-    return decodeURIComponent(s.replace(/\+/g, ' '));
-  } catch {
-    return s.replace(/\+/g, ' ');
-  }
-};
-const devIds = [...new Set(
-  Object.keys(apps)
-    .filter((id) => !apps[id].removed && apps[id].devId)
-    .sort((a, b) => momentum(b) - momentum(a))
-    .slice(0, cfg.developersFromTop)
-    .map((id) => devName(apps[id].devId))
-)];
-await pool(devIds, 3, async (devId) => {
-  try {
-    const list = await retry(() => gplay.developer({ devId, lang: 'en', country: 'us', num: 60 }));
+    const rows = await gate.ask(() => client.developer(devId));
     stats.developers++;
-    for (const x of list) if (galleryWord.test(x.title || '') || titleMatch.test(x.title || '')) seenToday.add(x.appId);
+    for (const r of rows) if (noteRow(cands, r, ['dev', client.devName(devId)], ctx).length) seenToday.add(r.appId);
   } catch {
     stats.developersFail++;
   }
-  await sleep(300);
 });
+stats.listStop = gate.stop;
 
-// ---- 4c. Apps you asked to follow by hand (config.json "watchlist")
-for (const id of cfg.watchlist || []) seenToday.add(id);
-
-// ---- 5. Details + exact install count for every app we follow
+// ---- 5. App page + exact install count of every followed app and every candidate
 // Every followed app is checked daily (its own page is the accurate source), except apps that have not shown up
 // in search/charts for a long time AND barely grow. Apps marked removed are re-checked for 30 days.
 const keep = (id) => {
   const a = apps[id];
   if (!a) return false;
   if (a.removed) return now - Date.parse(a.removedAt || today) < 30 * DAY;
+  const F = topics.filter((tp) => a.topics?.[tp.id]).map((tp) => tp.follow);
   const last = Date.parse(a.lastSeen || a.firstSeen);
-  if (Number.isNaN(last) || now - last < cfg.dropAfterUnseenDays * DAY) return true;
-  return momentum(id) >= cfg.dropBelowDaily;
+  if (Number.isNaN(last) || now - last < Math.max(...F.map((f) => f.dropAfterUnseenDays ?? 45)) * DAY) return true;
+  return momentum(id) >= Math.min(...F.map((f) => f.dropBelowDaily ?? 100));
 };
-// Apps judged "not gallery" are skipped for 30 days, then checked again.
-const skip = (id) => !watch.has(id) && ignored[id] && now - Date.parse(ignored[id]) < 30 * DAY;
-const ids = [...new Set([...seenToday, ...Object.keys(apps).filter(keep)])].filter((id) => !skip(id));
-stats.skippedNotGallery = [...seenToday].filter(skip).length;
+const ids = [...new Set([...Object.keys(apps).filter(keep), ...cands.keys()])];
+stats.candidates = cands.size;
+// Apps this run looks at (also when their page fails today): the others are marked stale below.
+const planned = new Set(ids);
 
-// Is this a gallery app? Wallpapers etc -> no. Title says gallery -> yes. Editors, cleaners, printing,
-// call blockers -> no. Vault / album / hide-photos titles -> yes. Otherwise only if it is in a gallery-like
-// Play category and ranks in the top results of the core "gallery" searches (e.g. Google Photos).
-const hardExclude = new RegExp(cfg.hardExclude, 'i');
-const photoWord = new RegExp(cfg.photoWord || 'photo|picture|pic|image|gallery|album', 'i');
-function relevant(id, d) {
-  if (watch.has(id)) return true;
-  const t = d.title || '';
-  if (hardExclude.test(t)) return false; // wallpapers, launchers, ...
-  if (galleryWord.test(t)) return true;
-  if (titleExclude.test(t)) return false; // editors, cleaners, printing, call blockers, ...
-  // Vaults, albums, hide photos, ...: also needs a photo word in the title or Play description
-  // ("CineVaultHD" video compressor or a game guide called "... Vault" are not gallery apps).
-  if (titleMatch.test(t)) return photoWord.test(`${t} ${d.summary || ''} ${d.description || ''}`.slice(0, 4000));
-  return cfg.allowedGenres.includes(d.genre) && coreRank[id] != null && coreRank[id] <= cfg.coreSearchTop;
-}
-
-// Snapshot slot: a re-run within 12 hours replaces the latest snapshot instead of adding a new one.
+// Snapshot slot: a re-run within 12 hours replaces the latest snapshot instead of adding a new one. Such a re-run
+// (a code push, a run by hand) counts no "drop" day: each daily snapshot counts once.
 let slot = hist.snaps.length - 1;
-if (slot < 0 || now - hist.snaps[slot] > 12 * 3600e3) {
+const rerun = slot >= 0 && now - hist.snaps[slot] <= 12 * 3600e3;
+if (!rerun) {
   hist.snaps.push(now);
   slot = hist.snaps.length - 1;
 } else {
@@ -280,13 +415,14 @@ fs.mkdirSync(ICON_DIR, { recursive: true });
 const tickObs = [];
 // Some apps exist only in some countries: try the country that worked last time, then others.
 async function details(id) {
+  const sr = Object.values(searchRank).flatMap((m) => Object.keys(m[id] || {}));
   const tryCountries = [
-    ...new Set([apps[id]?.cc, 'us', ...Object.keys(chartRank[id] || {}), ...Object.keys(searchRank[id] || {}), 'in', ...cfg.searchCountries].filter(Boolean)),
+    ...new Set([apps[id]?.cc, 'us', viaCountry(cands.get(id)?.via), ...Object.keys(chartRank[id] || {}), ...sr, 'in', ...(cfg.countries?.search || [])].filter(Boolean)),
   ].slice(0, 8);
   let lastErr;
   for (const c of tryCountries) {
     try {
-      return { d: await retry(() => gplay.app({ appId: id, lang: 'en', country: c })), c };
+      return { d: await retry(() => gplay.app({ appId: id, lang: 'en', country: c, requestOptions })), c };
     } catch (e) {
       lastErr = e;
       if (!isNotFound(e)) break;
@@ -295,13 +431,27 @@ async function details(id) {
   throw lastErr;
 }
 
-await pool(ids, 3, async (id) => {
+const checked = new Set(); // apps whose page answered today
+const joinedNew = []; // apps that joined a topic today and are new apps (their similar apps are looked at below)
+// Google says "too many requests" for 10 apps, or 20 pages in a row fail: no more app pages today (the apps not asked
+// for keep yesterday's data; the run is not saved when most pages failed).
+let pageStop = null;
+let busyApps = 0;
+let failRow = 0;
+async function checkApp(id) {
+  if (pageStop) {
+    stats.detailsSkipped = (stats.detailsSkipped || 0) + 1;
+    return;
+  }
   let d, cc;
   try {
     ({ d, c: cc } = await details(id));
+    failRow = 0;
   } catch (e) {
     stats.detailsFail++;
-    if (watch.has(id) && !apps[id] && isNotFound(e)) (stats.watchMissing ||= []).push(id);
+    if (busy(e)) {
+      if (++busyApps >= 10) pageStop ||= `HTTP ${statusOf(e) || '429/503'}`;
+    } else if (!isNotFound(e) && ++failRow >= 20) pageStop ||= '20 app pages in a row failed';
     // Only call an app removed after 3 runs in a row where no country has it.
     if (apps[id] && isNotFound(e)) {
       apps[id].miss = (apps[id].miss || 0) + 1;
@@ -314,17 +464,52 @@ await pool(ids, 3, async (id) => {
     return;
   }
   stats.details++;
-  // Apps you added yourself (watchlist) are always kept.
-  if (!watch.has(id) && (String(d.genreId || '').startsWith('GAME') || !relevant(id, d))) {
-    ignored[id] = today;
-    if (apps[id]) {
+  checked.add(id);
+  const prev = apps[id];
+  const rel = isoDate(d.released);
+  const via = cands.get(id)?.via || ['daily'];
+  const todo = cands.get(id)?.todo;
+  // Each switched-on topic judges the page (topics.mjs). A followed app leaves a topic only after LEAVE_AFTER
+  // "drop" days in a row; switched-off topics keep their entry as it is.
+  const member = Object.fromEntries(Object.entries(prev?.topics || {}).filter(([t]) => !ON.has(t)));
+  const verdicts = {};
+  const joined = [];
+  for (const tp of topics) {
+    const cr = coreNow[tp.id]?.[id];
+    const was = prev?.topics?.[tp.id];
+    const v = classify({ ...d, appId: id }, tp.T, { coreRank: cr, member: Boolean(was) });
+    const add = joinFields(tp, { rel, via, now, left: leftOf(seen, id, tp.id) });
+    let m = rerun && was && !v.keep && !v.hard ? was : memberStep(was, v, { leaveAfterDrops: LEAVE_AFTER, now, add });
+    // New apps of any size; older apps only from the topic's follow.minInstallsOld installs. Checked every day, so a
+    // small new app leaves once it is older than newDays ("SMALL" lets it in again when its install bucket gets there).
+    const small = m && !followOk({ rel: rel || prev?.rel, inst: d.maxInstalls }, tp.follow, now);
+    if (small) m = null;
+    if (m) {
+      member[tp.id] = m;
+      if (!was) {
+        joined.push(tp.id);
+        stats.topics[tp.id].joined++;
+        if (!m.base && m.fd === now) stats.topics[tp.id].found++;
+      }
+    } else {
+      if (was) {
+        stats.topics[tp.id].left++;
+        leftPut(seen, id, tp.id, was, today);
+        console.log(`Left ${tp.id}: ${id} "${d.title}" (${small ? `older than ${tp.follow.newDays ?? 30} days, under ${tp.follow.minInstallsOld} installs` : v.why})`);
+      }
+      // remembered for the topics a list row can bring it back for (title check; the genre is checked on the page)
+      if (small || todo?.has(tp.id) || prefilter(d.title, null, tp.T, { appId: id, coreRank: cr })) verdicts[tp.id] = small ? 'SMALL' : v.cls;
+    }
+    if (m) verdicts[tp.id] = null;
+  }
+  seenPut(seen, id, d, verdicts, today, cands.get(id)?.row);
+  if (!Object.keys(member).some((t) => ON.has(t))) {
+    if (prev) {
       delete apps[id];
-      stats.droppedNotGallery = (stats.droppedNotGallery || 0) + 1;
+      stats.droppedNotInTopic = (stats.droppedNotInTopic || 0) + 1;
     }
     return;
   }
-  delete ignored[id];
-  const prev = apps[id];
   if (!prev) stats.newApps++;
   const a = (apps[id] = {
     ...(prev || {}),
@@ -332,7 +517,7 @@ await pool(ids, 3, async (id) => {
     dev: d.developer,
     devId: d.developerId,
     genre: d.genre,
-    rel: isoDate(d.released) || prev?.rel || null,
+    rel: rel || prev?.rel || null,
     upd: d.updated || prev?.upd || null,
     score: d.score ? +d.score.toFixed(2) : null,
     ratings: d.ratings || 0,
@@ -341,19 +526,13 @@ await pool(ids, 3, async (id) => {
     removed: false,
     miss: 0,
     stale: false,
+    topics: member,
   });
   delete a.removedAt;
-  const iconFile = path.join(ICON_DIR, `${id}.webp`);
-  if (!fs.existsSync(iconFile) && d.icon) {
-    try {
-      const res = await fetch(`${d.icon}=w96-rw`);
-      if (res.ok) {
-        fs.writeFileSync(iconFile, Buffer.from(await res.arrayBuffer()));
-        stats.newIcons++;
-      }
-    } catch {}
-  }
-  a.icon = fs.existsSync(iconFile) ? `icons/${id}.webp` : null;
+  if (joined.length && isNewIn(a, joined, topics, now)) joinedNew.push(id);
+  const hadIcon = fs.existsSync(path.join(ICON_DIR, `${id}.webp`));
+  a.icon = await saveIcon(ICON_DIR, id, d.icon);
+  if (!hadIcon && a.icon) stats.newIcons++;
   if (d.maxInstalls) {
     const arr = (hist.apps[id] ||= []);
     while (arr.length < hist.snaps.length) arr.push(null);
@@ -361,29 +540,63 @@ await pool(ids, 3, async (id) => {
     tickObs.push([id, Date.now(), d.maxInstalls]);
   }
   await sleep(250);
-});
+}
+await pool(ids, 3, checkApp);
 
-// Today's ranks for every app (also when its details call failed); apps not checked today are marked stale.
-const checked = new Set(ids);
+// ---- 5b. Similar apps and developer pages of the new apps that joined today (the quick pass does this for its own
+// finds), then their candidates' pages.
+if (joinedNew.length && cfg.discovery?.graphPerNewApp !== false) {
+  const g = await discover({ cfg, topics: TOPICS, apps, seen, coreRank: coreNow, base, settle, charts: false, searches: false, graphOf: joinedNew, pages: false, client, gate: makeGate(), now, mode: 'daily', log });
+  const more = [...g.cands.keys()].filter((id) => !planned.has(id));
+  for (const id of more) {
+    if (!cands.has(id)) cands.set(id, g.cands.get(id));
+    planned.add(id);
+  }
+  stats.graphNew = { apps: joinedNew.length, req: g.disc.req, cands: more.length };
+  await pool(more, 3, checkApp);
+}
+
+stats.pageStop = pageStop;
+
+// Today's ranks for every app (also when its details call failed). Apps this run did not look at (not seen in a
+// list for long and barely growing) are marked stale: the page and the quick counts leave them out. An app whose
+// page failed today keeps its place and yesterday's data.
 for (const id in apps) {
   const a = apps[id];
   a.ranks = chartRank[id] || {};
   for (const [c, r] of Object.entries(a.ranks)) ((hist.ranks[id] ||= {})[`${c}|${r.c}`] ||= {})[slot] = r.p;
-  a.sr = searchRank[id] || {};
+  a.sr = Object.fromEntries(inTopics(a).map((t) => [t, searchRank[t]?.[id] || {}]));
   if (seenToday.has(id)) a.lastSeen = today;
-  if (!a.removed) a.stale = !checked.has(id);
+  if (!a.removed) a.stale = !planned.has(id);
+}
+// Forgotten with their history: stale apps not seen in any list for defaults.forgetAfterUnseenDays, and apps gone
+// from Google Play for 60 days ("left" in data/seen.json keeps when they were found).
+const FORGET_DAYS = cfg.defaults?.forgetAfterUnseenDays ?? 120;
+for (const id of Object.keys(apps)) {
+  const a = apps[id];
+  const gone = a.removed && now - Date.parse(a.removedAt || a.lastSeen || a.firstSeen) > 60 * DAY;
+  const old = a.stale && !a.removed && now - Date.parse(a.lastSeen || a.firstSeen) > FORGET_DAYS * DAY;
+  if (!gone && !old) continue;
+  for (const [t, m] of Object.entries(a.topics || {})) leftPut(seen, id, t, m, today);
+  delete apps[id];
+  stats.forgotten = (stats.forgotten || 0) + 1;
 }
 stats.seen = seenToday.size;
 stats.followed = Object.keys(apps).filter((id) => !apps[id].removed && !apps[id].stale).length;
+for (const t of TOPICS) stats.topics[t.id].members = Object.values(apps).filter((a) => !a.removed && a.topics?.[t.id]).length;
 
 // Do not save anything when Google blocked us or the search/chart pages stopped working.
 const problems = [];
-if (stats.details === 0 || stats.detailsFail > stats.details) problems.push('most app pages failed');
+if (stats.details === 0 || stats.detailsFail + (stats.detailsSkipped || 0) > stats.details) {
+  problems.push(`most app pages failed${pageStop ? ` (stopped: ${pageStop})` : ''}`);
+}
 if (stats.searchHits === 0) problems.push('every search came back empty');
 if (stats.chart === 0) problems.push('every chart request failed');
 
 // ---- 6. Review languages (country andaaj, scripts/geo.mjs): one page of the newest reviews per language gives
-// reviews per 30 days. A language mix changes slowly, so each app is fetched about every 14 days, ~21 apps a day.
+// reviews per 30 days. A language mix changes slowly: each app is due about every 14 days (geo.reviews.everyDays),
+// but the geo.reviews.maxMinutes cap (4 minutes, about 50 apps a day) makes it about every 3 weeks with ~1,000
+// followed apps, and a newly followed app gets its first review data within about 3 weeks.
 // This step never makes the run fail: on trouble it saves fewer apps, and the rest stay due for the next run.
 const GEO = cfg.geo;
 let revData = readJson(REV_FILE, null);
@@ -397,16 +610,13 @@ if (GEO) {
 if (GEO && !problems.length) {
   const R = GEO.reviews;
   const rs = (stats.reviews = { apps: 0, req: 0, fail: 0, stop: null });
-  const statusOf = (e) => e?.status || e?.response?.statusCode;
-  const busy = (e) => [429, 503].includes(statusOf(e)) || /429|503|too many/i.test(String(e?.message || e));
-  // got (inside google-play-scraper) has no default timeout: one unanswered request would hold back saving the
-  // whole day's data. A timeout counts as an ordinary error (one retry, then the app stays due).
+  // A timeout counts as an ordinary error (one retry, then the app stays due).
   const reqOpts = { timeout: { request: 30000 } };
   try {
-    const cands = Object.keys(apps)
+    const revCands = Object.keys(apps)
       .filter((id) => !apps[id].removed && !apps[id].stale && checked.has(id))
       .map((id) => ({ id, m: momentum(id) }));
-    const due = reviewsDue(cands, revData.apps, today, R, stats.followed);
+    const due = reviewsDue(revCands, revData.apps, today, R, stats.followed);
     const t0 = Date.now();
     await pool(due, R.concurrency, async (id) => {
       if (rs.stop || Date.now() - t0 > R.maxMinutes * 60e3) return;
@@ -445,7 +655,8 @@ if (GEO && !problems.length) {
   }
 }
 
-console.log(JSON.stringify(stats));
+console.log(JSON.stringify({ ...stats, disc: undefined }));
+console.log(`Discovery: ${JSON.stringify(stats.disc)}`);
 if (problems.length) {
   fs.writeFileSync(RUN_FILE, JSON.stringify({ ...stats, failed: problems }, null, 2));
   console.error(`Data not saved: ${problems.join(', ')}. Google Play may be blocking or has changed its pages.`);
@@ -462,7 +673,26 @@ for (const id in hist.ranks) if (!apps[id]) delete hist.ranks[id];
 for (const f of fs.readdirSync(ICON_DIR)) if (!apps[f.replace(/\.webp$/, '')]) fs.unlinkSync(path.join(ICON_DIR, f));
 fs.writeFileSync(APPS_FILE, JSON.stringify(apps));
 fs.writeFileSync(HIST_FILE, JSON.stringify(hist));
-fs.writeFileSync(IGN_FILE, JSON.stringify(ignored));
+for (const id in seen.apps) if (!(now - Date.parse(seen.apps[id][4]) <= SEEN_DAYS * DAY)) delete seen.apps[id];
+leftPrune(seen, now);
+fs.writeFileSync(SEEN_FILE, JSON.stringify(seen));
+fs.writeFileSync(SUG_FILE, JSON.stringify(sug));
+// Top 10 of each topic's core searches, for the quick passes (rule "no topic word, but core search rank").
+const coreOut = { ...coreRankPrev };
+for (const t of TOPICS) {
+  if (!Object.keys(coreRank[t.id] || {}).length) continue; // the core searches failed: keep yesterday's
+  coreOut[t.id] = Object.fromEntries(Object.entries(coreRank[t.id]).filter(([, r]) => r <= 10).sort((x, y) => x[1] - y[1]));
+}
+fs.writeFileSync(CORE_FILE, JSON.stringify(coreOut));
+// When each topic started (start; its first daily run: baseAt), the keys of its rules and search terms and when they
+// last changed. Switched-off topics keep their entry with "off": switched on again, their next run is a new baseline.
+const stateOut = {};
+for (const [id, st] of Object.entries(state)) if (!ON.has(id)) stateOut[id] = { ...st, off: st.off ?? now };
+for (const t of TOPICS) {
+  const k = topicKeys(t, cfg);
+  stateOut[t.id] = base.has(t.id) ? { start: starts[t.id] ?? now, baseAt: now, ...k } : { ...state[t.id], start: starts[t.id] ?? now, ...k };
+}
+fs.writeFileSync(STATE_FILE, JSON.stringify(stateOut, null, 1));
 // A damaged ticks.json must never stop the day's data from being saved (and is not overwritten, so it can be repaired).
 try {
   const ticks = readJson(TICKS_FILE, null) || newTicks();
@@ -479,3 +709,5 @@ if (GEO) {
   fs.writeFileSync(REV_FILE, JSON.stringify(revData));
 }
 fs.writeFileSync(RUN_FILE, JSON.stringify(stats, null, 2));
+// The workflow names its commit "Daily data" only when this run really collected.
+if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'collected=true\n');

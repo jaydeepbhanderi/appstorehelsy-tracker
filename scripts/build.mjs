@@ -1,10 +1,16 @@
-// Turns the saved history into the numbers the page shows (site/data.json).
+// Turns the saved history into the numbers the page shows, one file per topic (topics/<id>.json):
+//   site/topics.json   list of topics for the page's topic switcher (apps, new apps, found today / yesterday)
+//   site/t/<id>.json   the apps of one topic with their numbers (site/data.json = copy of the gallery file, for
+//                      pages still cached with the old address)
+// Per app (computed once, even when the app is in two topics):
 //   d1  = installs per 24 hours from Google's two latest updates of the app's count (data/ticks.json, scripts/ticks.mjs);
 //         apps with no count history yet: installs gained since the previous snapshot, scaled to 24 hours
 //   d7  = average installs per day over about the last 7 days
 //   d30 = average installs per day over about the last 30 days
 //   est = total installs / days since release (a rough estimate, used until history exists)
 //   g   = country andaaj (estimate): [confidence, daily-share lines, total-share lines] (scripts/geo.mjs)
+// Per app and topic: fd = when the tracker found it in the topic (ms), via = how, base = found by the topic's first
+// run (not counted as "found today"), fl = rule flags (also-vault, ...), sr = search ranks of the topic's rank term.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +32,7 @@ import {
   windowOf,
 } from './geo.mjs';
 import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
+import { followOf, loadTopics, oldData } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => {
@@ -33,10 +40,22 @@ const read = (f, d) => {
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : d;
 };
 const cfg = read('config.json');
+const topics = loadTopics(ROOT);
+const topicIds = new Set(topics.map((T) => T.id));
 const apps = read('data/apps.json', {});
+{
+  const why = oldData(ROOT, apps);
+  if (why) {
+    console.error(`Old data format (${why}): run node scripts/migrate-topics.mjs first. Page data not built.`);
+    process.exit(1);
+  }
+}
 const hist = read('data/history.json', { snaps: [], apps: {} });
 const run = read('data/last-run.json', null);
 const DAY = 864e5;
+// Days on the page are India days (the owner's time zone, UTC+5:30, no summer time).
+const IST = 5.5 * 3600e3;
+const dayOf = (t) => Math.floor((t + IST) / DAY);
 const latest = hist.snaps.at(-1) || Date.now();
 // Every count Google showed us, from the daily run and the quick checks (scripts/ticks.mjs).
 let ticks = null;
@@ -50,8 +69,13 @@ try {
 }
 const checkedAt = lastCheck(ticks, latest);
 const active = googleActive(ticks, checkedAt);
-const watch = new Set(cfg.watchlist || []);
-const srOk = run?.rankTerm === (cfg.rankTerm || 'gallery').toLowerCase();
+const rankTop = cfg.rankTop || 30;
+// Search ranks are only shown when they were collected for the topic's current rank term (a changed term shows
+// none until the next daily run). last-run.json: rankTerms { topic: term }, or the older rankTerm (gallery only).
+function srOk(T) {
+  const term = run?.rankTerms?.[T.id] ?? (T.id === 'gallery' ? run?.rankTerm : undefined);
+  return term == null || String(term).toLowerCase() === String(T.find?.rankTerm || '').toLowerCase();
+}
 
 function points(id) {
   const arr = hist.apps[id] || [];
@@ -121,14 +145,15 @@ function rankMoves(id, a) {
   return out;
 }
 
-const list = [];
+const list = []; // [{ e: the app's numbers, a: its apps.json row }], apps in at least one switched-on topic
 const geoIn = []; // per-app inputs of the country andaaj (below)
 for (const [id, a] of Object.entries(apps)) {
   if (a.removed || a.stale) continue;
+  if (!Object.keys(a.topics || {}).some((t) => topicIds.has(t))) continue;
   let pts = points(id);
   // Not updated for 3+ days: leave it out. Not in the latest snapshot: show totals but no daily numbers.
   let lagDays = pts.length ? (latest - pts.at(-1)[0]) / DAY : Infinity;
-  // An app you just added from the dashboard has no daily snapshot yet: its first count (inst0) is shown
+  // An app just found by a quick discovery pass has no daily snapshot yet: its first count (inst0) is shown
   // with no daily numbers until the daily job has looked at it.
   const manual = lagDays > 3 && a.inst0 != null && a.inst0At >= latest - 3 * DAY;
   if (manual) {
@@ -181,7 +206,7 @@ for (const [id, a] of Object.entries(apps)) {
     const sd = Math.sqrt(last30.reduce((s, x) => s + (x - mean) ** 2, 0) / last30.length);
     cv = mean > 0 ? +(sd / mean).toFixed(2) : null;
   }
-  list.push({
+  const e = {
     id,
     t: a.t,
     dev: a.dev,
@@ -206,17 +231,14 @@ for (const [id, a] of Object.entries(apps)) {
     spark: last30,
     ranks: a.ranks || {},
     mv: fresh ? rankMoves(id, a) : {},
-    // Search rank only within the top `rankTop` results (same depth in every country), and only when it was
-    // collected for the same search term (older data used the best of many searches).
-    sr: srOk ? Object.fromEntries(Object.entries(a.sr || {}).filter(([, p]) => p <= (cfg.rankTop || 30))) : {},
     score: a.score,
     ratings: a.ratings || 0,
     upd: updDays,
     // date of the app's last update on Google Play (YYYY-MM-DD)
     ud: a.upd ? new Date(a.upd).toISOString().slice(0, 10) : null,
-    w: watch.has(id),
-  });
-  geoIn.push({ e: list.at(-1), id, a, manual, t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
+  };
+  list.push({ e, a });
+  geoIn.push({ e, id, a, manual, t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
 }
 
 // ---- Country andaaj (estimate): the exact worldwide numbers split over countries (scripts/geo.mjs, config.json "geo").
@@ -224,7 +246,8 @@ for (const [id, a] of Object.entries(apps)) {
 // Keeps data/geo-state.json (per-country totals) and data/geo-calib.json (fits from the exact daily numbers).
 // Every update is keyed to the snapshot time, so building the same snapshot again changes nothing.
 function andaaj(items) {
-  const G = cfg.geo;
+  // Preinstalled apps: config.json geo.preinstalled plus every topic's own list (Google Calendar, ...).
+  const G = { ...cfg.geo, preinstalled: [...new Set([...(cfg.geo.preinstalled || []), ...topics.flatMap((T) => T.preinstalled || [])])] };
   const P0 = G.params;
   const C = G.calib;
   const keys = keysOf(G);
@@ -314,37 +337,120 @@ if (cfg.geo) {
     geoOut = andaaj(geoIn);
   } catch (e) {
     // The country andaaj must never stop the worldwide numbers from being published.
-    for (const x of list) delete x.g;
+    for (const x of list) delete x.e.g;
     console.log(`::warning::Country andaaj skipped: ${e.stack || e.message}`);
   }
 }
 
-const out = {
-  gen: latest,
-  // latest count check (daily run or quick check)
-  chk: checkedAt,
-  snaps: hist.snaps.length,
-  first: hist.snaps[0] || null,
-  category: cfg.category,
-  rules: {
-    newDays: cfg.newDays,
-    risingMaxAgeDays: cfg.risingMaxAgeDays,
-    risingMinDaily: cfg.risingMinDaily,
-    stableMinAgeDays: cfg.stableMinAgeDays,
-  },
-  countries: cfg.chartCountries,
-  rankTerm: cfg.rankTerm || 'gallery',
-  rankTop: cfg.rankTop || 30,
-  // For the page's "+ Add app" button (it opens a GitHub issue here) and its "My apps" list.
-  repo: cfg.repo || process.env.GITHUB_REPOSITORY || null,
-  watch: [...watch],
-  // Apps you added that Google Play does not have (wrong link) or no longer has.
-  watchGone: [...watch].filter((id) => apps[id]?.removed || (run?.watchMissing || []).includes(id)),
-  run,
-  // Country andaaj settings for the page (null when config.json has no "geo").
-  geo: geoOut,
-  apps: list,
-};
-fs.mkdirSync(path.join(ROOT, 'site'), { recursive: true });
-fs.writeFileSync(path.join(ROOT, 'site/data.json'), JSON.stringify(out));
-console.log(`site/data.json: ${list.length} apps, ${hist.snaps.length} snapshots` + (geoOut ? `, country andaaj ${JSON.stringify(geoOut.n)}` : ''));
+// ---- One file per topic
+// First data of the tracker (first count check or daily snapshot).
+const firstData = Math.min(hist.snaps[0] ?? Infinity, ticks?.checks?.[0] ?? Infinity);
+// When the topic was switched on: data/topics-state.json (written by collect.mjs at the topic's first run), else the
+// time its first run found its apps (base apps); never before the tracker's first data. Used for "days of data" and
+// the page's "daily installs are filling in" box.
+const tstate = read('data/topics-state.json', {});
+function startOf(T) {
+  const s = tstate?.[T.id]?.start;
+  if (Number.isFinite(s)) return Number.isFinite(firstData) ? Math.max(s, firstData) : s;
+  const fds = (base) =>
+    Object.values(apps)
+      .map((a) => a.topics?.[T.id])
+      .filter((m) => m && Number.isFinite(m.fd) && (!base || m.base))
+      .map((m) => m.fd);
+  const f = fds(true).length ? fds(true) : fds(false);
+  if (!f.length) return null;
+  const t = Math.min(...f);
+  return Number.isFinite(firstData) ? Math.max(t, firstData) : t;
+}
+// Countries of a topic's apps (chart rank, search rank or own estimate line), in config order.
+function countriesOf(rows) {
+  const have = new Set();
+  for (const x of rows) {
+    for (const c of [...Object.keys(x.ranks || {}), ...Object.keys(x.sr || {})]) have.add(c);
+    for (const m of String(x.g?.[1] || '').matchAll(/\b([a-z]{2})\d+/g)) have.add(m[1]);
+  }
+  const order = cfg.countries?.charts || [];
+  return [...order.filter((c) => have.has(c)), ...[...have].filter((c) => !order.includes(c)).sort()];
+}
+const today = dayOf(checkedAt);
+const index = [];
+const files = {};
+for (const T of topics) {
+  const F = followOf(T, cfg);
+  const start = startOf(T);
+  const useSr = srOk(T);
+  const rows = [];
+  for (const { e, a } of list) {
+    const m = a.topics?.[T.id];
+    if (!m) continue;
+    rows.push({
+      ...e,
+      // Search rank only within the top `rankTop` results (same depth in every country).
+      sr: useSr ? Object.fromEntries(Object.entries(a.sr?.[T.id] || {}).filter(([, p]) => p <= rankTop)) : {},
+      fd: Number.isFinite(m.fd) ? m.fd : null,
+      via: Array.isArray(m.via) ? m.via : [],
+      base: !!m.base,
+      fl: Array.isArray(m.fl) ? m.fl : [],
+    });
+  }
+  // Found by the tracker (the topic's first run excluded): today / yesterday in India time.
+  const found = rows.filter((x) => !x.base && x.fd != null);
+  // (the snapshot of the run that switched the topic on is taken at the start of that run, a little before)
+  const snaps = start != null ? hist.snaps.filter((t) => t >= start - 3600e3) : rows.length ? hist.snaps : [];
+  const rules = {
+    newDays: F.newDays,
+    risingMaxAgeDays: F.risingMaxAgeDays,
+    risingMinDaily: F.risingMinDaily,
+    stableMinAgeDays: F.stableMinAgeDays,
+  };
+  const topic = { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [] };
+  files[T.id] = {
+    gen: latest,
+    // latest count check (daily run or quick check)
+    chk: checkedAt,
+    snaps: snaps.length,
+    first: snaps[0] ?? null,
+    topic,
+    rules,
+    countries: countriesOf(rows),
+    rankTerm: T.find?.rankTerm || T.id,
+    rankTop,
+    run,
+    // Country andaaj settings for the page (null when config.json has no "geo").
+    geo: geoOut,
+    apps: rows,
+  };
+  index.push({
+    id: T.id,
+    label: T.label,
+    about: T.about || '',
+    n: rows.length,
+    new30: rows.filter((x) => x.relOk && x.age <= F.newDays).length,
+    today: found.filter((x) => dayOf(x.fd) === today).length,
+    yday: found.filter((x) => dayOf(x.fd) === today - 1).length,
+    start,
+    rankTerm: T.find?.rankTerm || T.id,
+    rankTop,
+    // Found times of the last 8 days, for the page's "new since your last visit" badge.
+    recent: found.map((x) => x.fd).filter((t) => t >= checkedAt - 8 * DAY).sort((x, y) => x - y),
+  });
+}
+
+const site = path.join(ROOT, 'site');
+fs.mkdirSync(path.join(site, 't'), { recursive: true });
+for (const [id, f] of Object.entries(files)) fs.writeFileSync(path.join(site, 't', `${id}.json`), JSON.stringify(f));
+// Files of topics that were switched off or renamed go away (upload.mjs uploads every file in site/t).
+for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') && !files[f.slice(0, -5)]) fs.rmSync(path.join(site, 't', f));
+const def = files[cfg.defaultTopic] ? cfg.defaultTopic : topics[0]?.id ?? null;
+fs.writeFileSync(
+  path.join(site, 'topics.json'),
+  JSON.stringify({ gen: latest, chk: checkedAt, snaps: hist.snaps.length, first: hist.snaps[0] ?? null, def, run, topics: index })
+);
+// Pages still cached with the old address load data.json: the gallery topic (or the first one).
+const old = files.gallery || (def && files[def]);
+if (old) fs.writeFileSync(path.join(site, 'data.json'), JSON.stringify(old));
+console.log(
+  `site/topics.json: ${index.map((x) => `${x.id} ${x.n} apps (found today ${x.today})`).join(', ')}; ${list.length} apps in all, ` +
+    `${hist.snaps.length} snapshots` +
+    (geoOut ? `, country andaaj ${JSON.stringify(geoOut.n)}` : '')
+);

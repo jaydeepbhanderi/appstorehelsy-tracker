@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCheck, dailyOf, DAY, googleActive, lastCheck, newTicks, observe, prune, updatesOf } from './ticks.mjs';
+import { addCheck, countDue, dailyOf, DAY, googleActive, lastCheck, newTicks, observe, prune, updatesOf } from './ticks.mjs';
 
 const H = 3600e3;
 const T0 = Date.UTC(2026, 11, 18, 5, 27);
@@ -149,4 +149,36 @@ test('addCheck and lastCheck', () => {
   assert.equal(lastCheck(t, 7), 9);
   assert.equal(lastCheck(t, 11), 11);
   assert.equal(lastCheck(null, 3), 3);
+});
+
+test('countDue: older apps with few daily installs every 8 hours, all others at every check', () => {
+  const counts = { slowMinAgeDays: 30, slowBelowDaily: 200, slowEveryHours: 8 };
+  const now = T0 + 48 * H;
+  const t = newTicks();
+  // two updates a day apart; last seen `last` hours before now
+  const app = (id, perDay, last) => {
+    for (const [h, v] of [[0, 1000], [2, 1000 + perDay], [26, 1000 + 2 * perDay], [48 - last, 1000 + 2 * perDay]]) observe(t, id, T0 + h * H, v);
+  };
+  app('slow4', 50, 4); // counted at the last check (4 h ago): waits
+  app('slow8', 50, 8); // 8 h ago: due
+  app('slow7', 50, 7); // 7 h ago: due (GitHub starts late; 6.5 h is enough)
+  app('busy', 5000, 4); // many daily installs: every check
+  app('young', 50, 4); // released 10 days ago: every check
+  app('norel', 50, 4); // no release date: counted as old
+  const apps = {
+    slow4: { rel: '2024-01-01' },
+    slow8: { rel: '2024-01-01' },
+    slow7: { rel: '2024-01-01' },
+    busy: { rel: '2024-01-01' },
+    young: { rel: new Date(now - 10 * DAY).toISOString().slice(0, 10) },
+    norel: {},
+    fresh: { rel: '2024-01-01' }, // no count yet (just found)
+  };
+  const { due, later } = countDue(Object.keys(apps), apps, t, now, counts);
+  assert.deepEqual(later.sort(), ['norel', 'slow4']);
+  assert.deepEqual(due.sort(), ['busy', 'fresh', 'slow7', 'slow8', 'young']);
+  // daily installs unknown (no update seen yet): every check
+  const t2 = newTicks();
+  observe(t2, 'flat', now - 4 * H, 500);
+  assert.deepEqual(countDue(['flat'], { flat: { rel: '2024-01-01' } }, t2, now, counts).due, ['flat']);
 });

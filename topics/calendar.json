@@ -1,0 +1,64 @@
+{
+  "id": "calendar",
+  "label": "Calendar",
+  "on": true,
+  "order": 2,
+  "about": "Calendar apps, including Hijri, Panchang, Vietnamese lunar and shift-work calendars. Not included: planners, agendas and to-do apps without a calendar in their name, period trackers, birthday, countdown and Ramadan timetable apps, calendar makers.",
+  "find": {
+    "seedTerms": ["calendar", "calendar app", "calendar 2027", "calendar widget", "shared calendar", "calendar planner", "lunar calendar", "hijri calendar", "panchang", "shift calendar"],
+    "suggestFrom": ["calendar", "calendar app"],
+    "termExclude": "period|ovulation|pregnan|vault|lock|hide|wallpaper|theme|launcher|keyboard|game|maker|printable|horoscope|moon|countdown|habit|birthday|advent",
+    "modifiers": true,
+    "local": [
+      ["calendário", "br", "pt"], ["calendario", "mx", "es"], ["calendario de turnos", "mx", "es"], ["kalender", "id", "id"],
+      ["takvim", "tr", "tr"], ["lịch", "vn", "vi"], ["lịch âm", "vn", "vi"], ["lịch vạn niên", "vn", "vi"],
+      ["تقويم", "eg", "ar"], ["التقويم 2027", "eg", "ar"], ["kalender", "de", "de"], ["календарь", "ru", "ru"],
+      ["カレンダー", "jp", "ja"], ["캘린더", "kr", "ko"], ["달력", "kr", "ko"], ["कैलेंडर 2027", "in", "hi"],
+      ["ক্যালেন্ডার", "bd", "bn"], ["کیلنڈر", "pk", "ur"]
+    ],
+    "rankTerm": "calendar",
+    "coreTerms": ["calendar", "calendar app", "calendar 2027"],
+    "quickTerms": ["calendar", "calendar app", "calendar 2027", "shared calendar", "calendar widget"],
+    "chartCategories": ["PRODUCTIVITY", "TOOLS", "LIFESTYLE", "BUSINESS"]
+  },
+  "rules": {
+    "genres": ["Productivity", "Tools", "Business", "Lifestyle", "Personalization", "Social", "Books & Reference", "Parenting", "Events"],
+    "is": "calend|kalend|calendr|calendario|календар|カレンダー|캘린더|달력|日历|日曆|月历|农历|農曆|黄历|黃曆|万年历|萬年曆|(?<!du )\\blịch\\b(?! (sử|trình|học))|\\blich ?(van ?nien|am|viet|ta)\\b|takvim|takwim|تقويم|تقویم|کیلنڈر|جنتری|panchang|पंचांग|पञ्चाङ्ग|कैलेंडर|दिनदर्शिका|पात्रो|\\bpatro\\b|jantri|ক্যালেন্ডার|পঞ্জিকা|panjika|క్యాలెండర్|పంచాంగం|ಕ್ಯಾಲೆಂಡರ್|ಪಂಚಾಂಗ|காலண்டர்|நாட்காட்டி|பஞ்சாங்கம்|കലണ്ടർ|പഞ്ചാംഗം|કેલેન્ડર|પંચાંગ|ਕੈਲੰਡਰ|ਜੰਤਰੀ|ปฏิทิน|ប្រតិទិន|ပြက္ခဒိန်|לוח שנה",
+    "isName": "planner|agenda",
+    "isSoft": "\\b20[2-3]\\d\\b|kalnirnay|almanac|hijri",
+    "softRescue": { "maxRank": 10 },
+    "not": {
+      "vault": {
+        "title": "calculat|\\bcalc\\b|\\bapp ?lock|applock|app hider|hide (apps?|games?|photos?|pictures?|videos?)|clock vault|private browser|incognito",
+        "name": "vault|\\block(er)?\\b|\\bhid(e|den)\\b|secret",
+        "lead": "vault|\\bhid(e|den|ing)\\b|secret|disguis|calculator"
+      },
+      "health": {
+        "title": "period|ovulat|pregnan|fertil|menstru|\\bcycle\\b|\\bpill\\b|baby|due date|diet|workout|fitness|calorie|\\bmood",
+        "lead": "period|ovulat|pregnan|fertil|menstru|symptom"
+      },
+      "todo": {
+        "name": "\\bto ?-?dos?\\b|\\btasks?\\b|habit|\\bnotes?\\b|notepad|journal|diary|checklist|routine|adhd|\\blists?\\b|organi[sz]er",
+        "lead": "\\bto ?-?dos?\\b|\\btasks?\\b|habit|\\bnotes?\\b|journal|checklist|routine"
+      },
+      "school": {
+        "name": "school|student|\\bexams?\\b|timetable|homework|\\bgrades?\\b|\\bclass(es)?\\b|\\bkids?\\b|children|lịch học|thời khóa biểu",
+        "lead": "school|student|homework|\\bgrades?\\b|timetable|teacher"
+      },
+      "other": {
+        "title": "wallpaper|(?<!calendar )launcher|keyboard|\\btheme|icon pack|birthday|countdown|anniversary|advent|\\bmoon|lunar phase|fishing|garden|\\btides?\\b|horoscope|zodiac|astrolog|kundli|kundali|booking|\\bcrm\\b|maker|printable|photo calendar|lock ?screen|home design|pagan|spiritual|ramadan|iftar|sehri|suhoor|e-?mail\\b|\\bmail\\b|\\bhotel|\\bpms\\b|\\bfgts\\b|\\bsaque\\b",
+        "lead": "booking|clients?\\b|invoice|wallpaper"
+      }
+    },
+    "lead": {
+      "chars": 400,
+      "yes": "calend|events?\\b|appointment|schedul|agenda|month(ly)?\\b|week(ly)?\\b|widgets?\\b|holidays?|festival|reminders?\\b|meetings?\\b|\\bday view",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "allow": [],
+    "block": []
+  },
+  "follow": { "newDays": 30, "minInstallsOld": 100000, "risingMinDaily": 2000 },
+  "preinstalled": ["com.google.android.calendar", "com.samsung.android.calendar", "com.oplus.calendar"]
+}

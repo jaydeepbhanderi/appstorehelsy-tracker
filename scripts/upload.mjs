@@ -58,7 +58,7 @@ try {
 
 const iconDir = path.join(ROOT, 'site/icons');
 const icons = fs.existsSync(iconDir) ? fs.readdirSync(iconDir).filter((f) => !have.has(f)) : [];
-// A failed icon is only a warning (it is tried again tomorrow); data.json and index.html must succeed.
+// A failed icon is only a warning (it is tried again tomorrow); the data files and index.html must succeed.
 let next = 0;
 let iconFails = 0;
 await Promise.all(
@@ -75,9 +75,14 @@ await Promise.all(
     }
   })
 );
-await put('data.json');
-// Results of "+ Add app" requests; uploaded after data.json so the page finds the new app when it sees the result.
-if (fs.existsSync(path.join(ROOT, 'site/adds.json'))) await put('adds.json');
+// Data: one file per topic (t/<id>.json), data.json (for pages still cached with the old address), then the topic
+// list. The page asks for all of them with ?v=<status.json uploadedAt>, and status.json is uploaded last, so a page
+// never mixes old and new files.
+const tDir = path.join(ROOT, 'site/t');
+const topicFiles = fs.existsSync(tDir) ? fs.readdirSync(tDir).filter((f) => f.endsWith('.json')) : [];
+for (const f of topicFiles) await put(`t/${f}`);
+if (fs.existsSync(path.join(ROOT, 'site/data.json'))) await put('data.json');
+await put('topics.json');
 // The CDN keeps index.html in its cache for a long time (no purge without the account key). So the page is uploaded
 // as app.js under a new address each time it changes (app.js?v=<hash>), and index.html is a small shell that never
 // changes: it reads status.json (never cached) and loads that app.js. site/index.html stays the whole page (local use).
@@ -92,5 +97,8 @@ fs.writeFileSync(
   JSON.stringify({ uploadedAt: new Date().toISOString(), run: process.env.GITHUB_RUN_ID || 'local', icons: icons.length - iconFails, app: appHash })
 );
 await put('status.json');
-console.log(`Uploaded to Bunny: ${icons.length - iconFails} new icons, data.json, index.html${cfg.bunny.siteUrl ? ` -> ${cfg.bunny.siteUrl}` : ''}`);
+console.log(
+  `Uploaded to Bunny: ${icons.length - iconFails} new icons, ${topicFiles.length} topic files, topics.json, data.json, index.html` +
+    (cfg.bunny.siteUrl ? ` -> ${cfg.bunny.siteUrl}` : '')
+);
 

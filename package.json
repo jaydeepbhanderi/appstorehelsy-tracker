@@ -2,7 +2,7 @@
   "name": "appstorehelsy-tracker",
   "private": true,
   "type": "module",
-  "description": "Gallery category tracker for Google Play: daily installs, new apps, country chart ranks.",
+  "description": "Google Play topic tracker (gallery, calendar, PDF reader): daily installs, new apps found automatically, country chart ranks.",
   "scripts": {
     "collect": "node scripts/collect.mjs",
     "build": "node scripts/build.mjs",

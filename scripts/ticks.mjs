@@ -4,7 +4,7 @@
 // 18 Dec 2026 (05:27 to 11:30 UTC) 23 of 276 counts changed from 05:27 to 07:27, 25 from 07:27 to 11:23 and only 2 in
 // both (a big step, then a small one about 3 hours later). Working assumption: about one update per app per day.
 // Two counts taken 15 hours apart can therefore hold a full day of installs, or none at all. So every count the
-// tracker sees is kept here (the daily run, the quick checks every few hours and "+ Add app"), and daily installs
+// tracker sees is kept here (the daily run, the quick checks every few hours and their new finds), and daily installs
 // are the installs Google added between its two latest updates of the app, per 24 hours.
 //
 // data/ticks.json: { v: 1, checks: [time, ...], apps: { appId: [[firstSeen, count, lastSeen], ...] } }
@@ -112,3 +112,26 @@ export function googleActive(ticks, now) {
 
 // Time of the latest check: the newest full check, or the daily snapshot if that is newer.
 export const lastCheck = (ticks, snapT) => Math.max(snapT || 0, ticks?.checks?.at(-1) || 0);
+
+// Tiered quick checks (config.json "counts"; saves GitHub minutes): an app released more than slowMinAgeDays ago (or
+// with no release date) whose daily installs are known and under slowBelowDaily is counted only when its count was
+// last seen slowEveryHours ago or more (90 minutes earlier is fine: GitHub starts scheduled jobs late). With checks
+// every 4 hours that is every other check (22:17, 06:17, 14:17 UTC), so dailyOf still sees it within every day.
+// Apps without a count yet, new apps and growing apps are counted at every check. Returns { due, later } (app ids).
+export function countDue(ids, apps, ticks, now, counts = {}, active = true) {
+  const minAge = (counts.slowMinAgeDays ?? 30) * DAY;
+  const below = counts.slowBelowDaily ?? 200;
+  const every = (counts.slowEveryHours ?? 8) * 3600e3 - 90 * 60e3;
+  const due = [];
+  const later = [];
+  for (const id of ids) {
+    const rows = ticks?.apps?.[id];
+    const rel = Date.parse(apps[id]?.rel || '');
+    const old = Number.isNaN(rel) || now - rel > minAge;
+    const d = old && rows?.length ? dailyOf(rows, now, active) : null;
+    const slow = d != null && d.d1 < below;
+    if (slow && now - rows.at(-1)[2] < every) later.push(id);
+    else due.push(id);
+  }
+  return { due, later };
+}

@@ -1,98 +1,103 @@
 {
-  "category": "Gallery",
-  "repo": "jaydeepbhanderi/appstorehelsy-tracker",
-  "seedTerms": [
-    "gallery",
-    "photo gallery",
-    "gallery app",
-    "gallery vault",
-    "gallery hd",
-    "gallery lock",
-    "photo album",
-    "hide photos"
-  ],
-  "suggestFrom": [
-    "gallery",
-    "photo gallery",
-    "album"
-  ],
-  "termExclude": "wallpaper|theme|launcher|keyboard|ringtone|game|cover|art grabber|maker|screensaver",
-  "coreTerms": [
-    "gallery",
-    "photo gallery",
-    "gallery app"
-  ],
-  "coreSearchTop": 30,
-  "rankTerm": "gallery",
+  "name": "Play Tracker",
+  "defaultTopic": "gallery",
+  "countries": {
+    "search": [
+      "us",
+      "in",
+      "br",
+      "id",
+      "de",
+      "gb",
+      "mx",
+      "tr",
+      "vn",
+      "ph",
+      "jp",
+      "eg"
+    ],
+    "charts": [
+      "us",
+      "in",
+      "br",
+      "id",
+      "de",
+      "gb",
+      "mx",
+      "tr",
+      "vn",
+      "ph",
+      "jp",
+      "eg",
+      "pk",
+      "bd",
+      "ng",
+      "sa",
+      "ru",
+      "fr",
+      "it",
+      "es",
+      "th",
+      "kr"
+    ],
+    "newChart": [
+      "in",
+      "vn",
+      "bd",
+      "ng",
+      "th",
+      "sa",
+      "tr",
+      "kr",
+      "jp",
+      "us",
+      "br",
+      "mx"
+    ],
+    "movers": [
+      "in",
+      "us",
+      "br",
+      "vn",
+      "id",
+      "tr"
+    ],
+    "quickSearch": [
+      "us",
+      "in",
+      "br",
+      "jp"
+    ]
+  },
+  "discovery": {
+    "extraNewChartCategories": [
+      "APPLICATION"
+    ],
+    "quickMaxMinutes": 4,
+    "graphPerNewApp": true,
+    "suggestRefreshDays": 7,
+    "seenKeepDays": 45,
+    "suggestMax": 100
+  },
+  "defaults": {
+    "newDays": 30,
+    "risingMaxAgeDays": 60,
+    "risingMinDaily": 2000,
+    "stableMinAgeDays": 180,
+    "dropAfterUnseenDays": 45,
+    "dropBelowDaily": 100,
+    "forgetAfterUnseenDays": 120,
+    "leaveAfterDrops": 3
+  },
+  "counts": {
+    "slowMinAgeDays": 30,
+    "slowBelowDaily": 200,
+    "slowEveryHours": 8
+  },
   "rankTop": 30,
-  "searchCountries": [
-    "us",
-    "in",
-    "br",
-    "id",
-    "de",
-    "gb",
-    "mx",
-    "tr",
-    "vn",
-    "ph",
-    "jp",
-    "eg"
-  ],
-  "chartCountries": [
-    "us",
-    "in",
-    "br",
-    "id",
-    "de",
-    "gb",
-    "mx",
-    "tr",
-    "vn",
-    "ph",
-    "jp",
-    "eg",
-    "pk",
-    "bd",
-    "ng",
-    "sa",
-    "ru",
-    "fr",
-    "it",
-    "es",
-    "th",
-    "kr"
-  ],
-  "chartCategories": [
-    "PHOTOGRAPHY",
-    "PRODUCTIVITY",
-    "TOOLS",
-    "VIDEO_PLAYERS",
-    "PERSONALIZATION"
-  ],
   "chartNum": 200,
   "similarFromTop": 60,
   "developersFromTop": 80,
-  "watchlist": [
-    "com.multigallery.app"
-  ],
-  "galleryWord": "gallery|galer(ie|ia|i|y)|ギャラリー|갤러리|галере|相册|相簿|图库|圖庫",
-  "titleMatch": "album|\\bvault|\\blocker\\b|hide ?(photos?|pictures?|pics|videos?)|photos? ?(&|and)? ?videos? ?(vault|locker|lock|hide|album|manager)|photos? ?(vault|locker|lock|hide|manager|viewer|organi[sz]er|backup)|calculator ?(lock|vault|hide)",
-  "photoWord": "photo|picture|\\bpics?\\b|image|gallery|album|foto|galer",
-  "titleExclude": "editor|collage|\\bprint|stampa|photo ?books?|camera|beauty|selfie|sticker|\\bframe|recover|clean|scanner|\\bai\\b|music|vpn|calendar|slideshow|screensaver|maker|creator|\\bcover|retouch|filter|cut ?out|background|blocker|caller|\\bcall\\b|spam|sms|passkey|password|focus|popup|fps|stock|journal|diary|plugin|language pack|servicing|小黒板|blackboard|construction|\\bapp ?lock|applock|\\bguide\\b",
-  "hardExclude": "wallpaper|ringtone|launcher|keyboard|theme",
-  "allowedGenres": [
-    "Photography",
-    "Tools",
-    "Productivity",
-    "Video Players & Editors"
-  ],
-  "newDays": 30,
-  "risingMaxAgeDays": 60,
-  "risingMinDaily": 2000,
-  "stableMinAgeDays": 180,
-  "dropAfterUnseenDays": 45,
-  "dropBelowDaily": 100,
   "bunny": {
     "storageHost": "sg.storage.bunnycdn.com",
     "storageZone": "appstorehelsy-tracker",
@@ -319,7 +324,7 @@
       "lagHours": 24,
       "concurrency": 3,
       "gapMs": 300,
-      "maxMinutes": 8,
+      "maxMinutes": 4,
       "keepDays": 45
     },
     "calib": {

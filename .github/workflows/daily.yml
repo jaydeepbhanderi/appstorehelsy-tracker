@@ -1,21 +1,25 @@
-name: Daily gallery data
+name: Play Tracker data
 
 on:
   schedule:
-    # Every day at 22:17 UTC (03:47 India time). Same time daily, so "daily installs" cover 24 hours.
+    # Every day at 22:17 UTC (03:47 India time): the full run (scripts/collect.mjs). Same time daily, so the daily
+    # snapshots are 24 hours apart.
     - cron: '17 22 * * *'
-    # Backup 3 hours later, in case GitHub skipped or delayed the main run. It collects only if no data was saved since.
-    - cron: '17 1 * * *'
-    # Quick install-count checks every 4 hours (scripts/quick.mjs). Google updates each app's exact count about once
-    # a day, each app at its own time; these checks see when, so daily installs come from Google's real updates.
-    - cron: '7 3,7,11,15,19 * * *'
+    # 02:17 UTC: quick pass, and the backup of the full run: it collects only if no daily data was saved in 12 hours
+    # (GitHub skipped or delayed the 22:17 run).
+    - cron: '17 2 * * *'
+    # Quick passes every 4 hours (scripts/quick.mjs): new apps from Google Play's new-apps and movers charts and quick
+    # searches (scripts/discover.mjs), then the exact install counts. Google updates each app's count about once a
+    # day, each app at its own time; these checks see when, so daily installs come from Google's real updates.
+    - cron: '17 6,10,14,18 * * *'
   workflow_dispatch:
   push:
-    # A code change rebuilds and re-uploads the page. It collects new data only when the latest
-    # data did not come from the daily job or is older than 20 hours (see scripts/collect.mjs).
+    # A code change rebuilds and re-uploads the page. It collects new data only when the latest data did not come
+    # from the daily job, is older than 20 hours, or a topic was switched on (see scripts/collect.mjs).
     branches: [main]
     paths:
       - 'scripts/**'
+      - 'topics/**'
       - 'site/index.html'
       - 'config.json'
       - 'package.json'
@@ -23,8 +27,6 @@ on:
 
 permissions:
   contents: write
-  issues: read
-  actions: write
 
 concurrency:
   group: daily-data
@@ -36,8 +38,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      # Latest main (not the commit that started the run): a run that waited in the queue behind an
-      # "Add app" run must see the data that run saved.
+      # Latest main (not the commit that started the run): a run that waited in the queue behind another run must
+      # see the data that run saved.
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -52,16 +54,19 @@ jobs:
 
       - name: Collect today's data from Google Play
         id: collect
-        if: github.event.schedule != '7 3,7,11,15,19 * * *'
+        if: github.event.schedule != '17 6,10,14,18 * * *'
         env:
-          BACKUP_RUN: ${{ github.event.schedule == '17 1 * * *' }}
+          BACKUP_RUN: ${{ github.event.schedule == '17 2 * * *' }}
         run: node scripts/collect.mjs
 
-      # Also after the daily run and on a code push; it skips itself when the counts were checked in the last hour.
-      - name: Quick install-count check
+      # Also after the daily run (it skips what the daily run did in the last hour). A code push runs no quick pass
+      # (minutes) unless the push also collected; the page is still rebuilt and uploaded.
+      - name: Quick pass (new apps, install counts)
         id: quick
         if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
-        timeout-minutes: 15
+        timeout-minutes: 20
+        env:
+          QUICK_SKIP: ${{ github.event_name == 'push' && steps.collect.outputs.collected != 'true' }}
         run: node scripts/quick.mjs
 
       - name: Build page data
@@ -73,14 +78,20 @@ jobs:
       - name: Save history to the repository
         if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
         run: |
-          git config user.name "gallery-tracker-bot"
+          git config user.name "play-tracker-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data site/data.json site/icons
+          git add data site/icons
+          # Page files (rebuilt by every job; the upload uses the fresh ones) are saved once a day only, with the daily
+          # data. They exist only after a successful build.
+          if [ "${{ steps.collect.outputs.collected }}" = "true" ]; then
+            for f in site/data.json site/topics.json site/t; do if [ -e "$f" ]; then git add "$f"; fi; done
+          fi
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          if [ "${{ steps.collect.outcome }}" = "success" ]; then msg="Daily data $(date -u +%F)"; else msg="Install counts $(date -u '+%F %H:%M') UTC"; fi
+          if [ "${{ steps.collect.outputs.collected }}" = "true" ]; then msg="Daily data $(date -u +%F)"; else msg="Quick pass $(date -u '+%F %H:%M') UTC"; fi
           git commit -m "$msg"
+          # --autostash: the page files not saved above stay as built (for the upload below) during the rebase
           for i in 1 2 3; do
-            if git pull --rebase -X theirs origin main && git push origin HEAD:main; then exit 0; fi
+            if git pull --rebase --autostash -X theirs origin main && git push origin HEAD:main; then exit 0; fi
             git rebase --abort 2>/dev/null || true
             sleep $((i * 10))
           done
@@ -91,14 +102,3 @@ jobs:
         env:
           BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
         run: node scripts/upload.mjs
-
-      # An "Add app" run that was waiting in the queue can be dropped by GitHub when this run queues behind it.
-      # Start it again if any request is still open.
-      - name: Hand over waiting "Add app" requests
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          n=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --jq '[.[] | select(.pull_request == null) | select(.title | test("^\\s*add app\\b"; "i"))] | length')
-          echo "Open add requests: $n"
-          if [ "${n:-0}" -gt 0 ]; then gh workflow run add-app.yml --ref main; fi
