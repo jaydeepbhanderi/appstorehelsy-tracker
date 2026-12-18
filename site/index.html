@@ -125,7 +125,7 @@ const sh=n=>n==null?'-':n>=1e7?(n/1e7).toFixed(n>=1e9?0:1).replace(/\.0$/,'')+' 
 const flag=c=>c.toUpperCase().replace(/./g,ch=>String.fromCodePoint(127397+ch.charCodeAt(0)));
 const CN={us:'America',in:'India',br:'Brazil',id:'Indonesia',de:'Germany',gb:'UK',mx:'Mexico',tr:'Turkey',vn:'Vietnam',ph:'Philippines',jp:'Japan',eg:'Egypt',pk:'Pakistan',bd:'Bangladesh',ng:'Nigeria',sa:'Saudi Arabia',ru:'Russia',fr:'France',it:'Italy',es:'Spain',th:'Thailand',kr:'Korea'};
 // Play Store chart names: short for chips, full for headings.
-const CAT={PHOTOGRAPHY:'Photo',PRODUCTIVITY:'Productivity',TOOLS:'Tools',VIDEO_PLAYERS:'Video',PERSONALIZATION:'Personal'};
+const CAT={PHOTOGRAPHY:'Photography',PRODUCTIVITY:'Productivity',TOOLS:'Tools',VIDEO_PLAYERS:'Video Players',PERSONALIZATION:'Personalization'};
 const CATL={PHOTOGRAPHY:'Photography',PRODUCTIVITY:'Productivity',TOOLS:'Tools',VIDEO_PLAYERS:'Video Players',PERSONALIZATION:'Personalization'};
 const cname=c=>CN[c]||c.toUpperCase();
 const COUNTRY_TRUTH='Google Play desh pramane install nathi aapatu: darek app no ek j, duniya bhar no aankdo hoy chhe (desh pramane saacha install khali app na developer ne Play Console ma dekhay). AppstoreSpy jeva paid tool desh pramane install no <b>andaaj</b> (model estimate) aape chhe, saacho aankdo nahi. Etle ahi darek desh ma app no saacho Play Store kram batavyo chhe: Top Free chart ane "gallery" search.';
@@ -173,8 +173,9 @@ function bind(){
  $('cty').addEventListener('change',()=>{limit=60;try{localStorage.setItem('gt-cty',$('cty').value)}catch{}draw()});
  addEventListener('hashchange',()=>{limit=60;sort='d';draw();scrollTo({top:0})});
  $('main').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-s]');if(b){sort=b.dataset.s;limit=60;draw();return}
-  if(e.target.closest('#more')){limit+=60;draw()}
+  // draw() rebuilds the list, so focus goes back to the same button (keyboard and screen-reader users).
+  const b=e.target.closest('button[data-s]');if(b){sort=b.dataset.s;limit=60;draw();$('main').querySelector(`button[data-s="${sort}"]`)?.focus();return}
+  if(e.target.closest('#more')){limit+=60;draw();$('more')?.focus()}
   const cb=e.target.closest('button[data-c]');if(cb){$('cty').value=cb.dataset.c;$('cty').dispatchEvent(new Event('change'))}
  });
  bindAdd();
@@ -183,8 +184,8 @@ function bind(){
 // A chosen country applies on every tab: only apps seen in that country's top charts or "gallery" search.
 // (Install numbers stay worldwide: Google Play publishes no installs per country.)
 const cty=()=>$('cty').value;
-function filtered(){
- const q=$('q').value.trim().toLowerCase(),c=cty();
+function filtered(noCountry){
+ const q=$('q').value.trim().toLowerCase(),c=noCountry?'':cty();
  return A.filter(a=>(!q||(a.t+' '+a.dev).toLowerCase().includes(q))&&(!c||a.ranks[c]||a.sr[c]));
 }
 function hotList(src=A){
@@ -208,7 +209,7 @@ function why(a){
 function move(a,c){
  const m=a.mv&&a.mv[c],r=a.ranks[c];if(!m||!r)return'';
  const d=m[0]-r.p,when=m[1]<=1?'kaal thi':m[1]+' divas ma';
- return d>0?` <b class="up" title="${when}">▲${d}</b>`:d<0?` <b class="dn" title="${when}">▼${-d}</b>`:'';
+ return d>0?` <b class="up">▲${d}</b> (${when})`:d<0?` <b class="dn">▼${-d}</b> (${when})`:'';
 }
 const chip=(a,c,r,named)=>`<span title="${esc(cname(c)+' · '+(CATL[r.c]||r.c)+' top chart')}">${flag(c)} ${named?esc(cname(c))+' · ':''}${esc(CAT[r.c]||r.c)} #${r.p}${move(a,c)}</span>`;
 function card(a,i,o={}){
@@ -249,7 +250,7 @@ function draw(){
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const firstDay=D.snaps<2?`<p class="lead">⏳ Haju ek j divas no data chhe, etle "≈" vala aankda andaaj chhe (kul install ÷ release pachhi na divas). Kaal na update pachhi saacha roj na install dekhashe.</p>`:'';
  let h='';
- if(c&&v!=='country')h+=`<div class="cbar">${flag(c)} <span><b>${esc(cname(c))}</b> na Play Store ma dekhati apps j (top chart ke "${esc(D.rankTerm||'gallery')}" search). Install na aankda 🌍 duniya bhar na chhe.</span><button type="button" data-c="">Badha desh</button></div>`;
+ if(c&&v!=='country'&&v!=='mine')h+=`<div class="cbar">${flag(c)} <span><b>${esc(cname(c))}</b> na Play Store ma dekhati apps j (top chart ke "${esc(D.rankTerm||'gallery')}" search). Install na aankda 🌍 duniya bhar na chhe.</span><button type="button" data-c="">Badha desh</button></div>`;
  if(v==='hot'){
   const L=hotList(F);
   h+=`<h2>🔥 Follow karva jevi navi apps</h2><p class="lead">${r.risingMaxAgeDays} divas thi ochhi juni apps je roj ${sh(r.risingMinDaily)}+ install khenche chhe. Upar ni 3 sauthi jhadpi.</p>${firstDay}${grid(L,{hotTop:true})}`;
@@ -267,7 +268,8 @@ function draw(){
   const enough=D.snaps>=14;
   h+=`<h2>🏆 Lamba samay na stable khiladi</h2><p class="lead">${Math.round(r.stableMinAgeDays/30)} mahina thi juni apps, chhella 30 divas na sarerash roj install pramane. "Sthir" badge = roj na install ma ochho utar-chadhav.</p>${enough?'':`<p class="lead">⏳ Sthirta ane 30 divas no sarerash mapva vadhu divas no data joie. Tyaa sudhi uplabdh aankda pramane goathavyu chhe.</p>`}${grid(L,{stable:true})}`;
  }else if(v==='mine'){
-  const L=F.filter(a=>a.w).sort(SORTS.d);
+  // Your own apps are always shown, whatever country is chosen.
+  const L=filtered(true).filter(a=>a.w).sort(SORTS.d);
   const have=new Set(A.map(a=>a.id)),gone=new Set(D.watchGone||[]),waiting=(D.watch||[]).filter(id=>!have.has(id)&&!gone.has(id));
   h+=`<h2>⭐ Mari apps</h2><p class="lead">Tame jaate umereli apps. Aa apps roj tapasay chhe, bhale te gallery yaadi na niyam ma na aave.</p>${repoOk()?'<p><button class="addb" type="button" data-a="add">＋ App umero</button></p>':''}${grid(L,{empty:'Haju koi app umeri nathi. Upar "＋ App umero" dabavo.'})}${waiting.length?`<p class="lead">⏳ Aa apps aagla update pachhi dekhashe: ${waiting.map(esc).join(', ')}</p>`:''}${gone.size?`<p class="lead">❌ Aa apps Google Play par nathi (link khoto hoy ke app kadhi nakhi hoy): ${[...gone].map(esc).join(', ')}</p>`:''}`;
  }else{
@@ -330,7 +332,9 @@ function check(){
 }
 function openAdd(text=''){
  if(!repoOk())return;
- $('addIn').value=text;check();$('dlg').showModal();$('addIn').focus();
+ $('addIn').value=text;check();$('dlg').showModal();
+ // On a phone, focusing the text box opens the keyboard over the send button: focus Paste instead.
+ if(matchMedia('(pointer:coarse)').matches&&!$('pasteB').hidden)$('pasteB').focus();else $('addIn').focus();
 }
 function bindAdd(){
  document.addEventListener('click',e=>{if(e.target.closest('[data-a=add]'))openAdd()});
@@ -343,13 +347,16 @@ function bindAdd(){
  $('addGo').addEventListener('click',()=>{
   const ids=($('addGo').dataset.ids||'').split(' ').filter(Boolean);if(!ids.length)return;
   const now=Date.now(),P=pend().filter(p=>!ids.includes(p.id));
-  ids.forEach(id=>P.push({id,at:now}));savePend(P);
+  // base = time of the newest answer adds.json already has for this id, so an old answer is never taken
+  // for the new request (and the phone's clock does not matter).
+  ids.forEach(id=>P.push({id,at:now,base:lastAt[id]??null}));savePend(P);
+  if(ids.some(id=>lastAt[id]==null))fetchAdds().then(j=>{if(!j)return;const Q=pend();Q.forEach(p=>{if(ids.includes(p.id)&&p.base==null)p.base=newest(j,p.id)});savePend(Q)});
   setTimeout(()=>{$('dlg').close();$('addIn').value='';check();notice();clearTimeout(timer);timer=setTimeout(poll,20000)},0);
  });
  $('notice').addEventListener('click',e=>{
   const b=e.target.closest('button[data-n]');if(!b)return;
   const late=pend().filter(p=>Date.now()-p.at>=WAIT);
-  if(b.dataset.n==='retry'){savePend(pend().filter(p=>Date.now()-p.at<WAIT));openAdd(late.map(p=>p.id).join('\n'))}
+  if(b.dataset.n==='retry')openAdd(late.map(p=>p.id).join('\n'));
   if(b.dataset.n==='drop')savePend(pend().filter(p=>Date.now()-p.at<WAIT));
   if(b.dataset.n==='ok')results=[];
   notice();
@@ -369,30 +376,43 @@ function notice(){
  if(wait.length)h.push(`<div class="nt">⏳ <b>Umerai rahi chhe:</b> ${wait.map(p=>esc(p.id)).join(', ')}<br>GitHub ma lilu <b>Create</b> dabavyu? Pachhi 2-3 minute lagshe; aa page khullu rakho.</div>`);
  if(late.length)h.push(`<div class="nt warn">⚠️ ${late.map(p=>esc(p.id)).join(', ')}: haju jawab nathi aavyo. GitHub ma <b>Create</b> dabavyu hatu?<br><button type="button" data-n="retry">Pharithi moklo</button><button type="button" data-n="drop">Bandh karo</button></div>`);
  if(results.length)h.push(`<div class="nt ok">${results.map(msg).join('<br>')}<br><button type="button" data-n="ok">OK</button></div>`);
- $('notice').innerHTML=h.join('');
+ const html=h.join('');
+ if($('notice').innerHTML!==html)$('notice').innerHTML=html;
 }
 // While a request is waiting, look at adds.json every 20 seconds (for up to 30 minutes after it was sent).
+const lastAt={};
+const newest=(j,id)=>Math.max(0,...(j.items||[]).filter(x=>x.id===id).map(x=>x.at||0));
+async function fetchAdds(){
+ try{
+  const r=await fetch('adds.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)return r.status===404?{items:[]}:null;
+  const j=await r.json();j.items=Array.isArray(j.items)?j.items:[];
+  j.items.forEach(x=>{if(!(lastAt[x.id]>=x.at))lastAt[x.id]=x.at});
+  return j;
+ }catch{return null}
+}
+// While a request is waiting, look at adds.json every 20 seconds (every 2 minutes after 30 minutes).
 async function poll(){
  clearTimeout(timer);timer=null;
- const P=pend();
- if(P.length){
-  try{
-   const r=await fetch('adds.json?t='+Date.now(),{cache:'no-store'});
-   if(r.ok){
-    const j=await r.json(),items=Array.isArray(j.items)?j.items:[],left=[];let fresh=false;
-    for(const p of P){
-     // The answer must be newer than the request (10 minutes of slack for a phone clock that is off).
-     const it=items.filter(x=>x.id===p.id&&x.at>=p.at-10*60e3).at(-1);
-     if(it){results.push(it);if(it.st!=='notfound')fresh=true}else left.push(p);
-    }
-    savePend(left);
-    if(fresh){try{setData(await load(j.at||Date.now()));draw()}catch{}}
+ if(pend().length){
+  const j=await fetchAdds();
+  if(j){
+   const done=[];let fresh=false;
+   for(const p of pend()){
+    const base=p.base??p.at-10*60e3;
+    const it=j.items.filter(x=>x.id===p.id&&x.at>base).at(-1);
+    if(it){results.push(it);done.push(p);if(it.st!=='notfound')fresh=true}
    }
-  }catch{}
+   // Re-read: a request sent while adds.json was loading must not be lost.
+   if(done.length)savePend(pend().filter(q=>!done.some(d=>d.id===q.id&&d.at===q.at)));
+   if(fresh){try{setData(await load(j.at||Date.now()));draw()}catch{}}
+  }
  }
  notice();
- if(pend().some(p=>Date.now()-p.at<WAIT))timer=setTimeout(poll,20000);
+ const P=pend();
+ if(P.length)timer=setTimeout(poll,P.some(p=>Date.now()-p.at<WAIT)?20000:120000);
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&pend().length)poll()});
 }
 </script>
 </body>
