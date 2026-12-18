@@ -5,13 +5,14 @@ on:
     # Every day at 22:17 UTC (03:47 India time): the full run (scripts/collect.mjs). Same time daily, so the daily
     # snapshots are 24 hours apart.
     - cron: '17 22 * * *'
-    # 02:17 UTC: quick pass, and the backup of the full run: it collects only if no daily data was saved in 12 hours
+    # 04:17 UTC: quick pass, and the backup of the full run: it collects only if no daily data was saved in 12 hours
     # (GitHub skipped or delayed the 22:17 run).
-    - cron: '17 2 * * *'
-    # Quick passes every 4 hours (scripts/quick.mjs): new apps from Google Play's new-apps and movers charts and quick
+    - cron: '17 4 * * *'
+    # Quick passes every 6 hours (scripts/quick.mjs; every 6, not 4, to stay inside the free GitHub minutes of a
+    # private repository): new apps from Google Play's new-apps and movers charts and quick
     # searches (scripts/discover.mjs), then the exact install counts. Google updates each app's count about once a
     # day, each app at its own time; these checks see when, so daily installs come from Google's real updates.
-    - cron: '17 6,10,14,18 * * *'
+    - cron: '17 10,16 * * *'
   workflow_dispatch:
   push:
     # A code change rebuilds and re-uploads the page. It collects new data only when the latest data did not come
@@ -36,7 +37,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 70
     steps:
       # Latest main (not the commit that started the run): a run that waited in the queue behind another run must
       # see the data that run saved.
@@ -54,12 +55,12 @@ jobs:
 
       - name: Collect today's data from Google Play
         id: collect
-        if: github.event.schedule != '17 6,10,14,18 * * *'
+        if: github.event.schedule != '17 10,16 * * *'
         env:
-          BACKUP_RUN: ${{ github.event.schedule == '17 2 * * *' }}
+          BACKUP_RUN: ${{ github.event.schedule == '17 4 * * *' }}
         run: node scripts/collect.mjs
 
-      # Also after the daily run (it skips what the daily run did in the last hour). A code push runs no quick pass
+      # Also after the daily run (it skips discovery and the counts the daily run just did). A code push runs no quick pass
       # (minutes) unless the push also collected; the page is still rebuilt and uploaded.
       - name: Quick pass (new apps, install counts)
         id: quick
@@ -67,6 +68,7 @@ jobs:
         timeout-minutes: 20
         env:
           QUICK_SKIP: ${{ github.event_name == 'push' && steps.collect.outputs.collected != 'true' }}
+          AFTER_COLLECT: ${{ steps.collect.outputs.collected == 'true' }}
         run: node scripts/quick.mjs
 
       - name: Build page data

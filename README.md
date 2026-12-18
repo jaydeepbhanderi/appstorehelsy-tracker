@@ -1,7 +1,7 @@
 # appstorehelsy-tracker
 
 **Play Tracker**: a personal Google Play tracker by topic (Gallery, Calendar, PDF reader): worldwide daily installs,
-new apps found automatically every 4 hours, rising apps and country chart ranks.
+new apps found automatically every 6 hours, rising apps and country chart ranks.
 Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to BunnyCDN.
 
 ## Aa tool shu kare chhe
@@ -11,7 +11,7 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 - Darek topic ma khali **shuddh** apps: jem ke Gallery ma khali gallery ane album apps. Calculator vault, HideU, Keepsafe,
   photo lock/hide apps, editor, cleaner, slideshow ane photo-sharing apps **nathi** aavti.
 - Darek app no **roj na install (worldwide)**: Google darek app no saacho install aankdo divas ma lagbhag ek vaar badle
-  chhe (darek app no samay alag). Tracker darek 4 kalake aankda tapase chhe ane Google na chhella be update vachche
+  chhe (darek app no samay alag). Tracker darek 6 kalake aankda tapase chhe ane Google na chhella be update vachche
   umerayela install, 24 kalak pramane batave chhe (`scripts/ticks.mjs`). **Total** = Google no saacho kul aankdo.
 - **Navi apps jaate aave chhe**: "+ Add app" button have nathi. Topic ma navi app aave to tracker te pote shodhi ne
   umere chhe (niche "Navi apps kevi rite male chhe" juo).
@@ -67,12 +67,15 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 
 ## Navi apps kevi rite male chhe, ane ketli jaldi
 
-- **Darek 4 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart (12 desh) ane **"Movers & shakers"**
+- **Darek 6 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart (12 desh) ane **"Movers & shakers"**
   chart (6 desh), ane darek topic na mukhya search shabd (US, India, Brazil, Japan + local bhasha na shabd).
   Pehla title thi chalni, pachhi app nu page joi ne topic na niyam. Vadhu ma vadhu 4 minute.
 - **Roj ek vaar** (moto run): ghana vadhu search shabd, 22 desh na Top Free chart, "similar apps" ane developer na page.
+  Google, GitHub na machine ne jaldi "too many requests" kahe chhe, etle moto run ek samaye ek j request mokle chhe, ane
+  vadhara na search shabd 3 bhag ma vaheechayela chhe: roj ek bhag (mukhya shabd, rank shabd ane local shabd roj).
+  Etle nava topic ni puri shodh 3 divas ma thay chhe; e 3 divas ma male te juni apps "Found today" ma nathi aavti.
 - **Ketli jaldi (pramanik vaat):**
-  - Navi app new-apps/movers chart ma (12 mathi koi desh ma) ke topic na search ma dekhay to **lagbhag 4 kalak ni andar**
+  - Navi app new-apps/movers chart ma (12 mathi koi desh ma) ke topic na search ma dekhay to **lagbhag 6 kalak ni andar**
     page par aave chhe, uparant GitHub no 5–30 minute no vilamb.
   - Study ma badhi jhadap thi vadhti navi apps (3 divas ma 5K+ install) 1–3 divas ma te chart ma aavi gai hati.
   - **Khub nani apps** (5–50 install) khali roj na search thi, ke 1–2 athavadiya pachhi male chhe.
@@ -82,14 +85,15 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 
 | Samay (India) | UTC | Kaam |
 |---|---|---|
-| 03:47 | 22:17 | Roj no moto run: badhi apps, chart, search, review, pachhi navi apps + install aankda |
-| 07:47 | 02:17 | Navi apps + install aankda. Jo chhella 12 kalak ma moto run na thayo hoy to aa moto run kare chhe (backup) |
-| 11:47, 15:47, 19:47, 23:47 | 06:17, 10:17, 14:17, 18:17 | Navi apps + install aankda |
+| 03:47 | 22:17 | Roj no moto run: badhi apps, chart, search, review ane install aankda |
+| 09:47 | 04:17 | Navi apps + install aankda. Jo chhella 12 kalak ma moto run na thayo hoy to aa moto run kare chhe (backup) |
+| 15:47, 21:47 | 10:17, 16:17 | Navi apps + install aankda |
 
 - GitHub kyarek 5–30 minute modu chalave chhe.
 - Code push par (file badlo tyare) page fari bane ane upload thay chhe, pan navi apps ni shodh ke install aankda nathi
-  levata (minute bachava); te aagla 4 kalak na run ma thay chhe. Nava topic ne "on" karo tyare moto run turant chale chhe.
-- 30 divas thi juni ane roj 200 thi ochha install vali apps no aankdo lagbhag dar 8 kalake levay chhe (minutes bachava).
+  levata (minute bachava); te aagla 6 kalak na run ma thay chhe. Nava topic ne "on" karo tyare moto run turant chale chhe.
+- Roj 200 thi ochha install vali apps (ane jena roj na install haju khabar nathi ane 1 lakh thi ochha kul install) no
+  aankdo divas ma ek vaar levay chhe (roj na mota run ma); baki badhi apps dar 6 kalake (minutes bachava).
 
 ## Navo topic kevi rite umervo
 
@@ -103,15 +107,17 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 
 ## GitHub minutes
 
-- Free private repo ma mahine 2,000 minute. Andaaj: **lagbhag 1,200–1,300 minute/mahino** (3 topic, ~1,000 apps).
-  18 Dec na test ma: moto run ~18–22 minute, darek 4 kalak no run ~4–5 minute. Pehla athavadiya pachhi saacha minute
-  tapasvana (`gh run list`).
-- Minute bachava: juni nani apps dar 8 kalake, navi apps ni shodh vadhu ma vadhu 4 minute, juni calendar/PDF apps khali 100,000+
+- Free private repo ma mahine 2,000 minute. Andaaj: **lagbhag 1,400–1,600 minute/mahino** (3 topic, ~1,000 apps):
+  moto run ~25 minute roj, ane 6 kalak na 3 run ~7–8 minute. Google GitHub na machine ne jaldi "too many requests" kahe
+  chhe, etle request dhime dhime jaay chhe ane run lamba chhe. Pehla athavadiya pachhi saacha minute tapasvana
+  (`gh run list`). Repo **public** karo to GitHub minute mafat ane anlimited chhe (tyare run vadhu vaar chalavi shakay).
+- Minute bachava: nani apps no aankdo divas ma ek vaar, navi apps ni shodh vadhu ma vadhu 6 minute, juni calendar/PDF apps khali 100,000+
   (30 divas pachhi nani apps nikli jaay chhe), desh na andaaj mate review vadhu ma vadhu 4 minute roj
   (`config.json` → `geo.reviews.maxMinutes`). 120 divas sudhi koi list ma na dekhayeli ane roj 100 thi ochha install vali
   app no data bhuli javay chhe (`defaults.forgetAfterUnseenDays`).
-- Google "too many requests" kahe ke badha search/chart fail thay to moto run turant atke chhe (data save nathi thato,
-  02:17 no backup fari prayatn kare chhe).
+- Google "too many requests" kahe to tracker thobhe chhe (1, 2, 3, 4 minute) ane pachhi dhimo chale chhe. To pan
+  badha search ke badha chart fail thay to moto run atke chhe (data save nathi thato, 04:17 no backup fari prayatn kare
+  chhe). List request mate vadhu ma vadhu 30 minute (`config.json` → `discovery.listMaxMinutes`), app page 44 minute sudhi.
 - Vadhu bachava: `minInstallsOld` vadharo, ke search shabd ochha karo (Claude ne kaho).
 
 ## Files
@@ -124,7 +130,7 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 | `scripts/discover.mjs` | Navi apps ni shodh (new-apps chart, movers chart, search) |
 | `scripts/topic-check.mjs` | Dry run: ek topic na niyam Google Play par tapase (kai apps aave, kai bahar), koi file badlatu nathi |
 | `scripts/collect.mjs` | Roj no moto run: Google Play mathi data |
-| `scripts/quick.mjs` | Darek 4 kalake: navi apps + install na aankda (`data/ticks.json`) |
+| `scripts/quick.mjs` | Darek 6 kalake: navi apps + install na aankda (`data/ticks.json`) |
 | `scripts/ticks.mjs` | Google na aankda na update parthi roj na install; `scripts/ticks.test.mjs` tena test |
 | `scripts/build.mjs` | Page no data: `site/topics.json` (topic list) ane `site/t/<topic>.json` (darek topic ni apps) |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe (`index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`) |
@@ -135,7 +141,7 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 | `data/topics-state.json` | Darek topic kyare sharu thayo, tena niyam/search shabd ni chhaap (badlay to tracker jaane chhe), off kyare thayo |
 | `data/` (baaki) | Itihas: install aankda, chart kram, desh no andaaj. Roj GitHub pote save kare chhe. |
 | `data/archive/` | Topic niyam pachhi bahar kadheli gallery apps no juno data (jarur pade to paachhu laavi shakay) |
-| `.github/workflows/daily.yml` | Roj nu ane dar 4 kalak nu automatic kaam (page na data file `site/t` git ma roj ek vaar save thay chhe) |
+| `.github/workflows/daily.yml` | Roj nu ane dar 6 kalak nu automatic kaam (page na data file `site/t` git ma roj ek vaar save thay chhe) |
 
 ## BunnyCDN setup
 

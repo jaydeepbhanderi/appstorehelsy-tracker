@@ -151,34 +151,35 @@ test('addCheck and lastCheck', () => {
   assert.equal(lastCheck(null, 3), 3);
 });
 
-test('countDue: older apps with few daily installs every 8 hours, all others at every check', () => {
-  const counts = { slowMinAgeDays: 30, slowBelowDaily: 200, slowEveryHours: 8 };
+test('countDue: big or growing apps at every check, small apps about once a day', () => {
+  const counts = { slowBelowDaily: 200, slowEveryHours: 20, fastMinInstalls: 100000 };
   const now = T0 + 48 * H;
   const t = newTicks();
   // two updates a day apart; last seen `last` hours before now
-  const app = (id, perDay, last) => {
-    for (const [h, v] of [[0, 1000], [2, 1000 + perDay], [26, 1000 + 2 * perDay], [48 - last, 1000 + 2 * perDay]]) observe(t, id, T0 + h * H, v);
+  const app = (id, perDay, last, base = 1000) => {
+    for (const [h, v] of [[0, base], [2, base + perDay], [26, base + 2 * perDay], [48 - last, base + 2 * perDay]]) observe(t, id, T0 + h * H, v);
   };
   app('slow4', 50, 4); // counted at the last check (4 h ago): waits
-  app('slow8', 50, 8); // 8 h ago: due
-  app('slow7', 50, 7); // 7 h ago: due (GitHub starts late; 6.5 h is enough)
+  app('slow19', 50, 19); // 19 h ago: due (GitHub starts late; 18.5 h is enough)
+  app('slow24', 50, 24); // a day ago: due
   app('busy', 5000, 4); // many daily installs: every check
-  app('young', 50, 4); // released 10 days ago: every check
-  app('norel', 50, 4); // no release date: counted as old
+  app('young', 50, 4); // released 10 days ago, few installs a day: also once a day
   const apps = {
     slow4: { rel: '2024-01-01' },
-    slow8: { rel: '2024-01-01' },
-    slow7: { rel: '2024-01-01' },
+    slow19: { rel: '2024-01-01' },
+    slow24: { rel: '2024-01-01' },
     busy: { rel: '2024-01-01' },
     young: { rel: new Date(now - 10 * DAY).toISOString().slice(0, 10) },
-    norel: {},
     fresh: { rel: '2024-01-01' }, // no count yet (just found)
   };
   const { due, later } = countDue(Object.keys(apps), apps, t, now, counts);
-  assert.deepEqual(later.sort(), ['norel', 'slow4']);
-  assert.deepEqual(due.sort(), ['busy', 'fresh', 'slow7', 'slow8', 'young']);
-  // daily installs unknown (no update seen yet): every check
+  assert.deepEqual(later.sort(), ['slow4', 'young']);
+  assert.deepEqual(due.sort(), ['busy', 'fresh', 'slow19', 'slow24']);
+  // daily installs unknown (no update seen yet): every check when big, once a day when small
   const t2 = newTicks();
   observe(t2, 'flat', now - 4 * H, 500);
-  assert.deepEqual(countDue(['flat'], { flat: { rel: '2024-01-01' } }, t2, now, counts).due, ['flat']);
+  observe(t2, 'bigflat', now - 4 * H, 5e6);
+  const r = countDue(['flat', 'bigflat'], { flat: {}, bigflat: {} }, t2, now, counts);
+  assert.deepEqual(r.due, ['bigflat']);
+  assert.deepEqual(r.later, ['flat']);
 });

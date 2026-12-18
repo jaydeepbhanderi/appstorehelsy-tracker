@@ -25,6 +25,8 @@ import {
   searchYear,
   seenFresh,
   seenPut,
+  SETTLE_MS,
+  settleMs,
   suggestJobs,
   suggestPick,
   syncTopics,
@@ -386,4 +388,75 @@ test('discover: a whole quick pass with a stub Google Play (finds, follow rule, 
   const r5 = await discover({ cfg: c, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, client, gate: makeGate({ gapMs: 0 }), now, searches: false, pages: false });
   assert.deepEqual([...r5.cands.keys()].sort(), ['c.big', 'c.lich', 'g.lumi', 'g.seen', 'old.gallery', 'p.pdf']);
   assert.ok(r5.passIds.has('g.lumi') && !r5.passIds.has('v.calc'));
+});
+
+test('makeGate: a 429 pause slows the gate (one at a time, longer gap) and pauses grow', async () => {
+  const g = makeGate({ n: 3, gapMs: 100, pauses: 2, pauseMs: 20 });
+  const busy = () => Promise.reject(Object.assign(new Error('Too Many Requests'), { status: 429 }));
+  let calls = 0;
+  const t0 = Date.now();
+  assert.equal(await g.ask(async () => (++calls === 1 ? busy() : 'ok')), 'ok');
+  assert.equal(g.paused, 1);
+  assert.equal(g.lim, 1);
+  assert.equal(g.gap, 500);
+  assert.ok(Date.now() - t0 >= 15);
+  // the second pause waits twice as long
+  calls = 0;
+  const t1 = Date.now();
+  assert.equal(await g.ask(async () => (++calls === 1 ? busy() : 'ok')), 'ok');
+  assert.equal(g.paused, 2);
+  assert.ok(Date.now() - t1 >= 35);
+  assert.equal(g.gap, 1000);
+  // one request at a time from now on
+  let active = 0;
+  let most = 0;
+  const slow = async () => {
+    most = Math.max(most, ++active);
+    await new Promise((r) => setTimeout(r, 10));
+    active--;
+  };
+  await Promise.all([g.ask(slow), g.ask(slow), g.ask(slow)]);
+  assert.equal(most, 1);
+  // pauses used up: the next 429 stops the gate
+  await assert.rejects(g.ask(busy));
+  assert.equal(g.stop, 'HTTP 429');
+});
+
+test('searchJobs: rotation runs core, rank-term and local searches daily and the rest once in N days', () => {
+  const sug = Array.from({ length: 40 }, (_, i) => [`gallery sug${i}`, 'us', 'en']);
+  const t = byId.gallery;
+  const key = (j) => `${j.term}|${j.cc}|${j.lang}`;
+  const all = searchJobs(t, cfg, { sug, rotate: 1 });
+  const days = [0, 1, 2].map((d) => searchJobs(t, cfg, { sug, rotate: 3, day: 100 + d }));
+  const every = all.filter((j) => j.core || j.rank || j.kind === 'local').map(key);
+  for (const d of days) for (const k of every) assert.ok(d.map(key).includes(k), k);
+  const rest = days.map((d) => d.filter((j) => !(j.core || j.rank || j.kind === 'local')).map(key));
+  // the three days' other searches do not overlap and together are all of them
+  assert.equal(new Set(rest.flat()).size, rest.flat().length);
+  assert.deepEqual(new Set(rest.flat()), new Set(all.filter((j) => !(j.core || j.rank || j.kind === 'local')).map(key)));
+  assert.ok(rest.every((r) => r.length > 0));
+  // the same day always gives the same searches
+  assert.deepEqual(searchJobs(t, cfg, { sug, rotate: 3, day: 103 }).map(key), days[0].map(key));
+});
+
+test('settleMs: a topic settles while its rotating searches make their first full round', () => {
+  assert.equal(settleMs({}), SETTLE_MS);
+  assert.equal(settleMs({ discovery: { searchRotateDays: 3 } }), SETTLE_MS + 2 * DAY);
+  const st = { gallery: { start: 1, baseAt: NOW - 60 * 3600e3 } };
+  assert.deepEqual([...topicStarts(st, {}, TOPICS, NOW).settle], []);
+  assert.deepEqual([...topicStarts(st, {}, TOPICS, NOW, settleMs({ discovery: { searchRotateDays: 3 } })).settle], ['gallery']);
+});
+
+test('makeGate: after a pause the gap comes back down step by step, then n at a time again', async () => {
+  const g = makeGate({ n: 3, gapMs: 100, pauses: 1, pauseMs: 5 });
+  let calls = 0;
+  const busy = () => Promise.reject(Object.assign(new Error('Too Many Requests'), { status: 429 }));
+  await g.ask(async () => (++calls === 1 ? busy() : 'ok'));
+  assert.equal(g.gap, 500);
+  assert.equal(g.lim, 1);
+  for (let i = 0; i < 40; i++) await g.ask(async () => 'ok');
+  assert.equal(g.gap, 350);
+  for (let i = 0; i < 200; i++) await g.ask(async () => 'ok');
+  assert.equal(g.gap, 100);
+  assert.equal(g.lim, 3);
 });

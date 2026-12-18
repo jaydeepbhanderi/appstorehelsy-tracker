@@ -73,11 +73,14 @@
     "extraNewChartCategories": [
       "APPLICATION"
     ],
-    "quickMaxMinutes": 4,
+    "quickMaxMinutes": 6,
     "graphPerNewApp": true,
     "suggestRefreshDays": 7,
     "seenKeepDays": 45,
-    "suggestMax": 100
+    "suggestMax": 100,
+    "searchRotateDays": 3,
+    "listMaxMinutes": 30,
+    "pageMaxMinutes": 44
   },
   "defaults": {
     "newDays": 30,
@@ -90,9 +93,9 @@
     "leaveAfterDrops": 3
   },
   "counts": {
-    "slowMinAgeDays": 30,
     "slowBelowDaily": 200,
-    "slowEveryHours": 8
+    "slowEveryHours": 20,
+    "fastMinInstalls": 100000
   },
   "rankTop": 30,
   "chartNum": 200,

@@ -1,5 +1,5 @@
 // Quick discovery: finds new apps of every switched-on topic (topics/<id>.json) within hours, without "+ Add app".
-// Runs at the start of every quick job (scripts/quick.mjs, every 4 hours). The daily run (scripts/collect.mjs) uses
+// Runs at the start of every quick job (scripts/quick.mjs, every 6 hours). The daily run (scripts/collect.mjs) uses
 // the same lists and candidate checks, and judges the candidates with its own app-page pass.
 //
 // 1. Lists (title, genre and install bucket come free in every row):
@@ -16,7 +16,7 @@
 //    (new apps of any size, older apps from minInstallsOld installs). A new app goes into data/apps.json with its
 //    first count (inst0, shown at once), and topics[id] = { why, fl, fd: found time, via, base, drops: 0 }.
 // 4. Similar apps and the developer page of each newly added new app (discovery.graphPerNewApp), one level deep.
-// At most 3 requests at a time with short pauses; stops on HTTP 429/503 and after discovery.quickMaxMinutes.
+// One request at a time with short pauses (scripts/quick.mjs); stops on HTTP 429/503 and after discovery.quickMaxMinutes.
 // Play descriptions are untrusted text: only topics.mjs reads them (pattern counts); nothing here saves or shows them.
 //
 // via = how an app was found: ["newchart", country, category, position], ["movers", country, category, position],
@@ -145,33 +145,59 @@ export function playClient({ timeoutMs = 30000 } = {}) {
   };
 }
 
-// Request pacing: at most n requests at a time, gapMs pause after each. ask() tries a request twice (2 s apart).
-// HTTP 429/503 ("too many requests"): every request of this gate waits pauseMs, at most `pauses` times; after that
-// it stops every later request of the gate (gate.stop says why). The quick pass stops at once (pauses 0).
-export function makeGate({ n = 3, gapMs = 300, pauses = 0, pauseMs = 60e3 } = {}) {
-  const g = { stop: null, req: 0, fail: 0, paused: 0, until: 0 };
+// Request pacing: at most n requests at a time, a gap after each. ask() tries a request twice (2 s apart).
+// HTTP 429/503 ("too many requests"): every request of this gate waits (pauseMs, then 2 x pauseMs, 3 x ...), and the
+// gate goes on slower: one request at a time, twice the gap (at most maxGapMs). Every 40 answers in a row bring the
+// gap back down a step (and n requests at a time once it is back to gapMs). After `pauses` pauses it stops every
+// later request of the gate (gate.stop says why). pauses 0: stops at once.
+export function makeGate({ n = 3, gapMs = 300, pauses = 0, pauseMs = 60e3, maxGapMs = 2000 } = {}) {
+  const g = { stop: null, req: 0, fail: 0, paused: 0, until: 0, pausedAt: 0, lim: n, gap: gapMs, active: 0, okRow: 0, nextAt: 0 };
+  const stopped = () => new Error(`stopped (${g.stop})`);
   g.ask = async (fn) => {
     for (let i = 1; ; i++) {
-      if (g.stop) throw new Error(`stopped (${g.stop})`);
-      if (g.until > Date.now()) await sleep(g.until - Date.now());
-      g.req++;
-      try {
-        return await fn();
-      } catch (e) {
-        g.fail++;
-        if (busy(e)) {
-          if (g.until > Date.now() - 5000 && i < 3) continue; // another request already started a pause
-          if (g.paused < pauses && i < 3) {
-            g.paused++;
-            g.until = Date.now() + pauseMs;
-            continue;
-          }
-          g.stop = `HTTP ${statusOf(e) || '429/503'}`;
-          throw e;
-        }
-        if (isNotFound(e) || i >= 2) throw e;
-        await sleep(2000);
+      if (g.stop) throw stopped();
+      // wait for a pause to end, and for a free slot (fewer slots after "too many requests"; while slowed down, the
+      // gap is kept between any two requests of the gate, not only per worker)
+      while (g.until > Date.now() || g.active >= g.lim || g.nextAt > Date.now()) {
+        await sleep(Math.max(g.until, g.nextAt) > Date.now() ? Math.max(g.until, g.nextAt) - Date.now() : 50);
+        if (g.stop) throw stopped();
       }
+      g.active++;
+      g.req++;
+      const sent = Date.now();
+      let err;
+      try {
+        const out = await fn();
+        if (g.gap > gapMs && ++g.okRow >= 40) {
+          g.okRow = 0;
+          g.gap = Math.max(gapMs, Math.round(g.gap * 0.7));
+          if (g.gap === gapMs) g.lim = n;
+        }
+        return out;
+      } catch (e) {
+        err = e;
+        g.fail++;
+        g.okRow = 0;
+      } finally {
+        g.active--;
+        if (g.lim < n) g.nextAt = Date.now() + g.gap;
+      }
+      if (busy(err)) {
+        // sent before the latest pause began (it was on its way): wait for that pause, try again
+        if (sent < g.pausedAt && i < 3) continue;
+        if (g.paused < pauses) {
+          g.paused++;
+          g.pausedAt = Date.now();
+          g.until = g.pausedAt + pauseMs * g.paused;
+          g.lim = 1;
+          g.gap = Math.min(maxGapMs, Math.max(2 * g.gap, 500));
+          continue;
+        }
+        g.stop ||= `HTTP ${statusOf(err) || '429/503'}`;
+        throw err;
+      }
+      if (isNotFound(err) || i >= 2) throw err;
+      await sleep(2000);
     }
   };
   // Runs fn over items; starts nothing after `until` (ms) or after a stop. Returns false when it was cut short.
@@ -189,7 +215,7 @@ export function makeGate({ n = 3, gapMs = 300, pauses = 0, pauseMs = 60e3 } = {}
           try {
             await fn(items[k], k);
           } catch {}
-          await sleep(gapMs);
+          await sleep(g.gap);
         }
       }),
     );
@@ -241,7 +267,15 @@ export const MODS = (k, year) => [
 // rank term also in every chart country), local (find.local), mod (MODS of the rank term, us + in), sug (Google's
 // suggestions, data/suggest.json). core: a coreTerms search (its top 10 can keep a title without a topic word);
 // rank: the rank-term search shown as the topic's search rank.
-export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now()), maxSug = 100 } = {}) {
+// rotate > 1 (discovery.searchRotateDays): Google limits requests, so the searches that only find candidates (seed
+// terms that are neither core nor the rank term, modifiers, suggestions) are split into `rotate` fixed groups and a
+// day runs one group (day = days since 1970). Core, rank-term and local searches run every day.
+export const rotGroup = (j, rotate) => {
+  let h = 0;
+  for (const ch of `${lc(j.term)}|${j.cc}|${j.lang}`) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h % rotate;
+};
+export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now()), maxSug = 100, rotate = 1, day = 0 } = {}) {
   const f = topic.find || {};
   const C = cfg.countries || {};
   const rankTerm = lc(f.rankTerm);
@@ -258,7 +292,8 @@ export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now())
       const k = `${lc(j.term)}|${j.cc}|${j.lang}`;
       return !have.has(k) && have.add(k);
     })
-    .map((j) => ({ ...j, core: j.lang === 'en' && core.has(lc(j.term)), rank: j.lang === 'en' && lc(j.term) === rankTerm }));
+    .map((j) => ({ ...j, core: j.lang === 'en' && core.has(lc(j.term)), rank: j.lang === 'en' && lc(j.term) === rankTerm }))
+    .filter((j) => rotate <= 1 || j.core || j.rank || j.kind === 'local' || rotGroup(j, rotate) === day % rotate);
 }
 
 // Requests that refresh a topic's Google suggestions (weekly): [[term, country, lang]].
@@ -457,7 +492,9 @@ export const isNewIn = (a, tids, topics, now) =>
 // search terms (see joinFields).
 // Returns { start: { topicId: ms }, first: [topic ids whose next daily run is the baseline], settle: Set of topic ids }.
 export const SETTLE_MS = 30 * 3600e3;
-export function topicStarts(state, apps, topics, now = Date.now()) {
+// With rotating searches a topic's first full look takes searchRotateDays daily runs: it settles that much longer.
+export const settleMs = (cfg) => SETTLE_MS + Math.max(0, (cfg?.discovery?.searchRotateDays ?? 1) - 1) * DAY;
+export function topicStarts(state, apps, topics, now = Date.now(), settleFor = SETTLE_MS) {
   const start = {};
   const first = [];
   const settle = new Set();
@@ -465,7 +502,7 @@ export function topicStarts(state, apps, topics, now = Date.now()) {
     const s = state?.[t.id];
     if (s?.start && !s.off) {
       start[t.id] = s.start;
-      if (now < Math.max(s.baseAt ?? s.start, s.changedAt ?? 0) + SETTLE_MS) settle.add(t.id);
+      if (now < Math.max(s.baseAt ?? s.start, s.changedAt ?? 0) + settleFor) settle.add(t.id);
       continue;
     }
     first.push(t.id);

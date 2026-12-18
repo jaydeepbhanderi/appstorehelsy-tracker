@@ -1,4 +1,4 @@
-// Quick pass (every 4 hours, .github/workflows/daily.yml; also after the daily run, where it finds nothing to do).
+// Quick pass (every 6 hours, .github/workflows/daily.yml; also after the daily run, where it finds nothing to do).
 // 1. Discovery (scripts/discover.mjs): new apps of every topic from Google Play's new-apps and movers charts and
 //    quick searches, added to data/apps.json at once (at most discovery.quickMaxMinutes). Topics that have not had
 //    their first daily run yet (data/topics-state.json) wait for it.
@@ -12,7 +12,7 @@ import gplay from 'google-play-scraper';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { discover, syncTopics, topicStarts } from './discover.mjs';
+import { busy, discover, isNotFound, makeGate, settleMs, syncTopics, topicStarts } from './discover.mjs';
 import { addCheck, countDue, googleActive, newTicks, observe, prune } from './ticks.mjs';
 import { loadTopics, oldData } from './topics.mjs';
 
@@ -61,10 +61,14 @@ const state = readJson(STATE_FILE, {});
 const state0 = JSON.stringify(state);
 const changed = syncTopics(state, seen, TOPICS, cfg, now);
 if (changed.length) console.log(`Rules or search terms changed: ${changed.join(', ')} (older apps that join now are baseline).`);
-const { start, settle } = topicStarts(state, apps, TOPICS, now);
+const { start, settle } = topicStarts(state, apps, TOPICS, now, settleMs(cfg));
 const started = TOPICS.filter((t) => start[t.id]);
 if (started.length < TOPICS.length) console.log(`Waiting for their first daily run: ${TOPICS.filter((t) => !start[t.id]).map((t) => t.id).join(', ')}`);
-if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
+// Right after the daily run in the same job (AFTER_COLLECT=true from the workflow) discovery is skipped: that run
+// just looked at the same lists.
+const afterCollect = process.env.AFTER_COLLECT === 'true';
+if (afterCollect && !force) console.log('Right after the daily run: discovery skipped.');
+else if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
   const r = await discover({
     cfg,
     topics: started,
@@ -75,6 +79,11 @@ if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
     iconDir: P('site/icons'),
     now,
     mode: 'quick',
+    // one request at a time: Google Play says "too many requests" quickly to the shared GitHub machines (the time
+    // cap cuts the least useful lists at the end; a 429 stops discovery until the next pass)
+    gate: makeGate({ n: 1, gapMs: 300 }),
+    // one at a time needs a longer window: the lists get 60% of it (new-apps charts first, then movers, then searches)
+    deadline: now + (cfg.discovery?.quickMaxMinutes ?? 6) * 60e3,
     log: (s) => console.log(s),
   });
   disc = r.disc;
@@ -84,10 +93,6 @@ if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
 } else if (started.length) console.log('Discovery ran less than an hour ago: skipped.');
 
 // ---- 2. Counts (skipped when every count was checked in the last hour)
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const statusOf = (e) => e?.status || e?.response?.statusCode;
-const isNotFound = (e) => statusOf(e) === 404 || /\b404\b|not found/i.test(String(e?.message || e));
-const busy = (e) => [429, 503].includes(statusOf(e)) || /\b(429|503)\b|too many/i.test(String(e?.message || e));
 // got (inside google-play-scraper) has no default timeout, and it retries a timed-out request twice by itself:
 // one try per request here (the loop below tries again once), 30 seconds at most.
 const requestOptions = { timeout: { request: 30000 }, retry: { limit: 0 } };
@@ -95,9 +100,9 @@ let st = null;
 if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
   console.log('Counts were checked less than an hour ago: count check skipped.');
 } else if (ticks) {
-  // Billed GitHub minutes: start no new app 10 minutes after this script started, and stop after 6 failures in a
-  // row (Google not answering).
-  const stopAt = now + 10 * 60e3;
+  // Billed GitHub minutes: start no new app 10 minutes after this script started (at least 8 minutes for the counts),
+  // and stop after 6 failures in a row (Google not answering).
+  const stopAt = Math.max(now + 10 * 60e3, Date.now() + 8 * 60e3);
   let failRow = 0;
   const followed = Object.keys(apps).filter((id) => !apps[id].removed && !apps[id].stale && Object.keys(apps[id].topics || {}).some((t) => ON.has(t)));
   // first counts of the apps discovery just added (their pages were read a moment ago)
@@ -106,38 +111,28 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
   const { due, later } = countDue(followed, apps, ticks, Date.now(), cfg.counts, googleActive(ticks, Date.now()));
   const ids = due.filter((id) => !fresh.has(id));
   st = { at: now, apps: followed.length, due: due.length, later: later.length, ok: due.length - ids.length, fail: 0, stop: null };
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: 3 }, async () => {
-      while (next < ids.length && !st.stop) {
-        if (Date.now() > stopAt) {
-          st.stop = 'time limit (10 min)';
-          break;
-        }
-        const id = ids[next++];
-        for (let i = 1; i <= 2; i++) {
-          try {
-            const d = await gplay.app({ appId: id, lang: 'en', country: apps[id].cc || 'us', requestOptions });
-            if (Number.isFinite(d.maxInstalls) && d.maxInstalls > 0) {
-              observe(ticks, id, Date.now(), d.maxInstalls);
-              st.ok++;
-            } else st.fail++;
-            failRow = 0;
-            break;
-          } catch (e) {
-            if (busy(e)) st.stop = `HTTP ${statusOf(e) || '429/503'}`; // Google is limiting us: ask nothing more
-            if (busy(e) || isNotFound(e) || i === 2) {
-              st.fail++;
-              if (!isNotFound(e) && ++failRow >= 6 && !st.stop) st.stop = '6 failures in a row';
-              break;
-            }
-            await sleep(2000);
-          }
-        }
-        await sleep(250);
+  // 2 pages at a time; "too many requests" pauses a minute once, then one at a time, slower; a second one stops.
+  const gate = makeGate({ n: 2, gapMs: 300, pauses: 1 });
+  await gate.each(
+    ids,
+    async (id) => {
+      try {
+        const d = await gate.ask(() => gplay.app({ appId: id, lang: 'en', country: apps[id].cc || 'us', requestOptions }));
+        if (Number.isFinite(d.maxInstalls) && d.maxInstalls > 0) {
+          observe(ticks, id, Date.now(), d.maxInstalls);
+          st.ok++;
+        } else st.fail++;
+        failRow = 0;
+      } catch (e) {
+        st.fail++;
+        if (gate.stop) st.stop ||= gate.stop; // Google is limiting us: ask nothing more
+        else if (!isNotFound(e) && !busy(e) && ++failRow >= 6) st.stop = gate.stop = '6 failures in a row';
       }
-    }),
+    },
+    stopAt,
   );
+  if (!st.stop && st.ok + st.fail < due.length && Date.now() > stopAt) st.stop = 'time limit (10 min)';
+  st.pauses = gate.paused;
   console.log(JSON.stringify(st));
   // Counts seen are kept even when the check stopped early; only a check of (almost) every due app counts as a
   // check (the others were counted at most slowEveryHours ago).
