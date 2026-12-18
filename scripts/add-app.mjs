@@ -1,5 +1,5 @@
 // Adds apps that the user asked for from the dashboard.
-// The page's "+ App umero" button opens a GitHub issue titled "Add app: <Play Store app ids>" in this (private) repository.
+// The page's "+ Add app" button opens a GitHub issue titled "Add app: <Play Store app ids>" in this (private) repository.
 // .github/workflows/add-app.yml then runs:
 //
 //   node scripts/add-app.mjs process <issues.json> <replies.json>
@@ -180,16 +180,16 @@ async function processIssues(issuesFile, repliesFile) {
     for (const id of req.ids) {
       const r = await addOne(id);
       const name = r.t ? `**${plain(r.t)}** (${code(id)})` : code(id);
-      if (r.st === 'added') lines.push(`✅ ${name} yaadi ma umerai gai. Dashboard ma "⭐ Mari apps" ma dekhashe. Roj na saacha install kaal na update pachhi aavshe.`);
-      if (r.st === 'pinned') lines.push(`✅ ${name} pehla thi tracker ma hati. Have te "⭐ Mari apps" ma chhe ane roj najar ma raheshe.`);
-      if (r.st === 'already') lines.push(`ℹ️ ${name} pehla thi j "⭐ Mari apps" ma chhe.`);
-      if (r.st === 'queued') lines.push(`⏳ ${name}: Google Play e hamna jawab na aapyo. Yaadi ma umeri didhi chhe; kaal na update ma tapasashe.`);
-      if (r.st === 'notfound') lines.push(`❌ ${code(id)} Google Play par na mali. Link barabar chhe? (Kadach app kadhi nakhi hoy.)`);
+      if (r.st === 'added') lines.push(`✅ ${name} added. It shows in "My apps" on the dashboard. Its real daily installs appear after two daily checks (about 2 days).`);
+      if (r.st === 'pinned') lines.push(`✅ ${name} was already tracked. It is now in "My apps" and is checked every day.`);
+      if (r.st === 'already') lines.push(`ℹ️ ${name} is already in "My apps".`);
+      if (r.st === 'queued') lines.push(`⏳ ${name}: Google Play did not answer just now. It is on the list and will be checked in the next daily check.`);
+      if (r.st === 'notfound') lines.push(`❌ ${code(id)} was not found on Google Play. Is the link right? (The app may have been removed.)`);
       if (r.st !== 'notfound') anyOk = true;
       adds.items.push({ id, n: req.number, st: r.st, t: r.t || null, at: now });
     }
-    if (!req.ids.length) lines.push('❌ Aa request ma koi Play Store link ke app id na mali. Dashboard na "+ App umero" thi pharithi moklo.');
-    replies.push({ number: req.number, body: `${lines.join('\n')}\n\n_Aa jawab tracker e automatic aapyo._`, reason: anyOk ? 'completed' : 'not_planned' });
+    if (!req.ids.length) lines.push('❌ No Play Store link or app id found in this request. Send it again with "+ Add app" on the dashboard.');
+    replies.push({ number: req.number, body: `${lines.join('\n')}\n\n_Automatic reply from the tracker._`, reason: anyOk ? 'completed' : 'not_planned' });
   }
 
   cfg.watchlist = [...watch];
@@ -221,7 +221,7 @@ async function reply(repliesFile) {
   for (const r of readJson(repliesFile, [])) {
     try {
       if (failed) {
-        await api('POST', `issues/${r.number}/comments`, { body: '⚠️ App umerti vakhte save ma takleef aavi. Kaai karvanu nathi: aavti savare 8:17 (India samay) sudhi ma jaate pharithi prayatna thashe. Utavad hoy to aa issue "Close" kari pachhi "Reopen" karo.' });
+        await api('POST', `issues/${r.number}/comments`, { body: '⚠️ Saving failed while adding the app. Nothing to do: it is tried again automatically by 8:17 AM India time. In a hurry? Close this issue, then reopen it.' });
       } else {
         await api('POST', `issues/${r.number}/comments`, { body: r.body });
         await api('PATCH', `issues/${r.number}`, { state: 'closed', state_reason: r.reason });

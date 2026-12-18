@@ -167,6 +167,8 @@ for (const [id, a] of Object.entries(apps)) {
     score: a.score,
     ratings: a.ratings || 0,
     upd: updDays,
+    // date of the app's last update on Google Play (YYYY-MM-DD)
+    ud: a.upd ? new Date(a.upd).toISOString().slice(0, 10) : null,
     w: watch.has(id),
   });
 }
@@ -185,7 +187,7 @@ const out = {
   countries: cfg.chartCountries,
   rankTerm: cfg.rankTerm || 'gallery',
   rankTop: cfg.rankTop || 30,
-  // For the page's "+ App umero" button (it opens a GitHub issue here) and its "Mari apps" list.
+  // For the page's "+ Add app" button (it opens a GitHub issue here) and its "My apps" list.
   repo: cfg.repo || process.env.GITHUB_REPOSITORY || null,
   watch: [...watch],
   // Apps you added that Google Play does not have (wrong link) or no longer has.

@@ -1,6 +1,6 @@
 name: Add app from the dashboard
 
-# The page's "+ App umero" button opens an issue titled "Add app: <app ids>" in this private repository.
+# The page's "+ Add app" button opens an issue titled "Add app: <app ids>" in this private repository.
 # This adds those apps to config.json "watchlist", shows them on the page right away and answers the issue.
 on:
   issues:
