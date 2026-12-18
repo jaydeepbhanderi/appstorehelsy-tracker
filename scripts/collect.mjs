@@ -3,12 +3,14 @@
 // 2. Saves each app's exact total install count for today in data/history.json.
 // 3. Saves app details, country chart ranks and search ranks in data/apps.json.
 // 4. Fetches the review languages of about 1/14 of the apps (data/reviews.json, for the country andaaj).
-// Daily installs are worked out later (scripts/build.mjs) from the difference between days.
+// Daily installs are worked out later (scripts/build.mjs) from Google's count updates (data/ticks.json,
+// scripts/ticks.mjs) and from the difference between days.
 import gplay from 'google-play-scraper';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
+import { addCheck, newTicks, observe, prune } from './ticks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -16,6 +18,7 @@ const APPS_FILE = path.join(ROOT, 'data/apps.json');
 const HIST_FILE = path.join(ROOT, 'data/history.json');
 const RUN_FILE = path.join(ROOT, 'data/last-run.json');
 const REV_FILE = path.join(ROOT, 'data/reviews.json');
+const TICKS_FILE = path.join(ROOT, 'data/ticks.json');
 const ICON_DIR = path.join(ROOT, 'site/icons');
 
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
@@ -273,6 +276,8 @@ else delete hist.chartFail[slot];
 for (const i in hist.chartFail) if (+i <= slot - RANK_KEEP) delete hist.chartFail[i];
 
 fs.mkdirSync(ICON_DIR, { recursive: true });
+// Every exact count seen today also goes to data/ticks.json (Google's count updates, scripts/ticks.mjs).
+const tickObs = [];
 // Some apps exist only in some countries: try the country that worked last time, then others.
 async function details(id) {
   const tryCountries = [
@@ -353,6 +358,7 @@ await pool(ids, 3, async (id) => {
     const arr = (hist.apps[id] ||= []);
     while (arr.length < hist.snaps.length) arr.push(null);
     arr[slot] = d.maxInstalls;
+    tickObs.push([id, Date.now(), d.maxInstalls]);
   }
   await sleep(250);
 });
@@ -457,6 +463,16 @@ for (const f of fs.readdirSync(ICON_DIR)) if (!apps[f.replace(/\.webp$/, '')]) f
 fs.writeFileSync(APPS_FILE, JSON.stringify(apps));
 fs.writeFileSync(HIST_FILE, JSON.stringify(hist));
 fs.writeFileSync(IGN_FILE, JSON.stringify(ignored));
+// A damaged ticks.json must never stop the day's data from being saved (and is not overwritten, so it can be repaired).
+try {
+  const ticks = readJson(TICKS_FILE, null) || newTicks();
+  if (!ticks.apps || typeof ticks.apps !== 'object') throw new Error('no "apps" in it');
+  for (const [id, t, v] of tickObs.sort((x, y) => x[1] - y[1])) observe(ticks, id, t, v);
+  addCheck(ticks, Date.now());
+  fs.writeFileSync(TICKS_FILE, JSON.stringify(prune(ticks, now, new Set(Object.keys(apps)))));
+} catch (e) {
+  console.log(`::warning::data/ticks.json not updated: ${e.message}`);
+}
 if (GEO) {
   for (const id in revData.apps) if (!apps[id]) delete revData.apps[id];
   if (revOld) fs.renameSync(REV_FILE, path.join(ROOT, `data/reviews-${today}.json`)); // columns never shift

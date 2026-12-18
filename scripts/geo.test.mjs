@@ -385,9 +385,9 @@ test('build on real data: lines add up, totals add up, a second build changes no
   try {
     fs.mkdirSync(path.join(tmp, 'scripts'));
     fs.mkdirSync(path.join(tmp, 'data'));
-    for (const f of ['build.mjs', 'geo.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
+    for (const f of ['build.mjs', 'geo.mjs', 'ticks.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
     fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(tmp, 'config.json'));
-    for (const f of ['apps.json', 'history.json', 'last-run.json']) {
+    for (const f of ['apps.json', 'history.json', 'last-run.json', 'ticks.json']) {
       if (fs.existsSync(path.join(ROOT, 'data', f))) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(tmp, 'data', f));
     }
     const build = () => execFileSync(process.execPath, [path.join(tmp, 'scripts/build.mjs')], { encoding: 'utf8' });

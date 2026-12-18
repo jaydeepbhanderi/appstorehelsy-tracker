@@ -14,12 +14,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { newTicks, observe } from './ticks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CFG_FILE = path.join(ROOT, 'config.json');
 const APPS_FILE = path.join(ROOT, 'data/apps.json');
 const IGN_FILE = path.join(ROOT, 'data/ignored.json');
 const ADDS_FILE = path.join(ROOT, 'site/adds.json');
+const TICKS_FILE = path.join(ROOT, 'data/ticks.json');
 const ICON_DIR = path.join(ROOT, 'site/icons');
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
 
@@ -80,6 +82,16 @@ async function processIssues(issuesFile, repliesFile) {
   const apps = readJson(APPS_FILE, {});
   const ignored = readJson(IGN_FILE, {});
   const adds = readJson(ADDS_FILE, { items: [] });
+  // The first count also starts the app's count history, so its daily installs come with Google's next update.
+  // (A damaged ticks.json is left as it is: adding apps still works.)
+  let ticks = null;
+  try {
+    ticks = readJson(TICKS_FILE, null) || newTicks();
+    if (!ticks.apps || typeof ticks.apps !== 'object') throw new Error('no "apps" in it');
+  } catch (e) {
+    console.log(`::warning::data/ticks.json could not be read (${e.message}); first counts not recorded.`);
+    ticks = null;
+  }
   const watch = new Set(cfg.watchlist || []);
   const now = Date.now();
   const today = new Date(now).toISOString().slice(0, 10);
@@ -147,6 +159,7 @@ async function processIssues(issuesFile, repliesFile) {
           inst0: d.maxInstalls || null,
           inst0At: now,
         });
+        if (ticks) observe(ticks, id, Date.now(), d.maxInstalls);
         delete a.removedAt;
         fs.mkdirSync(ICON_DIR, { recursive: true });
         const iconFile = path.join(ICON_DIR, `${id}.webp`);
@@ -180,7 +193,7 @@ async function processIssues(issuesFile, repliesFile) {
     for (const id of req.ids) {
       const r = await addOne(id);
       const name = r.t ? `**${plain(r.t)}** (${code(id)})` : code(id);
-      if (r.st === 'added') lines.push(`✅ ${name} added. It shows in "My apps" on the dashboard. Its real daily installs appear after two daily checks (about 2 days).`);
+      if (r.st === 'added') lines.push(`✅ ${name} added. It shows in "My apps" on the dashboard. Its real daily installs appear within about a day, after Google's next update of its install count.`);
       if (r.st === 'pinned') lines.push(`✅ ${name} was already tracked. It is now in "My apps" and is checked every day.`);
       if (r.st === 'already') lines.push(`ℹ️ ${name} is already in "My apps".`);
       if (r.st === 'queued') lines.push(`⏳ ${name}: Google Play did not answer just now. It is on the list and will be checked in the next daily check.`);
@@ -196,6 +209,7 @@ async function processIssues(issuesFile, repliesFile) {
   fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2) + '\n');
   fs.writeFileSync(APPS_FILE, JSON.stringify(apps));
   fs.writeFileSync(IGN_FILE, JSON.stringify(ignored));
+  if (ticks) fs.writeFileSync(TICKS_FILE, JSON.stringify(ticks));
   adds.at = now;
   adds.items = adds.items.slice(-50);
   fs.writeFileSync(ADDS_FILE, JSON.stringify(adds));

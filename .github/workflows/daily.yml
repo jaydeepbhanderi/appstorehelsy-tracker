@@ -6,6 +6,9 @@ on:
     - cron: '17 22 * * *'
     # Backup 3 hours later, in case GitHub skipped or delayed the main run. It collects only if no data was saved since.
     - cron: '17 1 * * *'
+    # Quick install-count checks every 4 hours (scripts/quick.mjs). Google updates each app's exact count about once
+    # a day, each app at its own time; these checks see when, so daily installs come from Google's real updates.
+    - cron: '7 3,7,11,15,19 * * *'
   workflow_dispatch:
   push:
     # A code change rebuilds and re-uploads the page. It collects new data only when the latest
@@ -49,24 +52,33 @@ jobs:
 
       - name: Collect today's data from Google Play
         id: collect
+        if: github.event.schedule != '7 3,7,11,15,19 * * *'
         env:
           BACKUP_RUN: ${{ github.event.schedule == '17 1 * * *' }}
         run: node scripts/collect.mjs
 
+      # Also after the daily run and on a code push; it skips itself when the counts were checked in the last hour.
+      - name: Quick install-count check
+        id: quick
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
+        timeout-minutes: 15
+        run: node scripts/quick.mjs
+
       - name: Build page data
         id: build
-        if: always() && steps.collect.outcome == 'success'
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
         run: node scripts/build.mjs
 
       # Runs even when the build fails, so a collected day is never lost.
       - name: Save history to the repository
-        if: always() && steps.collect.outcome == 'success'
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
         run: |
           git config user.name "gallery-tracker-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data site/data.json site/icons
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Daily data $(date -u +%F)"
+          if [ "${{ steps.collect.outcome }}" = "success" ]; then msg="Daily data $(date -u +%F)"; else msg="Install counts $(date -u '+%F %H:%M') UTC"; fi
+          git commit -m "$msg"
           for i in 1 2 3; do
             if git pull --rebase -X theirs origin main && git push origin HEAD:main; then exit 0; fi
             git rebase --abort 2>/dev/null || true
@@ -87,6 +99,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --jq '[.[] | select(.pull_request == null) | select(.title | test("^\\s*add app"; "i"))] | length')
+          n=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --jq '[.[] | select(.pull_request == null) | select(.title | test("^\\s*add app\\b"; "i"))] | length')
           echo "Open add requests: $n"
           if [ "${n:-0}" -gt 0 ]; then gh workflow run add-app.yml --ref main; fi

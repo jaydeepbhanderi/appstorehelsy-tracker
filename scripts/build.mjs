@@ -1,5 +1,6 @@
 // Turns the saved history into the numbers the page shows (site/data.json).
-//   d1  = installs gained since the previous snapshot, scaled to 24 hours
+//   d1  = installs per 24 hours from Google's two latest updates of the app's count (data/ticks.json, scripts/ticks.mjs);
+//         apps with no count history yet: installs gained since the previous snapshot, scaled to 24 hours
 //   d7  = average installs per day over about the last 7 days
 //   d30 = average installs per day over about the last 30 days
 //   est = total installs / days since release (a rough estimate, used until history exists)
@@ -24,6 +25,7 @@ import {
   toLines,
   windowOf,
 } from './geo.mjs';
+import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => {
@@ -36,6 +38,18 @@ const hist = read('data/history.json', { snaps: [], apps: {} });
 const run = read('data/last-run.json', null);
 const DAY = 864e5;
 const latest = hist.snaps.at(-1) || Date.now();
+// Every count Google showed us, from the daily run and the quick checks (scripts/ticks.mjs).
+let ticks = null;
+try {
+  ticks = read('data/ticks.json', null);
+  if (ticks && (!ticks.apps || typeof ticks.apps !== 'object')) throw new Error('no "apps" in it');
+} catch (e) {
+  // Damaged file: daily installs fall back to the difference between daily snapshots.
+  console.log(`::warning::data/ticks.json could not be read (${e.message}); daily installs from snapshots only.`);
+  ticks = null;
+}
+const checkedAt = lastCheck(ticks, latest);
+const active = googleActive(ticks, checkedAt);
 const watch = new Set(cfg.watchlist || []);
 const srOk = run?.rankTerm === (cfg.rankTerm || 'gallery').toLowerCase();
 
@@ -68,12 +82,13 @@ function rateOver(pts, days, endIdx = pts.length - 1) {
   const span = (tEnd - pts[best][0]) / DAY;
   return Math.max(0, Math.round((vEnd - pts[best][1]) / span));
 }
-// Installs per day for each step between snapshots that are 0.5 to 2 days apart (gaps are skipped).
+// Installs per day for each step between snapshots that are 0.8 to 2 days apart (gaps are skipped). Google updates
+// each count about once a day, so a shorter step can hold a full day of installs or none (e.g. 07:27 -> 22:17).
 function dailyRates(pts) {
   const out = [];
   for (let i = 1; i < pts.length; i++) {
     const span = (pts[i][0] - pts[i - 1][0]) / DAY;
-    if (span >= 0.5 && span <= 2) out.push({ t: pts[i][0], v: Math.max(0, Math.round((pts[i][1] - pts[i - 1][1]) / span)) });
+    if (span >= 0.8 && span <= 2) out.push({ t: pts[i][0], v: Math.max(0, Math.round((pts[i][1] - pts[i - 1][1]) / span)) });
   }
   return out;
 }
@@ -129,7 +144,14 @@ for (const [id, a] of Object.entries(apps)) {
   // than the release, or far too many ratings for its age. Such apps are not treated as new.
   const relOk = age != null && !(updDays != null && updDays > age + 1) && !((a.ratings || 0) > 100000 && age < 60);
   const rates = dailyRates(pts);
-  const d1 = fresh && rates.length && rates.at(-1).t === pts.at(-1)[0] ? rates.at(-1).v : null;
+  // Daily installs from Google's own count updates. Only an app with no count history (older data) falls back to
+  // the difference between the two latest snapshots (Google updates each count about once a day, at its own time,
+  // so snapshots less than a day apart can hold a full day of installs or none).
+  const tk = ticks?.apps?.[id];
+  const td = tk ? dailyOf(tk, checkedAt, active) : null;
+  const d1 = tk ? (td ? td.d1 : null) : fresh && rates.length && rates.at(-1).t === pts.at(-1)[0] ? rates.at(-1).v : null;
+  // Total shown: the newest exact count (a quick check can be newer than the daily snapshot).
+  const instNow = tk?.length && tk.at(-1)[2] >= (manual ? a.inst0At || 0 : pts.at(-1)[0]) ? tk.at(-1)[1] : inst;
   const d7 = fresh ? rateOver(pts, 7) : null;
   const d30 = fresh ? rateOver(pts, 30) : null;
   // growth: last 7 days vs the 7 days before
@@ -150,8 +172,8 @@ for (const [id, a] of Object.entries(apps)) {
     const prev = cut > 0 ? rateOver(pts, 7, cut) : null;
     if (prev) g7 = +(d7 / prev - 1).toFixed(2);
   }
-  // Rough estimate, only for apps with no history yet (first day) and a trustworthy release date.
-  const est = pts.length < 2 && relOk ? Math.round(inst / Math.max(1, age)) : null;
+  // Rough estimate, only until the app has its first daily number, and only with a trustworthy release date.
+  const est = (tk ? d1 == null : pts.length < 2) && relOk ? Math.round(instNow / Math.max(1, age)) : null;
   const last30 = rates.slice(-30).map((r) => r.v);
   let cv = null;
   if (last30.length >= 7) {
@@ -170,8 +192,12 @@ for (const [id, a] of Object.entries(apps)) {
     relOk,
     h: pts.length,
     fs: a.firstSeen,
-    inst,
+    inst: instNow,
     d1,
+    // time of Google's latest count update of this app (null: none seen yet)
+    da: td?.at ?? null,
+    // 1 = from a single Google update so far (taken as one day; can miss part of an update that began before tracking)
+    df: td?.first ? 1 : undefined,
     d7,
     d30,
     g7,
@@ -295,6 +321,8 @@ if (cfg.geo) {
 
 const out = {
   gen: latest,
+  // latest count check (daily run or quick check)
+  chk: checkedAt,
   snaps: hist.snaps.length,
   first: hist.snaps[0] || null,
   category: cfg.category,

@@ -6,9 +6,15 @@ Runs by itself every day on GitHub Actions (no Claude tokens), and publishes a p
 ## Aa tool shu kare chhe (Gujarati)
 
 - Roj **03:47 (India samay)** GitHub automatic chalave chhe (jo GitHub e te chhodi didhu hoy to 06:47 e bijo prayatna).
+- Te uparant **darek 4 kalake** (08:37, 12:37, 16:37, 20:37, 00:37 India samay) khali install na aankda tapase chhe (`scripts/quick.mjs`).
 - Google Play mathi gallery apps shodhe chhe: keyword search (12 desh), top charts (22 desh), "similar apps", gallery developers ni biji apps.
 - Darek app na **kul install no saacho aankdo** saachve chhe (`data/history.json`).
-- **Roj na install** = aaj na kul install − kaal na kul install.
+- **Roj na install (worldwide)**: Google darek app no saacho install aankdo kudka ma badle chhe, darek app no samay alag.
+  18 Dec 2026 na check (05:27–11:30 UTC) ma: 05:27–07:27 ma 23 apps, 07:27–11:23 ma 25 apps no aankdo badlayo, banne ma khali 2
+  (motu pagluu, pachhi ~3 kalake nanu). Dharana: darek app no lagbhag divas ma ek update.
+  Etle tracker darek aankdo `data/ticks.json` ma saachve chhe (`scripts/ticks.mjs`), ane roj na install = Google na
+  chhella be update vachche umerayela install, 24 kalak pramane. Navi track thayeli app mate: Google no pahelo update.
+  (Juni rit "aaj − kaal" 15 kalak na gaap ma kyarek aakha divas na install ×1.6 batavti, kyarek 0.)
 - Page English ma chhe, app card nu grid. 2 mukhya vibhag: **Daily installs** (filter: All apps · Rising · Stable · My apps) ane
   **New apps** (30 divas). Banne ni niche desh na tab (🌍 All countries, 🇮🇳 India, ...).
 - Darek card par: Daily (roj na install), Total (kul install), 7-day avg, Released, Updated (app no chhello Play update), Rating,
@@ -31,6 +37,8 @@ ane issue ma jawab aapi bandh kare chhe. Watchlist ni apps roj tapasay chhe, bha
 |---|---|
 | `config.json` | Keywords, desh, niyam (navi app = 30 divas, follow = roj 2,000+ install), Bunny settings, watchlist |
 | `scripts/collect.mjs` | Google Play mathi data lave chhe |
+| `scripts/quick.mjs` | Darek 4 kalake khali install na aankda (`data/ticks.json`) |
+| `scripts/ticks.mjs` | Google na aankda na update parthi roj na install; `scripts/ticks.test.mjs` tena test |
 | `scripts/build.mjs` | Roj/7 divas/30 divas na aankda gane chhe → `site/data.json` |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe |
 | `scripts/add-app.mjs` | "+ Add app" ni request (GitHub issue) mujab app umere chhe |
@@ -66,7 +74,8 @@ node scripts/collect.mjs && node scripts/build.mjs
 - Desh pasand karya pachhi card ni niche te desh no kram (chart # ane "gallery" search #) vadri (blue) chip ma aave.
   Card na "Daily 🌐" ane "Total 🌐" aakhi duniya na install chhe, te desh na nahi (🌐 = worldwide).
 - "~" andaaj (kul install ÷ release pachhi na divas) khali 60 divas sudhi ni navi apps mate. Juni apps mate e aakhi umar no
-  sarerash chhe, aaj no nahi, etle saacho roj no aankdo (bija update pachhi) aave tyaa sudhi "-".
+  sarerash chhe, aaj no nahi (jem ke Gallery by Google: sarerash ~734K/divas, saacho ~2.7K/divas), etle Google no pahelo
+  update aave tyaa sudhi "—".
 - Tapas (18 Dec 2026): saachvela chart kram live Google Play sathe 85% ±5 ma, top-10 ma 29/34 bilkul sarkha; Play na potana
   app-page badge sathe pan sarkha.
 
@@ -77,7 +86,7 @@ node scripts/collect.mjs && node scripts/build.mjs
   review lakhnar na phone ni bhasha (dar 14 divase, 14 bhasha), ane darek desh nu Google Play nu kad.
 - Badha desh + "Other English-speaking" + "Other Spanish-speaking" + "Other Arabic-speaking" + "Rest of the world" no sarvaado
   = saacho duniya no aankdo. Page par desh no "Total" = duniya no saacho Total × desh no bhag (0.01% sudhi gol);
-  roj no chokkas umero (desh no Total roj teni "Daily" jetlo j vadhe) data/geo-state.json ma rahe chhe.
+  desh no Total roj na snapshot vachche na umera jetlo (lagbhag teni "Daily" jetlo) vadhe; te data/geo-state.json ma rahe chhe.
 - Vishwas: High (mota desh ±×1.5), Medium (±×2), Low (fakt disha, ×3 ke vadhu). Jya chart ke review nathi tya
   "desh no andaaj nathi".
 - Angreji (India, US, UK, Philippines, Pakistan, Nigeria, Bangladesh), Spanish ane Arabic desho ne review thi alag nathi

@@ -139,7 +139,7 @@ textarea{width:100%;font:15px/1.4 Inter,sans-serif;padding:10px 12px;border:1px 
 <textarea id="addIn" rows="3" placeholder="https://play.google.com/store/apps/details?id=…" aria-label="Play Store link or app id"></textarea>
 <div class="row"><button type="button" id="pasteB" hidden>Paste</button></div>
 <div class="chk" id="addChk" aria-live="polite"></div>
-<p>Keep this page open: the app shows up in "My apps" in 2–3 minutes. Its real daily installs appear after two daily checks (about 2 days).</p>
+<p>Keep this page open: the app shows up in "My apps" in 2–3 minutes. Its real daily installs appear within about a day, after Google's next update of its install count.</p>
 <div class="row" style="justify-content:flex-end"><button type="button" id="dlgX">Cancel</button><a class="go" id="addGo" target="_blank" rel="noopener" aria-disabled="true">Send to GitHub →</a></div>
 </dialog>
 <script>
@@ -200,7 +200,10 @@ const view=()=>hv()==='new'?'new':'top';
 const sub=()=>['hot','stable','mine'].includes(hv())?hv():'all';
 // Default order: New apps = newest first; Daily installs = daily installs, or total installs while no app has a real daily number yet.
 // With a country chosen: by that country's estimate (daily once real daily numbers exist, else total).
-const defSort=()=>{const real=A.some(a=>a.real);return view()==='new'?'r':cty()&&D?.geo?(real?'cd':'ct'):real?'d':'i'};
+// Most apps have a real daily number (of apps with 100K+ installs, at least 80%). Until then (first day, or Google
+// pausing its counts) a list sorted by daily installs would put big apps without a number at the bottom.
+const dayOk=()=>{const b=A.filter(a=>a.inst>=1e5);return !b.length||b.filter(a=>a.real).length>=.8*b.length};
+const defSort=()=>{const real=dayOk();return view()==='new'?'r':cty()&&D?.geo?(real?'cd':'ct'):real?'d':'i'};
 
 // data.json is cached by the CDN. status.json (tiny, never cached: unique query) says when it was last uploaded,
 // so a new upload is seen at once and the same version stays cached. `bust` forces a fresh copy.
@@ -235,7 +238,7 @@ function setData(d){
    cs:Object.entries(a.ranks).sort((x,y)=>x[1].p-y[1].p),
    geo:a.g?(s=>{const b=gLines(a.g[2])||[];const bb=b.length?b:s;return{q:a.g[0],s,b:bb,sm:Object.fromEntries(s),bm:Object.fromEntries(bb)}})(gLines(a.g[1])):null};
  });
- $('sub').textContent=`Google Play · worldwide installs · data from ${when(d.gen)}`;
+ $('sub').textContent=`Google Play · worldwide installs · checked ${when(d.chk||d.gen)}`;
  allC=[...new Set(A.flatMap(cKeys))];
  let s=cur;try{s=s||localStorage.getItem('gt-cty')||''}catch{}
  cur=allC.includes(s)?s:'';
@@ -327,7 +330,8 @@ function card(a,i,o={}){
   :ranksLine(a);
  const est=!a.real&&a.day!=null;
  const g=a.real&&a.g7!=null&&Math.abs(a.g7)>=.05?` <small class="${a.g7>0?'up':'dn'}" title="7-day average vs the week before">${a.g7>0?'↑':'↓'}${Math.round(Math.abs(a.g7)*100)}%</small>`:'';
- const dayT=a.day==null?(D.snaps<2?'Real daily installs start after the next daily check':'No number today'):est?'Estimate: total installs / days since release':'Installs gained since the previous daily check, per 24 hours';
+ const at=a.da?' (latest: about '+when(a.da)+')':'';
+ const dayT=a.day==null?'No number right now: no recent install-count update from Google (it updates each app about once a day; the tracker checks every 4 hours)':est?'Estimate: total installs / days since release (no install-count update from Google yet)':a.d1===0&&!a.da?"No change in Google's install count for over 2 days":a.df?`First measurement: the installs in Google's first count update since tracking began${at}. More exact after its next update.`:`Worldwide installs per 24 hours, between Google's two latest updates of the app's install count${at}`;
  const avg=o.stable?a.d30:a.d7;
  const bd=[];
  if(a.cv!=null&&a.cv<.5&&a.age!=null&&a.age>=D.rules.stableMinAgeDays)bd.push('<span class="bdg st2" title="Daily installs vary little">Steady</span>');
@@ -385,13 +389,16 @@ function draw(){
  // Header numbers follow the chosen country (search box excluded); My apps ignores the country.
  const kc=v==='top'&&s==='mine'?'':c,K=kc?A.filter(a=>inC(a,kc)):A;
  const realDay=A.some(a=>a.real),wkOk=A.some(a=>a.d7!=null);
+ // First 2 days: daily numbers arrive app by app, as Google updates each app's count (no country sum until then).
+ // First 2 days: daily numbers arrive app by app, as Google updates each app's count (no country sum until most have one).
+ const dOk=dayOk(),trk=D.first?(D.chk||D.gen)-D.first:Infinity,filling=trk<2*864e5&&!dOk,nReal=A.filter(a=>a.real).length;
  EC=new Map();if(c)A.forEach(a=>{const e=cEst(a,c);if(e)EC.set(a.id,e)});
- const cday=kc&&realDay&&D.geo?K.reduce((t,a)=>t+(EC.get(a.id)?.day||0),0):null;
+ const cday=kc&&realDay&&dOk&&D.geo?K.reduce((t,a)=>t+(EC.get(a.id)?.day||0),0):null;
  $('kpi').innerHTML=[[fmt(K.length),kc?`apps in ${esc(cin(kc))}`:'apps tracked'],...(cday!=null?[[ap(cday),`${flag(kc)} est. per day`]]:[]),[K.filter(a=>a.isNew).length,`new (${r.newDays}d)`],[hotList(K).length,'rising'],[D.snaps,D.snaps===1?'day of data':'days of data']].map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const stableOk=a=>a.age!=null&&a.age>=r.stableMinAgeDays;
  ctabs(v==='new'?all.filter(a=>a.isNew):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):all,s==='mine'&&v==='top');
- const firstDay=D.snaps<2?`<div class="info"><span>Day 1 of data: real daily installs appear after the next daily check (about 4 AM India time). Until then "~" = estimate for apps up to ${EST_DAYS} days old; older apps show "—".</span></div>`:'';
+ const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 4 hours. ${nReal} of ${A.length} apps have a number so far${trk<864e5?', most of the rest by tomorrow':''}. Until most do, lists are sorted by total installs (tap Daily to change). A first number comes from one Google update and can be off for a few apps. "~" = estimate for apps up to ${EST_DAYS} days old.</span></div>`:'';
  // Empty list because of the search box: say so (not "no data").
  const none=q?`No app matches "${esc($('q').value.trim())}".`:null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
@@ -422,9 +429,9 @@ function draw(){
   if(!['r','d','cd','k'].includes(sort)||(sort==='k'&&!c)||(sort==='cd'&&!geoOn))sort='r';
   const L=F.filter(a=>a.isNew).sort(sort==='r'?(x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0):SORTS[sort]);
   const SL={r:'newest first',d:`most ${c?'worldwide ':''}daily installs first`,k:`by Play Store rank in ${esc(cin(c||''))}`,cd:cSL.cd};
-  h+=`<h2 class="sr">New apps</h2><p class="lead">Gallery apps released in the last ${r.newDays} days, ${SL[sort]}.</p>${firstDay}${sorter([['r','Newest'],...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),['d',(c?'🌐 ':'')+(realDay?'Daily installs':'Daily installs (est.)')],...rankB])}${grid(L,{empty:none||`No new gallery apps${c?' in '+esc(cin(c)):''} in the last ${r.newDays} days.`})}`;
+  h+=`<h2 class="sr">New apps</h2><p class="lead">Gallery apps released in the last ${r.newDays} days, ${SL[sort]}.</p>${firstDay}${sorter([['r','Newest'],...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),['d',(c?'🌐 ':'')+(L.some(a=>!a.real&&a.day!=null)?'Daily installs (some est.)':'Daily installs')],...rankB])}${grid(L,{empty:none||`No new gallery apps${c?' in '+esc(cin(c)):''} in the last ${r.newDays} days.`})}`;
  }
- h+=`<p class="note">Total installs: Google Play's exact count. Daily installs: today's total minus the previous daily check's, per 24 hours. "~" = estimate (total ÷ days since release), only for apps up to ${EST_DAYS} days old. "—" = no number yet (older apps on the first day) or none today. "?" after a release date = Google seems to have given an old app a new date. All install numbers are worldwide: Google Play doesn't publish installs per country (only the developer sees them in Play Console). Country tabs: apps in that country's Top Free charts (Photography, Tools, Productivity, Video Players, Personalization; top 200) or "${esc(D.rankTerm||'gallery')}" search (top ${D.rankTop||30}); ▲/▼ = rank change. "Updated" = the app's last update on Google Play.${D.geo?` Country estimate: Google's exact worldwide numbers × an estimated country share, from Top Free chart positions (last 7 days), the phone language of recent reviews and each country's Google Play size. All countries plus the group lines add up exactly to the worldwide numbers. English-, Spanish- and Arabic-speaking countries without their own chart rank share one group line, because reviews can't tell them apart. Confidence: High = ${QL.h[1]}; Medium = ${QL.m[1]}; Low = ${QL.l[1]}.`:''} Data is checked once a day${D.run?` (last run checked ${fmt(D.run.details)} apps, found ${D.run.newApps} new)`:''}.</p>`;
+ h+=`<p class="note">Total installs: Google Play's exact count. Daily installs (worldwide): Google updates each app's exact install count about once a day, each app at its own time; the tracker checks the counts every 4 hours and shows the installs added between Google's two latest updates, per 24 hours (for a newly tracked app: its first update). "~" = estimate (total ÷ days since release), only for apps up to ${EST_DAYS} days old. "—" = no number right now (no recent install-count update from Google). "?" after a release date = Google seems to have given an old app a new date. All install numbers are worldwide: Google Play doesn't publish installs per country (only the developer sees them in Play Console). Country tabs: apps in that country's Top Free charts (Photography, Tools, Productivity, Video Players, Personalization; top 200) or "${esc(D.rankTerm||'gallery')}" search (top ${D.rankTop||30}); ▲/▼ = rank change. "Updated" = the app's last update on Google Play.${D.geo?` Country estimate: Google's exact worldwide numbers × an estimated country share, from Top Free chart positions (last 7 days), the phone language of recent reviews and each country's Google Play size. All countries plus the group lines add up exactly to the worldwide numbers. English-, Spanish- and Arabic-speaking countries without their own chart rank share one group line, because reviews can't tell them apart. Confidence: High = ${QL.h[1]}; Medium = ${QL.m[1]}; Low = ${QL.l[1]}.`:''} Apps and ranks are checked once a day, install counts every 4 hours${D.run?` (last run checked ${fmt(D.run.details)} apps, found ${D.run.newApps} new)`:''}.</p>`;
  $('main').innerHTML=h;
 }
 
