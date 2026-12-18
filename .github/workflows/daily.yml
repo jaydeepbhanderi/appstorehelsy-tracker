@@ -1,0 +1,71 @@
+name: Daily gallery data
+
+on:
+  schedule:
+    # Every day at 22:17 UTC (03:47 India time). Same time daily, so "daily installs" cover 24 hours.
+    - cron: '17 22 * * *'
+  workflow_dispatch:
+  push:
+    # A code change rebuilds and re-uploads the page. It collects new data only when the latest
+    # data did not come from the daily job or is older than 20 hours (see scripts/collect.mjs).
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'site/index.html'
+      - 'config.json'
+      - 'package.json'
+      - '.github/workflows/daily.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Collect today's data from Google Play
+        id: collect
+        run: node scripts/collect.mjs
+
+      - name: Build page data
+        id: build
+        if: always() && steps.collect.outcome == 'success'
+        run: node scripts/build.mjs
+
+      # Runs even when the build fails, so a collected day is never lost.
+      - name: Save history to the repository
+        if: always() && steps.collect.outcome == 'success'
+        run: |
+          git config user.name "gallery-tracker-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site/data.json site/icons
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Daily data $(date -u +%F)"
+          for i in 1 2 3; do
+            if git pull --rebase -X theirs origin main && git push origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 10))
+          done
+          exit 1
+
+      - name: Upload page to Bunny
+        if: always() && steps.build.outcome == 'success'
+        env:
+          BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+        run: node scripts/upload.mjs

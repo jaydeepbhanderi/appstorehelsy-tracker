@@ -1,0 +1,16 @@
+{
+  "name": "appstorehelsy-tracker",
+  "private": true,
+  "type": "module",
+  "description": "Gallery category tracker for Google Play: daily installs, new apps, country chart ranks.",
+  "scripts": {
+    "collect": "node scripts/collect.mjs",
+    "build": "node scripts/build.mjs",
+    "upload": "node scripts/upload.mjs",
+    "daily": "node scripts/collect.mjs && node scripts/build.mjs && node scripts/upload.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "google-play-scraper": "10.1.4"
+  }
+}

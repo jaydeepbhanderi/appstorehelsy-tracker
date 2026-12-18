@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gallery tracker</title>
+<meta name="claude:search" content="A personal Google Play market tracker for the gallery app category. Shows rising new apps to follow, the daily installs leaderboard, apps released in the last 30 days by date, long-term stable leaders and chart ranks by country, as a grid of app cards with icons and small install charts. Similar to app store intelligence tools.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f4fa,#0a0d18);--card:light-dark(#fff,#131a2c);--ink:light-dark(#0b0d14,#e8ebf5);--mut:light-dark(#555c75,#a3a9c2);--zone:light-dark(#eef2ff,#1b2340);--line:light-dark(#dfe3f0,#262e4a);--acc:#1240e0;--hot:#ff5a1f;--up:light-dark(#0a7d3e,#4ade80);--new:#ffb400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--acc);color:#fff;padding:18px 0 20px}
+h1{font:600 clamp(26px,5vw,42px)/1.05 "Space Grotesk",sans-serif;margin:0 0 6px}
+header p{margin:0;opacity:.92;font-size:14px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.kpi div{background:rgba(255,255,255,.13);padding:10px 12px;border-radius:10px}
+.kpi b{display:block;font:600 24px/1.1 "Space Grotesk",sans-serif}.kpi span{font-size:13px;opacity:.92}
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs a{flex:none;text-decoration:none;font:600 14px Inter,sans-serif;padding:9px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);min-height:40px}
+.tabs a[aria-current=page]{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select{font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+input{flex:1 1 200px}select{flex:0 1 200px}
+button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:is(a,button,input,select):focus-visible{outline:3px solid var(--new);outline-offset:2px}
+main{padding:16px 0 40px}
+h2{font:600 clamp(22px,4vw,30px)/1.1 "Space Grotesk",sans-serif;margin:4px 0 6px}
+.lead{color:var(--mut);margin:0 0 14px;max-width:75ch;font-size:15px}
+.sorts{margin:0 0 14px}.sorts .l{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;position:relative}
+.c.hot{border:2px solid var(--hot);box-shadow:0 4px 18px rgba(255,90,31,.18)}
+.ribbon{position:absolute;top:-10px;right:12px;background:var(--hot);color:#fff;font-size:12px;font-weight:600;padding:2px 10px;border-radius:10px}
+.top{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center}
+.ic{position:relative;width:56px;height:56px}
+.ic img,.ic .ph{width:56px;height:56px;border-radius:14px;background:var(--zone);display:grid;place-items:center;font:600 22px "Space Grotesk",sans-serif;color:var(--mut)}
+.newtag{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:var(--new);color:#000;font:700 10px/1 Inter,sans-serif;padding:3px 6px;border-radius:6px;white-space:nowrap;letter-spacing:.02em}
+.t{font-weight:600;line-height:1.25;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.t:hover{text-decoration:underline}
+.d{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk{align-self:start;font:600 13px "Space Grotesk",sans-serif;color:var(--mut)}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.st div{background:var(--zone);border-radius:8px;padding:7px 10px}
+.st b{display:block;font:600 17px/1.2 "Space Grotesk",sans-serif}.st span{font-size:12px;color:var(--mut)}
+.st .day b{color:var(--up)}
+.why{font-size:13px;background:light-dark(#fff1ea,#2a1810);border-radius:8px;padding:7px 10px}
+.flags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mut)}
+.flags span{background:var(--zone);border-radius:6px;padding:1px 6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.bdg{font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--zone)}
+.bdg.up{color:var(--up)}.bdg.st2{color:var(--acc)}
+svg.sp{width:100%;height:36px;display:block}
+.day-h{grid-column:1/-1;font:600 15px Inter,sans-serif;margin:10px 0 -2px;color:var(--mut)}
+.more{display:block;margin:16px auto 0}
+.empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--mut);background:var(--card);border-radius:12px}
+.note{font-size:13px;color:var(--mut);margin-top:24px;max-width:80ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+@media(prefers-reduced-motion:no-preference){.c{transition:transform .15s}.c:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>Gallery market: kon aagal, kon navo?</h1>
+<p id="sub">Google Play · data aave chhe…</p>
+<div class="kpi" id="kpi"></div>
+</div></header>
+<div class="bar"><div class="w">
+<nav class="tabs" id="tabs" aria-label="Sections">
+<a href="#hot">🔥 Follow karo</a><a href="#top">📈 Roj na top</a><a href="#new">🆕 Navi apps</a><a href="#stable">🏆 Stable</a><a href="#country">🌍 Desh</a>
+</nav>
+<div class="row" style="margin-top:8px">
+<input id="q" type="search" placeholder="App ke developer shodho" aria-label="App ke developer shodho">
+<select id="cty" aria-label="Desh"></select>
+</div>
+</div></div>
+<main><div class="w" id="main"><p class="empty">Data aave chhe…</p></div></main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>n==null?'-':Number(n).toLocaleString('en-IN');
+const sh=n=>n==null?'-':n>=1e7?(n/1e7).toFixed(n>=1e9?0:1).replace(/\.0$/,'')+' Cr':n>=1e5?(n/1e5).toFixed(1).replace(/\.0$/,'')+' L':n>=1e3?(n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,'')+'K':fmt(n);
+const flag=c=>c.toUpperCase().replace(/./g,ch=>String.fromCodePoint(127397+ch.charCodeAt(0)));
+const CN={us:'America',in:'India',br:'Brazil',id:'Indonesia',de:'Germany',gb:'UK',mx:'Mexico',tr:'Turkey',vn:'Vietnam',ph:'Philippines',jp:'Japan',eg:'Egypt',pk:'Pakistan',bd:'Bangladesh',ng:'Nigeria',sa:'Saudi Arabia',ru:'Russia',fr:'France',it:'Italy',es:'Spain',th:'Thailand',kr:'Korea'};
+const CAT={PHOTOGRAPHY:'Photography',PRODUCTIVITY:'Productivity',TOOLS:'Tools'};
+const dstr=s=>s?new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'-';
+const ago=n=>n==null?'':n===0?'aaje':n===1?'1 divas pehla':n+' divas pehla';
+
+let D,A=[],sort='d',limit=60;
+const SECTIONS=['hot','top','new','stable','country'];
+const view=()=>SECTIONS.includes(location.hash.slice(1))?location.hash.slice(1):'hot';
+
+fetch('data.json?v='+Math.floor(Date.now()/36e5)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(start).catch(()=>{$('main').innerHTML='<p class="empty">Data load na thayo. Thodi vaar pachhi page pharithi kholo.</p>'});
+
+function start(d){
+ D=d;
+ A=d.apps.map(a=>{
+  const day=a.d1??a.est;            // roj na install: saacho (d1) athva andaaj (est)
+  const real=a.d1!=null;
+  const wk=a.d7??a.d1??a.est;
+  const long=a.d30??a.d7??a.d1??a.est;
+  return {...a,day,real,wk,long,isNew:a.relOk&&a.age<=d.rules.newDays,
+   cs:Object.entries(a.ranks).sort((x,y)=>x[1].p-y[1].p)};
+ });
+ const last=new Date(d.gen);
+ $('sub').textContent=`Google Play · duniya bhar na install · chhello update ${last.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`;
+ const nNew=A.filter(a=>a.isNew).length,hot=hotList();
+ $('kpi').innerHTML=[[fmt(A.length),'gallery apps par najar'],[nNew,`${d.rules.newDays} divas ma navi`],[hot.length,'follow karva jevi'],[d.snaps,'divas no data']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+ const cs=[...new Set(A.flatMap(a=>[...Object.keys(a.ranks),...Object.keys(a.sr)]))].sort((x,y)=>(CN[x]||x).localeCompare(CN[y]||y));
+ $('cty').innerHTML='<option value="">🌍 Badha desh</option>'+cs.map(c=>`<option value="${esc(c)}">${flag(c)} ${esc(CN[c]||c.toUpperCase())}</option>`).join('');
+ try{const s=localStorage.getItem('gt-cty');if(s&&cs.includes(s))$('cty').value=s}catch{}
+ $('q').addEventListener('input',()=>{limit=60;draw()});
+ $('cty').addEventListener('change',()=>{limit=60;try{localStorage.setItem('gt-cty',$('cty').value)}catch{}draw()});
+ addEventListener('hashchange',()=>{limit=60;sort='d';draw();scrollTo({top:0})});
+ $('main').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-s]');if(b){sort=b.dataset.s;limit=60;draw();return}
+  if(e.target.closest('#more')){limit+=60;draw()}
+  const cb=e.target.closest('button[data-c]');if(cb){$('cty').value=cb.dataset.c;$('cty').dispatchEvent(new Event('change'))}
+ });
+ draw();
+}
+
+// The country choice only applies in the Desh view (install numbers are worldwide).
+function filtered(){
+ const q=$('q').value.trim().toLowerCase(),c=view()==='country'?$('cty').value:'';
+ return A.filter(a=>(!q||(a.t+' '+a.dev).toLowerCase().includes(q))&&(!c||a.ranks[c]||a.sr[c]));
+}
+function hotList(src=A){
+ const r=D.rules;
+ return src.filter(a=>a.relOk&&a.age<=r.risingMaxAgeDays&&a.day!=null&&a.day>=r.risingMinDaily).sort((x,y)=>y.day-x.day);
+}
+function spark(v){
+ if(!v||v.length<2)return'';
+ const mx=Math.max(...v,1),w=100,h=30,st=w/(v.length-1);
+ const pts=v.map((y,i)=>`${(i*st).toFixed(1)},${(h-y/mx*h+2).toFixed(1)}`).join(' ');
+ return `<svg class="sp" viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label="Chhella ${v.length} divas na roj na install"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function why(a){
+ const bits=[];
+ if(a.relOk)bits.push(`Release ne ${a.age} divas, ${sh(a.inst)} install`);
+ bits.push(`roj ${a.real?'':'≈'}${sh(a.day)} install`);
+ if(a.g7!=null&&a.g7>=.3)bits.push(`aa athvadiye +${Math.round(a.g7*100)}%`);
+ return bits.join(' · ');
+}
+function card(a,i,o={}){
+ const c=view()==='country'?$('cty').value:'';
+ const fl=(c&&(a.ranks[c]||a.sr[c]))
+  ?[a.ranks[c]?`<span>${flag(c)} chart #${a.ranks[c].p} ${esc(CAT[a.ranks[c].c]||'')}</span>`:'',a.sr[c]?`<span>${flag(c)} search #${a.sr[c]}</span>`:''].join('')
+  :a.cs.slice(0,3).map(([k,v])=>`<span title="${esc((CN[k]||k)+' '+(CAT[v.c]||'')+' chart')}">${flag(k)} #${v.p}</span>`).join('')+(a.cs.length>3?`<span>+${a.cs.length-3} desh</span>`:'');
+ const bd=[];
+ if(a.g7!=null&&a.g7>=.3)bd.push(`<span class="bdg up">📈 +${Math.round(a.g7*100)}% athvadiye</span>`);
+ if(a.cv!=null&&a.cv<.5&&a.age!=null&&a.age>=D.rules.stableMinAgeDays)bd.push('<span class="bdg st2">🏆 Sthir</span>');
+ return `<article class="c${o.hot?' hot':''}">${o.hot?'<span class="ribbon">🔥 Follow karo</span>':''}
+<div class="top"><div class="ic">${a.icon?`<img src="${esc(a.icon)}" alt="" width="56" height="56" loading="lazy">`:`<div class="ph">${esc(a.t[0]||'?')}</div>`}${a.isNew?'<span class="newtag">NEW APP</span>':''}</div>
+<div><a class="t" href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${esc(a.t)}</a><div class="d">${esc(a.dev)}${a.genre?' · '+esc(a.genre):''}</div></div><span class="rk">#${i+1}</span></div>
+${o.hot?`<div class="why">${esc(why(a))}</div>`:''}
+<div class="st"><div class="day"><b>${a.day==null?'-':(a.real?'':'≈')+sh(a.day)}</b><span>${a.real||a.day==null?'roj na install':'roj (andaaj)'}</span></div>${o.stable?`<div><b>${sh(a.long)}</b><span>${a.d30!=null?'30 divas sarerash':'30 divas (haju nathi)'}</span></div>`:`<div><b>${sh(a.wk)}</b><span>${a.d7!=null?'7 divas sarerash':'7 divas (haju nathi)'}</span></div>`}<div><b>${sh(a.inst)}</b><span>kul install</span></div><div><b>${a.rel?dstr(a.rel):'-'}${a.rel&&!a.relOk?' ?':''}</b><span>${a.rel&&!a.relOk?'release tarikh shankaspad':a.age!=null?'release · '+ago(a.age):'release'}</span></div></div>
+${spark(a.spark)}${bd.length?`<div class="badges">${bd.join('')}</div>`:''}${fl?`<div class="flags">${fl}</div>`:''}
+</article>`;
+}
+function grid(list,o={}){
+ if(!list.length)return '<div class="grid"><p class="empty">Aa vibhag ma haju koi app nathi.</p></div>';
+ return `<div class="grid">${list.slice(0,limit).map((a,i)=>card(a,i,{hot:o.hotTop&&i<3,stable:o.stable})).join('')}</div>${list.length>limit?`<button class="more" id="more">Vadhu batavo (${list.length-limit} baaki)</button>`:''}`;
+}
+function sorter(opts){
+ return `<div class="row sorts" role="group" aria-label="Goathavo"><span class="l">Goathavo:</span>${opts.map(([k,l])=>`<button data-s="${k}" aria-pressed="${sort===k}">${l}</button>`).join('')}</div>`;
+}
+const SORTS={d:(x,y)=>(y.day??-1)-(x.day??-1),w:(x,y)=>(y.wk??-1)-(x.wk??-1),i:(x,y)=>y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||''),l:(x,y)=>(y.long??-1)-(x.long??-1)};
+
+function draw(){
+ if(!D)return;
+ const v=view(),r=D.rules,F=filtered();
+ $('cty').hidden=v!=='country';
+ document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ const firstDay=D.snaps<2?`<p class="lead">⏳ Haju ek j divas no data chhe, etle "≈" vala aankda andaaj chhe (kul install ÷ release pachhi na divas). Kaal na update pachhi saacha roj na install dekhashe.</p>`:'';
+ let h='';
+ if(v==='hot'){
+  const L=hotList(F);
+  h=`<h2>🔥 Follow karva jevi navi apps</h2><p class="lead">${r.risingMaxAgeDays} divas thi ochhi juni apps je roj ${sh(r.risingMinDaily)}+ install khenche chhe. Upar ni 3 sauthi jhadpi.</p>${firstDay}${grid(L,{hotTop:true})}`;
+ }else if(v==='top'){
+  const L=[...F].sort(SORTS[sort]||SORTS.d);
+  h=`<h2>📈 Roj sauthi vadhu install</h2><p class="lead">Navi ane juni badhi gallery apps, roj na navaa install pramane.</p>${firstDay}${sorter([['d','Roj install'],['w','7 divas'],['i','Kul install'],['r','Navi release']])}${grid(L)}`;
+ }else if(v==='new'){
+  const L=F.filter(a=>a.isNew).sort((x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0));
+  let lastRel=null,i=0;
+  const cards=L.slice(0,limit).map(a=>{const head=a.rel!==lastRel?`<div class="day-h">${dstr(a.rel)} · ${ago(a.age)}</div>`:'';lastRel=a.rel;return head+card(a,i++)}).join('');
+  h=`<h2>🆕 Navi apps (chhella ${r.newDays} divas)</h2><p class="lead">Release tarikh pramane, sauthi navi upar. Icon par "NEW APP" lakhelu chhe.</p>${firstDay}<div class="grid">${cards||'<p class="empty">Aa samay ma koi navi gallery app nathi malyi.</p>'}</div>${L.length>limit?`<button class="more" id="more">Vadhu batavo (${L.length-limit} baaki)</button>`:''}`;
+ }else if(v==='stable'){
+  const L=F.filter(a=>a.age!=null&&a.age>=r.stableMinAgeDays).sort(SORTS.l);
+  const enough=D.snaps>=14;
+  h=`<h2>🏆 Lamba samay na stable khiladi</h2><p class="lead">${Math.round(r.stableMinAgeDays/30)} mahina thi juni apps, chhella 30 divas na sarerash roj install pramane. "Sthir" badge = roj na install ma ochho utar-chadhav.</p>${enough?'':`<p class="lead">⏳ Sthirta ane 30 divas no sarerash mapva vadhu divas no data joie. Tyaa sudhi uplabdh aankda pramane goathavyu chhe.</p>`}${grid(L,{stable:true})}`;
+ }else{
+  const c=$('cty').value;
+  if(!c){
+   const cnt={};A.forEach(a=>Object.keys(a.ranks).forEach(k=>cnt[k]=(cnt[k]||0)+1));
+   h=`<h2>🌍 Desh pramane</h2><p class="lead">Google desh pramane install nathi batavtu (koi tool ne nahi). Ahi darek desh ni top charts (Photography, Productivity, Tools) ma gallery apps no kram chhe. Desh pasand karo:</p><div class="chips">${Object.entries(cnt).sort((x,y)=>y[1]-x[1]).map(([k,n])=>`<button data-c="${esc(k)}">${flag(k)} ${esc(CN[k]||k.toUpperCase())} · ${n}</button>`).join('')}</div>`;
+  }else{
+   const L=F.filter(a=>a.ranks[c]||a.sr[c]).sort((x,y)=>((x.ranks[c]?.p??999)-(y.ranks[c]?.p??999))||((x.sr[c]??999)-(y.sr[c]??999)));
+   h=`<h2>${flag(c)} ${esc(CN[c]||c.toUpperCase())}: gallery apps no kram</h2><p class="lead">Top chart kram pramane, pachhi search kram. Install no aankdo duniya bhar no chhe.</p>${grid(L)}`;
+  }
+ }
+ h+=`<p class="note">Kul install: Google Play no saacho aankdo. Roj na install: aaj na kul install − aagla update na kul install (24 kalak pramane). "≈" = pehlo divas, haju itihas nathi, etle andaaj (kul install ÷ release pachhi na divas). "-" = aaje aa app no aankdo na malyo. "?" release tarikh = Google e juni app ne navi tarikh aapi hoy evu lage chhe. Desh: top chart ane search ma kram. Data roj ek vaar automatic update thay chhe${D.run?` (chhella run ma ${fmt(D.run.details)} apps tapasi, ${D.run.newApps} navi madi)`:''}.</p>`;
+ $('main').innerHTML=h;
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+{
+  "category": "Gallery",
+  "seedTerms": [
+    "gallery",
+    "photo gallery",
+    "gallery app",
+    "gallery vault",
+    "gallery hd",
+    "gallery lock",
+    "photo album",
+    "hide photos"
+  ],
+  "suggestFrom": [
+    "gallery",
+    "photo gallery",
+    "album"
+  ],
+  "termExclude": "wallpaper|theme|launcher|keyboard|ringtone|game",
+  "coreTerms": [
+    "gallery",
+    "photo gallery",
+    "gallery app"
+  ],
+  "coreSearchTop": 30,
+  "searchCountries": [
+    "us",
+    "in",
+    "br",
+    "id",
+    "de",
+    "gb",
+    "mx",
+    "tr",
+    "vn",
+    "ph",
+    "jp",
+    "eg"
+  ],
+  "chartCountries": [
+    "us",
+    "in",
+    "br",
+    "id",
+    "de",
+    "gb",
+    "mx",
+    "tr",
+    "vn",
+    "ph",
+    "jp",
+    "eg",
+    "pk",
+    "bd",
+    "ng",
+    "sa",
+    "ru",
+    "fr",
+    "it",
+    "es",
+    "th",
+    "kr"
+  ],
+  "chartCategories": [
+    "PHOTOGRAPHY",
+    "PRODUCTIVITY",
+    "TOOLS"
+  ],
+  "chartNum": 200,
+  "similarFromTop": 60,
+  "developersFromTop": 80,
+  "watchlist": [
+    "com.multigallery.app"
+  ],
+  "galleryWord": "gallery|galer(ie|ia|i|y)",
+  "titleMatch": "album|vault|\\blocker\\b|hide ?(photos?|pictures?|pics|videos?)|photos? ?(&|and)? ?videos? ?(vault|locker|lock|hide|album|manager)|photos? ?(vault|locker|lock|hide|manager|viewer|organi[sz]er|backup)",
+  "titleExclude": "editor|collage|print|stampa|photo ?books?|camera|beauty|selfie|sticker|frame|recover|clean|scanner|\\bai\\b|music|vpn|calendar|slideshow|screensaver|maker|creator|cover|retouch|filter|cut ?out|background|blocker|caller|\\bcall\\b|spam|sms|passkey|password|focus|popup|fps|stock|journal|diary|plugin|language pack|servicing",
+  "hardExclude": "wallpaper|ringtone|launcher|keyboard|theme",
+  "allowedGenres": [
+    "Photography",
+    "Tools",
+    "Productivity",
+    "Video Players & Editors"
+  ],
+  "newDays": 30,
+  "risingMaxAgeDays": 60,
+  "risingMinDaily": 2000,
+  "stableMinAgeDays": 180,
+  "dropAfterUnseenDays": 45,
+  "dropBelowDaily": 100,
+  "bunny": {
+    "storageHost": "",
+    "storageZone": "",
+    "siteUrl": ""
+  }
+}
