@@ -47,7 +47,7 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   nani app (100,000 thi ochha install) yaadi mathi nikli jaay chhe; 100,000 par pahonche to fari aave chhe (pehli vaar kyare
   mali hati te yaad rahe chhe).
 - Darek niyam badli shakay chhe (Claude ne kaho, te file badlashe):
-  - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe) ke `"drop"` (kadhi nakho).
+  - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe; 18 Dec 2026 e tame "rakhvi" pasand karyu) ke `"drop"` (kadhi nakho).
   - Family/event album apps (FamilyAlbum, PhotoCircle, MyAlbum): atyare **bahar** (`rules.not.sharing`).
   - PDF reader jema editor/scanner pan hoy ("PDF Reader - PDF Editor"): atyare "+ editor" / "+ scanner" tag sathe.
     Kadhi nakhva: `topics/pdf-reader.json` → `"hybrids": "drop"` (naam ma khali editor/scanner hoy evi apps to atyare pan bahar chhe).
