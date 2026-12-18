@@ -59,6 +59,10 @@ node scripts/collect.mjs && node scripts/build.mjs
 - Etle tracker darek desh mate **saacho Play Store kram** saachve chhe: Top Free chart (Photography, Tools, Productivity,
   Video Players, Personalization; top 200) ane English "gallery" search (top 30). 22 desh, roj ek vaar.
 - Desh pasand karo to badhi tab par khali te desh ma dekhati apps aave. ▲/▼ = chart ma ~7 divas (sharuaat ma 1 divas) ma kram no ferfar.
+- Desh pasand karya pachhi card par pehla te desh no kram (chart # ane "gallery" search #) aave, pachhi
+  "🌍 Aakhi duniya na aankda" heading niche install. Aa install aakhi duniya na chhe, te desh na nahi.
+- "≈" andaaj (kul install ÷ release pachhi na divas) khali 60 divas sudhi ni navi apps mate. Juni apps mate e aakhi umar no
+  sarerash chhe, aaj no nahi, etle saacho roj no aankdo (bija update pachhi) aave tyaa sudhi "-".
 - Tapas (18 Dec 2026): saachvela chart kram live Google Play sathe 85% ±5 ma, top-10 ma 29/34 bilkul sarkha; Play na potana
   app-page badge sathe pan sarkha.
 

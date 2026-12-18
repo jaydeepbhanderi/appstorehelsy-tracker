@@ -51,6 +51,11 @@ h2{font:600 clamp(22px,4vw,30px)/1.1 "Space Grotesk",sans-serif;margin:4px 0 6px
 .st div{background:var(--zone);border-radius:8px;padding:7px 10px}
 .st b{display:block;font:600 17px/1.2 "Space Grotesk",sans-serif}.st span{font-size:12px;color:var(--mut)}
 .st .day b{color:var(--up)}
+.cst{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cst div{border:2px solid light-dark(var(--acc),#7d97ff);border-radius:8px;padding:6px 10px}
+.cst b{display:block;font:600 17px/1.2 "Space Grotesk",sans-serif}.cst span{font-size:12px;color:var(--mut)}
+.cst .up{color:var(--up);font-weight:600}.cst .dn{color:light-dark(#c2410c,var(--hot));font-weight:600}
+.wcap{grid-column:1/-1;margin:2px 0 0;font-size:12px;font-weight:600;color:var(--mut)}
 .why{font-size:13px;background:light-dark(#fff1ea,#2a1810);border-radius:8px;padding:7px 10px}
 .flags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mut)}
 .flags span{background:var(--zone);border-radius:6px;padding:1px 6px}
@@ -133,6 +138,9 @@ const dstr=s=>s?new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric
 const ago=n=>n==null?'':n===0?'aaje':n===1?'1 divas pehla':n+' divas pehla';
 
 let D,A=[],sort='d',limit=60;
+// Default order of "Roj na top": daily installs, or total installs while no app has a real daily number yet.
+const defSort=()=>A.some(a=>a.real)?'d':'i';
+const EST_DAYS=60;
 const SECTIONS=['hot','top','new','stable','country','mine'];
 const view=()=>SECTIONS.includes(location.hash.slice(1))?location.hash.slice(1):'hot';
 
@@ -148,15 +156,18 @@ async function load(bust){
  if(!r.ok)throw 0;
  return r.json();
 }
-load().then(d=>{setData(d);bind();draw();poll()}).catch(()=>{$('main').innerHTML='<p class="empty">Data load na thayo. Thodi vaar pachhi page pharithi kholo.</p>'});
+load().then(d=>{setData(d);sort=defSort();bind();draw();poll()}).catch(()=>{$('main').innerHTML='<p class="empty">Data load na thayo. Thodi vaar pachhi page pharithi kholo.</p>'});
 
 function setData(d){
  D=d;
  A=d.apps.map(a=>{
-  const day=a.d1??a.est;            // roj na install: saacho (d1) athva andaaj (est)
+  // Roj na install: saacho (d1), athva navi app (EST_DAYS sudhi) mate andaaj = kul install ÷ release pachhi na divas.
+  // Juni app mate e andaaj aakhi umar no sarerash chhe, aaj no nahi, etle te batavto nathi.
+  const est=a.relOk&&a.age!=null&&a.age<=EST_DAYS?a.est:null;
+  const day=a.d1??est;
   const real=a.d1!=null;
-  const wk=a.d7??a.d1??a.est;
-  const long=a.d30??a.d7??a.d1??a.est;
+  const wk=a.d7??a.d1;
+  const long=a.d30??a.d7??a.d1;
   return {...a,day,real,wk,long,isNew:a.relOk&&a.age<=d.rules.newDays,
    cs:Object.entries(a.ranks).sort((x,y)=>x[1].p-y[1].p)};
  });
@@ -171,7 +182,7 @@ function setData(d){
 function bind(){
  $('q').addEventListener('input',()=>{limit=60;draw()});
  $('cty').addEventListener('change',()=>{limit=60;try{localStorage.setItem('gt-cty',$('cty').value)}catch{}draw()});
- addEventListener('hashchange',()=>{limit=60;sort='d';draw();scrollTo({top:0})});
+ addEventListener('hashchange',()=>{limit=60;sort=defSort();draw();scrollTo({top:0})});
  $('main').addEventListener('click',e=>{
   // draw() rebuilds the list, so focus goes back to the same button (keyboard and screen-reader users).
   const b=e.target.closest('button[data-s]');if(b){sort=b.dataset.s;limit=60;draw();$('main').querySelector(`button[data-s="${sort}"]`)?.focus();return}
@@ -212,12 +223,30 @@ function move(a,c){
  return d>0?` <b class="up">▲${d}</b> (${when})`:d<0?` <b class="dn">▼${-d}</b> (${when})`:'';
 }
 const chip=(a,c,r,named)=>`<span title="${esc(cname(c)+' · '+(CATL[r.c]||r.c)+' top chart')}">${flag(c)} ${named?esc(cname(c))+' · ':''}${esc(CAT[r.c]||r.c)} #${r.p}${move(a,c)}</span>`;
+// Movement in a country's chart, for a tile: ▲ = moved up.
+function mvt(a,c){
+ const m=a.mv&&a.mv[c],r=a.ranks[c];if(!m||!r)return'';
+ const d=m[0]-r.p,when=m[1]<=1?'kaal thi':m[1]+' divas ma';
+ return d>0?` · <span class="up">▲${d}</span> ${when}`:d<0?` · <span class="dn">▼${-d}</span> ${when}`:'';
+}
+// Roj na install tile: "-" means no number yet (first day, old app) or none today.
+function dayTile(a){
+ const v=a.day==null?'-':(a.real?'':'≈')+sh(a.day);
+ const l=a.real?'roj na install':a.day!=null?'roj (andaaj)':D.snaps<2?'roj na install: kaal thi':'roj na install';
+ return `<div class="day"><b>${v}</b><span>${l}</span></div>`;
+}
 function card(a,i,o={}){
- const c=cty(),inC=!!(c&&(a.ranks[c]||a.sr[c]));
- const fl=inC
-  ?[a.ranks[c]?chip(a,c,a.ranks[c],true):'',a.sr[c]?`<span title="Play Store ma English &quot;${esc(D.rankTerm||'gallery')}&quot; shodhta">${flag(c)} ${esc(cname(c))} · "${esc(D.rankTerm||'gallery')}" search #${a.sr[c]}</span>`:''].join('')
-  :a.cs.slice(0,3).map(([k,v])=>chip(a,k,v)).join('')+(a.cs.length>3?`<span>+${a.cs.length-3} desh</span>`:'');
- const W=c?'🌍 ':'';
+ // o.noC: show the app as in "all countries" (own apps tab).
+ const c=o.noC?'':cty(),inC=!!(c&&(a.ranks[c]||a.sr[c])),term=esc(D.rankTerm||'gallery');
+ const fl=a.cs.slice(0,3).map(([k,v])=>chip(a,k,v)).join('')+(a.cs.length>3?`<span>+${a.cs.length-3} desh</span>`:'');
+ // With a country chosen, the country's own facts (Play Store rank) come first; Google gives no installs per country,
+ // so the install tiles below are under a plain "whole world" heading.
+ let cst='';
+ if(c){
+  const r=a.ranks[c],sr=a.sr[c],cn=esc(cname(c));
+  cst=`<div class="cst"><div><b>${r?'#'+r.p:'-'}</b><span>${flag(c)} ${cn} · ${r?esc(CATL[r.c]||r.c)+' chart'+mvt(a,c):'top chart ma nathi'}</span></div><div><b>${sr?'#'+sr:'-'}</b><span>${flag(c)} ${cn} · "${term}" search${sr?'':` (top ${D.rankTop||30} ma nathi)`}</span></div></div>`;
+ }
+ const sc=cty(),cap=sc?`<p class="wcap">🌍 Aakhi duniya na aankda (${esc(cname(sc))} na alag nathi malta)</p>`:'';
  const bd=[];
  if(a.g7!=null&&a.g7>=.3)bd.push(`<span class="bdg up">📈 +${Math.round(a.g7*100)}% athvadiye</span>`);
  if(a.cv!=null&&a.cv<.5&&a.age!=null&&a.age>=D.rules.stableMinAgeDays)bd.push('<span class="bdg st2">🏆 Sthir</span>');
@@ -225,22 +254,27 @@ function card(a,i,o={}){
  return `<article class="c${o.hot?' hot':''}">${o.hot?'<span class="ribbon">🔥 Follow karo</span>':''}
 <div class="top"><div class="ic">${a.icon?`<img src="${esc(a.icon)}" alt="" width="56" height="56" loading="lazy">`:`<div class="ph">${esc(a.t[0]||'?')}</div>`}${a.isNew?'<span class="newtag">NEW APP</span>':''}</div>
 <div><a class="t" href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${esc(a.t)}</a><div class="d">${esc(a.dev)}${a.genre?' · '+esc(a.genre):''}</div></div>${o.noRk?'':`<span class="rk">#${i+1}</span>`}</div>
-${inC&&fl?`<div class="flags">${fl}</div>`:''}${o.hot?`<div class="why">${esc(why(a))}</div>`:''}
-<div class="st"><div class="day"><b>${a.day==null?'-':(a.real?'':'≈')+sh(a.day)}</b><span>${W}${a.real||a.day==null?'roj na install':'roj (andaaj)'}</span></div>${o.stable?`<div><b>${a.d30!=null?sh(a.d30):'-'}</b><span>${W}${a.d30!=null?'30 divas sarerash':'30 divas (haju nathi)'}</span></div>`:`<div><b>${a.d7!=null?sh(a.d7):'-'}</b><span>${W}${a.d7!=null?'7 divas sarerash':'7 divas (haju nathi)'}</span></div>`}<div><b>${sh(a.inst)}</b><span>${W}kul install</span></div><div><b>${a.rel?dstr(a.rel):'-'}${a.rel&&!a.relOk?' ?':''}</b><span>${a.rel&&!a.relOk?'release tarikh shankaspad':a.age!=null?'release · '+ago(a.age):'release'}</span></div></div>
-${spark(a.spark)}${bd.length?`<div class="badges">${bd.join('')}</div>`:''}${!inC&&fl?`<div class="flags">${fl}</div>`:''}
+${cst}${o.hot?`<div class="why">${esc(why(a))}${c?' (aakhi duniya)':''}</div>`:''}
+<div class="st">${cap}${dayTile(a)}${o.stable?`<div><b>${a.d30!=null?sh(a.d30):'-'}</b><span>${a.d30!=null?'30 divas sarerash':'30 divas (haju nathi)'}</span></div>`:`<div><b>${a.d7!=null?sh(a.d7):'-'}</b><span>${a.d7!=null?'7 divas sarerash':'7 divas (haju nathi)'}</span></div>`}<div><b>${sh(a.inst)}</b><span>kul install</span></div><div><b>${a.rel?dstr(a.rel):'-'}${a.rel&&!a.relOk?' ?':''}</b><span>${a.rel&&!a.relOk?'release tarikh shankaspad':a.age!=null?'release · '+ago(a.age):'release'}</span></div></div>
+${spark(a.spark)}${bd.length?`<div class="badges">${bd.join('')}</div>`:''}${!c&&fl?`<div class="flags">${fl}</div>`:''}
 </article>`;
 }
 function grid(list,o={}){
  if(!list.length)return `<div class="grid"><p class="empty">${o.empty||'Aa vibhag ma haju koi app nathi.'}</p></div>`;
- return `<div class="grid">${list.slice(0,limit).map((a,i)=>card(a,i,{hot:o.hotTop&&i<3,stable:o.stable})).join('')}</div>${list.length>limit?`<button class="more" id="more">Vadhu batavo (${list.length-limit} baaki)</button>`:''}`;
+ return `<div class="grid">${list.slice(0,limit).map((a,i)=>card(a,i,{hot:o.hotTop&&i<3,stable:o.stable,noC:o.noC})).join('')}</div>${list.length>limit?`<button class="more" id="more">Vadhu batavo (${list.length-limit} baaki)</button>`:''}`;
 }
 function sorter(opts){
  return `<div class="row sorts" role="group" aria-label="Goathavo"><span class="l">Goathavo:</span>${opts.map(([k,l])=>`<button data-s="${k}" aria-pressed="${sort===k}">${l}</button>`).join('')}</div>`;
 }
 // k = position in the chosen country: chart first (Photography before other charts), then "gallery" search.
 const ck=(a,c)=>a.ranks[c]?(a.ranks[c].c==='PHOTOGRAPHY'?0:1000)+a.ranks[c].p:a.sr[c]?5000+a.sr[c]:9999;
-const SORTS={k:(x,y)=>ck(x,cty())-ck(y,cty()),d:(x,y)=>(y.day??-1)-(x.day??-1),w:(x,y)=>(y.wk??-1)-(x.wk??-1),i:(x,y)=>y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||''),l:(x,y)=>(y.long??-1)-(x.long??-1)};
+const SORTS={k:(x,y)=>ck(x,cty())-ck(y,cty()),d:(x,y)=>(y.day??-1)-(x.day??-1)||y.inst-x.inst,w:(x,y)=>(y.wk??-1)-(x.wk??-1)||y.inst-x.inst,i:(x,y)=>y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||''),l:(x,y)=>(y.long??-1)-(x.long??-1)||y.inst-x.inst};
 
+// Banner while a country is chosen: Google Play publishes one worldwide install number per app, none per country.
+function cbar(c,K){
+ const big=K.reduce((m,a)=>!m||a.inst>m.inst?a:m,null),cn=esc(cname(c));
+ return `<div class="cbar"><span>${flag(c)} <b>${cn}</b> na Play Store ma dekhati apps j (top chart ke "${esc(D.rankTerm||'gallery')}" search). ⚠️ Install na aankda <b>aakhi duniya na</b> chhe, ${cn} na nahi: Google Play desh pramane install jaher (public) nathi kartu${big?` (dakhla tarike ${esc(big.t)} na ${sh(big.inst)} install badha desh na bhega chhe)`:''}. ${cn} mate saacho aankdo = card par vadri (blue) box: ${cn} na chart ane search ma kram (#).</span><button type="button" data-c="">Badha desh</button></div>`;
+}
 function draw(){
  if(!D)return;
  const v=view(),r=D.rules,F=filtered(),c=cty();
@@ -248,16 +282,18 @@ function draw(){
  const K=c?A.filter(a=>a.ranks[c]||a.sr[c]):A;
  $('kpi').innerHTML=[[fmt(K.length),c?`${flag(c)} ${esc(cname(c))} ma dekhati apps`:'gallery apps par najar'],[K.filter(a=>a.isNew).length,`${r.newDays} divas ma navi`],[hotList(K).length,'follow karva jevi'],[D.snaps,'divas no data']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- const firstDay=D.snaps<2?`<p class="lead">⏳ Haju ek j divas no data chhe, etle "≈" vala aankda andaaj chhe (kul install ÷ release pachhi na divas). Kaal na update pachhi saacha roj na install dekhashe.</p>`:'';
+ const firstDay=D.snaps<2?`<p class="lead">⏳ Haju ek j divas no data chhe. Saacha roj na install aavta update pachhi dekhashe (roj India samay savare aashre 4 vage). Tyaa sudhi ${EST_DAYS} divas sudhi ni navi apps mate "≈" andaaj (kul install ÷ release pachhi na divas) ane juni apps mate "-".</p>`:'';
  let h='';
- if(c&&v!=='country'&&v!=='mine')h+=`<div class="cbar">${flag(c)} <span><b>${esc(cname(c))}</b> na Play Store ma dekhati apps j (top chart ke "${esc(D.rankTerm||'gallery')}" search). Install na aankda 🌍 duniya bhar na chhe.</span><button type="button" data-c="">Badha desh</button></div>`;
+ if(c&&v!=='mine')h+=cbar(c,K);
  if(v==='hot'){
   const L=hotList(F);
   h+=`<h2>🔥 Follow karva jevi navi apps</h2><p class="lead">${r.risingMaxAgeDays} divas thi ochhi juni apps je roj ${sh(r.risingMinDaily)}+ install khenche chhe. Upar ni 3 sauthi jhadpi.</p>${firstDay}${grid(L,{hotTop:true})}`;
  }else if(v==='top'){
-  if(sort==='k'&&!c)sort='d';
+  const realDay=defSort()==='d';
+  if((sort==='k'&&!c)||(!realDay&&(sort==='d'||sort==='w')))sort=defSort();
   const L=[...F].sort(SORTS[sort]||SORTS.d);
-  h+=`<h2>📈 Roj sauthi vadhu install</h2><p class="lead">Navi ane juni badhi gallery apps, roj na navaa install pramane.</p>${firstDay}${sorter([['d','Roj install'],['w','7 divas'],['i','Kul install'],['r','Navi release'],...(c?[['k',flag(c)+' Desh kram']]:[])])}${grid(L)}`;
+  const SL={d:'roj na navaa install pramane',w:'7 divas na sarerash roj install pramane',i:'🌍 aakhi duniya na kul install pramane'+(realDay?'':' (saacha roj na install aavta update pachhi)'),r:'release tarikh pramane, sauthi navi upar',k:`${flag(c)} ${esc(cname(c||''))} na Play Store kram pramane`};
+  h+=`<h2>📈 Roj sauthi vadhu install</h2><p class="lead">Navi ane juni badhi gallery apps, ${SL[sort]||SL.d}.</p>${firstDay}${sorter([...(realDay?[['d','Roj install'],['w','7 divas']]:[]),['i','Kul install'],['r','Navi release'],...(c?[['k',flag(c)+' Desh kram']]:[])])}${grid(L)}`;
  }else if(v==='new'){
   const L=F.filter(a=>a.isNew).sort((x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0));
   let lastRel=null,i=0;
@@ -271,7 +307,7 @@ function draw(){
   // Your own apps are always shown, whatever country is chosen.
   const L=filtered(true).filter(a=>a.w).sort(SORTS.d);
   const have=new Set(A.map(a=>a.id)),gone=new Set(D.watchGone||[]),waiting=(D.watch||[]).filter(id=>!have.has(id)&&!gone.has(id));
-  h+=`<h2>⭐ Mari apps</h2><p class="lead">Tame jaate umereli apps. Aa apps roj tapasay chhe, bhale te gallery yaadi na niyam ma na aave.</p>${repoOk()?'<p><button class="addb" type="button" data-a="add">＋ App umero</button></p>':''}${grid(L,{empty:'Haju koi app umeri nathi. Upar "＋ App umero" dabavo.'})}${waiting.length?`<p class="lead">⏳ Aa apps aagla update pachhi dekhashe: ${waiting.map(esc).join(', ')}</p>`:''}${gone.size?`<p class="lead">❌ Aa apps Google Play par nathi (link khoto hoy ke app kadhi nakhi hoy): ${[...gone].map(esc).join(', ')}</p>`:''}`;
+  h+=`<h2>⭐ Mari apps</h2><p class="lead">Tame jaate umereli apps. Aa apps roj tapasay chhe, bhale te gallery yaadi na niyam ma na aave.${c?` ℹ️ Aa tab ma desh nu filter laagu nathi: tamari badhi apps dekhay chhe. Install na aankda aakhi duniya na chhe.`:''}</p>${repoOk()?'<p><button class="addb" type="button" data-a="add">＋ App umero</button></p>':''}${grid(L,{noC:true,empty:'Haju koi app umeri nathi. Upar "＋ App umero" dabavo.'})}${waiting.length?`<p class="lead">⏳ Aa apps aavta update pachhi dekhashe: ${waiting.map(esc).join(', ')}</p>`:''}${gone.size?`<p class="lead">❌ Aa apps Google Play par nathi (link khoto hoy ke app kadhi nakhi hoy): ${[...gone].map(esc).join(', ')}</p>`:''}`;
  }else{
   if(!c){
    const cnt={};A.forEach(a=>new Set([...Object.keys(a.ranks),...Object.keys(a.sr)]).forEach(k=>cnt[k]=(cnt[k]||0)+1));
@@ -286,10 +322,10 @@ function draw(){
     const head=k==='_s'?`🔎 Chart ma nathi, pan English "${esc(D.rankTerm||'gallery')}" search na top ${D.rankTop||30} ma`:`📊 ${esc(CATL[k]||k)} top chart (top 200)`;
     return `<div class="sec-h">${head} · ${L.length}</div>`+L.map(a=>card(a,n++,{noRk:true})).join('');
    }).join('');
-   h+=`<h2>${flag(c)} ${esc(cname(c))}: gallery apps no kram</h2><p class="lead">Google Play na ${esc(cname(c))} na <b>Top Free</b> chart ma kram, ${new Date(D.gen).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} e levayo (divas darmiyan thoda upar-niche thay). Darek chart no kram alag chhe: Photography #10 ane Tools #10 sarkha nathi. ▲/▼ = chart ma upar/niche khasi. Install na aankda duniya bhar na chhe.</p><p class="lead">ℹ️ Tamara phone na Play Store ma category page par je yaadi dekhay chhe te Google e pasand kareli/tamara mate goathaveli yaadi chhe, top chart nathi. Etle te aa kram sathe nahi male.</p><div class="grid">${blocks||'<p class="empty">Aa desh ma koi gallery app nathi malyi.</p>'}</div>`;
+   h+=`<h2>${flag(c)} ${esc(cname(c))}: gallery apps no kram</h2><p class="lead">Google Play na ${esc(cname(c))} na <b>Top Free</b> chart ma kram, ${new Date(D.gen).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} e levayo (divas darmiyan thoda upar-niche thay). Darek chart no kram alag chhe: Photography #10 ane Tools #10 sarkha nathi. ▲/▼ = chart ma upar/niche khasi.</p><p class="lead">ℹ️ Tamara phone na Play Store ma category page par je yaadi dekhay chhe te Google e pasand kareli/tamara mate goathaveli yaadi chhe, top chart nathi. Etle te aa kram sathe nahi male.</p><div class="grid">${blocks||'<p class="empty">Aa desh ma koi gallery app nathi malyi.</p>'}</div>`;
   }
  }
- h+=`<p class="note">Kul install: Google Play no saacho aankdo. Roj na install: aaj na kul install − aagla update na kul install (24 kalak pramane). "≈" = pehlo divas, haju itihas nathi, etle andaaj (kul install ÷ release pachhi na divas). "-" = aaje aa app no aankdo na malyo. "?" release tarikh = Google e juni app ne navi tarikh aapi hoy evu lage chhe. Desh: Play Store top chart (Photography, Tools, Productivity, Video Players, Personalization) ma kram ane "${esc(D.rankTerm||'gallery')}" search (top ${D.rankTop||30}) ma kram; ▲/▼ = kram ma sudharo/ghatado. Data roj ek vaar automatic update thay chhe${D.run?` (chhella run ma ${fmt(D.run.details)} apps tapasi, ${D.run.newApps} navi madi)`:''}.</p>`;
+ h+=`<p class="note">Kul install: Google Play no saacho aankdo. Roj na install: aaj na kul install − pachhla update na kul install (24 kalak pramane). "≈" = haju itihas nathi, etle andaaj (kul install ÷ release pachhi na divas), khali ${EST_DAYS} divas sudhi ni navi apps mate. Install na badha aankda aakhi duniya na chhe: Google Play desh pramane install jaher (public) nathi kartu (khali app na developer ne Play Console ma dekhay). "-" = haju aankdo nathi (pehla divase juni apps mate; saacha roj na install aavta update pachhi) athva aaje aa app no aankdo na malyo. "?" release tarikh = Google e juni app ne navi tarikh aapi hoy evu lage chhe. Desh: Play Store top chart (Photography, Tools, Productivity, Video Players, Personalization) ma kram ane "${esc(D.rankTerm||'gallery')}" search (top ${D.rankTop||30}) ma kram; ▲/▼ = kram ma sudharo/ghatado. Data roj ek vaar automatic update thay chhe${D.run?` (chhella run ma ${fmt(D.run.details)} apps tapasi, ${D.run.newApps} navi madi)`:''}.</p>`;
  $('main').innerHTML=h;
 }
 
@@ -367,7 +403,7 @@ function msg(it){
  return it.st==='added'?`✅ <b>${n}</b> umerai gai. <a href="#mine">⭐ Mari apps</a> ma jovo.`
   :it.st==='pinned'?`✅ <b>${n}</b> have <a href="#mine">⭐ Mari apps</a> ma chhe.`
   :it.st==='already'?`ℹ️ <b>${n}</b> pehla thi ⭐ Mari apps ma chhe.`
-  :it.st==='queued'?`⏳ <b>${n}</b> yaadi ma umeri. Google Play e hamna jawab na aapyo, etle aagla update ma dekhashe.`
+  :it.st==='queued'?`⏳ <b>${n}</b> yaadi ma umeri. Google Play e hamna jawab na aapyo, etle aavta update ma dekhashe.`
   :`❌ <b>${esc(it.id)}</b> Google Play par na mali. Link tapasi pharithi moklo.`;
 }
 function notice(){
@@ -405,7 +441,7 @@ async function poll(){
    }
    // Re-read: a request sent while adds.json was loading must not be lost.
    if(done.length)savePend(pend().filter(q=>!done.some(d=>d.id===q.id&&d.at===q.at)));
-   if(fresh){try{setData(await load(j.at||Date.now()));draw()}catch{}}
+   if(fresh){try{const def=sort===defSort();setData(await load(j.at||Date.now()));if(def)sort=defSort();draw()}catch{}}
   }
  }
  notice();
