@@ -40,7 +40,7 @@ ane issue ma jawab aapi bandh kare chhe. Watchlist ni apps roj tapasay chhe, bha
 | `scripts/quick.mjs` | Darek 4 kalake khali install na aankda (`data/ticks.json`) |
 | `scripts/ticks.mjs` | Google na aankda na update parthi roj na install; `scripts/ticks.test.mjs` tena test |
 | `scripts/build.mjs` | Roj/7 divas/30 divas na aankda gane chhe → `site/data.json` |
-| `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe |
+| `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe (`index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`) |
 | `scripts/add-app.mjs` | "+ Add app" ni request (GitHub issue) mujab app umere chhe |
 | `scripts/geo.mjs` | Desh pramane install no andaaj (model na formula); `scripts/geo.test.mjs` tena test (`npm test`) |
 | `site/index.html` | Tool nu page |

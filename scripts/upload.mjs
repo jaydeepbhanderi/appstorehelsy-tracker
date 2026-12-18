@@ -1,9 +1,11 @@
 // Uploads the page (site/) to Bunny Storage.
 // Needs: GitHub secret BUNNY_STORAGE_PASSWORD (the storage zone password, never the account API key)
 //        config.json -> bunny.storageHost (for example sg.storage.bunnycdn.com) and bunny.storageZone.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { splitPage } from './shell.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
@@ -22,10 +24,10 @@ if (!/^([a-z]{2,4}\.)?storage\.bunnycdn\.com$/.test(storageHost)) {
 
 const base = `https://${storageHost}/${encodeURIComponent(storageZone)}/`;
 const enc = (rel) => rel.split('/').map(encodeURIComponent).join('/');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
-async function put(rel) {
-  const body = fs.readFileSync(path.join(ROOT, 'site', rel));
+async function put(rel, content) {
+  const body = content ?? fs.readFileSync(path.join(ROOT, 'site', rel));
   for (let i = 1; ; i++) {
     let problem;
     try {
@@ -76,11 +78,19 @@ await Promise.all(
 await put('data.json');
 // Results of "+ Add app" requests; uploaded after data.json so the page finds the new app when it sees the result.
 if (fs.existsSync(path.join(ROOT, 'site/adds.json'))) await put('adds.json');
-await put('index.html');
-// Small status file: when and by which run the page was last uploaded (handy for checking the daily job).
+// The CDN keeps index.html in its cache for a long time (no purge without the account key). So the page is uploaded
+// as app.js under a new address each time it changes (app.js?v=<hash>), and index.html is a small shell that never
+// changes: it reads status.json (never cached) and loads that app.js. site/index.html stays the whole page (local use).
+const { shell, app } = splitPage(fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8'));
+const appHash = crypto.createHash('sha256').update(app).digest('hex').slice(0, 12);
+await put('app.js', app);
+await put('index.html', shell);
+// Small status file: when and by which run the page was last uploaded (handy for checking the daily job), and which
+// app.js the shell loads.
 fs.writeFileSync(
   path.join(ROOT, 'site/status.json'),
-  JSON.stringify({ uploadedAt: new Date().toISOString(), run: process.env.GITHUB_RUN_ID || 'local', icons: icons.length - iconFails })
+  JSON.stringify({ uploadedAt: new Date().toISOString(), run: process.env.GITHUB_RUN_ID || 'local', icons: icons.length - iconFails, app: appHash })
 );
 await put('status.json');
 console.log(`Uploaded to Bunny: ${icons.length - iconFails} new icons, data.json, index.html${cfg.bunny.siteUrl ? ` -> ${cfg.bunny.siteUrl}` : ''}`);
+
