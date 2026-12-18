@@ -75,4 +75,10 @@ await Promise.all(
 );
 await put('data.json');
 await put('index.html');
+// Small status file: when and by which run the page was last uploaded (handy for checking the daily job).
+fs.writeFileSync(
+  path.join(ROOT, 'site/status.json'),
+  JSON.stringify({ uploadedAt: new Date().toISOString(), run: process.env.GITHUB_RUN_ID || 'local', icons: icons.length - iconFails })
+);
+await put('status.json');
 console.log(`Uploaded to Bunny: ${icons.length - iconFails} new icons, data.json, index.html${cfg.bunny.siteUrl ? ` -> ${cfg.bunny.siteUrl}` : ''}`);
