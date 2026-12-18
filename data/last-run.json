@@ -1,28 +1,117 @@
 {
-  "v": 2,
+  "v": 3,
   "rankTerm": "gallery",
+  "rankTerms": {
+    "gallery": "gallery",
+    "calendar": "calendar",
+    "pdf-reader": "pdf reader"
+  },
   "date": "2026-12-18",
-  "at": 1797578847395,
-  "terms": 13,
-  "search": 116,
+  "at": 1797611742001,
+  "terms": 208,
+  "search": 400,
   "searchFail": 0,
-  "searchHits": 2390,
-  "chart": 110,
+  "searchHits": 10243,
+  "chart": 198,
   "chartFail": 0,
-  "chartHits": 22000,
-  "similar": 60,
+  "chartHits": 39479,
+  "similar": 20,
   "similarFail": 0,
-  "developers": 72,
+  "developers": 23,
   "developersFail": 0,
-  "details": 335,
+  "details": 1508,
   "detailsFail": 0,
   "removed": 0,
-  "newApps": 8,
-  "newIcons": 8,
+  "newApps": 762,
+  "newIcons": 762,
+  "topics": {
+    "gallery": {
+      "search": 146,
+      "searchFail": 0,
+      "searchHits": 3349,
+      "members": 214,
+      "joined": 58,
+      "found": 0,
+      "left": 0,
+      "terms": 73
+    },
+    "calendar": {
+      "search": 133,
+      "searchFail": 0,
+      "searchHits": 3764,
+      "members": 380,
+      "joined": 380,
+      "found": 0,
+      "left": 0,
+      "terms": 68
+    },
+    "pdf-reader": {
+      "search": 121,
+      "searchFail": 0,
+      "searchHits": 3130,
+      "members": 324,
+      "joined": 324,
+      "found": 0,
+      "left": 0,
+      "terms": 67
+    }
+  },
   "ci": true,
   "event": "push",
-  "skippedNotGallery": 0,
-  "droppedNotGallery": 5,
-  "seen": 327,
-  "followed": 287
+  "base": [
+    "gallery",
+    "calendar",
+    "pdf-reader"
+  ],
+  "settle": [],
+  "disc": {
+    "v": 1,
+    "at": 1797611742003,
+    "mode": "daily",
+    "lists": {
+      "newchart": {
+        "req": 120,
+        "ok": 120,
+        "fail": 0,
+        "rows": 17081
+      },
+      "movers": {
+        "req": 54,
+        "ok": 54,
+        "fail": 0,
+        "rows": 9586
+      }
+    },
+    "rows": 11217,
+    "cands": 344,
+    "pages": 0,
+    "pageFail": 0,
+    "added": {},
+    "found": [],
+    "stop": null,
+    "cut": null,
+    "ms": 122695,
+    "req": 174
+  },
+  "suggest": 159,
+  "listStop": null,
+  "listPauses": 2,
+  "listMin": 15,
+  "candidates": 1322,
+  "graphNew": {
+    "apps": 161,
+    "req": 210,
+    "cands": 30,
+    "stop": null
+  },
+  "pageStop": null,
+  "pagePauses": 0,
+  "seen": 1469,
+  "followed": 918,
+  "reviews": {
+    "apps": 86,
+    "req": 1204,
+    "fail": 0,
+    "stop": null
+  }
 }
