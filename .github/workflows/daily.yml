@@ -4,6 +4,8 @@ on:
   schedule:
     # Every day at 22:17 UTC (03:47 India time). Same time daily, so "daily installs" cover 24 hours.
     - cron: '17 22 * * *'
+    # Backup 3 hours later, in case GitHub skipped or delayed the main run. It collects only if no data was saved since.
+    - cron: '17 1 * * *'
   workflow_dispatch:
   push:
     # A code change rebuilds and re-uploads the page. It collects new data only when the latest
@@ -18,6 +20,8 @@ on:
 
 permissions:
   contents: write
+  issues: read
+  actions: write
 
 concurrency:
   group: daily-data
@@ -29,7 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      # Latest main (not the commit that started the run): a run that waited in the queue behind an
+      # "Add app" run must see the data that run saved.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
@@ -41,6 +49,8 @@ jobs:
 
       - name: Collect today's data from Google Play
         id: collect
+        env:
+          BACKUP_RUN: ${{ github.event.schedule == '17 1 * * *' }}
         run: node scripts/collect.mjs
 
       - name: Build page data
@@ -69,3 +79,14 @@ jobs:
         env:
           BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
         run: node scripts/upload.mjs
+
+      # An "Add app" run that was waiting in the queue can be dropped by GitHub when this run queues behind it.
+      # Start it again if any request is still open.
+      - name: Hand over waiting "Add app" requests
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --jq '[.[] | select(.pull_request == null) | select(.title | test("^\\s*add app"; "i"))] | length')
+          echo "Open add requests: $n"
+          if [ "${n:-0}" -gt 0 ]; then gh workflow run add-app.yml --ref main; fi

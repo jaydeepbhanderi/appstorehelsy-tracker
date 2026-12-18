@@ -74,6 +74,8 @@ await Promise.all(
   })
 );
 await put('data.json');
+// Results of "+ App umero" requests; uploaded after data.json so the page finds the new app when it sees the result.
+if (fs.existsSync(path.join(ROOT, 'site/adds.json'))) await put('adds.json');
 await put('index.html');
 // Small status file: when and by which run the page was last uploaded (handy for checking the daily job).
 fs.writeFileSync(

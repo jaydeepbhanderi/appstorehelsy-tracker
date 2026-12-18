@@ -1,5 +1,6 @@
 {
   "category": "Gallery",
+  "repo": "jaydeepbhanderi/appstorehelsy-tracker",
   "seedTerms": [
     "gallery",
     "photo gallery",
@@ -15,13 +16,15 @@
     "photo gallery",
     "album"
   ],
-  "termExclude": "wallpaper|theme|launcher|keyboard|ringtone|game",
+  "termExclude": "wallpaper|theme|launcher|keyboard|ringtone|game|cover|art grabber|maker|screensaver",
   "coreTerms": [
     "gallery",
     "photo gallery",
     "gallery app"
   ],
   "coreSearchTop": 30,
+  "rankTerm": "gallery",
+  "rankTop": 30,
   "searchCountries": [
     "us",
     "in",
@@ -63,7 +66,9 @@
   "chartCategories": [
     "PHOTOGRAPHY",
     "PRODUCTIVITY",
-    "TOOLS"
+    "TOOLS",
+    "VIDEO_PLAYERS",
+    "PERSONALIZATION"
   ],
   "chartNum": 200,
   "similarFromTop": 60,
@@ -71,9 +76,10 @@
   "watchlist": [
     "com.multigallery.app"
   ],
-  "galleryWord": "gallery|galer(ie|ia|i|y)",
-  "titleMatch": "album|vault|\\blocker\\b|hide ?(photos?|pictures?|pics|videos?)|photos? ?(&|and)? ?videos? ?(vault|locker|lock|hide|album|manager)|photos? ?(vault|locker|lock|hide|manager|viewer|organi[sz]er|backup)",
-  "titleExclude": "editor|collage|print|stampa|photo ?books?|camera|beauty|selfie|sticker|frame|recover|clean|scanner|\\bai\\b|music|vpn|calendar|slideshow|screensaver|maker|creator|cover|retouch|filter|cut ?out|background|blocker|caller|\\bcall\\b|spam|sms|passkey|password|focus|popup|fps|stock|journal|diary|plugin|language pack|servicing",
+  "galleryWord": "gallery|galer(ie|ia|i|y)|ギャラリー|갤러리|галере|相册|相簿|图库|圖庫",
+  "titleMatch": "album|\\bvault|\\blocker\\b|hide ?(photos?|pictures?|pics|videos?)|photos? ?(&|and)? ?videos? ?(vault|locker|lock|hide|album|manager)|photos? ?(vault|locker|lock|hide|manager|viewer|organi[sz]er|backup)|calculator ?(lock|vault|hide)",
+  "photoWord": "photo|picture|\\bpics?\\b|image|gallery|album|foto|galer",
+  "titleExclude": "editor|collage|\\bprint|stampa|photo ?books?|camera|beauty|selfie|sticker|\\bframe|recover|clean|scanner|\\bai\\b|music|vpn|calendar|slideshow|screensaver|maker|creator|\\bcover|retouch|filter|cut ?out|background|blocker|caller|\\bcall\\b|spam|sms|passkey|password|focus|popup|fps|stock|journal|diary|plugin|language pack|servicing|小黒板|blackboard|construction|\\bapp ?lock|applock|\\bguide\\b",
   "hardExclude": "wallpaper|ringtone|launcher|keyboard|theme",
   "allowedGenres": [
     "Photography",

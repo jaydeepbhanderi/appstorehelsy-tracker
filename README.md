@@ -5,11 +5,22 @@ Runs by itself every day on GitHub Actions (no Claude tokens), and publishes a p
 
 ## Aa tool shu kare chhe (Gujarati)
 
-- Roj **03:47 (India samay)** GitHub automatic chalave chhe.
+- Roj **03:47 (India samay)** GitHub automatic chalave chhe (jo GitHub e te chhodi didhu hoy to 06:47 e bijo prayatna).
 - Google Play mathi gallery apps shodhe chhe: keyword search (12 desh), top charts (22 desh), "similar apps", gallery developers ni biji apps.
 - Darek app na **kul install no saacho aankdo** saachve chhe (`data/history.json`).
 - **Roj na install** = aaj na kul install − kaal na kul install.
-- Page par 5 vibhag: 🔥 Follow karo · 📈 Roj na top · 🆕 Navi apps (30 divas) · 🏆 Stable · 🌍 Desh.
+- Page par 6 vibhag: 🔥 Follow karo · 📈 Roj na top · 🆕 Navi apps (30 divas) · 🏆 Stable · 🌍 Desh · ⭐ Mari apps.
+
+## App jaate umervi (＋ App umero)
+
+1. Page par **＋ App umero** dabavo.
+2. Play Store link (Share → Copy link) paste karo, pachhi **GitHub par moklo**.
+3. GitHub khulse: lilu **Create** button dabavo.
+4. 2-3 minute ma app **⭐ Mari apps** ma aavi jashe. GitHub issue ma pan jawab aavshe ane issue bandh thashe.
+
+Andar shu thay chhe: page "Add app: <app id>" naam no issue banave chhe. `.github/workflows/add-app.yml` te vanche chhe
+(khali repo malik ke collaborator na issue), app ne `config.json` → `watchlist` ma umere chhe, page fari banavi Bunny par mukhe chhe,
+ane issue ma jawab aapi bandh kare chhe. Watchlist ni apps roj tapasay chhe, bhale te gallery niyam ma na aave.
 
 ## Files
 
@@ -19,9 +30,11 @@ Runs by itself every day on GitHub Actions (no Claude tokens), and publishes a p
 | `scripts/collect.mjs` | Google Play mathi data lave chhe |
 | `scripts/build.mjs` | Roj/7 divas/30 divas na aankda gane chhe → `site/data.json` |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe |
+| `scripts/add-app.mjs` | "＋ App umero" ni request (GitHub issue) mujab app umere chhe |
 | `site/index.html` | Tool nu page |
 | `data/` | Juno data (itihas). Roj GitHub pote save kare chhe. |
 | `.github/workflows/daily.yml` | Roj nu automatic kaam |
+| `.github/workflows/add-app.yml` | Page parthi aavti "Add app" request nu kaam |
 
 ## BunnyCDN setup
 
@@ -38,5 +51,15 @@ Password vagar pan data roj save thay chhe; khali Bunny upload chhodi de chhe.
 npm ci
 node scripts/collect.mjs && node scripts/build.mjs
 ```
+
+## Desh pramane data
+
+- Google Play darek app no **ek j, duniya bhar no** install aankdo aape chhe. Desh pramane saacha install khali app na developer ne
+  Play Console ma dekhay. AppstoreSpy jeva paid tool desh pramane install no *andaaj* (model estimate) aape chhe.
+- Etle tracker darek desh mate **saacho Play Store kram** saachve chhe: Top Free chart (Photography, Tools, Productivity,
+  Video Players, Personalization; top 200) ane English "gallery" search (top 30). 22 desh, roj ek vaar.
+- Desh pasand karo to badhi tab par khali te desh ma dekhati apps aave. ▲/▼ = chart ma ~7 divas (sharuaat ma 1 divas) ma kram no ferfar.
+- Tapas (18 Dec 2026): saachvela chart kram live Google Play sathe 85% ±5 ma, top-10 ma 29/34 bilkul sarkha; Play na potana
+  app-page badge sathe pan sarkha.
 
 Notes: install counts are global (Google does not publish per-country installs). Country data = top chart and search positions.

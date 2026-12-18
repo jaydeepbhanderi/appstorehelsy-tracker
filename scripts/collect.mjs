@@ -18,6 +18,11 @@ const ICON_DIR = path.join(ROOT, 'site/icons');
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
 const apps = readJson(APPS_FILE, {});
 const hist = readJson(HIST_FILE, { snaps: [], apps: {} });
+// Recent chart positions: hist.ranks[appId]["country|CHART"] = { snapshotIndex: position }, kept for the last
+// RANK_KEEP snapshots only (enough for a 7-day movement). The chart name is in the key, so a position is never
+// compared with one from a different chart.
+hist.ranks ||= {};
+const RANK_KEEP = 12;
 const now = Date.now();
 const today = new Date(now).toISOString().slice(0, 10);
 const titleMatch = new RegExp(cfg.titleMatch, 'i');
@@ -57,24 +62,39 @@ const isoDate = (s) => {
   return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
 };
 
-const stats = { date: today, at: now, terms: 0, search: 0, searchFail: 0, searchHits: 0, chart: 0, chartFail: 0, chartHits: 0, similar: 0, similarFail: 0, developers: 0, developersFail: 0, details: 0, detailsFail: 0, removed: 0, newApps: 0, newIcons: 0 };
+// Bump when the collector starts saving different data: the next code push then collects again at once
+// (instead of waiting for the daily run), so the page never shows old data under new labels.
+const COLLECT_VERSION = 2;
+const stats = { v: COLLECT_VERSION, rankTerm: (cfg.rankTerm || 'gallery').toLowerCase(), date: today, at: now, terms: 0, search: 0, searchFail: 0, searchHits: 0, chart: 0, chartFail: 0, chartHits: 0, similar: 0, similarFail: 0, developers: 0, developersFail: 0, details: 0, detailsFail: 0, removed: 0, newApps: 0, newIcons: 0 };
 const prevRun = readJson(RUN_FILE, null);
 stats.ci = Boolean(process.env.GITHUB_ACTIONS);
 stats.event = process.env.GITHUB_EVENT_NAME || 'local';
 
 // A code push should not add an off-schedule snapshot (daily installs need ~24h steps).
 // It collects only when the latest data is not from the daily job, or is more than 20 hours old.
-if (stats.event === 'push' && prevRun?.ci && now - prevRun.at < 20 * 3600e3) {
+if (stats.event === 'push' && prevRun?.ci && prevRun.v === COLLECT_VERSION && now - prevRun.at < 20 * 3600e3) {
   console.log('Push run: the daily job already collected recent data, so collection is skipped.');
   process.exit(0);
 }
+// The backup schedule (a few hours after the main one) collects only when the main run did not save data.
+if (process.env.BACKUP_RUN === 'true' && prevRun?.ci && now - prevRun.at < 12 * 3600e3) {
+  console.log('Backup run: today\'s data is already saved, so collection is skipped.');
+  process.exit(0);
+}
 const seenToday = new Set();
-const searchRank = {}; // appId -> { country: best position }
+// Search rank shown on the page: position in ONE search (config.rankTerm, "gallery") per country, top config.rankTop only.
+// (Google returns about 30 results in most countries but 100 in Japan; a best-of-all-searches rank would also count
+// rare searches that match one app's own name.) The other searches are only used to find apps.
+const RANK_TERM = (cfg.rankTerm || 'gallery').toLowerCase();
+const RANK_TOP = cfg.rankTop || 30;
+const searchRank = {}; // appId -> { country: position in the RANK_TERM search }
 const coreRank = {}; // appId -> best position in the core "gallery" searches
 const chartRank = {}; // appId -> { country: { c: category, p: position } }
 
 // ---- 1. Keywords: seed terms + Google's own search suggestions
 const terms = new Map(cfg.seedTerms.map((t) => [t.toLowerCase(), cfg.searchCountries]));
+// The rank search runs in every chart country, so each country has a search rank.
+terms.set(RANK_TERM, [...new Set([...(terms.get(RANK_TERM) || []), ...cfg.searchCountries, ...cfg.chartCountries])]);
 for (const s of cfg.suggestFrom) {
   try {
     const sug = await retry(() => gplay.suggest({ term: s, lang: 'en', country: 'us' }));
@@ -93,8 +113,7 @@ for (const [term, countries] of terms) {
       const core = cfg.coreTerms.includes(term);
       res.forEach((x, i) => {
         seenToday.add(x.appId);
-        const sr = (searchRank[x.appId] ||= {});
-        if (!sr[c] || sr[c] > i + 1) sr[c] = i + 1;
+        if (term === RANK_TERM && i < RANK_TOP) (searchRank[x.appId] ||= {})[c] = i + 1;
         if (core && (!coreRank[x.appId] || coreRank[x.appId] > i + 1)) coreRank[x.appId] = i + 1;
       });
     } catch {
@@ -114,7 +133,7 @@ for (const c of cfg.chartCountries) {
       stats.chart++;
       stats.chartHits += list.length;
       list.forEach((x, i) => {
-        if (!(apps[x.appId] || seenToday.has(x.appId) || titleMatch.test(x.title || ''))) return;
+        if (!(apps[x.appId] || seenToday.has(x.appId) || galleryWord.test(x.title || '') || titleMatch.test(x.title || ''))) return;
         seenToday.add(x.appId);
         const cr = (chartRank[x.appId] ||= {});
         if (!cr[c] || cr[c].p > i + 1) cr[c] = { c: cat, p: i + 1 };
@@ -207,13 +226,16 @@ stats.skippedNotGallery = [...seenToday].filter(skip).length;
 // call blockers -> no. Vault / album / hide-photos titles -> yes. Otherwise only if it is in a gallery-like
 // Play category and ranks in the top results of the core "gallery" searches (e.g. Google Photos).
 const hardExclude = new RegExp(cfg.hardExclude, 'i');
+const photoWord = new RegExp(cfg.photoWord || 'photo|picture|pic|image|gallery|album', 'i');
 function relevant(id, d) {
   if (watch.has(id)) return true;
   const t = d.title || '';
   if (hardExclude.test(t)) return false; // wallpapers, launchers, ...
   if (galleryWord.test(t)) return true;
   if (titleExclude.test(t)) return false; // editors, cleaners, printing, call blockers, ...
-  if (titleMatch.test(t)) return true; // vaults, albums, hide photos, ...
+  // Vaults, albums, hide photos, ...: also needs a photo word in the title or Play description
+  // ("CineVaultHD" video compressor or a game guide called "... Vault" are not gallery apps).
+  if (titleMatch.test(t)) return photoWord.test(`${t} ${d.summary || ''} ${d.description || ''}`.slice(0, 4000));
   return cfg.allowedGenres.includes(d.genre) && coreRank[id] != null && coreRank[id] <= cfg.coreSearchTop;
 }
 
@@ -229,6 +251,15 @@ for (const id in hist.apps) {
   while (hist.apps[id].length < hist.snaps.length) hist.apps[id].push(null);
   // A re-run gets a new time stamp, so old values in this slot must not keep it: clear them first.
   hist.apps[id][slot] = null;
+}
+for (const id in hist.ranks) {
+  for (const k in hist.ranks[id]) {
+    const m = hist.ranks[id][k];
+    delete m[slot];
+    for (const i in m) if (+i <= slot - RANK_KEEP) delete m[i];
+    if (!Object.keys(m).length) delete hist.ranks[id][k];
+  }
+  if (!Object.keys(hist.ranks[id]).length) delete hist.ranks[id];
 }
 
 fs.mkdirSync(ICON_DIR, { recursive: true });
@@ -255,6 +286,7 @@ await pool(ids, 3, async (id) => {
     ({ d, c: cc } = await details(id));
   } catch (e) {
     stats.detailsFail++;
+    if (watch.has(id) && !apps[id] && isNotFound(e)) (stats.watchMissing ||= []).push(id);
     // Only call an app removed after 3 runs in a row where no country has it.
     if (apps[id] && isNotFound(e)) {
       apps[id].miss = (apps[id].miss || 0) + 1;
@@ -267,7 +299,8 @@ await pool(ids, 3, async (id) => {
     return;
   }
   stats.details++;
-  if (String(d.genreId || '').startsWith('GAME') || !relevant(id, d)) {
+  // Apps you added yourself (watchlist) are always kept.
+  if (!watch.has(id) && (String(d.genreId || '').startsWith('GAME') || !relevant(id, d))) {
     ignored[id] = today;
     if (apps[id]) {
       delete apps[id];
@@ -319,6 +352,7 @@ const checked = new Set(ids);
 for (const id in apps) {
   const a = apps[id];
   a.ranks = chartRank[id] || {};
+  for (const [c, r] of Object.entries(a.ranks)) ((hist.ranks[id] ||= {})[`${c}|${r.c}`] ||= {})[slot] = r.p;
   a.sr = searchRank[id] || {};
   if (seenToday.has(id)) a.lastSeen = today;
   if (!a.removed) a.stale = !checked.has(id);
@@ -344,6 +378,7 @@ if (prevRun?.seen && stats.seen < prevRun.seen * 0.5) {
 fs.mkdirSync(path.dirname(APPS_FILE), { recursive: true });
 // History and icons are kept only for apps we follow.
 for (const id in hist.apps) if (!apps[id]) delete hist.apps[id];
+for (const id in hist.ranks) if (!apps[id]) delete hist.ranks[id];
 for (const f of fs.readdirSync(ICON_DIR)) if (!apps[f.replace(/\.webp$/, '')]) fs.unlinkSync(path.join(ICON_DIR, f));
 fs.writeFileSync(APPS_FILE, JSON.stringify(apps));
 fs.writeFileSync(HIST_FILE, JSON.stringify(hist));

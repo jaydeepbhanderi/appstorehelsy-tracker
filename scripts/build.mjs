@@ -18,6 +18,8 @@ const hist = read('data/history.json', { snaps: [], apps: {} });
 const run = read('data/last-run.json', null);
 const DAY = 864e5;
 const latest = hist.snaps.at(-1) || Date.now();
+const watch = new Set(cfg.watchlist || []);
+const srOk = run?.rankTerm === (cfg.rankTerm || 'gallery').toLowerCase();
 
 function points(id) {
   const arr = hist.apps[id] || [];
@@ -58,16 +60,49 @@ function dailyRates(pts) {
   return out;
 }
 
+// Country chart movement: for each country, the app's chart position at the snapshot closest to 7 days back
+// (anything from 0.5 to 10 days back counts), so the page can show "▲12 in 7 days". { country: [oldPosition, days] }
+// hist.ranks[id]["country|CHART"] = { snapshotIndex: position } (same chart only).
+function rankMoves(id, a) {
+  const R = hist.ranks?.[id];
+  if (!R) return {};
+  const out = {};
+  const end = hist.snaps.length - 1;
+  for (const [c, r] of Object.entries(a.ranks || {})) {
+    const m = R[`${c}|${r.c}`] || {};
+    if (m[end] == null) continue;
+    let best = null;
+    let gap = Infinity;
+    for (const k of Object.keys(m)) {
+      const i = +k;
+      if (i >= end || hist.snaps[i] == null) continue;
+      const span = (hist.snaps[end] - hist.snaps[i]) / DAY;
+      if (span < 0.5 || span > 10.5) continue;
+      if (Math.abs(span - 7) < gap) {
+        gap = Math.abs(span - 7);
+        best = i;
+      }
+    }
+    if (best != null) out[c] = [m[best], Math.round((hist.snaps[end] - hist.snaps[best]) / DAY)];
+  }
+  return out;
+}
+
 const list = [];
 for (const [id, a] of Object.entries(apps)) {
   if (a.removed || a.stale) continue;
-  const pts = points(id);
-  if (!pts.length) continue;
+  let pts = points(id);
   // Not updated for 3+ days: leave it out. Not in the latest snapshot: show totals but no daily numbers.
-  const lagDays = (latest - pts.at(-1)[0]) / DAY;
-  if (lagDays > 3) continue;
+  let lagDays = pts.length ? (latest - pts.at(-1)[0]) / DAY : Infinity;
+  // An app you just added from the dashboard has no daily snapshot yet: its first count (inst0) is shown
+  // with no daily numbers until the daily job has looked at it.
+  const manual = lagDays > 3 && a.inst0 != null && a.inst0At >= latest - 3 * DAY;
+  if (manual) {
+    pts = [];
+    lagDays = Infinity;
+  } else if (lagDays > 3) continue;
   const fresh = lagDays < 0.5;
-  const inst = pts.at(-1)[1];
+  const inst = manual ? a.inst0 : pts.at(-1)[1];
   const relT = a.rel ? Date.parse(a.rel) : NaN;
   const age = Number.isNaN(relT) ? null : Math.max(0, Math.floor((latest - relT) / DAY));
   const updDays = a.upd ? Math.max(0, Math.floor((latest - a.upd) / DAY)) : null;
@@ -125,10 +160,14 @@ for (const [id, a] of Object.entries(apps)) {
     cv,
     spark: last30,
     ranks: a.ranks || {},
-    sr: a.sr || {},
+    mv: fresh ? rankMoves(id, a) : {},
+    // Search rank only within the top `rankTop` results (same depth in every country), and only when it was
+    // collected for the same search term (older data used the best of many searches).
+    sr: srOk ? Object.fromEntries(Object.entries(a.sr || {}).filter(([, p]) => p <= (cfg.rankTop || 30))) : {},
     score: a.score,
     ratings: a.ratings || 0,
     upd: updDays,
+    w: watch.has(id),
   });
 }
 
@@ -144,6 +183,13 @@ const out = {
     stableMinAgeDays: cfg.stableMinAgeDays,
   },
   countries: cfg.chartCountries,
+  rankTerm: cfg.rankTerm || 'gallery',
+  rankTop: cfg.rankTop || 30,
+  // For the page's "+ App umero" button (it opens a GitHub issue here) and its "Mari apps" list.
+  repo: cfg.repo || process.env.GITHUB_REPOSITORY || null,
+  watch: [...watch],
+  // Apps you added that Google Play does not have (wrong link) or no longer has.
+  watchGone: [...watch].filter((id) => apps[id]?.removed || (run?.watchMissing || []).includes(id)),
   run,
   apps: list,
 };
