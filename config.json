@@ -88,8 +88,8 @@
   "dropAfterUnseenDays": 45,
   "dropBelowDaily": 100,
   "bunny": {
-    "storageHost": "",
-    "storageZone": "",
-    "siteUrl": ""
+    "storageHost": "sg.storage.bunnycdn.com",
+    "storageZone": "appstorehelsy-tracker",
+    "siteUrl": "https://appstorehelsy-tracker.b-cdn.net/"
   }
 }
