@@ -97,5 +97,258 @@
     "storageHost": "sg.storage.bunnycdn.com",
     "storageZone": "appstorehelsy-tracker",
     "siteUrl": "https://appstorehelsy-tracker.b-cdn.net/"
+  },
+  "geo": {
+    "version": 1,
+    "M": {
+      "in": 18,
+      "br": 7.7,
+      "us": 5.8,
+      "id": 5.7,
+      "mx": 3.8,
+      "ph": 2.6,
+      "tr": 2.4,
+      "pk": 2.3,
+      "eg": 1.8,
+      "de": 1.7,
+      "vn": 1.25,
+      "ru": 1.25,
+      "ng": 1.25,
+      "bd": 1.1,
+      "fr": 1,
+      "it": 1,
+      "th": 1,
+      "es": 0.9,
+      "gb": 0.85,
+      "jp": 0.75,
+      "kr": 0.75,
+      "sa": 0.65
+    },
+    "row": {
+      "en": 5.19,
+      "es": 3.82,
+      "ar": 2.24,
+      "pt": 0.31,
+      "fr": 1.52,
+      "ru": 0.84,
+      "de": 0.2,
+      "other": 3.71
+    },
+    "langs": [
+      "en",
+      "es",
+      "ar",
+      "pt",
+      "id",
+      "ru",
+      "fr",
+      "de",
+      "it",
+      "th",
+      "tr",
+      "vi",
+      "ja",
+      "ko"
+    ],
+    "langCountry": {
+      "en": "us",
+      "es": "mx",
+      "ar": "eg",
+      "pt": "br",
+      "id": "id",
+      "ru": "ru",
+      "fr": "fr",
+      "de": "de",
+      "it": "it",
+      "th": "th",
+      "tr": "tr",
+      "vi": "vn",
+      "ja": "jp",
+      "ko": "kr"
+    },
+    "mix": {
+      "us": {
+        "en": 0.95,
+        "es": 0.05
+      },
+      "in": {
+        "en": 1
+      },
+      "gb": {
+        "en": 1
+      },
+      "ph": {
+        "en": 1
+      },
+      "pk": {
+        "en": 1
+      },
+      "bd": {
+        "en": 1
+      },
+      "ng": {
+        "en": 0.998,
+        "fr": 0.002
+      },
+      "br": {
+        "pt": 0.979,
+        "es": 0.017,
+        "en": 0.004
+      },
+      "id": {
+        "id": 0.988,
+        "en": 0.012
+      },
+      "mx": {
+        "es": 0.986,
+        "en": 0.014
+      },
+      "es": {
+        "es": 0.929,
+        "en": 0.071
+      },
+      "eg": {
+        "ar": 0.889,
+        "en": 0.111
+      },
+      "sa": {
+        "ar": 0.749,
+        "en": 0.251
+      },
+      "tr": {
+        "tr": 0.974,
+        "en": 0.026
+      },
+      "vn": {
+        "vi": 0.973,
+        "en": 0.027
+      },
+      "jp": {
+        "ja": 0.911,
+        "en": 0.089
+      },
+      "kr": {
+        "ko": 0.981,
+        "en": 0.019
+      },
+      "th": {
+        "th": 0.95,
+        "en": 0.05
+      },
+      "ru": {
+        "ru": 0.988,
+        "en": 0.012
+      },
+      "de": {
+        "de": 0.887,
+        "en": 0.07,
+        "ru": 0.031,
+        "tr": 0.012
+      },
+      "fr": {
+        "fr": 0.909,
+        "en": 0.089,
+        "ar": 0.002
+      },
+      "it": {
+        "it": 0.953,
+        "en": 0.047
+      }
+    },
+    "propensity": {
+      "en": 0.9,
+      "es": 1.14,
+      "ar": 1.33,
+      "pt": 0.88,
+      "id": 1.27,
+      "vi": 0.99,
+      "tr": 0.46,
+      "ja": 0.88,
+      "ko": 0.34,
+      "th": 1.43,
+      "it": 1.2,
+      "de": 0.89,
+      "ru": 1.43,
+      "fr": 1.35
+    },
+    "groups": {
+      "en": [
+        "us",
+        "in",
+        "gb",
+        "ph",
+        "pk",
+        "bd",
+        "ng"
+      ],
+      "es": [
+        "mx",
+        "es"
+      ],
+      "ar": [
+        "eg",
+        "sa"
+      ]
+    },
+    "params": {
+      "b": 0.7,
+      "phi0": 0.5,
+      "rho": 1.5,
+      "lamChart": 0.5,
+      "lamNoChart": 0.8,
+      "lamBase": 0.8,
+      "n0": 10,
+      "minReviewsNoChart": 10,
+      "showMinReviews": 5,
+      "showMinBucketShare": 0.5,
+      "smooth": 7,
+      "youngDays": 60
+    },
+    "preinstalled": [
+      "com.google.android.apps.photos",
+      "com.google.android.apps.photosgo",
+      "com.coloros.gallery3d",
+      "com.nothing.gallery"
+    ],
+    "preinstalledDev": "^(Google LLC|ColorOS|OPPO|Samsung Electronics|Xiaomi|OnePlus|NOTHING TECHNOLOGY LIMITED|vivo|Motorola|HMD Global|TECNO|Infinix|realme)",
+    "reviews": {
+      "everyDays": 14,
+      "smallEveryDays": 42,
+      "extraApps": 20,
+      "page": 150,
+      "lagHours": 24,
+      "concurrency": 3,
+      "gapMs": 300,
+      "maxMinutes": 8,
+      "keepDays": 45
+    },
+    "calib": {
+      "minApps": 20,
+      "minDays": 14,
+      "emaAlpha": 0.1,
+      "bMin": 0.55,
+      "bMax": 0.9,
+      "bStep": 0.05,
+      "bGrid": [
+        0.5,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1
+      ],
+      "catShrink": 8,
+      "beta": 0.5,
+      "gateGain": 0.01,
+      "gateMinApps": 15,
+      "eEveryDays": 7,
+      "eKeep": 0.7,
+      "excess": 3
+    }
   }
 }

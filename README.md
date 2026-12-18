@@ -34,6 +34,7 @@ ane issue ma jawab aapi bandh kare chhe. Watchlist ni apps roj tapasay chhe, bha
 | `scripts/build.mjs` | Roj/7 divas/30 divas na aankda gane chhe → `site/data.json` |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe |
 | `scripts/add-app.mjs` | "+ Add app" ni request (GitHub issue) mujab app umere chhe |
+| `scripts/geo.mjs` | Desh pramane install no andaaj (model na formula); `scripts/geo.test.mjs` tena test (`npm test`) |
 | `site/index.html` | Tool nu page |
 | `data/` | Juno data (itihas). Roj GitHub pote save kare chhe. |
 | `.github/workflows/daily.yml` | Roj nu automatic kaam |
@@ -69,4 +70,50 @@ node scripts/collect.mjs && node scripts/build.mjs
 - Tapas (18 Dec 2026): saachvela chart kram live Google Play sathe 85% ±5 ma, top-10 ma 29/34 bilkul sarkha; Play na potana
   app-page badge sathe pan sarkha.
 
-Notes: install counts are global (Google does not publish per-country installs). Country data = top chart and search positions.
+## Desh pramane install no andaaj (estimate)
+
+- Google Play darek app no khali **ek j, duniya bhar no** saacho install aankdo aape chhe. Desh pramane aankda Google aaptu nathi.
+- Tracker te saacha aankda ne desho ma **vehnche** chhe (andaaj): 22 desh na Top Free chart kram (chhella 7 divas),
+  review lakhnar na phone ni bhasha (dar 14 divase, 14 bhasha), ane darek desh nu Google Play nu kad.
+- Badha desh + "Other English-speaking" + "Other Spanish-speaking" + "Other Arabic-speaking" + "Rest of the world" no sarvaado
+  = saacho duniya no aankdo. Page par desh no "Total" = duniya no saacho Total × desh no bhag (0.01% sudhi gol);
+  roj no chokkas umero (desh no Total roj teni "Daily" jetlo j vadhe) data/geo-state.json ma rahe chhe.
+- Vishwas: High (mota desh ±×1.5), Medium (±×2), Low (fakt disha, ×3 ke vadhu). Jya chart ke review nathi tya
+  "desh no andaaj nathi".
+- Angreji (India, US, UK, Philippines, Pakistan, Nigeria, Bangladesh), Spanish ane Arabic desho ne review thi alag nathi
+  padi shakata; chart rank vagar te ek "group" line ma aave chhe.
+- Roj na saacha aankda aave pachhi tool pote rank-curve (b) ane chart bahar na install ni tapas kare chhe (data/geo-calib.json).
+
+Market sizes (`config.json → geo.M`, Google Play downloads, billions/year):
+
+| code | B/yr | source | type (range) |
+|---|---|---|---|
+| in | 18.0 | AppTweak Market Intelligence, Google Play country table, Nov 2024–Nov 2025 (apptweak.com/en/reports/app-downloads-by-country; read via reprints ripenapps.com/blog/google-play-store-statistics, axis-intelligence.com) | published |
+| br | 7.7 | same | published |
+| us | 5.8 | same | published |
+| id | 5.7 | same | published |
+| mx | 3.8 | same | published |
+| ph | 2.6 | same | published |
+| tr | 2.4 | same | published |
+| pk | 2.3 | same | published |
+| eg | 1.8 | same | published |
+| de | 1.7 | same | published |
+| vn | 1.25 | Sensor Tower Q4 2022 Data Digest + Android users × downloads/user, scaled to the Appfigures total | estimate (1.0–1.6) |
+| ru | 1.25 | Sensor Tower via Vedomosti/retail.ru: 2.4B both stores 2024, ~70 % Android, scaled | estimate (1.0–2.0) |
+| ng | 1.25 | Google, Aug 2025 (allafrica.com) + Android users × downloads/user | estimate (1.0–2.6) |
+| bd | 1.1 | DataReportal Digital 2025 Bangladesh + StatCounter Android share | estimate (0.8–1.5) |
+| fr | 1.0 | scaled from Germany by Android users | estimate (0.8–1.3) |
+| it | 1.0 | scaled from Germany by Android users | estimate (0.8–1.3) |
+| th | 1.0 | smartphone users × StatCounter Android share × downloads/user | estimate (0.8–1.4) |
+| es | 0.9 | scaled from Germany by Android users | estimate (0.7–1.2) |
+| gb | 0.85 | netguru blog (2.5B both stores 2024) + Android share, scaled from Germany | estimate (0.7–1.1) |
+| jp | 0.75 | Sensor Tower × Adjust Japan 2024 report (2.5B both stores 2023, 45 % Android for games) | estimate (0.6–1.0) |
+| kr | 0.75 | Business of Apps (1.9B both stores 2023) × ~65 % GP; Sensor Tower H1 2024 −17 % | estimate (0.6–1.0) |
+| sa | 0.65 | smartphone users × StatCounter Android share × downloads/user | estimate (0.5–0.9) |
+| rest of world | 17.85 | Appfigures via TechCrunch, 18 Dec 2024: Google Play 81.4B in 2024, minus the 22 above. Split by device language: en 5.19, es 3.82, ar 2.24, pt 0.31, fr 1.52, ru 0.84, de 0.20, other 3.71 | estimate |
+
+- Only the *shares* matter (the worldwide number comes from Google), so differences in vendor scale (Sensor Tower runs about 25–35 % above Appfigures/AppTweak) do not matter.
+- Language mix per country: our own probe, 16–17 Dec 2026, one local fintech or government app per country (PhonePe, JazzCash, GCash, bKash, OPay, InstaPay, Absher, DANA, MoMo, K PLUS, e-Devlet, Gosuslugi, CAIXA Tem, BBVA México, CaixaBank, Venmo, NHS App, Sparkasse, SNCF Connect, IO, PayPay, Toss).
+- Update this table once a year and bump `geo.version`.
+
+Notes: install counts are global (Google does not publish per-country installs). Country data = top chart and search positions, plus a per-country estimate (worldwide installs split by chart ranks, review languages and market size; see "Desh pramane install no andaaj").

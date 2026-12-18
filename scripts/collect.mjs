@@ -2,17 +2,20 @@
 // 1. Finds gallery apps on Google Play (keyword search, top charts per country, "similar apps").
 // 2. Saves each app's exact total install count for today in data/history.json.
 // 3. Saves app details, country chart ranks and search ranks in data/apps.json.
+// 4. Fetches the review languages of about 1/14 of the apps (data/reviews.json, for the country andaaj).
 // Daily installs are worked out later (scripts/build.mjs) from the difference between days.
 import gplay from 'google-play-scraper';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
 const APPS_FILE = path.join(ROOT, 'data/apps.json');
 const HIST_FILE = path.join(ROOT, 'data/history.json');
 const RUN_FILE = path.join(ROOT, 'data/last-run.json');
+const REV_FILE = path.join(ROOT, 'data/reviews.json');
 const ICON_DIR = path.join(ROOT, 'site/icons');
 
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
@@ -124,6 +127,8 @@ for (const [term, countries] of terms) {
 }
 
 // ---- 3. Top free charts per country (gives country ranks and finds apps that search misses)
+// Failed charts are remembered per snapshot, so a failed request is not read as "dropped out of the top 200".
+const chartFailNow = [];
 for (const c of cfg.chartCountries) {
   for (const cat of cfg.chartCategories) {
     try {
@@ -140,6 +145,7 @@ for (const c of cfg.chartCountries) {
       });
     } catch {
       stats.chartFail++;
+      chartFailNow.push(`${c}|${cat}`);
     }
     await sleep(400);
   }
@@ -261,6 +267,10 @@ for (const id in hist.ranks) {
   }
   if (!Object.keys(hist.ranks[id]).length) delete hist.ranks[id];
 }
+hist.chartFail ||= {};
+if (chartFailNow.length) hist.chartFail[slot] = chartFailNow;
+else delete hist.chartFail[slot];
+for (const i in hist.chartFail) if (+i <= slot - RANK_KEEP) delete hist.chartFail[i];
 
 fs.mkdirSync(ICON_DIR, { recursive: true });
 // Some apps exist only in some countries: try the country that worked last time, then others.
@@ -359,13 +369,77 @@ for (const id in apps) {
 }
 stats.seen = seenToday.size;
 stats.followed = Object.keys(apps).filter((id) => !apps[id].removed && !apps[id].stale).length;
-console.log(JSON.stringify(stats));
 
 // Do not save anything when Google blocked us or the search/chart pages stopped working.
 const problems = [];
 if (stats.details === 0 || stats.detailsFail > stats.details) problems.push('most app pages failed');
 if (stats.searchHits === 0) problems.push('every search came back empty');
 if (stats.chart === 0) problems.push('every chart request failed');
+
+// ---- 6. Review languages (country andaaj, scripts/geo.mjs): one page of the newest reviews per language gives
+// reviews per 30 days. A language mix changes slowly, so each app is fetched about every 14 days, ~21 apps a day.
+// This step never makes the run fail: on trouble it saves fewer apps, and the rest stay due for the next run.
+const GEO = cfg.geo;
+let revData = readJson(REV_FILE, null);
+let revOld = false; // the language list changed: the old file is kept under another name
+if (GEO) {
+  if (!revData || JSON.stringify(revData.langs) !== JSON.stringify(GEO.langs)) {
+    revOld = Boolean(revData);
+    revData = { v: 1, langs: GEO.langs, apps: {} };
+  }
+}
+if (GEO && !problems.length) {
+  const R = GEO.reviews;
+  const rs = (stats.reviews = { apps: 0, req: 0, fail: 0, stop: null });
+  const statusOf = (e) => e?.status || e?.response?.statusCode;
+  const busy = (e) => [429, 503].includes(statusOf(e)) || /429|503|too many/i.test(String(e?.message || e));
+  // got (inside google-play-scraper) has no default timeout: one unanswered request would hold back saving the
+  // whole day's data. A timeout counts as an ordinary error (one retry, then the app stays due).
+  const reqOpts = { timeout: { request: 30000 } };
+  try {
+    const cands = Object.keys(apps)
+      .filter((id) => !apps[id].removed && !apps[id].stale && checked.has(id))
+      .map((id) => ({ id, m: momentum(id) }));
+    const due = reviewsDue(cands, revData.apps, today, R, stats.followed);
+    const t0 = Date.now();
+    await pool(due, R.concurrency, async (id) => {
+      if (rs.stop || Date.now() - t0 > R.maxMinutes * 60e3) return;
+      // one fetch time per app, so every language gets the same 30-day (or app age) window
+      const fetchedAt = Date.now();
+      const relMs = relMsOf(apps[id], fetchedAt);
+      const row = [rowDate(fetchedAt)];
+      for (const [j, lang] of GEO.langs.entries()) {
+        if (j) await sleep(R.gapMs);
+        let page = null;
+        for (let attempt = 1; attempt <= 2 && !page; attempt++) {
+          if (rs.stop) return;
+          rs.req++;
+          try {
+            const res = await gplay.reviews({ appId: id, lang, country: GEO.langCountry[lang], sort: gplay.sort.NEWEST, num: R.page, requestOptions: reqOpts });
+            page = res.data || [];
+          } catch (e) {
+            rs.fail++;
+            if (busy(e)) rs.stop = `HTTP ${statusOf(e) || '429/503'}`; // Google is limiting us: start nothing new
+            if (busy(e) || isNotFound(e)) return;
+            if (attempt === 2) return; // not saved today; the app stays due
+            await sleep(2500);
+          }
+        }
+        const times = page.map((x) => Date.parse(x.date)).filter((t) => !Number.isNaN(t));
+        row.push(r30(est30({ n: page.length, times, fetchedAt }, relMs, R.page, R.lagHours * 3600e3)));
+      }
+      const rows = (revData.apps[id] ||= []);
+      // a second fetch on the same day replaces that day's row
+      if (rows.at(-1)?.[0] === row[0]) rows[rows.length - 1] = row;
+      else rows.push(row);
+      rs.apps++;
+    });
+  } catch (e) {
+    rs.stop ||= `error: ${String(e?.message || e).slice(0, 120)}`;
+  }
+}
+
+console.log(JSON.stringify(stats));
 if (problems.length) {
   fs.writeFileSync(RUN_FILE, JSON.stringify({ ...stats, failed: problems }, null, 2));
   console.error(`Data not saved: ${problems.join(', ')}. Google Play may be blocking or has changed its pages.`);
@@ -383,4 +457,9 @@ for (const f of fs.readdirSync(ICON_DIR)) if (!apps[f.replace(/\.webp$/, '')]) f
 fs.writeFileSync(APPS_FILE, JSON.stringify(apps));
 fs.writeFileSync(HIST_FILE, JSON.stringify(hist));
 fs.writeFileSync(IGN_FILE, JSON.stringify(ignored));
+if (GEO) {
+  for (const id in revData.apps) if (!apps[id]) delete revData.apps[id];
+  if (revOld) fs.renameSync(REV_FILE, path.join(ROOT, `data/reviews-${today}.json`)); // columns never shift
+  fs.writeFileSync(REV_FILE, JSON.stringify(revData));
+}
 fs.writeFileSync(RUN_FILE, JSON.stringify(stats, null, 2));

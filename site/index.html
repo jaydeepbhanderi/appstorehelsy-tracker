@@ -80,6 +80,21 @@ svg.sp{width:100%;height:30px;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .more{display:block;margin:16px auto 0}
 .empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--mut);background:var(--card);border-radius:12px}
+.geo-c{border:1px dashed var(--acc);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.geo-c .gh{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}
+.geo-c .m{border-top:0;padding-top:0}
+.geo-c p,.geo p{margin:0;font-size:12px;color:var(--mut)}
+.q{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.q-h{background:light-dark(#dcfce7,#14361f);color:var(--up)}.q-m{background:light-dark(#fef3c7,#3a2e0a);color:light-dark(#8a5300,#ffc94d)}.q-l{background:var(--zone);color:var(--mut)}
+.geo{font-size:13px}
+.geo summary{cursor:pointer;list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 0}
+.geo summary::-webkit-details-marker{display:none}
+.geo summary::before{content:'▸ ';color:var(--mut)}.geo[open] summary::before{content:'▾ '}
+.geo .gt{color:var(--mut)}
+.geo table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}
+.geo th,.geo td{text-align:right;padding:3px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.geo th:first-child,.geo td:first-child{text-align:left;white-space:normal}
+.geo th{color:var(--mut);font-weight:600}
 .note{font-size:12px;color:var(--mut);margin-top:24px;max-width:100ch}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(520px,94vw);padding:18px}
 dialog::backdrop{background:rgba(5,8,20,.55)}
@@ -144,6 +159,32 @@ const cname=c=>CN[c]||c.toUpperCase();
 // In running text: "in the United States".
 const CNA={us:'the United States',gb:'the United Kingdom',ph:'the Philippines'};
 const cin=c=>CNA[c]||cname(c);
+// ---- Country estimate (andaaj). data.json gives per app g = [confidence, daily-share lines, total-share lines]:
+// "in2600 pk1400 E900 R…" = code + basis points (sum 10000). Lines E/S/A/R are groups of countries without their own line.
+const gLines=s=>(s||'').split(' ').map(t=>/^([A-Za-z]+)(\d+)$/.exec(t)).filter(Boolean).map(m=>[m[1],+m[2]]);
+const GL={E:'Other English-speaking countries',S:'Other Spanish-speaking countries',A:'Other Arabic-speaking countries',R:'Rest of the world'};
+const GS={E:'Other English',S:'Other Spanish',A:'Other Arabic',R:'Rest'};
+const QL={h:['High','big countries usually within ±50%'],m:['Medium','often off by ×2'],l:['Low','shows direction only; can be off ×3 or more']};
+const pct=f=>f<.005?'<1%':Math.round(f*100)+'%';
+// Estimated number: "≈1.2K", "~" while the daily number itself is an estimate, "<10" for small ones.
+const ap=(v,young)=>v==null?'—':v<.5?'0':v<10?'<10':(young?'~':'≈')+sh(v);
+// Split an integer total by [[key,weight]] so the parts add up exactly (largest remainder; ties: earlier key).
+function lrJS(total,arr){
+ const T=Math.round(total||0),S=arr.reduce((s,[,v])=>s+v,0);
+ if(!(T>0)||!S)return arr.map(([k])=>[k,0]);
+ const raw=arr.map(([,v])=>T*v/S),out=arr.map(([k],i)=>[k,Math.floor(raw[i])]);
+ let rem=T-out.reduce((s,[,v])=>s+v,0);
+ raw.map((x,i)=>[x-Math.floor(x),i]).sort((p,q)=>q[0]-p[0]||p[1]-q[1]).forEach(([,i])=>{if(rem>0){out[i][1]++;rem--}});
+ return out;
+}
+// Estimate for country c (only countries with their own line), or null.
+const cEst=(a,c)=>{const g=a.geo;if(!g||g.sm[c]==null)return null;const f=g.sm[c]/1e4,fb=(g.bm[c]||0)/1e4;
+ return{f,fb,day:a.day!=null?a.day*f:null,wk:a.wk!=null?a.wk*f:null,tot:a.inst*fb,est:!a.real}};
+const lineOf=c=>{const g=Object.entries(D.geo?.groups||{}).find(([,cs])=>cs.includes(c));return g?{en:'E',es:'S',ar:'A'}[g[0]]||'R':'R'};
+// App belongs to country c: in its charts, in its "gallery" search, or with its own estimate line.
+const inC=(a,c)=>!!(a.ranks[c]||a.sr[c]||(a.geo&&a.geo.sm[c]!=null));
+const cKeys=a=>[...Object.keys(a.ranks),...Object.keys(a.sr),...(a.geo?a.geo.s.map(x=>x[0]).filter(k=>/^[a-z]{2}$/.test(k)):[])];
+let EC=new Map();
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 // '2026-09-26' -> '26 Sep 2026' (same in every browser)
 const dstr=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?`${+m[3]} ${MON[m[2]-1]} ${m[1]}`:'—'};
@@ -158,7 +199,8 @@ const hv=()=>location.hash.slice(1);
 const view=()=>hv()==='new'?'new':'top';
 const sub=()=>['hot','stable','mine'].includes(hv())?hv():'all';
 // Default order: New apps = newest first; Daily installs = daily installs, or total installs while no app has a real daily number yet.
-const defSort=()=>view()==='new'?'r':A.some(a=>a.real)?'d':'i';
+// With a country chosen: by that country's estimate (daily once real daily numbers exist, else total).
+const defSort=()=>{const real=A.some(a=>a.real);return view()==='new'?'r':cty()&&D?.geo?(real?'cd':'ct'):real?'d':'i'};
 
 // data.json is cached by the CDN. status.json (tiny, never cached: unique query) says when it was last uploaded,
 // so a new upload is seen at once and the same version stays cached. `bust` forces a fresh copy.
@@ -190,10 +232,11 @@ function setData(d){
   return {...a,day,real,wk,long,ud,isNew:a.relOk&&a.age<=r.newDays,
    // Rising: young app (trustworthy release date) with many installs a day.
    rising:a.relOk&&a.age<=r.risingMaxAgeDays&&day!=null&&day>=r.risingMinDaily,
-   cs:Object.entries(a.ranks).sort((x,y)=>x[1].p-y[1].p)};
+   cs:Object.entries(a.ranks).sort((x,y)=>x[1].p-y[1].p),
+   geo:a.g?(s=>{const b=gLines(a.g[2])||[];const bb=b.length?b:s;return{q:a.g[0],s,b:bb,sm:Object.fromEntries(s),bm:Object.fromEntries(bb)}})(gLines(a.g[1])):null};
  });
  $('sub').textContent=`Google Play · worldwide installs · data from ${when(d.gen)}`;
- allC=[...new Set(A.flatMap(a=>[...Object.keys(a.ranks),...Object.keys(a.sr)]))];
+ allC=[...new Set(A.flatMap(cKeys))];
  let s=cur;try{s=s||localStorage.getItem('gt-cty')||''}catch{}
  cur=allC.includes(s)?s:'';
  $('addBtn').hidden=!repoOk();
@@ -209,7 +252,9 @@ function bind(){
  // Country tabs. draw() may rebuild them, so focus goes back to the same tab (keyboard and screen-reader users).
  $('ctabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-c]');if(!b)return;
+  const wasDef=sort===defSort();
   cur=b.dataset.c;limit=60;try{localStorage.setItem('gt-cty',cur)}catch{}
+  if(wasDef)sort=defSort();
   draw();$('ctabs').querySelector(`button[data-c="${cur}"]`)?.focus({preventScroll:true});toList();
  });
  $('main').addEventListener('click',e=>{
@@ -230,7 +275,7 @@ function toList(){
 const cty=()=>cur;
 function filtered(noCountry){
  const q=$('q').value.trim().toLowerCase(),c=noCountry?'':cty();
- return A.filter(a=>(!q||(a.t+' '+a.dev).toLowerCase().includes(q))&&(!c||a.ranks[c]||a.sr[c]));
+ return A.filter(a=>(!q||(a.t+' '+a.dev).toLowerCase().includes(q))&&(!c||inC(a,c)));
 }
 const hotList=(src=A)=>src.filter(a=>a.rising).sort((x,y)=>y.day-x.day);
 function spark(v){
@@ -254,6 +299,26 @@ function ranksLine(a){
  return `<span class="one" title="${esc('Top Free chart rank: '+tip)}">${esc(CAT[c0]||c0)} ${t}${a.cs.length>3?` +${a.cs.length-3}`:''}</span>`;
 }
 const chip=(a,c,r,hl)=>`<span${hl?' class="hl"':''} title="${esc(cname(c)+' · '+(CATL[r.c]||r.c)+' Top Free chart')}">${flag(c)} ${hl?esc(cname(c))+' · ':''}${esc(CAT[r.c]||r.c)} #${r.p}${mv(a,c)}</span>`;
+// Card box while a country is chosen: the country's share of the exact worldwide numbers.
+function geoBox(a,c){
+ const g=a.geo,cn=esc(cname(c));
+ if(!g)return `<div class="geo-c"><p>No ${cn} estimate for this app yet (no chart rank and too few reviews).</p></div>`;
+ const Q=QL[g.q]||QL.l,head=`<div class="gh"><b>${flag(c)} ${cn} · estimate</b><span class="q q-${esc(g.q)}" title="${esc('Confidence: '+Q[1])}">${Q[0]}</span></div>`;
+ const e=cEst(a,c);
+ if(!e){const L=lineOf(c),f=(g.sm[L]||0)/1e4;
+  return `<div class="geo-c">${head}<p>No separate ${cn} number (not in ${cn}'s top charts). ${cn} is counted in "${GL[L]}": ${a.day!=null?ap(a.day*f,!a.real)+' a day, ':''}${pct(f)} of worldwide.</p></div>`}
+ return `<div class="geo-c">${head}<div class="m"><div class="dy"><span>Daily</span><b>${ap(e.day,e.est)}</b></div><div><span>7-day avg</span><b>${ap(e.wk)}</b></div><div><span>Total</span><b>${ap(e.tot)}</b></div></div><p>≈${pct(e.f)} of worldwide daily installs${Math.abs(e.f-e.fb)>=.01?`, ≈${pct(e.fb)} of total`:''}. Split from the exact 🌐 numbers above.</p></div>`;
+}
+// All countries: collapsed country split; the rows add up exactly to the worldwide numbers.
+function geoDet(a){
+ const g=a.geo;if(!g)return'';
+ const Q=QL[g.q]||QL.l,young=!a.real;
+ const top=g.s.slice(0,2).map(([k,bp])=>`${GL[k]?GS[k]:flag(k)} ${pct(bp/1e4)}`).join(' · ')+(g.s.length>2?' …':'');
+ const dm=a.day!=null?Object.fromEntries(lrJS(a.day,g.s)):null,bm=Object.fromEntries(lrJS(a.inst,g.b));
+ const keys=[...new Set([...g.s.map(x=>x[0]),...g.b.map(x=>x[0])])];
+ const rows=keys.map(k=>`<tr><td>${GL[k]?esc(GL[k]):flag(k)+' '+esc(cname(k))}</td><td>${pct((g.sm[k]||0)/1e4)}</td><td>${dm?(young&&dm[k]?'~':'')+sh(dm[k]||0):'—'}</td><td>${sh(bm[k]||0)}</td></tr>`).join('');
+ return `<details class="geo"><summary title="Estimated split of installs by country">Country est. <span class="q q-${esc(g.q)}">${Q[0]}</span> <span class="gt">${top}</span></summary><table><thead><tr><th scope="col">Country</th><th scope="col">Share</th><th scope="col">Daily</th><th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table><p>Estimate: Google's exact worldwide numbers (daily ${a.day!=null?(young?'~':'')+fmt(Math.round(a.day)):'—'}, total ${fmt(a.inst)}) split by chart ranks and review languages; rows add up to them. Confidence ${Q[0]}: ${Q[1]}.</p></details>`;
+}
 function card(a,i,o={}){
  // o.noC: show the app as in "all countries" (My apps tab).
  const c=o.noC?'':cty(),inC=!!(c&&(a.ranks[c]||a.sr[c])),term=esc(D.rankTerm||'gallery');
@@ -279,7 +344,7 @@ function card(a,i,o={}){
 <div class="sm"><span>Updated</span><b title="Last update of the app on Google Play">${a.ud?dstr(a.ud):'—'}</b></div>
 <div class="sm"><span>Rating</span><b>${a.score?a.score.toFixed(1)+' ★':'—'}</b>${a.ratings?`<small class="mu">${sh(a.ratings)} ratings</small>`:''}</div>
 </div>
-${spark(a.spark)}${ct?`<div class="cty">${ct}</div>`:''}${bd.length?`<div class="badges">${bd.join('')}</div>`:''}
+${c&&D.geo?geoBox(a,c):geoDet(a)}${spark(a.spark)}${ct?`<div class="cty">${ct}</div>`:''}${bd.length?`<div class="badges">${bd.join('')}</div>`:''}
 </article>`;
 }
 function grid(list,o={}){
@@ -291,18 +356,19 @@ function sorter(opts){
 }
 // k = position in the chosen country: chart first (Photography before other charts), then "gallery" search.
 const ck=(a,c)=>a.ranks[c]?(a.ranks[c].c==='PHOTOGRAPHY'?0:1000)+a.ranks[c].p:a.sr[c]?5000+a.sr[c]:9999;
-const SORTS={k:(x,y)=>ck(x,cty())-ck(y,cty()),d:(x,y)=>(y.day??-1)-(x.day??-1)||y.inst-x.inst,w:(x,y)=>(y.wk??-1)-(x.wk??-1)||y.inst-x.inst,i:(x,y)=>y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||''),l:(x,y)=>(y.long??-1)-(x.long??-1)||y.inst-x.inst};
+// cd/ct: estimated daily/total installs in the chosen country (EC, filled in draw); apps without an estimate go last.
+const SORTS={cd:(x,y)=>(EC.get(y.id)?.day??-1)-(EC.get(x.id)?.day??-1)||ck(x,cty())-ck(y,cty()),ct:(x,y)=>(EC.get(y.id)?.tot??-1)-(EC.get(x.id)?.tot??-1)||ck(x,cty())-ck(y,cty()),k:(x,y)=>ck(x,cty())-ck(y,cty()),d:(x,y)=>(y.day??-1)-(x.day??-1)||y.inst-x.inst,w:(x,y)=>(y.wk??-1)-(x.wk??-1)||y.inst-x.inst,i:(x,y)=>y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||''),l:(x,y)=>(y.long??-1)-(x.long??-1)||y.inst-x.inst};
 
 // Banner while a country is chosen: Google Play publishes one worldwide install number per app, none per country.
 function cbar(c){
  const cn=esc(cname(c));
- return `<div class="info"><span>${flag(c)} <b>${cn}</b>: apps in the Top Free charts or "${esc(D.rankTerm||'gallery')}" search in ${esc(cin(c))} (rank in the blue chip). 🌐 = worldwide installs: Google Play has no installs per country.</span></div>`;
+ return `<div class="info"><span>${flag(c)} <b>${cn}</b>: apps ranked in ${esc(cin(c))} (top charts or "${esc(D.rankTerm||'gallery')}" search). 🌐 = Google's exact worldwide installs${D.geo?`; dashed box = our <b>estimate</b> for ${cn}, not Google data`:''}.</span></div>`;
 }
 // Country tabs, with how many of the section's apps each country has.
 function ctabs(base,hide){
  const el=$('ctabs');el.hidden=hide;if(hide)return;
  const c=cty(),cnt={};
- base.forEach(a=>new Set([...Object.keys(a.ranks),...Object.keys(a.sr)]).forEach(k=>cnt[k]=(cnt[k]||0)+1));
+ base.forEach(a=>new Set(cKeys(a)).forEach(k=>cnt[k]=(cnt[k]||0)+1));
  const list=allC.filter(k=>cnt[k]||k===c).sort((x,y)=>(cnt[y]||0)-(cnt[x]||0)||cname(x).localeCompare(cname(y)));
  const html=`<button type="button" data-c="" aria-pressed="${!c}">🌍 All countries<small>${base.length}</small></button>`+list.map(k=>`<button type="button" data-c="${esc(k)}" aria-pressed="${k===c}">${flag(k)} ${esc(cname(k))}<small>${cnt[k]||0}</small></button>`).join('');
  if(html!==lastCt){
@@ -317,25 +383,30 @@ function draw(){
  const v=view(),s=sub(),r=D.rules,c=cty(),q=$('q').value.trim().toLowerCase();
  const F=filtered(),all=filtered(true);
  // Header numbers follow the chosen country (search box excluded); My apps ignores the country.
- const kc=v==='top'&&s==='mine'?'':c,K=kc?A.filter(a=>a.ranks[kc]||a.sr[kc]):A;
- $('kpi').innerHTML=[[fmt(K.length),kc?`apps in ${esc(cin(kc))}`:'apps tracked'],[K.filter(a=>a.isNew).length,`new (${r.newDays}d)`],[hotList(K).length,'rising'],[D.snaps,D.snaps===1?'day of data':'days of data']].map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
+ const kc=v==='top'&&s==='mine'?'':c,K=kc?A.filter(a=>inC(a,kc)):A;
+ const realDay=A.some(a=>a.real),wkOk=A.some(a=>a.d7!=null);
+ EC=new Map();if(c)A.forEach(a=>{const e=cEst(a,c);if(e)EC.set(a.id,e)});
+ const cday=kc&&realDay&&D.geo?K.reduce((t,a)=>t+(EC.get(a.id)?.day||0),0):null;
+ $('kpi').innerHTML=[[fmt(K.length),kc?`apps in ${esc(cin(kc))}`:'apps tracked'],...(cday!=null?[[ap(cday),`${flag(kc)} est. per day`]]:[]),[K.filter(a=>a.isNew).length,`new (${r.newDays}d)`],[hotList(K).length,'rising'],[D.snaps,D.snaps===1?'day of data':'days of data']].map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const stableOk=a=>a.age!=null&&a.age>=r.stableMinAgeDays;
  ctabs(v==='new'?all.filter(a=>a.isNew):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):all,s==='mine'&&v==='top');
  const firstDay=D.snaps<2?`<div class="info"><span>Day 1 of data: real daily installs appear after the next daily check (about 4 AM India time). Until then "~" = estimate for apps up to ${EST_DAYS} days old; older apps show "—".</span></div>`:'';
- const realDay=A.some(a=>a.real),wkOk=A.some(a=>a.d7!=null);
  // Empty list because of the search box: say so (not "no data").
  const none=q?`No app matches "${esc($('q').value.trim())}".`:null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
+ const geoOn=!!(c&&D.geo),cSL={cd:'by estimated daily installs there',ct:'by estimated total installs there'};
  let h='';
  if(c&&!(v==='top'&&s==='mine'))h+=cbar(c);
  if(v==='top'){
   h+=`<h2 class="sr">Daily installs</h2><nav class="seg" aria-label="Show">${[['top','all','All apps'],['hot','hot','🔥 Rising'],['stable','stable','Stable'],['mine','mine','⭐ My apps']].map(([k,id,l])=>`<a href="#${k}"${s===id?' aria-current="true"':''}>${l}</a>`).join('')}</nav>`;
   if(s==='all'){
-   if((sort==='k'&&!c)||(!realDay&&sort==='d')||(sort==='w'&&!wkOk)||!SORTS[sort]||sort==='l')sort=defSort();
+   if((sort==='k'&&!c)||((sort==='cd'||sort==='ct')&&!geoOn)||(sort==='cd'&&!realDay)||(geoOn&&(sort==='w'||sort==='i'))||(!realDay&&sort==='d')||(sort==='w'&&!wkOk)||!SORTS[sort]||sort==='l')sort=defSort();
    const L=[...F].sort(SORTS[sort]);
-   const SL={d:'by daily new installs',w:'by 7-day average daily installs',i:'by total installs',r:'newest release first',k:`by Play Store rank in ${esc(cin(c||''))}`};
-   h+=`<p class="lead">${c?'Gallery apps in '+esc(cin(c)):'All gallery apps'}, ${SL[sort]}.</p>${firstDay}${sorter([...(realDay?[['d','Daily installs']]:[]),...(wkOk?[['w','7-day avg']]:[]),['i','Total installs'],['r','Newest'],...rankB])}${grid(L,{empty:none})}`;
+   const W=c?'🌐 ':'';
+   const SL={d:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,r:'newest release first',k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
+   const cB=geoOn?[...(realDay?[['cd',flag(c)+' Daily (est.)']]:[]),['ct',flag(c)+' Total (est.)']]:[];
+   h+=`<p class="lead">${c?'Gallery apps in '+esc(cin(c)):'All gallery apps'}, ${SL[sort]}.</p>${firstDay}${sorter(geoOn?[...cB,...rankB,...(realDay?[['d','🌐 Daily']]:[]),['r','Newest']]:[...rankB,...(realDay?[['d',W+'Daily']]:[]),...(wkOk?[['w',W+'7-day avg']]:[]),['i',W+'Total'],['r','Newest']])}${grid(L,{empty:none})}`;
   }else if(s==='hot'){
    h+=`<p class="lead">Apps under ${r.risingMaxAgeDays} days old with ${sh(r.risingMinDaily)}+ installs a day, fastest first. The top 3 are marked HOT.</p>${firstDay}${grid(hotList(F),{hotTop:true,empty:none||'No rising apps right now.'})}`;
   }else if(s==='stable'){
@@ -348,12 +419,12 @@ function draw(){
    h+=`<p class="lead">Apps you added. Checked every day, even if they don't match the gallery rules. Country tabs don't apply here.</p>${repoOk()?'<p><button class="addb" type="button" data-a="add">+ Add app</button></p>':''}${grid(L,{noC:true,empty:none||'No apps added yet. Tap "+ Add app".'})}${waiting.length?`<p class="lead">Shows after the next daily check: ${waiting.map(esc).join(', ')}</p>`:''}${gone.size?`<p class="lead">Not on Google Play (wrong link or removed): ${[...gone].map(esc).join(', ')}</p>`:''}`;
   }
  }else{
-  if(!['r','d','k'].includes(sort)||(sort==='k'&&!c))sort='r';
+  if(!['r','d','cd','k'].includes(sort)||(sort==='k'&&!c)||(sort==='cd'&&!geoOn))sort='r';
   const L=F.filter(a=>a.isNew).sort(sort==='r'?(x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0):SORTS[sort]);
-  const SL={r:'newest first',d:'most daily installs first',k:`by Play Store rank in ${esc(cin(c||''))}`};
-  h+=`<h2 class="sr">New apps</h2><p class="lead">Gallery apps released in the last ${r.newDays} days, ${SL[sort]}.</p>${firstDay}${sorter([['r','Newest'],['d',realDay?'Daily installs':'Daily installs (est.)'],...rankB])}${grid(L,{empty:none||`No new gallery apps${c?' in '+esc(cin(c)):''} in the last ${r.newDays} days.`})}`;
+  const SL={r:'newest first',d:`most ${c?'worldwide ':''}daily installs first`,k:`by Play Store rank in ${esc(cin(c||''))}`,cd:cSL.cd};
+  h+=`<h2 class="sr">New apps</h2><p class="lead">Gallery apps released in the last ${r.newDays} days, ${SL[sort]}.</p>${firstDay}${sorter([['r','Newest'],...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),['d',(c?'🌐 ':'')+(realDay?'Daily installs':'Daily installs (est.)')],...rankB])}${grid(L,{empty:none||`No new gallery apps${c?' in '+esc(cin(c)):''} in the last ${r.newDays} days.`})}`;
  }
- h+=`<p class="note">Total installs: Google Play's exact count. Daily installs: today's total minus the previous daily check's, per 24 hours. "~" = estimate (total ÷ days since release), only for apps up to ${EST_DAYS} days old. "—" = no number yet (older apps on the first day) or none today. "?" after a release date = Google seems to have given an old app a new date. All install numbers are worldwide: Google Play doesn't publish installs per country (only the developer sees them in Play Console). Country tabs: apps in that country's Top Free charts (Photography, Tools, Productivity, Video Players, Personalization; top 200) or "${esc(D.rankTerm||'gallery')}" search (top ${D.rankTop||30}); ▲/▼ = rank change. "Updated" = the app's last update on Google Play. Data is checked once a day${D.run?` (last run checked ${fmt(D.run.details)} apps, found ${D.run.newApps} new)`:''}.</p>`;
+ h+=`<p class="note">Total installs: Google Play's exact count. Daily installs: today's total minus the previous daily check's, per 24 hours. "~" = estimate (total ÷ days since release), only for apps up to ${EST_DAYS} days old. "—" = no number yet (older apps on the first day) or none today. "?" after a release date = Google seems to have given an old app a new date. All install numbers are worldwide: Google Play doesn't publish installs per country (only the developer sees them in Play Console). Country tabs: apps in that country's Top Free charts (Photography, Tools, Productivity, Video Players, Personalization; top 200) or "${esc(D.rankTerm||'gallery')}" search (top ${D.rankTop||30}); ▲/▼ = rank change. "Updated" = the app's last update on Google Play.${D.geo?` Country estimate: Google's exact worldwide numbers × an estimated country share, from Top Free chart positions (last 7 days), the phone language of recent reviews and each country's Google Play size. All countries plus the group lines add up exactly to the worldwide numbers. English-, Spanish- and Arabic-speaking countries without their own chart rank share one group line, because reviews can't tell them apart. Confidence: High = ${QL.h[1]}; Medium = ${QL.m[1]}; Low = ${QL.l[1]}.`:''} Data is checked once a day${D.run?` (last run checked ${fmt(D.run.details)} apps, found ${D.run.newApps} new)`:''}.</p>`;
  $('main').innerHTML=h;
 }
 

@@ -3,9 +3,27 @@
 //   d7  = average installs per day over about the last 7 days
 //   d30 = average installs per day over about the last 30 days
 //   est = total installs / days since release (a rough estimate, used until history exists)
+//   g   = country andaaj (estimate): [confidence, daily-share lines, total-share lines] (scripts/geo.mjs)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  calibrate,
+  catOf,
+  chartedOf,
+  confidence,
+  isPreinstalled,
+  keysOf,
+  levelOf,
+  linesStr,
+  ranksSnap,
+  rowTime,
+  shares,
+  shownSet,
+  stepTotals,
+  toLines,
+  windowOf,
+} from './geo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => {
@@ -89,6 +107,7 @@ function rankMoves(id, a) {
 }
 
 const list = [];
+const geoIn = []; // per-app inputs of the country andaaj (below)
 for (const [id, a] of Object.entries(apps)) {
   if (a.removed || a.stale) continue;
   let pts = points(id);
@@ -171,6 +190,107 @@ for (const [id, a] of Object.entries(apps)) {
     ud: a.upd ? new Date(a.upd).toISOString().slice(0, 10) : null,
     w: watch.has(id),
   });
+  geoIn.push({ e: list.at(-1), id, a, manual, t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
+}
+
+// ---- Country andaaj (estimate): the exact worldwide numbers split over countries (scripts/geo.mjs, config.json "geo").
+// Per app "g": [confidence, daily-share lines, total-share lines]; the page multiplies them with the exact numbers.
+// Keeps data/geo-state.json (per-country totals) and data/geo-calib.json (fits from the exact daily numbers).
+// Every update is keyed to the snapshot time, so building the same snapshot again changes nothing.
+function andaaj(items) {
+  const G = cfg.geo;
+  const P0 = G.params;
+  const C = G.calib;
+  const keys = keysOf(G);
+  // Review languages (collect.mjs step 6). Without the file the model runs on chart ranks only.
+  const rev = read('data/reviews.json', null);
+  const n30Of = (id) => {
+    const rows = rev?.apps?.[id];
+    if (!rows?.length) return null;
+    const row = rows.reduce((x, y) => (y[0] > x[0] ? y : x));
+    if ((latest - rowTime(row)) / DAY > G.reviews.keepDays) return null; // too old to trust
+    return Object.fromEntries(rev.langs.map((L, j) => [L, row[j + 1] || 0]));
+  };
+  for (const x of items) {
+    x.snaps = x.manual ? [ranksSnap(x.a)] : windowOf(hist, x.id, x.a, P0);
+    x.k = chartedOf(x.snaps, G).size;
+    x.cat = catOf(x.a, hist, x.id);
+    x.pre = isPreinstalled(x.id, x.a.dev, x.inst, G);
+    x.n30 = n30Of(x.id);
+    x.N = x.n30 ? Object.values(x.n30).reduce((s, v) => s + v, 0) : 0;
+    x.D = x.d7 > 0 ? x.d7 : null;
+  }
+
+  const cal = calibrate(read('data/geo-calib.json', null), items, latest, G, P0, C);
+  for (const id in cal.over) if (!apps[id]) delete cal.over[id];
+  for (const [id, days] of Object.entries(cal.over)) {
+    if (days >= 7) console.log(`Country andaaj: ${id} installs far above its chart ranks for ${days} days (preinstall, ads, search?)`);
+  }
+  const Gc = cal.E ? { ...G, propensity: cal.E } : G;
+  const P = { ...P0, b: cal.bUsed ?? P0.b };
+
+  // Per-country totals. A changed key list (countries added by hand) starts every app again.
+  const old = read('data/geo-state.json', null);
+  const states = {};
+  if (old && JSON.stringify(old.keys) === JSON.stringify(keys)) {
+    for (const [id, st] of Object.entries(old.apps || {})) {
+      if (apps[id]) states[id] = { ...st, T: Object.fromEntries(keys.map((k, j) => [k, st.T[j]])) };
+    }
+  }
+  const sumT = (T) => Object.values(T).reduce((s, v) => s + v, 0);
+  const n = { h: 0, m: 0, l: 0 };
+  for (const x of items) {
+    const adj = cal.gate.on && x.k && !x.pre && x.D ? { A: levelOf(cal.A, x.cat), D: x.D, beta: C.beta } : null;
+    const r = shares(x.snaps, x.n30, Gc, P, adj);
+    const q = confidence(r, x.pre, P);
+    // Totals move only with a new snapshot of this app (its latest point is the latest snapshot).
+    if (!x.manual && x.t === latest) {
+      const flags = (x.k ? 1 : 0) | (r.N >= P.minReviewsNoChart ? 2 : 0);
+      const now = { t: x.t, inst: x.inst, s: q ? r.s : null, base: q ? r.base : null, young: x.young, flags, version: G.version };
+      const st = stepTotals(states[x.id], now);
+      if (st) states[x.id] = st;
+    }
+    if (!q) continue;
+    const st = states[x.id];
+    if (st && sumT(st.T) !== st.inst) continue; // warned below
+    const shown = shownSet(x.snaps, r, x.n30, Gc, P);
+    const sL = toLines(r.s, shown, Gc);
+    // Basis points: the page's country total (inst x bp) is rounded to 0.01%; the exact daily growth is only in the state.
+    const bL = toLines(st ? st.T : x.young ? r.s : r.base, shown, Gc);
+    if (sumT(sL) !== 10000 || sumT(bL) !== 10000) {
+      console.log(`::warning::Country andaaj: shares of ${x.id} do not add up to 100%; left out.`);
+      continue;
+    }
+    const g = [q, linesStr(sL)];
+    if (linesStr(bL) !== g[1]) g.push(linesStr(bL));
+    x.e.g = g;
+    n[q]++;
+  }
+  for (const [id, st] of Object.entries(states)) {
+    if (sumT(st.T) !== st.inst) console.log(`::warning::Country andaaj: totals of ${id} do not add up (${sumT(st.T)} vs ${st.inst}); left out.`);
+  }
+
+  const outStates = {};
+  for (const id of Object.keys(states).sort()) outStates[id] = { ...states[id], T: keys.map((k) => states[id].T[k] || 0) };
+  fs.writeFileSync(path.join(ROOT, 'data/geo-state.json'), JSON.stringify({ v: 1, keys, apps: outStates }));
+  fs.writeFileSync(path.join(ROOT, 'data/geo-calib.json'), JSON.stringify(cal));
+  return {
+    v: G.version,
+    b: P.b,
+    cal: cal.days ? { days: cal.days, A: Math.round(cal.A.PHOTOGRAPHY ?? cal.A.ALL), gate: cal.gate.on } : null,
+    groups: G.groups,
+    n,
+  };
+}
+let geoOut = null;
+if (cfg.geo) {
+  try {
+    geoOut = andaaj(geoIn);
+  } catch (e) {
+    // The country andaaj must never stop the worldwide numbers from being published.
+    for (const x of list) delete x.g;
+    console.log(`::warning::Country andaaj skipped: ${e.stack || e.message}`);
+  }
 }
 
 const out = {
@@ -193,8 +313,10 @@ const out = {
   // Apps you added that Google Play does not have (wrong link) or no longer has.
   watchGone: [...watch].filter((id) => apps[id]?.removed || (run?.watchMissing || []).includes(id)),
   run,
+  // Country andaaj settings for the page (null when config.json has no "geo").
+  geo: geoOut,
   apps: list,
 };
 fs.mkdirSync(path.join(ROOT, 'site'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'site/data.json'), JSON.stringify(out));
-console.log(`site/data.json: ${list.length} apps, ${hist.snaps.length} snapshots`);
+console.log(`site/data.json: ${list.length} apps, ${hist.snaps.length} snapshots` + (geoOut ? `, country andaaj ${JSON.stringify(geoOut.n)}` : ''));
