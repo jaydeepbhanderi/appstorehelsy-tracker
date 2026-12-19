@@ -16,11 +16,12 @@
 // back at their own runs the next day, as the turns stay put. A new record (or one made for another number of groups)
 // counts each group as searched at its latest turn's start, except the group whose turn began last (it is due now):
 // from the first day every run takes its own group.
-// Catch-up (catchUpGroups): the full run (also the 04:17 backup when it collects, a push or a run by hand) also takes
-// a group that is not due but was searched in full at least half a period ago when no quick pass since then searched
-// a group in full (Google stopped them, or GitHub dropped them). Such a group would next wait for a quick pass at its
-// next turn, and when the passes keep failing, for the full run after next (two days); the full run may pause for
-// Google, so it searches it now. On a normal day the quick passes search their groups, and nothing more is taken.
+// Catch-up (catchUpGroups): the full run (also a quick pass that collects, see backupSkip: the 04:17 backup or a pass
+// that takes over; a push or a run by hand) also takes a group that is not due but was searched in full at least half a
+// period ago when no quick pass since then searched a group in full (Google stopped them, or GitHub dropped them). Such
+// a group would next wait for a quick pass at its next turn, and when the passes keep failing, for the full run after
+// next (two days); the full run may pause for Google, so it searches it now. On a normal day the quick passes search
+// their groups, and nothing more is taken.
 // The full run asks every topic's fixed searches first, then its rotating groups, oldest first (plan.order), so a
 // stop or the time cap cuts rotating searches, not a later topic's rank and core searches.
 //
@@ -258,3 +259,34 @@ export function searchSlots(root, cfg, now, mode = 'daily') {
   };
   return plan;
 }
+
+// The backup rule of scripts/collect.mjs. Every scheduled run starts with scripts/collect.mjs, with BACKUP_HOURS set by
+// .github/workflows/daily.yml, and collects (it is the full run) only when no daily data was saved in the last
+// BACKUP_HOURS hours. The quick passes: 12 for 04:17, the backup of the 22:17 full run, and 24 for the others, so they
+// take over when GitHub skipped or held back the full run (GitHub has started scheduled runs 3 to 6 hours late and
+// skipped some). The 22:17 run: 2. BACKUP_AT (the 22:17 and 04:17 runs: their time): the hours count back from the
+// latest BACKUP_AT UTC, not from the run's start, which GitHub may hold back for hours. So the 22:17 run does not crawl
+// again after a pass that took over (or a run that collected by hand or on a code push) after 20:17, also when both
+// were held back (an earlier one it replaces, within RERUN_HOURS, which brings the snapshots back to about 22:17), and
+// the 04:17 run not after a full run since 16:17 the evening before. The 22:17 run (FULL_RUN "true") also collects
+// while a topic waits for its first daily run (waiting: how many; collect.mjs firstRun), as it did before this rule: a
+// topic switched to daily from the page starts with the next daily run, about 03:47 India time, as its answer says. A
+// code push (its own rule in collect.mjs) and a run by hand set "none": no such rule. BACKUP_RUN=true (the 04:17 run of
+// an older version of the workflow): 12. Returns { hours, ago } (ago: hours since the latest snapshot) when this run
+// does not collect, else null.
+export function backupSkip(env, snaps, now, waiting = 0) {
+  let hours = Number(env?.BACKUP_HOURS) || (env?.BACKUP_RUN === 'true' ? 12 : 0);
+  if (!(hours > 0) || !snaps?.length) return null;
+  if (waiting > 0 && env?.FULL_RUN === 'true') return null;
+  // hours since the latest BACKUP_AT (UTC), from -1 (a clock a little fast) to 23
+  const at = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(env?.BACKUP_AT || '');
+  if (at) hours += ((((now - (Number(at[1]) * 60 + Number(at[2])) * 60e3 + 3600e3) % DAY) + DAY) % DAY - 3600e3) / 3600e3;
+  const ago = (now - snaps.at(-1)) / 3600e3;
+  return ago < hours ? { hours, ago } : null;
+}
+
+// A collect within RERUN_HOURS of the latest snapshot replaces it instead of adding one (scripts/collect.mjs), so two
+// snapshots are never closer than that: a re-run (a code push, a run by hand, the 22:17 run after a pass that took
+// over in the afternoon).
+export const RERUN_HOURS = 12;
+export const isRerun = (snaps, now) => snaps.length > 0 && now - snaps.at(-1) <= RERUN_HOURS * 3600e3;

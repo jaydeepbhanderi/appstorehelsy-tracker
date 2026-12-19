@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { QUICK_GATE, SETTLE_MS, discover, isFixedSearch, isoDate, listEndOf, listJobs, looking, makeGate, markSeen, searchJobs, searchKey, searchYear, settleMs, slotOf, topicStarts } from './discover.mjs';
 import { QUICK_PASSES } from './requests.mjs';
-import { QUICK_MAX_GROUPS, SLOTS_FILE, TURN0, catchUpGroups, pickGroups, runGroups, searchSlots, slotCfg, slotLooks, slotParts, slotSince, slotTimes, slotsAfter, slotsText, turnOf } from './slots.mjs';
+import { QUICK_MAX_GROUPS, RERUN_HOURS, SLOTS_FILE, TURN0, backupSkip, catchUpGroups, isRerun, pickGroups, runGroups, searchSlots, slotCfg, slotLooks, slotParts, slotSince, slotTimes, slotsAfter, slotsText, turnOf } from './slots.mjs';
 import { loadTopics } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -660,17 +661,24 @@ test('full run: every topic\'s fixed searches first, then the rotating groups, o
 
 // ---- .github/workflows/daily.yml (read as text: no YAML library)
 const YML = fs.readFileSync(path.join(ROOT, '.github/workflows/daily.yml'), 'utf8');
-// A GitHub expression of contexts, string literals, ==, !=, &&, || and ! -> its value for one event.
-function ghExpr(expr, ctx) {
+// A GitHub expression of contexts, string literals, ==, !=, &&, || and ! -> its value for one event (raw: as is, e.g. a
+// string; else as a boolean). always() is true (no run here is cancelled).
+function ghExpr(expr, ctx, raw = false) {
   const e = expr.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, '$1').trim();
   const js = e
     .replace(/github\.event\.schedule/g, 'ctx.schedule')
     .replace(/github\.event_name/g, 'ctx.event_name')
     .replace(/steps\.collect\.outputs\.collected/g, 'ctx.collected')
+    .replace(/steps\.collect\.outcome/g, 'ctx.outcome')
+    .replace(/steps\.collect\.conclusion/g, 'ctx.conclusion')
+    .replace(/steps\.drop\.outcome/g, 'ctx.drop')
+    .replace(/steps\.build\.outcome/g, 'ctx.build')
+    .replace(/\balways\(\)/g, 'true')
     .replace(/==/g, '===')
     .replace(/!=/g, '!==');
   assert.match(js.replace(/'[^']*'/g, "''"), /^[\sctx.a-z_|&!=()'']+$/, `unexpected expression: ${expr}`);
-  return Boolean(new Function('ctx', `return (${js});`)(ctx));
+  const v = new Function('ctx', `return (${js});`)(ctx);
+  return raw ? v : Boolean(v);
 }
 const step = (name) => {
   const i = YML.indexOf(`- name: ${name}`);
@@ -683,21 +691,55 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   const crons = [...YML.matchAll(/^\s*- cron: '([^']+)'/gm)].map((m) => m[1]);
   assert.deepEqual(crons, ['17 22 * * *', '17 4 * * *', '17 1,7,10,13,16,19 * * *']);
   const collect = step("Collect today's data from Google Play");
-  const ifCollect = line(collect, 'if');
-  const backup = line(collect, 'BACKUP_RUN');
+  // every run starts with the collect step; scripts/collect.mjs decides by BACKUP_HOURS (slots.mjs backupSkip)
+  assert.equal(line(collect, 'if'), undefined);
+  assert.equal(line(collect, 'BACKUP_RUN'), undefined);
+  assert.equal(line(collect, 'run'), 'node scripts/collect.mjs');
+  const backup = line(collect, 'BACKUP_HOURS');
   const events = [
     ...crons.map((c) => ({ event_name: 'schedule', schedule: c })),
+    { event_name: 'schedule', schedule: '17 10,16 * * *' }, // a cron of an older version of the file
     { event_name: 'push' },
     { event_name: 'workflow_dispatch' },
   ];
-  const got = events.map((ev) => [ev.schedule || ev.event_name, ghExpr(ifCollect, ev), ghExpr(backup, ev)]);
+  const got = events.map((ev) => [ev.schedule || ev.event_name, ghExpr(backup, ev, true)]);
   assert.deepEqual(got, [
-    ['17 22 * * *', true, false], // the full run
-    ['17 4 * * *', true, true], // quick pass + backup of the full run (collects only without daily data in 12 hours)
-    ['17 1,7,10,13,16,19 * * *', false, false], // quick passes only
-    ['push', true, false],
-    ['workflow_dispatch', true, false],
+    ['17 22 * * *', '2'], // the full run: unless a pass took over (or a run by hand) in the last 2 hours
+    ['17 4 * * *', '12'], // quick pass + backup of the full run (collects only without daily data in 12 hours)
+    ['17 1,7,10,13,16,19 * * *', '24'], // quick passes; the full run only without daily data in 24 hours
+    ['17 10,16 * * *', '24'],
+    ['push', 'none'], // collect.mjs: its own push rule
+    ['workflow_dispatch', 'none'], // always collects
   ]);
+  // the 22:17 and 04:17 runs count their hours back from their own time, also when GitHub starts them late
+  const backupAt = line(collect, 'BACKUP_AT');
+  assert.deepEqual(events.map((ev) => [ev.schedule || ev.event_name, ghExpr(backupAt, ev, true)]), [
+    ['17 22 * * *', '22:17'],
+    ['17 4 * * *', '04:17'],
+    ['17 1,7,10,13,16,19 * * *', ''],
+    ['17 10,16 * * *', ''],
+    ['push', ''],
+    ['workflow_dispatch', ''],
+  ]);
+  // the 22:17 run also collects while a topic waits for its first daily run (FULL_RUN; GitHub sets "true" or "false")
+  const fullRun = line(collect, 'FULL_RUN');
+  assert.deepEqual(events.map((ev) => [ev.schedule || ev.event_name, ghExpr(fullRun, ev, true)]), [
+    ['17 22 * * *', true],
+    ['17 4 * * *', false],
+    ['17 1,7,10,13,16,19 * * *', false],
+    ['17 10,16 * * *', false],
+    ['push', false],
+    ['workflow_dispatch', false],
+  ]);
+  const src = fs.readFileSync(path.join(ROOT, 'scripts/collect.mjs'), 'utf8');
+  assert.match(src, /const wait = backupSkip\(process\.env, hist\.snaps, now, firstRun\.length\);\n  if \(wait\) \{\n[^\n]*\n    process\.exit\(0\);/);
+  assert.ok(src.indexOf('first: firstRun') < src.indexOf('const wait = backupSkip('));
+  assert.ok(!/BACKUP_RUN|BACKUP_HOURS|BACKUP_AT|FULL_RUN/.test(src.replace(/^\s*\/\/.*$/gm, '')), 'collect.mjs reads them only through backupSkip');
+  // right after the rule lets it collect, before its first request, collect.mjs tells the workflow it tried
+  const tried = src.indexOf('`tried=true\\nago=${ago}\\n`');
+  assert.ok(tried > src.indexOf('const wait = backupSkip(') && tried < src.indexOf('const client = playClient();'));
+  // the snapshot slot: a collect within RERUN_HOURS of the latest snapshot replaces it (slots.mjs isRerun)
+  assert.match(src, /\nconst rerun = isRerun\(hist\.snaps, now\);\nif \(!rerun\) \{\n  hist\.snaps\.push\(now\);/);
   // every 3 hours at :17: the full run and 7 quick passes a day (requests.mjs QUICK_PASSES), one rotating search
   // group each (config.json discovery.searchGroups)
   const hours = crons.flatMap((c) => c.split(' ')[1].split(',').map(Number)).sort((a, b) => a - b);
@@ -708,19 +750,384 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   // each run 17 minutes after the turn of its own group began (scripts/slots.mjs TURN0: 01:00 UTC, then every 3 hours)
   const sc = slotCfg(cfg);
   hours.forEach((h, g) => assert.equal(turnOf(g, sc, h * H + 17 * MIN), h * H));
-  // the quick pass runs after every collect step (skipped or not); after a run that collected it skips discovery
+  // the quick pass runs after every collect step (it collected, it did not, or it failed); after a run that collected
+  // it skips discovery
   const quick = step('Quick pass (new apps, install counts)');
-  assert.match(line(quick, 'if'), /steps\.collect\.outcome == 'skipped'/);
   assert.equal(ghExpr(line(quick, 'AFTER_COLLECT'), { collected: 'true' }), true);
+  assert.equal(ghExpr(line(quick, 'AFTER_COLLECT'), { collected: undefined }), false);
   assert.equal(ghExpr(line(quick, 'QUICK_SKIP'), { event_name: 'schedule', collected: undefined }), false);
   // no comment or condition still names an old cron
   assert.ok(!/10,16|every 6 hours/.test(YML));
 });
 
+test('backupSkip: a scheduled run collects only without daily data in BACKUP_HOURS hours; no rule without it', () => {
+  const now = Date.UTC(2026, 11, 20, 7, 20);
+  const ago = (h) => now - h * H;
+  // no rule: a push (its own rule in collect.mjs), a run by hand, a run outside the workflow
+  for (const env of [{}, { BACKUP_HOURS: 'none' }, { BACKUP_HOURS: '' }, { BACKUP_HOURS: '0' }, { BACKUP_RUN: 'false' }]) {
+    assert.equal(backupSkip(env, [ago(1)], now), null, JSON.stringify(env));
+  }
+  // with the rule: within the hours it does not collect (the latest snapshot counts), from then on it does
+  assert.deepEqual(backupSkip({ BACKUP_HOURS: '24' }, [ago(40), ago(23.5)], now), { hours: 24, ago: 23.5 });
+  assert.equal(backupSkip({ BACKUP_HOURS: '24' }, [ago(23.5), ago(24)], now), null);
+  assert.equal(backupSkip({ BACKUP_HOURS: '24' }, [ago(30)], now), null);
+  assert.deepEqual(backupSkip({ BACKUP_HOURS: '12' }, [ago(11.9)], now), { hours: 12, ago: 11.9 });
+  assert.equal(backupSkip({ BACKUP_HOURS: '12' }, [ago(12)], now), null);
+  // no daily data yet: it collects
+  assert.equal(backupSkip({ BACKUP_HOURS: '24' }, [], now), null);
+  assert.equal(backupSkip({ BACKUP_HOURS: '24' }, undefined, now), null);
+  // the 04:17 run of an older workflow (BACKUP_RUN=true): 12 hours; BACKUP_HOURS wins when both are set
+  assert.deepEqual(backupSkip({ BACKUP_RUN: 'true' }, [ago(5)], now), { hours: 12, ago: 5 });
+  assert.equal(backupSkip({ BACKUP_RUN: 'true' }, [ago(13)], now), null);
+  assert.deepEqual(backupSkip({ BACKUP_HOURS: '24', BACKUP_RUN: 'true' }, [ago(13)], now), { hours: 24, ago: 13 });
+  // BACKUP_AT (the 22:17 run): the hours count back from the latest 22:17 UTC, not from the run's start
+  const U = (d, h, m = 0, sec = 0) => Date.UTC(2026, 11, d, h, m, sec);
+  const full = { BACKUP_HOURS: '2', BACKUP_AT: '22:17' };
+  const skipAt = (snaps, at) => backupSkip(full, snaps, at) !== null;
+  // on time: data saved after 20:17 stops it, earlier data does not
+  assert.equal(skipAt([U(20, 22, 20)], U(21, 22, 20)), false);
+  assert.equal(skipAt([U(21, 19, 20)], U(21, 22, 20)), false);
+  assert.equal(skipAt([U(21, 20, 10)], U(21, 22, 20)), false);
+  assert.equal(skipAt([U(21, 20, 25)], U(21, 22, 20)), true);
+  // held back: 3 h 10 min after a 19:17 pass that took over at 22:28; 5.5 h after an 01:17 takeover; 13 h
+  assert.equal(skipAt([U(20, 22, 20), U(21, 22, 28)], U(22, 1, 28)), true);
+  assert.equal(skipAt([U(20, 22, 20), U(22, 1, 21)], U(22, 3, 47)), true);
+  assert.equal(skipAt([U(20, 22, 20), U(22, 1, 21)], U(22, 11, 20)), true);
+  // held back without a takeover: it collects
+  assert.equal(skipAt([U(20, 22, 20)], U(22, 1, 16)), false);
+  assert.equal(skipAt([U(20, 22, 20)], U(22, 4, 30)), false);
+  // a clock a little fast (22:16:30): still on time, not 24 hours late
+  assert.equal(skipAt([U(20, 22, 20)], U(21, 22, 16, 30)), false);
+  assert.equal(skipAt([U(21, 21, 0)], U(21, 22, 16, 30)), true);
+  // the hours it reports: 2 + how late it is
+  assert.ok(Math.abs(backupSkip(full, [U(21, 22, 28)], U(22, 1, 28)).hours - (2 + 3 + 11 / 60)) < 1e-9);
+  // a malformed BACKUP_AT is ignored
+  assert.equal(backupSkip({ BACKUP_HOURS: '2', BACKUP_AT: '25:00' }, [U(21, 22, 28)], U(22, 1, 28)), null);
+  // BACKUP_AT "04:17" (the backup): it collects only without daily data since 16:17 the evening before, however late
+  // GitHub starts it
+  const back = { BACKUP_HOURS: '12', BACKUP_AT: '04:17' };
+  const skipBack = (snaps, t) => backupSkip(back, snaps, t) !== null;
+  assert.equal(skipBack([U(21, 22, 20)], U(22, 4, 20)), true); // after the full run
+  assert.equal(skipBack([U(21, 22, 18, 30)], U(22, 10, 20, 30)), true); // held back 6 hours: still that night's data
+  assert.equal(skipBack([U(21, 16, 25)], U(22, 4, 20)), true);
+  assert.equal(skipBack([U(21, 16, 10)], U(22, 4, 20)), false);
+  assert.equal(skipBack([U(20, 22, 20)], U(22, 4, 20)), false); // the full run saved nothing (30 hours)
+  assert.equal(skipBack([U(20, 22, 20)], U(22, 10, 20)), false); // ... and GitHub held this run back 6 hours (36)
+  // FULL_RUN "true" (the 22:17 run): it also collects while a topic waits for its first daily run (waiting: how many;
+  // switched to daily from the page since the last collect, whose answer says the next daily run); every other run
+  // keeps its rule
+  const fullRun = { ...full, FULL_RUN: 'true' };
+  assert.equal(backupSkip(fullRun, [U(21, 20, 40)], U(21, 22, 20), 1), null);
+  assert.equal(backupSkip(fullRun, [U(21, 20, 40)], U(21, 22, 20), 2), null);
+  assert.notEqual(backupSkip(fullRun, [U(21, 20, 40)], U(21, 22, 20), 0), null);
+  assert.notEqual(backupSkip(fullRun, [U(21, 20, 40)], U(21, 22, 20)), null);
+  assert.notEqual(backupSkip({ ...full, FULL_RUN: 'false' }, [U(21, 20, 40)], U(21, 22, 20), 1), null);
+  assert.notEqual(backupSkip({ BACKUP_HOURS: '24', FULL_RUN: 'false' }, [U(21, 20, 40)], U(22, 1, 20), 2), null);
+  assert.notEqual(backupSkip({ ...back, FULL_RUN: 'false' }, [U(21, 22, 20)], U(22, 4, 20), 1), null);
+  // no rule (a push, a run by hand) or no data yet: it collects anyway
+  assert.equal(backupSkip({ BACKUP_HOURS: 'none', FULL_RUN: 'false' }, [U(21, 22, 20)], U(21, 23, 0), 1), null);
+  assert.equal(backupSkip(fullRun, [], U(21, 22, 20), 1), null);
+});
+
+test('isRerun: a collect within RERUN_HOURS (12) of the latest snapshot replaces it; later, or with none, it adds one', () => {
+  assert.equal(RERUN_HOURS, 12);
+  const t = Date.UTC(2026, 11, 21, 10, 0);
+  assert.equal(isRerun([t], t + 12 * H), true);
+  assert.equal(isRerun([t], t + 12 * H + 1000), false);
+  assert.equal(isRerun([t - 30 * H, t], t + 3 * H), true);
+  assert.equal(isRerun([t], t + 25 * H), false);
+  assert.equal(isRerun([], t), false);
+});
+
+test('daily.yml + backupSkip + isRerun: who collects, and the snapshots it leaves, on normal and bad days', () => {
+  const collect = step("Collect today's data from Google Play");
+  const envOf = (cron) => {
+    const ev = { event_name: 'schedule', schedule: cron };
+    // GitHub writes a boolean into env as "true" or "false"
+    const env = { BACKUP_HOURS: ghExpr(line(collect, 'BACKUP_HOURS'), ev, true), BACKUP_AT: ghExpr(line(collect, 'BACKUP_AT'), ev, true) };
+    return { ...env, FULL_RUN: String(ghExpr(line(collect, 'FULL_RUN'), ev, true)) };
+  };
+  const FULL = '17 22 * * *';
+  const BACK = '17 4 * * *';
+  const QUICK = '17 1,7,10,13,16,19 * * *';
+  const at = (d, h, m = 20) => Date.UTC(2026, 11, d, h, m);
+  const collects = (cron, t, snaps, waiting = 0) => !backupSkip(envOf(cron), snaps, t, waiting);
+  // runs one after the other ([cron, start]): the snapshots after them (a collect within 12 hours replaces the latest);
+  // daily: when a topic was switched to daily (it waits for its first run, the next collect)
+  const play = (snaps, runs, { daily = null } = {}) => {
+    const out = [...snaps];
+    let started = false;
+    for (const [cron, t] of [...runs].sort((a, b) => a[1] - b[1])) {
+      const waiting = daily != null && t > daily && !started ? 1 : 0;
+      if (!collects(cron, t, out, waiting)) continue;
+      if (daily != null && t > daily) started = true;
+      if (isRerun(out, t)) out[out.length - 1] = t;
+      else out.push(t);
+    }
+    return out;
+  };
+  const day = (d, skip = [], late = {}) =>
+    [[QUICK, 1], [BACK, 4], [QUICK, 7], [QUICK, 10], [QUICK, 13], [QUICK, 16], [QUICK, 19], [FULL, 22]]
+      .filter(([, h]) => !skip.includes(h))
+      .map(([c, h]) => [c, at(d, h) + (late[h] || 0)])
+      .sort((a, b) => a[1] - b[1]);
+  const s0 = [at(19, 22)];
+  // a normal day: only the full run collects, 24 hours after the last one
+  assert.deepEqual(play(s0, day(20)), [at(19, 22), at(20, 22)]);
+  for (const h of [1, 7, 10, 13, 16, 19]) assert.equal(collects(QUICK, at(20, h), s0), false, `${h}:17`);
+  // GitHub dropped the 22:17 run: the 01:17 pass takes over (27 hours), the next full run collects 21 hours later
+  assert.deepEqual(play(s0, [...day(20, [22]), ...day(21)]), [at(19, 22), at(21, 1), at(21, 22)]);
+  // ... and the 01:17 pass too: the 04:17 backup; all three: the 07:17 pass (the full run 15 hours later)
+  assert.deepEqual(play(s0, [...day(20, [22]), ...day(21, [1])]), [at(19, 22), at(21, 4), at(21, 22)]);
+  assert.deepEqual(play(s0, [...day(20, [22]), ...day(21, [1, 4])]), [at(19, 22), at(21, 7), at(21, 22)]);
+  // a run by hand at 17:20: the full run replaces it (the snapshots stay at 22:17); at 21:00: the full run skips, and
+  // the next night's is at 22:17 again
+  assert.deepEqual(play([...s0, at(20, 17)], [...day(20).filter(([, t]) => t > at(20, 17)), ...day(21)]), [at(19, 22), at(20, 22), at(21, 22)]);
+  assert.deepEqual(play([...s0, at(20, 21, 0)], [...day(20).filter(([, t]) => t > at(20, 21, 0)), ...day(21)]), [at(19, 22), at(20, 21, 0), at(21, 22)]);
+  // an evening that GitHub held back 3 h 10 min: the 19:17 pass takes over at 22:30 (24 hours); the full run queued
+  // behind it, at 01:30, does not crawl again; the next night is back at 22:17
+  const late = { 19: 3 * H + 10 * MIN, 22: 3 * H + 10 * MIN };
+  assert.deepEqual(play(s0, [...day(20, [], late), ...day(21)]), [at(19, 22), at(20, 22, 30), at(21, 22)]);
+  // a full run held back 5.5 hours, behind an on-time 01:17 pass that took over: it does not crawl again
+  const held = [...day(20, [22]), [QUICK, at(21, 1)], [FULL, at(21, 3, 47)], ...day(21, [1])];
+  assert.deepEqual(play(s0, held), [at(19, 22), at(21, 1), at(21, 22)]);
+  // a takeover at 19:20 (the full run and every pass since dropped): the full run 3 hours later replaces it
+  const t19 = [...day(20, [22]), ...day(21, [1, 4, 7, 10, 13, 16])];
+  assert.equal(collects(QUICK, at(21, 19), s0), true);
+  assert.deepEqual(play(s0, t19), [at(19, 22), at(21, 22)]);
+  // the 04:17 run held back 6 hours after an on-time full run: it counts from 04:17, so it does not crawl again
+  const back6 = { 4: 6 * H + 2 * MIN };
+  assert.equal(collects(BACK, at(20, 4) + back6[4], s0), false);
+  assert.deepEqual(play(s0, [...day(20, [], back6), ...day(21)]), [at(19, 22), at(20, 22), at(21, 22)]);
+  // a topic switched to daily from the page at 21:30, after a run by hand at 20:40: the 22:17 run still collects (the
+  // answer promises the next daily run) and replaces the 20:40 snapshot; without it the 22:17 run skips
+  const hand = [...s0, at(20, 20, 40)];
+  const after = [...day(20).filter(([, t]) => t > at(20, 20, 40)), ...day(21)];
+  assert.deepEqual(play(hand, after, { daily: at(20, 21, 30) }), [at(19, 22), at(20, 22), at(21, 22)]);
+  assert.deepEqual(play(hand, after), [at(19, 22), at(20, 20, 40), at(21, 22)]);
+  // switched to daily after the 22:17 run: the quick passes leave it to the next 22:17 run
+  const s1 = [at(19, 22), at(20, 22)];
+  for (const h of [1, 7, 10, 13, 16, 19]) assert.equal(collects(QUICK, at(21, h), s1, 1), false, `${h}:17`);
+  assert.equal(collects(BACK, at(21, 4), s1, 1), false);
+  assert.deepEqual(play(s0, [...day(20), ...day(21)], { daily: at(20, 23, 0) }), [at(19, 22), at(20, 22), at(21, 22)]);
+  // snapshots are never closer than 12 hours, whatever the order
+  const lists = [play(s0, [...day(20, [22]), ...day(21)]), play(s0, [...day(20, [], late), ...day(21)]), play(s0, held), play(s0, t19)];
+  lists.push(play(s0, [...day(20, [], back6), ...day(21)]), play(hand, after, { daily: at(20, 21, 30) }));
+  for (const list of lists) {
+    for (let i = 1; i < list.length; i++) assert.ok(list[i] - list[i - 1] > RERUN_HOURS * H, new Date(list[i]).toISOString());
+  }
+});
+
+test('daily.yml: a failed collect does not stop the run: its files are put back, the rest runs, the last step reports it', () => {
+  const collect = step("Collect today's data from Google Play");
+  assert.equal(line(collect, 'continue-on-error'), 'true');
+  const drop = step('Drop a failed collect');
+  assert.equal(line(drop, 'id'), 'drop');
+  assert.match(drop, /git restore --source=HEAD --worktree -- data site\/icons\n\s*git clean -fdq -- data site\/icons\n/);
+  // collect, drop, then the quick pass: in this order
+  const at = (name) => YML.indexOf(`- name: ${name}`);
+  assert.ok(at("Collect today's data from Google Play") < at('Drop a failed collect'));
+  assert.ok(at('Drop a failed collect') < at('Quick pass (new apps, install counts)'));
+  // with continue-on-error a failed step's outcome is "failure" and its conclusion "success"; a step after a failed
+  // setup step is skipped, one of a cancelled run cancelled
+  const cases = {
+    collected: { outcome: 'success', conclusion: 'success', drop: 'skipped' },
+    failed: { outcome: 'failure', conclusion: 'success', drop: 'success' },
+    failedDropFailed: { outcome: 'failure', conclusion: 'success', drop: 'failure' },
+    setupFailed: { outcome: 'skipped', conclusion: 'skipped', drop: 'skipped' },
+    cancelled: { outcome: 'cancelled', conclusion: 'cancelled', drop: 'skipped' },
+  };
+  const runs = (text) => Object.fromEntries(Object.entries(cases).map(([k, c]) => [k, ghExpr(line(text, 'if'), c)]));
+  assert.deepEqual(runs(drop), { collected: false, failed: true, failedDropFailed: true, setupFailed: false, cancelled: false });
+  for (const name of ['Quick pass (new apps, install counts)', 'Latest topics', 'Build page data', 'Save history to the repository']) {
+    assert.deepEqual(runs(step(name)), { collected: true, failed: true, failedDropFailed: false, setupFailed: false, cancelled: false }, name);
+  }
+  assert.ok(!/steps\.collect\.outcome == 'skipped'/.test(YML));
+  // the save step: "Daily data" only after a collect that saved (its output), else "Quick pass"
+  assert.match(step('Save history to the repository'), /if \[ "\$\{\{ steps\.collect\.outputs\.collected \}\}" = "true" \]; then msg="Daily data/);
+  // the last step reports a failed collect: failed, or only a warning for a quick pass that took over
+  const mark = YML.slice(YML.indexOf('- name: Mark the run failed when the collect failed'));
+  assert.ok(!mark.slice(1).includes('\n      - name:'), 'the last step');
+  assert.deepEqual(runs(mark), { collected: false, failed: true, failedDropFailed: true, setupFailed: false, cancelled: false });
+  // red for the full run, its 04:17 backup, a code push and a run by hand; a quick pass that took over and failed
+  // only warns (a long stop by Google would otherwise make 6 more failed runs, and emails, a day)
+  const takeover = line(mark, 'TAKEOVER');
+  const evs = [['17 22 * * *', false], ['17 4 * * *', false], ['17 1,7,10,13,16,19 * * *', true], ['push', false], ['workflow_dispatch', false]];
+  for (const [ev, want] of evs) assert.equal(ghExpr(takeover, ev.includes(' ') ? { event_name: 'schedule', schedule: ev } : { event_name: ev }), want, ev);
+  // its script, run as GitHub runs it (bash -e -o pipefail), with what collect.mjs reported: a pass that took over
+  // (tried) only warns, except for 6 hours from 36 hours after the latest daily data, and again every 24 hours (a
+  // long stop shows every day); a collect that failed before it tried, and every other run, is marked failed
+  assert.equal(line(mark, 'TRIED'), '${{ steps.collect.outputs.tried }}');
+  assert.equal(line(mark, 'AGO'), '${{ steps.collect.outputs.ago }}');
+  const script = mark.slice(mark.indexOf('run: |\n') + 7).split('\n').map((l) => l.replace(/^ {10}/, '')).join('\n');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mark-step-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'step.sh'), script);
+    const mk = (TAKEOVER, TRIED, AGO) => {
+      const r = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', path.join(tmp, 'step.sh')], { encoding: 'utf8', env: { PATH: process.env.PATH, TAKEOVER, TRIED, AGO } });
+      const kind = /^::warning::/m.test(r.stdout) ? 'warning' : /^::error::/m.test(r.stdout) ? 'error' : 'none';
+      return `${r.status} ${kind}`;
+    };
+    assert.equal(mk('false', 'true', '24'), '1 error'); // 22:17, 04:17, a push, a run by hand
+    assert.equal(mk('false', '', ''), '1 error');
+    assert.equal(mk('true', 'true', '27'), '0 warning'); // a pass that took over
+    assert.equal(mk('true', 'true', '35'), '0 warning');
+    assert.equal(mk('true', 'true', '36'), '1 error'); // the daily data is 36 hours old: red, once or twice
+    assert.equal(mk('true', 'true', '41'), '1 error');
+    assert.equal(mk('true', 'true', '42'), '0 warning');
+    assert.equal(mk('true', 'true', '59'), '0 warning');
+    assert.equal(mk('true', 'true', '60'), '1 error'); // a day later: red again
+    assert.equal(mk('true', 'true', '65'), '1 error');
+    assert.equal(mk('true', 'true', '66'), '0 warning');
+    assert.equal(mk('true', 'true', '84'), '1 error');
+    assert.equal(mk('true', 'true', '995'), '0 warning'); // 40 days on: 996 to 1001 red
+    assert.equal(mk('true', 'true', '996'), '1 error');
+    assert.equal(mk('true', 'true', '1001'), '1 error');
+    assert.equal(mk('true', 'true', '1002'), '0 warning');
+    assert.equal(mk('true', 'true', '0'), '0 warning');
+    assert.equal(mk('true', 'true', '-1'), '0 warning'); // no daily data yet
+    // not a plain number of hours (collect.mjs writes none such): as none
+    for (const bad of ['x; exit 0', '', '036', '1-2', '-', '--', '-36', '9999999', '40 ', ' 40', '4\n0']) assert.equal(mk('true', 'true', bad), '0 warning', JSON.stringify(bad));
+    assert.equal(mk('true', '', ''), '1 error'); // failed before it tried (a broken file or code)
+    assert.equal(mk('true', '', '40'), '1 error');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  // collect.mjs writes "collected=true" last, after every file it saves; everything it writes is under data/ and
+  // site/icons (what the drop step puts back)
+  const src = fs.readFileSync(path.join(ROOT, 'scripts/collect.mjs'), 'utf8');
+  const out = src.indexOf("fs.appendFileSync(process.env.GITHUB_OUTPUT, 'collected=true\\n')");
+  assert.ok(out > 0 && out > src.lastIndexOf('fs.writeFileSync(') && out > src.lastIndexOf('fs.renameSync('));
+  assert.ok(!/\S/.test(src.slice(out).split('\n').slice(1).join('\n')), 'nothing after it');
+  for (const [, f] of src.matchAll(/\bP\('([^']+)'\)/g)) assert.ok(/^(data\/|site\/icons$|config\.json$)/.test(f), f);
+});
+
+// scripts/collect.mjs in a temporary copy of the repo (its scripts, config.json, the given fixture topics, no apps),
+// with the network blocked (any request throws); its latest daily data saved hoursAgo hours ago (and some a day before
+// that); state: its data/topics-state.json (without one every topic waits for its first run). until: a run that gets
+// past the rule goes on to its requests, so it is stopped once what it wrote to GITHUB_OUTPUT matches this. Returns the
+// run (status null when stopped), what it wrote to GITHUB_OUTPUT and whether it changed any file.
+async function collectRun(topics, hoursAgo, extraEnv, { state = null, until = null } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'collect-run-'));
+  try {
+    for (const d of ['scripts', 'topics', 'data', 'gh']) fs.mkdirSync(path.join(dir, d));
+    for (const f of fs.readdirSync(path.join(ROOT, 'scripts')).filter((x) => x.endsWith('.mjs') && !x.includes('.test.'))) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(dir, 'scripts', f));
+    fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+    for (const [t, change] of Object.entries(topics)) {
+      const topic = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/fixtures/topics', `${t}.json`), 'utf8'));
+      fs.writeFileSync(path.join(dir, 'topics', `${t}.json`), JSON.stringify({ ...topic, ...change }));
+    }
+    fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(dir, 'config.json'));
+    fs.writeFileSync(path.join(dir, 'data/apps.json'), '{}');
+    fs.writeFileSync(path.join(dir, 'data/history.json'), JSON.stringify({ snaps: [Date.now() - (hoursAgo + 25) * H, Date.now() - hoursAgo * H], apps: {} }));
+    if (state) fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify(state));
+    const outFile = path.join(dir, 'gh/output');
+    fs.writeFileSync(outFile, '');
+    const tree = () => {
+      const all = [];
+      const walk = (d) => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+          const p = path.join(d, e.name);
+          if (e.name === 'node_modules' || p === outFile) continue;
+          if (e.isDirectory()) walk(p);
+          else all.push([path.relative(dir, p), fs.readFileSync(p, 'utf8')]);
+        }
+      };
+      walk(dir);
+      return all.sort();
+    };
+    const before = tree();
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(GITHUB_|BACKUP_|FULL_RUN$)/.test(k)));
+    const noNet = `data:text/javascript,${encodeURIComponent(
+      "import http from 'node:http'; import https from 'node:https'; import net from 'node:net'; import tls from 'node:tls'; import dns from 'node:dns'; import { syncBuiltinESMExports } from 'node:module';" +
+        "const no = () => { throw new Error('no network in this test'); };" +
+        'http.request = http.get = https.request = https.get = net.connect = net.createConnection = tls.connect = dns.lookup = no; syncBuiltinESMExports();'
+    )}`;
+    const child = spawn(process.execPath, ['--import', noNet, path.join(dir, 'scripts/collect.mjs')], { env: { ...env, ...extraEnv, GITHUB_OUTPUT: outFile, GITHUB_EVENT_NAME: 'schedule' } });
+    const r = { status: null, stdout: '', stderr: '' };
+    child.stdout.on('data', (d) => (r.stdout += d));
+    child.stderr.on('data', (d) => (r.stderr += d));
+    let ended = false;
+    const closed = new Promise((res) => child.on('close', (code) => res((ended = true, code))));
+    let stopped = false;
+    for (const end = Date.now() + 30000; !ended; await new Promise((res) => setTimeout(res, 50))) {
+      if ((until && until.test(fs.readFileSync(outFile, 'utf8'))) || Date.now() > end) {
+        stopped = true;
+        child.kill('SIGKILL');
+        break;
+      }
+    }
+    const code = await closed;
+    if (!stopped) r.status = code;
+    return { r, stopped, output: fs.readFileSync(outFile, 'utf8'), unchanged: JSON.stringify(tree()) === JSON.stringify(before) };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('collect.mjs: a run with daily data saved within BACKUP_HOURS stops at once and writes nothing', async () => {
+  for (const [extra, hours] of [[{ BACKUP_HOURS: '24' }, 24], [{ BACKUP_HOURS: '12' }, 12], [{ BACKUP_RUN: 'true' }, 12]]) {
+    const { r, output, unchanged } = await collectRun({ gallery: {}, calendar: {} }, 5, extra);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, new RegExp(`Daily data was saved 5\\.0 hours ago \\(less than ${hours}\\), so collection is skipped\\.`));
+    assert.equal(output, '');
+    assert.ok(unchanged);
+  }
+  // the 22:17 run's rule: 2 hours
+  const { r, output, unchanged } = await collectRun({ gallery: {} }, 1, { BACKUP_HOURS: '2' });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stdout, /Daily data was saved 1\.0 hours ago \(less than 2\), so collection is skipped\./);
+  assert.ok(output === '' && unchanged);
+});
+
+test('collect.mjs: a run that collects first tells the workflow it tried and how old the daily data is; the 22:17 run also collects for a topic\'s first run', async () => {
+  // gallery tracked daily for 40 days; a topic not in data/topics-state.json waits for its first daily run
+  const state = { gallery: { start: Date.now() - 40 * DAY, baseAt: Date.now() - 40 * DAY } };
+  const stop = /ago=-?\d+\n/;
+  // a quick pass that takes over (no daily data for 30.5 hours): whole hours, before its first request
+  {
+    const { r, stopped, output } = await collectRun({ gallery: {} }, 30.5, { BACKUP_HOURS: '24', FULL_RUN: 'false' }, { state, until: stop });
+    assert.ok(stopped, r.stderr + r.stdout);
+    assert.equal(output, 'tried=true\nago=30\n');
+  }
+  // the 22:17 run (its time 10 minutes ago here), half an hour after a run that collected: it skips ...
+  const hhmm = new Date(Date.now() - 10 * MIN).toISOString().slice(11, 16);
+  const full = { BACKUP_HOURS: '2', BACKUP_AT: hhmm, FULL_RUN: 'true' };
+  {
+    const { r, output, unchanged } = await collectRun({ gallery: {} }, 0.5, full, { state });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /Daily data was saved 0\.5 hours ago \(less than 2\.2\), so collection is skipped\./);
+    assert.ok(output === '' && unchanged);
+  }
+  // ... unless a topic waits for its first daily run (calendar, switched to daily from the page since then)
+  {
+    const { r, stopped, output } = await collectRun({ gallery: {}, calendar: {} }, 0.5, full, { state, until: stop });
+    assert.ok(stopped, r.stderr + r.stdout);
+    assert.equal(output, 'tried=true\nago=0\n');
+  }
+  // the quick passes and the 04:17 run leave such a topic to the 22:17 run
+  for (const hours of ['24', '12']) {
+    const { r, output, unchanged } = await collectRun({ gallery: {}, calendar: {} }, 5, { BACKUP_HOURS: hours, FULL_RUN: 'false' }, { state });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, new RegExp(`Daily data was saved 5\\.0 hours ago \\(less than ${hours}\\), so collection is skipped\\.`));
+    assert.ok(output === '' && unchanged);
+  }
+});
+
+test('collect.mjs: with no topic tracked daily there is nothing to collect, and that is no failure', async () => {
+  // every topic one-time (or switched off): the run goes on with its quick pass (and is not marked failed)
+  for (const extra of [{ BACKUP_HOURS: 'none' }, { BACKUP_HOURS: '24' }, {}]) {
+    const { r, output, unchanged } = await collectRun({ gallery: { track: 'once' }, calendar: { on: false } }, 30, extra);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /::notice::No topic is tracked daily/);
+    assert.ok(output === '' && unchanged);
+  }
+});
+
 test('daily.yml: the time caps end every run well inside the job and step limits, also after "too many requests"', () => {
   const job = Number(YML.match(/^ {4}timeout-minutes: (\d+)$/m)[1]);
   const quickStep = Number(line(step('Quick pass (new apps, install counts)'), 'timeout-minutes'));
-  assert.equal(job, 90);
+  assert.equal(job, 120);
   const D = cfg.discovery;
   assert.deepEqual([D.listMaxMinutes, D.pageMaxMinutes, cfg.counts.slowEveryHours], [40, 56, 9]);
   // full run: no app page starts after pageMaxMinutes; one in flight may wait out the longest page pause (3 min) and
@@ -740,6 +1147,10 @@ test('daily.yml: the time caps end every run well inside the job and step limits
   const q = D.quickMaxMinutes + 2 + 8 + 2 + 1;
   assert.ok(q <= quickStep - 5, `${q} min`);
   assert.ok(2 + q + 5 <= job - 30);
+  // a collect that failed (the run goes on with a whole quick pass): late, after the app pages (no reviews then), or
+  // at the list gates' worst
+  assert.ok(2 + D.pageMaxMinutes + 3 + 1 + 1 + q + 5 <= job - 15, 'failed after the app pages, then a quick pass');
+  assert.ok(2 + D.listMaxMinutes - 8 + 10 + 8 + 10 + 3 + 10 + 1 + q + 5 <= job - 10, 'list gates at their worst, then a quick pass');
 });
 
 test('texts: the small apps\' counts, the quick pass\'s time limit and removals are described as the code does them', () => {

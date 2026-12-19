@@ -365,8 +365,8 @@ export function setTrackText(text, track) {
 // Markdown-safe text for the answer on the issue (names and terms are already limited to safe characters).
 export const md = (s) => String(s ?? '').replace(/[\\`*_[\]<>|~@#{}$]/g, '\\$&');
 
-// Runs a day (.github/workflows/daily.yml): the full run at 22:17 and a quick pass every 3 hours from 01:17 (the 04:17
-// one is also the full run's backup).
+// Runs a day (.github/workflows/daily.yml): the full run at 22:17 and a quick pass every 3 hours from 01:17 (each is
+// also the full run's backup: 04:17 after 12 hours without daily data, the others after 24).
 export const QUICK_PASSES = 7;
 
 // Rough extra GitHub minutes a day of one more daily topic: its part of the full run (its core, rank-term and local

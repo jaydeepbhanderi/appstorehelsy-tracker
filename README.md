@@ -176,10 +176,23 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 | Samay (India) | UTC | Kaam |
 |---|---|---|
 | 03:47 | 22:17 | Roj no moto run: badhi apps, chart, search, review ane install aankda |
-| 09:47 | 04:17 | Navi apps + install aankda. Jo chhella 12 kalak ma moto run na thayo hoy to aa moto run kare chhe (backup) |
-| 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda |
+| 09:47 | 04:17 | Navi apps + install aankda. Jo aagla divas na 16:17 UTC pachhi moto run na thayo hoy (04:17 pehla na 12 kalak) to aa moto run kare chhe (backup) |
+| 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda. Jo chhella 24 kalak ma moto run na thayo hoy to aa moto run kare chhe |
 
-- GitHub kyarek 5–30 minute modu chalave chhe.
+- GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–6 kalak modu ke run j chhodi de chhe (19 Dec 2026 e
+  4 mathi 2 run chhuti gaya). Etle 22:17 no moto run chuke to pachhi no pehlo run te kare chhe: saamanya rite 01:17 no
+  run (chhella 24 kalak ma moto run na thayo hoy to), te pan chuke to 04:17 no run (12 kalak no niyam), pachhi 07:17 vagere.
+- 22:17 no run moto run kare chhe, sivay ke 20:17 UTC pachhi j moto run thayo hoy (koi 3 kalak vala run e te karyo,
+  ke hathe chalavyo, ke code push e data lidho; GitHub 22:17 na run ne modo chalave to pan): tyare te fari nathi karto.
+  Ethi vahelo moto run hoy to 22:17 no run teni jagya le chhe (12 kalak ni andar), etle be aankda vachche 12 kalak thi
+  ochho antar nathi rehto ane aankda pachha lagbhag 22:17 e aavi jaay chhe. Pan koi topic hamna j "daily" karyo hoy ane
+  teno pehlo run baki hoy, to 22:17 no run hamesha moto run kare chhe (page no jawab kahe chhe tem: lagbhag 03:47 India).
+  04:17 no run pan potana samay thi gane chhe: GitHub tene modo chalave to pan, saamanya rat pachhi te fari nathi karto.
+- Google moto run ne atkave (data save na thay) to pan te run nu baki kaam (navi apps, install aankda, page upload)
+  chale chhe, ane pachhi na 3 kalak vala run (dar vakhte navu computer) fari prayatn kare chhe. GitHub ma 22:17, 04:17,
+  code push ane hathe chalavelo run tyare laal (failed) dekhay chhe; biija 3 kalak vala run khali chetavni (warning) muke
+  chhe, pan data 36 kalak juno thay tyare (ane pachhi roj te j samaye) pachhi na 6 kalak na run (ek ke be) pan laal
+  dekhay chhe, etle lambi atak saamanya rite roj laal dekhay chhe (GitHub te run pan chhode to j nahi).
 - Code push par (file badlo tyare) page fari bane ane upload thay chhe, pan navi apps ni shodh ke install aankda nathi
   levata (minute bachava); te aagla 3 kalak na run ma thay chhe. Nava topic ne "on" karo tyare moto run turant chale chhe.
 - Roj 200 thi ochha install vali apps (ane jena roj na install haju khabar nathi ane 1 lakh thi ochha kul install) no
@@ -243,15 +256,15 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 - Repo **public** chhe (`config.json` → `"publicRepo": true`): GitHub na minute **mafat ane anlimited** chhe, etle
   roj na topic ni koi minute-maryada nathi. (Private repo ma mahine 2,000 free minute hoy; 3 topic ~3,000 vaparta.)
 - GitHub nu kaam: crawling chalave te computer (Google Play par jaay, data bhego kare, ganatri kare, Bunny par upload
-  kare). Bunny: page ane data rakhe ane batave. Saachi maryada have Google ni chhe ("too many requests"), ane moto run
-  90 minute ni andar puro thavo joye (3 topic sathe ~30–35 minute; 19 Dec no run: 35 minute).
+  kare). Bunny: page ane data rakhe ane batave. Saachi maryada have Google ni chhe ("too many requests"), ane ek run
+  120 minute ni andar puro thavo joye (moto run: 3 topic sathe ~30–35 minute; 19 Dec no run: 35 minute).
 - Minute bachava: nani apps no aankdo divas ma tran vaar, 3 kalak vala run ma navi apps ni shodh vadhu ma vadhu 10 minute, juni calendar/PDF apps khali 100,000+
   (30 divas pachhi nani apps nikli jaay chhe), desh na andaaj mate review vadhu ma vadhu 4 minute roj
   (`config.json` → `geo.reviews.maxMinutes`). 120 divas sudhi koi list ma na dekhayeli ane roj 100 thi ochha install vali
   app no data bhuli javay chhe (`defaults.forgetAfterUnseenDays`).
 - Google "too many requests" kahe to tracker thobhe chhe (1, 2, 3, 4 minute) ane pachhi dhimo chale chhe. To pan
-  badha search ke badha chart fail thay to moto run atke chhe (data save nathi thato, 04:17 no backup fari prayatn kare
-  chhe). List request mate vadhu ma vadhu 40 minute (`config.json` → `discovery.listMaxMinutes`), app page 56 minute sudhi.
+  badha search ke badha chart fail thay to moto run atke chhe (te no data save nathi thato; pachhi na 3 kalak vala run,
+  pehla 01:17, fari prayatn kare chhe, ane run nu baki kaam chale chhe). List request mate vadhu ma vadhu 40 minute (`config.json` → `discovery.listMaxMinutes`), app page 56 minute sudhi.
 - Vadhu bachava: `minInstallsOld` vadharo, ke search shabd ochha karo (Claude ne kaho).
 - Ek-vaar (Once) na topic roj na minute nathi vaparta: khali umerti vakhte ane "Refresh" vakhte ~5–10 minute.
 - Andaaj (`scripts/requests.mjs` → `minutesOf`): page ane issue no jawab roj na minute batave chhe. Public repo ma maryada

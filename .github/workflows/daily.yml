@@ -3,10 +3,12 @@ name: Play Tracker data
 on:
   schedule:
     # Every day at 22:17 UTC (03:47 India time): the full run (scripts/collect.mjs). Same time daily, so the daily
-    # snapshots are 24 hours apart.
+    # snapshots are normally 24 hours apart.
     - cron: '17 22 * * *'
-    # 04:17 UTC: quick pass, and the backup of the full run: it collects only if no daily data was saved in 12 hours
-    # (GitHub skipped or delayed the 22:17 run).
+    # 04:17 UTC: quick pass, and the backup of the full run: it collects only if no daily data was saved in the 12
+    # hours before 04:17 (GitHub skipped or held back the 22:17 run, or Google stopped it, and the 01:17 pass did not
+    # take over). The other quick passes collect if none was saved in 24 hours (after a skipped 22:17 run, the 01:17
+    # pass is the first).
     - cron: '17 4 * * *'
     # Quick passes (scripts/quick.mjs); with 04:17 and the full run at 22:17, one run every 3 hours. Minutes are free
     # in a public repository, and each job runs on a fresh machine, so many small runs get fewer "too many requests"
@@ -40,8 +42,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # the full run stops its lists after 40 minutes and its app pages after 56 (config.json discovery), reviews take
-    # 4 more; then the page build and upload
-    timeout-minutes: 90
+    # 4 more; then the page build and upload. After a collect that failed late, a whole quick pass still runs.
+    timeout-minutes: 120
     steps:
       # Latest main (not the commit that started the run): a run that waited in the queue behind another run must
       # see the data that run saved.
@@ -57,19 +59,40 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      # The full run (22:17), its backup (04:17), a code push and a run by hand; not the other quick passes.
+      # Every run starts here; scripts/collect.mjs decides whether it collects (the full run), by BACKUP_HOURS
+      # (scripts/slots.mjs backupSkip): a scheduled run collects only when no daily data was saved in that many hours,
+      # for the 22:17 and 04:17 runs counted back from their time (BACKUP_AT; also when GitHub starts them late).
+      # The 22:17 run: 2 hours, so it skips only after a quick pass that took over, or a run by hand or a code push that
+      # collected, after 20:17, and never while a topic waits for its first daily run (FULL_RUN); one within 12 hours of
+      # the latest daily data replaces it. The quick passes: 12 for 04:17, the backup of the 22:17 run, and 24 for the
+      # others, so they take over when GitHub skipped or held back the full run (GitHub has started scheduled runs 3 to
+      # 6 hours late and skipped some). A code push collects by its own rule; a run by hand always.
+      # A collect that fails (Google stopped it) saves nothing, and the run goes on without it: its files are put back
+      # (next step), the quick pass, build and upload run as usual, and the last step marks the run failed (a quick pass
+      # that took over mostly only warns).
       - name: Collect today's data from Google Play
         id: collect
-        if: github.event_name != 'schedule' || github.event.schedule == '17 22 * * *' || github.event.schedule == '17 4 * * *'
+        continue-on-error: true
         env:
-          BACKUP_RUN: ${{ github.event.schedule == '17 4 * * *' }}
+          BACKUP_HOURS: ${{ github.event_name != 'schedule' && 'none' || github.event.schedule == '17 22 * * *' && '2' || github.event.schedule == '17 4 * * *' && '12' || '24' }}
+          BACKUP_AT: ${{ github.event_name == 'schedule' && github.event.schedule == '17 22 * * *' && '22:17' || github.event_name == 'schedule' && github.event.schedule == '17 4 * * *' && '04:17' || '' }}
+          FULL_RUN: ${{ github.event_name == 'schedule' && github.event.schedule == '17 22 * * *' }}
         run: node scripts/collect.mjs
 
-      # Also after the daily run (it skips discovery and the counts the daily run just did). A code push runs no quick pass
-      # (minutes) unless the push also collected; the page is still rebuilt and uploaded.
+      # The files a failed collect may have written (data/last-run.json, new icons) are put back, so the rest of the
+      # run works as after a run that did not collect, and nothing of the failed collect is saved.
+      - name: Drop a failed collect
+        id: drop
+        if: always() && steps.collect.outcome == 'failure'
+        run: |
+          git restore --source=HEAD --worktree -- data site/icons
+          git clean -fdq -- data site/icons
+
+      # Also after the daily run (it skips discovery and the counts the daily run just did), and after a failed collect.
+      # A code push runs no quick pass (minutes) unless the push also collected; the page is still rebuilt and uploaded.
       - name: Quick pass (new apps, install counts)
         id: quick
-        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
+        if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
         # discovery stops after 10 minutes (discovery.quickMaxMinutes), the counts get 8 more
         timeout-minutes: 30
         env:
@@ -82,7 +105,7 @@ jobs:
       # save step puts this run's own copies back first, so its commit never touches them.
       - name: Latest topics
         id: topics
-        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
+        if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
         run: |
           if ! git fetch -q origin main; then echo "::warning::Could not fetch main: the page is built with this run's topics."; exit 0; fi
           git restore --source=FETCH_HEAD --worktree -- topics
@@ -91,12 +114,12 @@ jobs:
 
       - name: Build page data
         id: build
-        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
+        if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
         run: node scripts/build.mjs
 
       # Runs even when the build fails, so a collected day is never lost.
       - name: Save history to the repository
-        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
+        if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
         run: |
           git config user.name "play-tracker-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -145,3 +168,26 @@ jobs:
           sync || true
           node scripts/upload.mjs
           if sync; then node scripts/upload.mjs; fi
+
+      # Last: a run whose collect failed is marked failed, after it did the rest of its work: the full run (22:17), its
+      # backup (04:17), a code push and a run by hand, as before quick passes could collect. A quick pass that took over
+      # (TRIED: collect.mjs began to collect) and failed only leaves a warning: during a long stop by Google every pass
+      # tries again, each on a fresh machine, and they would add up to 6 failed runs, and as many emails, a day. From 36
+      # hours after the latest daily data (AGO), and again every 24 hours, the passes of the next 6 hours (one or two)
+      # are marked failed, so a long stop shows as a failed run every day, also when GitHub skipped the 22:17 and 04:17
+      # runs (unless it skipped those passes too). A collect that failed before it began (a broken file or code) is
+      # always marked failed.
+      - name: Mark the run failed when the collect failed
+        if: always() && steps.collect.outcome == 'failure'
+        env:
+          TAKEOVER: ${{ github.event_name == 'schedule' && github.event.schedule != '17 22 * * *' && github.event.schedule != '17 4 * * *' }}
+          TRIED: ${{ steps.collect.outputs.tried }}
+          AGO: ${{ steps.collect.outputs.ago }}
+        run: |
+          [[ "$AGO" =~ ^(-1|0|[1-9][0-9]{0,5})$ ]] || AGO=-1
+          if [ "$TAKEOVER" = "true" ] && [ "$TRIED" = "true" ] && { [ "$AGO" -lt 36 ] || [ $(( (AGO - 36) % 24 )) -ge 6 ]; }; then
+            echo "::warning::No daily data was saved: this quick pass tried to collect (no daily data for $AGO hours) and the collect step failed (see its log; usually Google Play stopped it). The next runs try again."
+            exit 0
+          fi
+          echo "::error::No daily data was saved: the collect step failed (see its log; usually Google Play stopped it). A later run tries again."
+          exit 1

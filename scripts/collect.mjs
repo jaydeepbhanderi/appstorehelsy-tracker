@@ -49,7 +49,7 @@ import {
   viaCountry,
 } from './discover.mjs';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
-import { searchSlots, slotLooks } from './slots.mjs';
+import { backupSkip, isRerun, searchSlots, slotLooks } from './slots.mjs';
 import { addCheck, newTicks, observe, prune } from './ticks.mjs';
 import { iconIdsOf } from './once.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
@@ -75,9 +75,10 @@ const cfg = readJson(P('config.json'));
 // Daily topics only: one-time topics ("track": "once", data in data/once/<id>.json) are never searched, charted or
 // counted here, and their apps are not added to data/apps.json.
 const TOPICS = loadTopics(ROOT);
+// Not a failure: every topic is one-time (or switched off); the run goes on with its quick pass and the page.
 if (!TOPICS.length) {
-  console.error('No topic is switched on (topics/*.json "on": true): nothing to collect.');
-  process.exit(1);
+  console.log('::notice::No topic is tracked daily (topics/*.json "on": true, "track": "daily"): nothing to collect.');
+  process.exit(0);
 }
 const ON = new Set(TOPICS.map((t) => t.id));
 // One-time topics that were tracked daily before ("Stop daily"): apps only in them are not looked at any more, but they
@@ -190,10 +191,18 @@ if (stats.event === 'push' && prevRun?.ci && prevRun.v === COLLECT_VERSION && no
   console.log('Push run: the daily job already collected recent data, so collection is skipped.');
   process.exit(0);
 }
-// The 04:17 job is also the backup of the 22:17 run: it collects only when no daily data was saved in 12 hours.
-if (process.env.BACKUP_RUN === 'true' && hist.snaps.length && now - hist.snaps.at(-1) < 12 * 3600e3) {
-  console.log("Backup run: today's data is already saved, so collection is skipped.");
-  process.exit(0);
+// A scheduled run collects only when no daily data was saved in the last BACKUP_HOURS hours (set by the workflow: 2
+// before 22:17 for the 22:17 run, 12 before 04:17 for 04:17, its backup, 24 for the other quick passes; the 22:17 run
+// also when a topic waits for its first run; scripts/slots.mjs backupSkip). From here on this run collects: "tried"
+// and the hours since the latest daily data tell the workflow's last step how to report a failure.
+{
+  const wait = backupSkip(process.env, hist.snaps, now, firstRun.length);
+  if (wait) {
+    console.log(`Daily data was saved ${wait.ago.toFixed(1)} hours ago (less than ${+wait.hours.toFixed(1)}), so collection is skipped.`);
+    process.exit(0);
+  }
+  const ago = hist.snaps.length ? Math.floor((now - hist.snaps.at(-1)) / 3600e3) : -1;
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `tried=true\nago=${ago}\n`);
 }
 if (firstRun.length) console.log(`First run of ${firstRun.join(', ')}: their apps are the baseline (not "found today").`);
 if (changedTopics.length) console.log(`Rules or search terms changed: ${changedTopics.join(', ')} (older apps that join now are baseline).`);
@@ -465,10 +474,10 @@ stats.candidates = cands.size;
 // Apps this run looks at (also when their page fails today): the others are marked stale below.
 const planned = new Set(ids);
 
-// Snapshot slot: a re-run within 12 hours replaces the latest snapshot instead of adding a new one. Such a re-run
-// (a code push, a run by hand) counts no "drop" day: each daily snapshot counts once.
+// Snapshot slot: a re-run within 12 hours (slots.mjs RERUN_HOURS) replaces the latest snapshot instead of adding a new
+// one. Such a re-run (a code push, a run by hand) counts no "drop" day: each daily snapshot counts once.
 let slot = hist.snaps.length - 1;
-const rerun = slot >= 0 && now - hist.snaps[slot] <= 12 * 3600e3;
+const rerun = isRerun(hist.snaps, now);
 if (!rerun) {
   hist.snaps.push(now);
   slot = hist.snaps.length - 1;
