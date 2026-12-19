@@ -1,0 +1,79 @@
+{
+  "id": "short-drama",
+  "label": "short drama",
+  "on": true,
+  "track": "once",
+  "order": 4,
+  "about": "Apps with \"shorts\", \"drama\", \"reels\", \"daily episodes\" in their name (Google Play search: shorts, drama, reels, daily episodes). Apps older than 30 days only from 100,000 installs.",
+  "find": {
+    "seedTerms": [
+      "shorts",
+      "drama",
+      "reels",
+      "daily episodes",
+      "shorts blocker",
+      "shortswave",
+      "shorts app",
+      "shortstop"
+    ],
+    "suggestFrom": [
+      "shorts",
+      "drama"
+    ],
+    "modifiers": false,
+    "local": [],
+    "rankTerm": "shorts",
+    "coreTerms": [
+      "shorts",
+      "drama"
+    ],
+    "quickTerms": [
+      "shorts",
+      "drama",
+      "reels"
+    ],
+    "chartCategories": [
+      "ENTERTAINMENT"
+    ],
+    "suggestMax": 30
+  },
+  "rules": {
+    "genres": [
+      "Entertainment"
+    ],
+    "is": "\\bshorts|\\bdrama|\\breels|\\bdaily[ -]?episodes",
+    "lead": {
+      "chars": 400,
+      "yes": "\\bshorts|\\bdrama|\\breels|\\bdaily[ -]?episodes",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "not": {},
+    "allow": [],
+    "block": []
+  },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 100000,
+    "risingMinDaily": 2000
+  },
+  "preinstalled": [],
+  "made": {
+    "by": "request",
+    "issue": 6,
+    "at": 1797663207302,
+    "search": [
+      "shorts",
+      "drama",
+      "reels",
+      "daily episodes"
+    ],
+    "must": [
+      "shorts",
+      "drama",
+      "reels",
+      "daily episodes"
+    ],
+    "exclude": []
+  }
+}
