@@ -1,0 +1,76 @@
+{
+  "id": "message",
+  "label": "message",
+  "on": true,
+  "track": "daily",
+  "order": 3,
+  "about": "Apps with \"messages\", \"message\", \"sms\" in their name (Google Play search: messages, message, sms). Apps older than 30 days only from 100,000 installs.",
+  "find": {
+    "seedTerms": [
+      "messages",
+      "message",
+      "sms",
+      "messages samsung",
+      "messages backup",
+      "messages sms",
+      "messages by google app"
+    ],
+    "suggestFrom": [
+      "messages",
+      "message"
+    ],
+    "modifiers": false,
+    "local": [],
+    "rankTerm": "messages",
+    "coreTerms": [
+      "messages",
+      "message"
+    ],
+    "quickTerms": [
+      "messages",
+      "message",
+      "sms"
+    ],
+    "chartCategories": [
+      "COMMUNICATION"
+    ],
+    "suggestMax": 30
+  },
+  "rules": {
+    "genres": [
+      "Communication"
+    ],
+    "is": "\\bmessages|\\bmessage|\\bsms",
+    "lead": {
+      "chars": 400,
+      "yes": "\\bmessages|\\bmessage|\\bsms",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "not": {},
+    "allow": [],
+    "block": []
+  },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 100000,
+    "risingMinDaily": 2000
+  },
+  "preinstalled": [],
+  "made": {
+    "by": "request",
+    "issue": 5,
+    "at": 1797662333060,
+    "search": [
+      "messages",
+      "message",
+      "sms"
+    ],
+    "must": [
+      "messages",
+      "message",
+      "sms"
+    ],
+    "exclude": []
+  }
+}
