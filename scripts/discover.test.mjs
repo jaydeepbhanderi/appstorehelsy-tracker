@@ -36,8 +36,10 @@ import {
 import { loadTopics, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
+const TROOT = path.join(ROOT, 'scripts/fixtures');
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
-const TOPICS = loadTopics(ROOT);
+const TOPICS = loadTopics(TROOT);
 const byId = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
 const DAY = 864e5;
 const NOW = Date.parse('2026-12-18T12:00:00Z');

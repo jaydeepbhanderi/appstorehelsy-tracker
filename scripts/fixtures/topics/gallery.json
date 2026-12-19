@@ -1,0 +1,78 @@
+{
+  "id": "gallery",
+  "label": "Gallery",
+  "on": true,
+  "track": "daily",
+  "order": 1,
+  "about": "Photo gallery and album apps, including phone-maker galleries and photo libraries like Google Photos. Galleries with a vault feature are kept with a \"+ vault\" tag. Not included: vault, lock and hide apps, calculator vaults, editors, cleaners, slideshow and photo-sharing apps.",
+  "find": {
+    "seedTerms": ["gallery", "photo gallery", "gallery app", "photo album", "album", "gallery hd", "photo manager", "photo viewer"],
+    "suggestFrom": ["gallery", "photo gallery", "photo album"],
+    "termExclude": "vault|lock|hide|hidden|secret|private|calculator|wallpaper|theme|launcher|keyboard|ringtone|game|editor|collage|maker|cleaner|recover|frame|print|slideshow|cover|art grabber|screensaver",
+    "modifiers": true,
+    "local": [
+      ["galeria de fotos", "br", "pt"], ["galeria", "br", "pt"], ["galería de fotos", "mx", "es"], ["galería", "mx", "es"],
+      ["galeri foto", "id", "id"], ["album foto", "id", "id"], ["galeri", "tr", "tr"], ["fotoğraf galerisi", "tr", "tr"],
+      ["thư viện ảnh", "vn", "vi"], ["album ảnh", "vn", "vi"], ["معرض الصور", "eg", "ar"], ["ألبوم الصور", "eg", "ar"],
+      ["galerie", "de", "de"], ["fotogalerie", "de", "de"], ["галерея", "ru", "ru"], ["фотоальбом", "ru", "ru"],
+      ["ギャラリー", "jp", "ja"], ["写真 アルバム", "jp", "ja"], ["갤러리", "kr", "ko"], ["사진 앨범", "kr", "ko"],
+      ["गैलरी", "in", "hi"], ["গ্যালারি", "bd", "bn"], ["گیلری", "pk", "ur"]
+    ],
+    "rankTerm": "gallery",
+    "coreTerms": ["gallery", "photo gallery", "gallery app", "photo album", "photo manager"],
+    "quickTerms": ["gallery", "photo gallery", "photo album", "gallery app", "photo viewer"],
+    "chartCategories": ["PHOTOGRAPHY", "TOOLS", "PRODUCTIVITY", "VIDEO_PLAYERS", "PERSONALIZATION"]
+  },
+  "rules": {
+    "hybrids": "keep",
+    "hybridGroups": ["vault"],
+    "genres": ["Photography", "Tools", "Productivity", "Video Players & Editors", "Personalization"],
+    "is": "galler|galer(ie|ia|i|y)(?![a-z]{3})|galer[ií]a|gallary|ギャラリー|갤러리|галере|相册|相簿|相冊|图库|圖庫|\\balbums?\\b|álbum|альбом|アルバム|앨범|photo ?(manager|viewer|browser)|thư viện ảnh|معرض|ألبوم|البوم|गैलरी|গ্যালারি|گیلری|گالری|ગેલેરી|கேலரி|แกลเลอรี",
+    "isSoft": "\\bphotos\\b|\\bpictures\\b|\\bpics\\b|\\bimages\\b|\\bfotos\\b",
+    "softRescue": { "maxRank": 10 },
+    "not": {
+      "vault": {
+        "title": "calculat|\\bcalc\\b|\\bapp ?lock|applock|app hider|hide (apps?|games?)|clock vault|piano vault|notepad vault|private browser|incognito",
+        "name": "vault|\\block|locker|\\bhid(e|den|ing)|secret|private|privacy|secure|\\bsafe\\b|keepsafe|lockmypix|privary",
+        "lead": "vault|\\bhid(e|den|ing)\\b|\\block(s|ed|er)?\\b|secret|\\bpin\\b|password|passcode|fingerprint|biometric|encrypt|disguis|intruder|decoy|camouflage|calculator"
+      },
+      "editor": {
+        "name": "editor|collage|maker|creator|retouch|filter|cut ?out|background|sticker|\\bframes?\\b|beauty|selfie|camera|templates?|\\bstyles\\b",
+        "lead": "edit(or|ing|s)?\\b|filters?\\b|collage|retouch|enhanc|background|sticker|effects?\\b"
+      },
+      "cleaner": {
+        "name": "clean|limpi|junk|duplicate|compress|\\bsort\\b",
+        "lead": "clean|junk|duplicate|free up|storage space|similar photos"
+      },
+      "recovery": {
+        "name": "recover|restore|undelete",
+        "lead": "recover|restore|undelete|deep scan|lost (photos|files)"
+      },
+      "video": {
+        "name": "video ?(player|editor|maker|downloader)|\\bplayer\\b|shortform|reels|status saver",
+        "lead": "video player|playback|downloader"
+      },
+      "slideshow": {
+        "name": "slideshow|screensaver|photo ?frame|\\btv\\b|chromecast|\\bcast\\b",
+        "lead": "slideshow|screensaver|picture frame|photo frame|chromecast|\\btv\\b"
+      },
+      "sharing": {
+        "name": "shar(e|ing)|family|家族|social|friends|together|client|wedding|\\bevent",
+        "lead": "shar(e|ed|ing)\\b|family|friends|together|invite|guests|clients?\\b"
+      },
+      "other": {
+        "title": "wallpaper|ringtone|launcher|keyboard|\\btheme|icon pack|widget|\\bguide\\b|smart ?watch|wear ?os|watch image|\\bai edge|\\bprints?\\b|stampa|photo ?books?|album ?books?|date ?fixer|journal|diary|scanner|小黒板|blackboard|フォトブック|アルバム作成|\\bpsd\\b|\\bcdr\\b|construction|plugin|language pack|caller|\\bsms\\b|\\bvpn\\b"
+      }
+    },
+    "lead": {
+      "chars": 400,
+      "yes": "galler(y|ies)|albums?\\b|organi[sz]|brows|\\bview(er|ing|s)?\\b|manag(e|er|ing)|timeline|folders?\\b|memories|camera roll|all (of )?your (photos|pictures|media|videos)|photos? (and|&) videos?|by date|favou?rites|zoom|swipe",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "allow": [],
+    "block": ["com.alboompro.gallery", "com.hofmann.hofmann"]
+  },
+  "follow": { "newDays": 30, "minInstallsOld": 0, "risingMinDaily": 2000 },
+  "preinstalled": ["com.google.android.apps.photos", "com.google.android.apps.photosgo", "com.coloros.gallery3d", "com.nothing.gallery"]
+}

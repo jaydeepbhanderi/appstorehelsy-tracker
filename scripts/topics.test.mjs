@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { classify, compile, followOf, followOk, isNewRel, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TOPICS = Object.fromEntries(loadTopics(ROOT, { all: true }).map((t) => [t.id, t]));
+// The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
+const TROOT = path.join(ROOT, 'scripts/fixtures');
+const TOPICS = Object.fromEntries(loadTopics(TROOT, { all: true }).map((t) => [t.id, t]));
 const T = Object.fromEntries(Object.entries(TOPICS).map(([id, t]) => [id, compile(t)]));
 const FIX = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/fixtures/topic-labels.json'), 'utf8'));
 const rowsOf = (tid) =>
@@ -272,8 +274,10 @@ test('topicKeys: rules and search terms are fingerprinted separately; oldData sp
 });
 
 test('topic files: order, ids, owner settings', () => {
-  assert.deepEqual(loadTopics(ROOT).map((t) => t.id), ['gallery', 'calendar', 'pdf-reader']);
-  assert.deepEqual(loadTopics(ROOT).map((t) => t.label), ['Gallery', 'Calendar', 'PDF reader']);
+  assert.deepEqual(loadTopics(TROOT).map((t) => t.id), ['gallery', 'calendar', 'pdf-reader']);
+  assert.deepEqual(loadTopics(TROOT).map((t) => t.label), ['Gallery', 'Calendar', 'PDF reader']);
+  // the live topic files (added and removed from the page) all load
+  assert.ok(loadTopics(ROOT, { all: true }).length >= 1);
   for (const t of Object.values(TOPICS)) {
     assert.ok(t.about && t.find.rankTerm && t.find.coreTerms.length && t.find.quickTerms.length && t.find.chartCategories.length, t.id);
     assert.ok(t.find.coreTerms.every((x) => typeof x === 'string'), t.id);

@@ -17,6 +17,8 @@ import { dailyOf } from './ticks.mjs';
 import { isDaily, loadTopics, trackOf } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
+const TROOT = path.join(ROOT, 'scripts/fixtures');
 const realCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
 // fewer countries: fewer stub requests
 const cfg = { ...realCfg, publicRepo: false, countries: { search: ['us', 'in'], charts: ['us', 'in', 'br'], newChart: ['in'], movers: ['us'], quickSearch: ['us'] } };
@@ -97,7 +99,7 @@ function mkRoot({ topics = ['gallery', 'calendar', 'pdf-reader'], scripts = fals
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-'));
   fs.mkdirSync(path.join(dir, 'topics'));
   fs.mkdirSync(path.join(dir, 'data'));
-  for (const t of topics) fs.copyFileSync(path.join(ROOT, 'topics', `${t}.json`), path.join(dir, 'topics', `${t}.json`));
+  for (const t of topics) fs.copyFileSync(path.join(TROOT, 'topics', `${t}.json`), path.join(dir, 'topics', `${t}.json`));
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(cfg, null, 2));
   if (scripts) {
     fs.mkdirSync(path.join(dir, 'scripts'));
@@ -135,7 +137,9 @@ test('loadTopics: one-time topics are left out of the daily crawling', () => {
   fs.writeFileSync(path.join(dir, 'topics/file-manager.json'), JSON.stringify({ ...topic, track: 'daily' }));
   assert.ok(loadTopics(dir).some((t) => t.id === 'file-manager'));
   // the 3 existing topics are explicitly daily
-  for (const id of ['gallery', 'calendar', 'pdf-reader']) assert.equal(readJ(ROOT, `topics/${id}.json`).track, 'daily');
+  for (const id of ['gallery', 'calendar', 'pdf-reader']) assert.equal(readJ(TROOT, `topics/${id}.json`).track, 'daily');
+  // every live topic file says how it is tracked
+  for (const f of fs.readdirSync(path.join(ROOT, 'topics'))) assert.ok(['daily', 'once'].includes(readJ(ROOT, `topics/${f}`).track), f);
 });
 
 test('the daily scripts load their topics through loadTopics without { once: true }', () => {

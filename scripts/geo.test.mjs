@@ -35,6 +35,8 @@ import {
 } from './geo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
+const TROOT = path.join(ROOT, 'scripts/fixtures');
 const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')).geo;
 const P = G.params;
 
@@ -388,7 +390,7 @@ function tmpRepo() {
   fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(tmp, 'config.json'));
   // build.mjs -> requests.mjs (GitHub minutes) -> discover.mjs imports google-play-scraper
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(tmp, 'node_modules'));
-  fs.cpSync(path.join(ROOT, 'topics'), path.join(tmp, 'topics'), { recursive: true });
+  fs.cpSync(path.join(TROOT, 'topics'), path.join(tmp, 'topics'), { recursive: true });
   for (const f of ['apps.json', 'history.json', 'last-run.json', 'ticks.json']) {
     if (fs.existsSync(path.join(ROOT, 'data', f))) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(tmp, 'data', f));
   }
