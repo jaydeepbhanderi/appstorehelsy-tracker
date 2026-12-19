@@ -4,113 +4,118 @@
   "rankTerms": {
     "gallery": "gallery",
     "calendar": "calendar",
-    "pdf-reader": "pdf reader"
+    "message": "messages"
   },
   "date": "2026-12-19",
-  "at": 1797643003177,
-  "terms": 211,
-  "search": 408,
+  "at": 1797663933217,
+  "terms": 164,
+  "search": 352,
   "searchFail": 0,
-  "searchHits": 9968,
-  "chart": 198,
+  "searchHits": 8719,
+  "chart": 176,
   "chartFail": 0,
-  "chartHits": 39454,
-  "similar": 59,
-  "similarFail": 1,
-  "developers": 69,
+  "chartHits": 35197,
+  "similar": 40,
+  "similarFail": 0,
+  "developers": 46,
   "developersFail": 0,
-  "details": 1098,
+  "details": 895,
   "detailsFail": 0,
   "removed": 0,
-  "newApps": 92,
-  "newIcons": 92,
+  "newApps": 159,
+  "newIcons": 18,
   "topics": {
     "gallery": {
       "search": 157,
       "searchFail": 0,
-      "searchHits": 3441,
-      "members": 241,
-      "joined": 27,
-      "found": 4,
+      "searchHits": 3416,
+      "members": 246,
+      "joined": 5,
+      "found": 1,
       "left": 0,
+      "jobs": 157,
       "terms": 81
     },
     "calendar": {
       "search": 130,
       "searchFail": 0,
-      "searchHits": 3605,
-      "members": 420,
-      "joined": 40,
-      "found": 12,
+      "searchHits": 3675,
+      "members": 429,
+      "joined": 9,
+      "found": 5,
       "left": 0,
+      "jobs": 130,
       "terms": 67
     },
-    "pdf-reader": {
-      "search": 121,
+    "message": {
+      "search": 65,
       "searchFail": 0,
-      "searchHits": 2922,
-      "members": 343,
-      "joined": 25,
-      "found": 6,
-      "left": 6,
-      "terms": 63
+      "searchHits": 1628,
+      "members": 145,
+      "joined": 145,
+      "found": 0,
+      "left": 0,
+      "jobs": 65,
+      "terms": 16
     }
   },
   "ci": true,
-  "event": "schedule",
-  "base": [],
+  "event": "workflow_dispatch",
+  "base": [
+    "message"
+  ],
   "settle": [
     "gallery",
-    "calendar",
-    "pdf-reader"
+    "calendar"
   ],
+  "offTopic": 343,
   "disc": {
     "v": 1,
-    "at": 1797643003181,
+    "at": 1797663933223,
     "mode": "daily",
     "lists": {
       "newchart": {
-        "req": 120,
-        "ok": 120,
+        "req": 108,
+        "ok": 108,
         "fail": 0,
-        "rows": 17258
+        "rows": 15646
       },
       "movers": {
-        "req": 54,
-        "ok": 54,
+        "req": 48,
+        "ok": 48,
         "fail": 0,
-        "rows": 9553
+        "rows": 8623
       }
     },
-    "rows": 11118,
-    "cands": 26,
+    "rows": 9613,
+    "cands": 114,
     "pages": 0,
     "pageFail": 0,
     "added": {},
     "found": [],
     "stop": null,
     "cut": null,
-    "ms": 185561,
-    "req": 174
+    "ms": 112500,
+    "req": 156
   },
+  "suggest": 34,
   "listStop": null,
-  "listPauses": 3,
-  "listMin": 23.8,
-  "candidates": 174,
-  "droppedNotInTopic": 6,
+  "listPauses": 2,
+  "listMin": 12.8,
+  "candidates": 221,
   "graphNew": {
-    "apps": 19,
-    "req": 40,
-    "cands": 6,
+    "apps": 33,
+    "req": 68,
+    "cands": 13,
     "stop": null
   },
   "pageStop": null,
   "pagePauses": 0,
-  "seen": 1307,
-  "followed": 1004,
+  "seen": 1032,
+  "followed": 820,
   "reviews": {
-    "apps": 55,
-    "req": 770,
+    "apps": 79,
+    "req": 1106,
     "fail": 0,
     "stop": null
   }
