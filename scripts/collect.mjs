@@ -9,7 +9,8 @@
 //    is older than newDays and under minInstallsOld installs. An app is followed while it is in a topic.
 //    Apps judged "not in the topic" go to data/seen.json and are not asked for again for discovery.seenKeepDays;
 //    apps that leave a topic are remembered there ("left"), so if they come back they keep their first find.
-// 3. Saves each followed app's exact total install count for today in data/history.json (and data/ticks.json).
+// 3. Saves each followed app's exact total install count for today in data/history.json (and data/ticks.json; Google's
+//    update steps for good, as installs per day, in data/series.json: scripts/series.mjs).
 // 4. Saves app details, country chart ranks and per-topic search ranks (sr) in data/apps.json.
 // 5. Fetches the review languages of about 1/14 of the apps (data/reviews.json, for the country andaaj).
 // The first run of a newly switched-on topic is its baseline (data/topics-state.json "start"): its apps are marked
@@ -50,6 +51,8 @@ import {
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 import { addCheck, newTicks, observe, prune } from './ticks.mjs';
 import { iconIdsOf } from './once.mjs';
+import { awayMap, updateSeriesFile } from './series.mjs';
+import { foundStep, missStep, removedDue, removedForget, tooManyMissing } from './gone.mjs';
 import { classify, followOk, isDaily, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,6 +62,7 @@ const HIST_FILE = P('data/history.json');
 const RUN_FILE = P('data/last-run.json');
 const REV_FILE = P('data/reviews.json');
 const TICKS_FILE = P('data/ticks.json');
+const SERIES_FILE = P('data/series.json');
 const SEEN_FILE = P('data/seen.json');
 const CORE_FILE = P('data/core-rank.json');
 const SUG_FILE = P('data/suggest.json');
@@ -392,7 +396,7 @@ const leadersOf = (n) => {
   const per = Math.ceil(n / TOPICS.length);
   for (const t of TOPICS) {
     Object.keys(apps)
-      .filter((id) => !apps[id].removed && apps[id].topics?.[t.id])
+      .filter((id) => !apps[id].removed && apps[id].missAt == null && apps[id].topics?.[t.id])
       .sort((a, b) => momentum(b) - momentum(a))
       .slice(0, per)
       .forEach((id) => out.add(id));
@@ -428,11 +432,12 @@ stats.listMin = Math.round((Date.now() - now) / 6e3) / 10;
 
 // ---- 5. App page + exact install count of every followed app and every candidate
 // Every followed app is checked daily (its own page is the accurate source), except apps that have not shown up
-// in search/charts for a long time AND barely grow. Apps marked removed are re-checked for 30 days.
+// in search/charts for a long time AND barely grow. Apps removed from Google Play (scripts/gone.mjs) are checked again
+// in every run for defaults.removedCheckDays (30) days, then once every defaults.removedCheckEveryDays (7) days.
 const keep = (id) => {
   const a = apps[id];
   if (!a) return false;
-  if (a.removed) return now - Date.parse(a.removedAt || today) < 30 * DAY;
+  if (a.removed) return removedDue(a, now, cfg.defaults);
   const F = topics.filter((tp) => a.topics?.[tp.id]).map((tp) => tp.follow);
   if (!F.length) return false; // only in topics that stopped daily tracking
   const last = Date.parse(a.lastSeen || a.firstSeen);
@@ -505,6 +510,8 @@ let pageStop = null;
 let busyApps = 0;
 let failRow = 0;
 const visited = new Set(); // apps whose page was asked for (or skipped) today
+// Followed apps whose page was "not found" in every country tried today: [[appId, time]] (counted after the pages)
+const missingToday = [];
 async function checkApp(id) {
   visited.add(id);
   if (pageStop) {
@@ -521,15 +528,9 @@ async function checkApp(id) {
     else if (busy(e)) {
       if (++busyApps >= 10) pageStop ||= `HTTP ${statusOf(e) || '429/503'}`;
     } else if (!isNotFound(e) && ++failRow >= 20) pageStop ||= '20 app pages in a row failed';
-    // Only call an app removed after 3 runs in a row where no country has it.
-    if (apps[id] && isNotFound(e)) {
-      apps[id].miss = (apps[id].miss || 0) + 1;
-      if (apps[id].miss >= 3 && !apps[id].removed) {
-        apps[id].removed = true;
-        apps[id].removedAt = today;
-        stats.removed++;
-      }
-    }
+    // "Not found" in every country tried (details() goes on to the next country only after a "not found"): a miss.
+    // Never "too many requests", "busy", timeouts or other errors. Called removed after 3 runs in a row.
+    if (apps[id] && isNotFound(e)) missingToday.push([id, Date.now()]);
     return;
   }
   stats.details++;
@@ -597,7 +598,9 @@ async function checkApp(id) {
     stale: false,
     topics: member,
   });
-  delete a.removedAt;
+  // found again: no longer missing / removed
+  if (prev?.removed) stats.back = (stats.back || 0) + 1;
+  foundStep(a);
   // In-app purchases / ads from the app page. google-play-scraper gives false also when the page has no such note (or
   // Google moved it), so true = the page says so, false = not stated (the page shows only true).
   if (typeof d.offersIAP === 'boolean') a.iap = Boolean(d.offersIAP);
@@ -641,23 +644,45 @@ if (joinedNew.length && cfg.discovery?.graphPerNewApp !== false) {
 stats.pageStop = pageStop || pageGate.stop;
 stats.pagePauses = pageGate.paused;
 
+// Apps Google Play no longer shows (scripts/gone.mjs): a miss for every followed app "not found" in every country,
+// removed (sure) after 3 runs in a row. When Google answers "not found" for very many apps at once (an outage or a
+// changed page), no miss is counted today.
+if (missingToday.length) {
+  stats.missing = missingToday.length;
+  if (tooManyMissing(missingToday.length, checked.size)) {
+    stats.missSkipped = true;
+    console.log(`::warning::Google Play answered "not found" for ${missingToday.length} app pages (${checked.size} answered): not counted as missing today.`);
+  } else {
+    for (const [id, t] of missingToday) {
+      if (apps[id] && missStep(apps[id], t, today) === 'removed') {
+        stats.removed++;
+        console.log(`Removed from Google Play (not found in every country, 3 runs in a row): ${id} "${apps[id].t}"`);
+      }
+    }
+  }
+}
+
 // Today's ranks for every app (also when its details call failed). Apps this run did not look at (not seen in a
 // list for long and barely growing) are marked stale: the page and the quick counts leave them out. An app whose
 // page failed today keeps its place and yesterday's data.
+// Apps Google Play no longer shows keep their last known chart and search ranks (the page shows their last numbers;
+// their country andaaj uses the chart ranks), but only real ranks of today go into the history.
 for (const id in apps) {
   const a = apps[id];
-  a.ranks = chartRank[id] || {};
-  for (const [c, r] of Object.entries(a.ranks)) ((hist.ranks[id] ||= {})[`${c}|${r.c}`] ||= {})[slot] = r.p;
-  a.sr = Object.fromEntries(inTopics(a).map((t) => [t, searchRank[t]?.[id] || {}]));
+  const gone = a.removed || a.missAt != null;
+  for (const [c, r] of Object.entries(chartRank[id] || {})) ((hist.ranks[id] ||= {})[`${c}|${r.c}`] ||= {})[slot] = r.p;
+  a.ranks = chartRank[id] || (gone ? a.ranks || {} : {});
+  a.sr = Object.fromEntries(inTopics(a).map((t) => [t, searchRank[t]?.[id] || (gone ? a.sr?.[t] || {} : {})]));
   if (seenToday.has(id)) a.lastSeen = today;
   if (!a.removed) a.stale = !planned.has(id);
 }
-// Forgotten with their history: stale apps not seen in any list for defaults.forgetAfterUnseenDays, and apps gone
-// from Google Play for 60 days ("left" in data/seen.json keeps when they were found).
+// Forgotten with their history: stale apps not seen in any list for defaults.forgetAfterUnseenDays, and apps removed
+// from Google Play defaults.forgetRemovedAfterDays (365) ago ("left" in data/seen.json keeps when they were found;
+// data/series.json keeps their daily installs a while longer, scripts/series.mjs).
 const FORGET_DAYS = cfg.defaults?.forgetAfterUnseenDays ?? 120;
 for (const id of Object.keys(apps)) {
   const a = apps[id];
-  const gone = a.removed && now - Date.parse(a.removedAt || a.lastSeen || a.firstSeen) > 60 * DAY;
+  const gone = removedForget(a, now, cfg.defaults);
   const old = a.stale && !a.removed && !paused(a) && now - Date.parse(a.lastSeen || a.firstSeen) > FORGET_DAYS * DAY;
   if (!gone && !old) continue;
   for (const [t, m] of Object.entries(a.topics || {})) leftPut(seen, id, t, m, today);
@@ -788,6 +813,10 @@ try {
   if (!ticks.apps || typeof ticks.apps !== 'object') throw new Error('no "apps" in it');
   for (const [id, t, v] of tickObs.sort((x, y) => x[1] - y[1])) observe(ticks, id, t, v);
   addCheck(ticks, Date.now());
+  // Google's update steps are kept for good in data/series.json (scripts/series.mjs), before old rows are pruned
+  // (an app back on Google Play after a time away: its first step counts from its return, data/apps.json "away").
+  const sr = updateSeriesFile(SERIES_FILE, ticks, { keepIds: new Set(Object.keys(apps)), now, away: awayMap(apps) });
+  if (sr) stats.series = sr;
   fs.writeFileSync(TICKS_FILE, JSON.stringify(prune(ticks, now, new Set(Object.keys(apps)))));
 } catch (e) {
   console.log(`::warning::data/ticks.json not updated: ${e.message}`);

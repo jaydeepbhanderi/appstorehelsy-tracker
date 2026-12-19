@@ -5,10 +5,17 @@
 // both (a big step, then a small one about 3 hours later). Working assumption: about one update per app per day.
 // Two counts taken 15 hours apart can therefore hold a full day of installs, or none at all. So every count the
 // tracker sees is kept here (the daily run, the quick checks every few hours and their new finds), and daily installs
-// are the installs Google added between its two latest updates of the app, per 24 hours.
+// are the installs Google added between its two latest updates of the app, per day (whole days: see wholeDays).
+// Checked on 19 Dec 2026 (real data): of the apps watched for 19+ hours, 96-100% (10K+ installs) changed exactly once,
+// no count ever went down, the same number in every country; update times cluster 12-17 UTC (some 06-11 UTC).
+// Google Photos: +18,648 in its one update of 18 Dec (15.07 billion lifetime installs, mostly preinstalled on phones:
+// Google's counter grows mainly with Play Store installs, not with new phones).
+// Every Google update step is also kept for good, as installs per day, in data/series.json (scripts/series.mjs).
 //
 // data/ticks.json: { v: 1, checks: [time, ...], apps: { appId: [[firstSeen, count, lastSeen], ...] } }
 //   one row per count value: the first and the last check that saw it (ms). checks = times of full count checks.
+
+import { awayEnd } from './gone.mjs';
 
 export const DAY = 864e5;
 // Changes this close together are one Google update (an update can land in two steps).
@@ -52,10 +59,12 @@ export function prune(ticks, now, keepIds) {
 // count and the first that saw the new one, but at most 12 hours before that first check (after days without checks
 // the middle of the gap would be days away from the real update). A change within MERGE of an update's first change
 // joins that update.
+// Estimated time of the change from count row `a` to the next row `b` (the rule above).
+export const changeAt = (a, b) => Math.max((a[2] + b[0]) / 2, b[0] - DAY / 2);
 export function updatesOf(rows) {
   const out = [];
   for (let i = 1; i < rows.length; i++) {
-    const t = Math.max((rows[i - 1][2] + rows[i][0]) / 2, rows[i][0] - DAY / 2);
+    const t = changeAt(rows[i - 1], rows[i]);
     const prev = out.at(-1);
     if (prev && t - prev.t <= MERGE) prev.to = rows[i][1];
     else out.push({ t, from: rows[i - 1][1], to: rows[i][1] });
@@ -63,17 +72,28 @@ export function updatesOf(rows) {
   return out;
 }
 
+// Whole days between two times, at least 1. Google updates a count about once a day, and an update time is only
+// known as the middle of the gap between two checks (hours off): two updates 15 hours apart are one day's update,
+// not 1.6 days of installs (dividing by the hours between them would add up to 60% noise).
+export const wholeDays = (ms) => Math.max(1, Math.round(ms / DAY));
+
 // Daily installs of one app at `now` (time of the latest check), or null when not known yet.
-//   { d1, at, first }: d1 = installs per 24 hours; at = time of Google's latest update of the app;
+//   { d1, at, first }: d1 = installs per day; at = time of Google's latest update of the app;
 //   first = true when only one update has been seen, so its installs are taken as one day.
-// - Two updates (at least 18 hours apart): installs added from the earlier to the later one / days between them.
-// - One update: the installs it added, as one day (or over the days since tracking started, if more than one).
+// - Two updates (at least 18 hours apart): installs added from the earlier to the later one / the whole number of days
+//   between them (wholeDays; 30 at most).
+// - One update: the installs it added, as one day (or over the whole days since tracking started, if more than one).
 // - No update for 2.5 days although Google is updating other apps (`active`): 0.
 // - Not seen by a check in the last day (removed from Play, or checks failed): null.
-export function dailyOf(rows, now, active = true) {
+// - Back on Google Play after a time away (`away`: [[from, to], ...], data/apps.json, scripts/gone.mjs): it had no
+//   installs while it was away, so the days count from `to` (the last check that still found it missing) when that is
+//   later; no count change seen since it came back: null (0 after 2.5 days back without one).
+export function dailyOf(rows, now, active = true, away = null) {
   if (!rows?.length || now - rows.at(-1)[2] > DAY) return null;
   const U = updatesOf(rows);
   const L = U.at(-1);
+  const back = awayEnd(away);
+  if (back != null && rows.at(-1)[0] <= back) return active && now - back > 2.5 * DAY ? { d1: 0, at: L ? Math.round(L.t) : null, first: false } : null;
   if (now - (L ? L.t : rows[0][0]) > 2.5 * DAY) return active ? { d1: 0, at: L ? Math.round(L.t) : null, first: false } : null;
   if (!L) return null; // Google has not updated this app's count since tracking started
   let P = null;
@@ -84,7 +104,8 @@ export function dailyOf(rows, now, active = true) {
     }
   }
   const [t0, v0] = P ? [P.t, P.to] : [rows[0][0], rows[0][1]];
-  const days = P ? Math.min(30, (L.t - t0) / DAY) : Math.max(1, (L.t - t0) / DAY);
+  const t1 = back != null ? Math.max(t0, back) : t0;
+  const days = P ? Math.min(30, wholeDays(L.t - t1)) : wholeDays(L.t - t1);
   return { d1: Math.max(0, Math.round((L.to - v0) / days)), at: Math.round(L.t), first: !P };
 }
 
@@ -131,7 +152,7 @@ export function countDue(ids, apps, ticks, now, counts = {}, active = true) {
       due.push(id);
       continue;
     }
-    const d = dailyOf(rows, now, active);
+    const d = dailyOf(rows, now, active, apps?.[id]?.away);
     const slow = d ? d.d1 < below : rows.at(-1)[1] < big;
     if (slow && now - rows.at(-1)[2] < every) later.push(id);
     else due.push(id);

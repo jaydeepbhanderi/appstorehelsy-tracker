@@ -227,9 +227,103 @@ test('mergeLook: an app first found by a later look is "found" only when it is n
   assert.equal(d.apps.n.base, false);
   assert.equal(d.apps.n.fd, NOW);
   assert.equal(d.apps.o.base, true);
-  // judged out now: gone; not read now: kept
+  // judged out now: left out; not read now: kept; not found on Google Play now: kept, marked gone (not sure)
   const d2 = mergeLook(d, { at: NOW + DAY, apps: {}, dropped: ['n'], gone: ['o'], stat: {} }, { id: 'x' });
-  assert.deepEqual(Object.keys(d2.apps), ['a']);
+  assert.deepEqual(Object.keys(d2.apps).sort(), ['a', 'o']);
+  assert.deepEqual(d2.apps.o.gone, { at: NOW + DAY, sure: false });
+  assert.equal(d2.apps.a.gone, undefined);
+});
+
+test('looks: an app a refresh no longer finds stays with its last numbers, marked gone; found again it is normal', () => {
+  const t0 = NOW - 2 * DAY;
+  const app = (inst, readAt, o = {}) => ({ t: 'Gone Gallery', dev: 'Dev', rel: '2024-01-01', upd: t0 - DAY, score: 4.1, ratings: 900, inst, readAt, ...o });
+  const look1 = { at: t0, apps: { g: app(10000, t0), k: app(500, t0, { t: 'Kept' }) }, ranks: { g: { us: { c: 'PHOTOGRAPHY', p: 7 } } }, sr: { g: { us: 3 } }, stat: {} };
+  const d1 = mergeLook(null, look1, { id: 'x' });
+  const look2 = { at: t0 + DAY, apps: { g: app(12000, t0 + DAY), k: app(520, t0 + DAY, { t: 'Kept' }) }, ranks: { g: { us: { c: 'PHOTOGRAPHY', p: 5 } } }, sr: { g: { us: 2 } }, stat: {} };
+  const d2 = mergeLook(d1, look2, { id: 'x' });
+  // third look: g's page is not found in any country tried
+  const at3 = t0 + 2 * DAY;
+  const d3 = mergeLook(d2, { at: at3, apps: { k: app(540, at3, { t: 'Kept' }) }, gone: ['g'], ranks: {}, sr: {}, stat: {} }, { id: 'x', follow: { forgetRemovedAfterDays: 365 } });
+  assert.deepEqual(d3.apps.g.gone, { at: at3, sure: false });
+  assert.deepEqual(d3.apps.g.c, d2.apps.g.c); // its last counts
+  const e = entriesOf(d3).find((x) => x.e.id === 'g').e;
+  assert.deepEqual(e.gone, { at: at3, sure: false });
+  assert.equal(e.d1, null);
+  assert.equal(e.da, null);
+  assert.deepEqual(e.ranks, {});
+  assert.deepEqual(e.mv, {});
+  assert.equal(e.inst, 12000);
+  assert.equal(e.score, 4.1);
+  assert.equal(e.est, null); // it had a daily number at its last count: no rough estimate
+  assert.equal(entriesOf(d3).find((x) => x.e.id === 'g').sr.us, 2); // its last search rank
+  assert.equal(entriesOf(d3).find((x) => x.e.id === 'k').e.gone, undefined);
+  // the next look does not read it (time limit): still gone since the same time
+  const d4 = mergeLook(d3, { at: at3 + DAY, apps: {}, stat: {} }, { id: 'x' });
+  assert.deepEqual(d4.apps.g.gone, { at: at3, sure: false });
+  // still missing a year later: forgotten
+  const late = at3 + 366 * DAY;
+  assert.equal(mergeLook(d4, { at: late, apps: {}, gone: ['g'], stat: {} }, { id: 'x', follow: { forgetRemovedAfterDays: 365 } }).apps.g, undefined);
+  // found again: a normal member, no gone
+  const back = mergeLook(d4, { at: at3 + 2 * DAY, apps: { g: app(13000, at3 + 2 * DAY) }, stat: {} }, { id: 'x' });
+  assert.equal(back.apps.g.gone, undefined);
+  assert.equal(entriesOf(back).find((x) => x.e.id === 'g').e.gone, undefined);
+});
+
+test('looks: 3 looks in a row, 12 hours or more apart, that miss an app -> removed (sure), as the daily runs', () => {
+  const HR = 36e5;
+  const t0 = NOW - 10 * DAY;
+  const app = (inst, readAt) => ({ t: 'Gone Gallery', dev: 'Dev', rel: '2024-01-01', inst, readAt });
+  const look = (at, apps, gone) => ({ at, apps, ...(gone ? { gone } : {}), ranks: {}, sr: {}, stat: {} });
+  let d = mergeLook(null, look(t0, { g: app(1000, t0), k: app(50, t0) }), { id: 'x' });
+  d = mergeLook(d, look(t0 + DAY, { g: app(1200, t0 + DAY), k: app(60, t0 + DAY) }), { id: 'x' });
+  const miss = (dd, at) => mergeLook(dd, look(at, { k: app(70, at) }, ['g']), { id: 'x' });
+  const at1 = t0 + 2 * DAY;
+  const m1 = miss(d, at1);
+  assert.deepEqual(m1.apps.g.gone, { at: at1, sure: false });
+  assert.equal(m1.apps.g.miss, 1);
+  // a look 2 hours later counts once; a look that did not read its page changes nothing
+  const m1b = miss(m1, at1 + 2 * HR);
+  assert.equal(m1b.apps.g.miss, 1);
+  const m1c = mergeLook(m1b, look(at1 + DAY, { k: app(70, at1 + DAY) }), { id: 'x' });
+  assert.equal(m1c.apps.g.miss, 1);
+  const m2 = miss(m1c, at1 + 2 * DAY);
+  assert.deepEqual(m2.apps.g.gone, { at: at1, sure: false });
+  const m3 = miss(m2, at1 + 2 * DAY + 12 * HR);
+  assert.deepEqual(m3.apps.g.gone, { at: at1, sure: true });
+  assert.deepEqual(entriesOf(m3).find((x) => x.e.id === 'g').e.gone, { at: at1, sure: true });
+  assert.deepEqual(m3.apps.g.c, d.apps.g.c); // its last counts
+  // found again: a normal member, the misses forgotten
+  const back = mergeLook(m3, look(at1 + 3 * DAY, { g: app(1300, at1 + 3 * DAY), k: app(80, at1 + 3 * DAY) }), { id: 'x' });
+  assert.equal(back.apps.g.gone, undefined);
+  assert.equal(back.apps.g.miss, undefined);
+  assert.equal(back.apps.g.missT, undefined);
+  // a look file saved before looks counted misses (gone, no miss): that look counts as the first
+  const old = { ...m1, apps: { ...m1.apps, g: { ...m1.apps.g } } };
+  delete old.apps.g.miss;
+  delete old.apps.g.missT;
+  const o2 = miss(old, at1 + DAY);
+  assert.deepEqual([o2.apps.g.miss, o2.apps.g.gone.sure], [2, false]);
+  assert.deepEqual([miss(o2, at1 + 2 * DAY).apps.g.miss, miss(o2, at1 + 2 * DAY).apps.g.gone.sure], [3, true]);
+});
+
+test('runLook: Google answers "not found" for very many app pages at once -> no app counts as missing', async () => {
+  const { topic } = makeTopic(addReq(), { id: 'file-manager', rows: [row('com.fm.alpha')] });
+  const base = stub();
+  // 60 earlier members Google still shows, and some it answers "not found" for
+  const client = { ...base, async app(id, cc) { return id.startsWith('com.ok.') ? { ...page('com.fm.alpha'), title: `File Manager ${id.slice(7)}` } : base.app(id, cc); } };
+  const mem = (id) => [id, { t: 'File Manager', genre: 'Tools', rel: '2022-01-01', c: [[NOW - DAY, 1_000_000]] }];
+  const prevOf = (lost) => ({ v: 1, id: 'file-manager', looks: 1, lookAt: NOW - DAY, apps: Object.fromEntries([...Array.from({ length: 60 }, (_, i) => mem(`com.ok.${i}`)), ...Array.from({ length: lost }, (_, i) => mem(`com.lost.${i}`))]) });
+  // 40 of 100 earlier members "not found": an outage or a changed page, not 40 removals
+  const many = await runLook({ topic, cfg, prev: prevOf(40), client, now: NOW, ...FAST });
+  assert.equal(many.stat.missSkipped, 40);
+  assert.equal(many.stat.gone, 0);
+  assert.ok(Object.keys(many.data.apps).filter((id) => id.startsWith('com.lost.')).length === 40);
+  assert.ok(Object.values(many.data.apps).every((a) => !a.gone));
+  // 3 of 63: those 3 are missing
+  const few = await runLook({ topic, cfg, prev: prevOf(3), client, now: NOW, ...FAST });
+  assert.equal(few.stat.missSkipped, undefined);
+  assert.equal(few.stat.gone, 3);
+  assert.deepEqual(few.data.apps['com.lost.0'].gone, { at: NOW, sure: false });
 });
 
 test('freezeDaily: a daily topic view kept as its look gives the same daily numbers', () => {
@@ -519,6 +613,11 @@ test('build: a one-time topic from its look (same per-app fields), topics.json f
   const a2 = f.apps.find((a) => a.id === 'com.fm.alpha');
   assert.equal(a2.d1, 3000); // +3,000 in one day
   assert.deepEqual(a2.spark, [3000]);
+  // a preinstalled app ("preinstalled" in the topic file): "pre" in the look's rows too, like in the daily topics
+  fs.writeFileSync(path.join(dir, 'topics/file-manager.json'), JSON.stringify({ ...readJ(dir, 'topics/file-manager.json'), preinstalled: ['com.fm.beta'] }, null, 2));
+  f = build(dir).t('file-manager');
+  assert.equal(f.apps.find((a) => a.id === 'com.fm.beta').pre, true);
+  assert.ok(!('pre' in f.apps.find((a) => a.id === 'com.fm.alpha')));
   // a daily topic before its first daily run shows its look, with its track
   fs.writeFileSync(path.join(dir, 'topics/file-manager.json'), fs.readFileSync(path.join(dir, 'topics/file-manager.json'), 'utf8').replace('"track": "once"', '"track": "daily"'));
   b = build(dir);

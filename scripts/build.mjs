@@ -1,19 +1,32 @@
 // Turns the saved history into the numbers the page shows, one file per topic (topics/<id>.json):
-//   site/topics.json   list of topics for the page's topic switcher (apps, new apps, found today / yesterday)
+//   site/topics.json   list of topics for the page's topic switcher (apps, new apps, found today / yesterday, gone,
+//                      goneSure)
 //   site/t/<id>.json   the apps of one topic with their numbers (site/data.json = copy of the gallery file, for
 //                      pages still cached with the old address)
+//   site/h/<appId>.json  daily installs history of one app of a daily topic (from data/series.json, scripts/series.mjs
+//                      hFileOf): { id, d0, v, a?, since, upd, away? }, read by the page only on the app's own page
 // One-time topics ("track": "once") come from their latest look (data/once/<id>.json, scripts/once.mjs entriesOf):
 // the same per-app fields, d1 only from two looks, d7/d30/g7 null; topic files and topics.json entries then also have
 // track, lookAt, prevLookAt and looks. A daily topic without daily data yet shows its first look the same way.
 // Per app (computed once, even when the app is in two topics):
-//   d1  = installs per 24 hours from Google's two latest updates of the app's count (data/ticks.json, scripts/ticks.mjs);
-//         apps with no count history yet: installs gained since the previous snapshot, scaled to 24 hours
+//   d1  = installs per day from Google's two latest updates of the app's count, over the whole days between them
+//         (data/ticks.json, scripts/ticks.mjs dailyOf); apps with no count history yet: installs gained since the
+//         previous snapshot, scaled to 24 hours
 //   d7  = average installs per day over about the last 7 days
 //   d30 = average installs per day over about the last 30 days
 //   est = total installs / days since release (a rough estimate, used until history exists)
 //   g   = country andaaj (estimate): [confidence, daily-share lines, total-share lines] (scripts/geo.mjs)
 //   iap / ads = true: the app page says it offers in-app purchases / shows ads; false: not stated (the page shows only
 //               true); left out while the app has not been read since this field was added
+//   pre = true: preinstalled on many phones (scripts/topics.mjs preinstalledTest); Google's count of such an app grows
+//         mainly with Play Store installs, not with new phones. Left out otherwise.
+//   gone = { at, sure }: Google Play no longer shows the app (scripts/gone.mjs; at = first check that found it missing
+//          in every country, sure = confirmed by 3 runs in a row). It keeps its last known numbers (inst, est, d7, d30,
+//          rating, dates, country andaaj, sr), with d1 null and no chart ranks; never "found today". Left out
+//          otherwise.
+//   ld  = a gone app's last known installs a day: the average of its last 7 days with a value in its daily history
+//         (data/series.json, the same numbers as its chart). Left out for other apps.
+//   ldn = the number of those days when it had fewer than 7 (left out at 7).
 // Per app and topic: fd = when the tracker found it in the topic (ms), via = how, base = found by the topic's first
 // run (not counted as "found today"), fl = rule flags (also-vault, ...), sr = search ranks of the topic's rank term.
 import fs from 'node:fs';
@@ -36,10 +49,12 @@ import {
   toLines,
   windowOf,
 } from './geo.mjs';
+import { goneOf } from './gone.mjs';
 import { dailyRates, entriesOf, pointsOf } from './once.mjs';
 import { minutesOf } from './requests.mjs';
+import { awayMap, hFileOf, readSeries, recordAll } from './series.mjs';
 import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
-import { followOf, isDaily, loadTopics, oldData, trackOf } from './topics.mjs';
+import { followOf, isDaily, loadTopics, oldData, preinstalledTest, trackOf } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => {
@@ -51,6 +66,9 @@ const cfg = read('config.json');
 const topics = loadTopics(ROOT);
 const topicIds = new Set(topics.map((T) => T.id));
 const allTopics = loadTopics(ROOT, { once: true });
+// "pre": apps preinstalled on many phones (scripts/topics.mjs preinstalledTest: every topic file's list, config.json
+// counts.preinstalledPrefixes less counts.notPreinstalled)
+const isPre = preinstalledTest(cfg, loadTopics(ROOT, { all: true }));
 // Looks (data/once/<id>.json, written by topic requests). A damaged file only leaves its topic without apps.
 const looks = {};
 for (const T of allTopics) {
@@ -88,6 +106,24 @@ try {
 }
 const checkedAt = lastCheck(ticks, latest);
 const active = googleActive(ticks, checkedAt);
+// Daily installs per UTC day of every app (data/series.json, written by the collector, scripts/series.mjs; steps still
+// only in data/ticks.json are added here in memory): the site/h files below and a gone app's last known daily number.
+// null: a damaged data/series.json (site/h is then left as it is).
+const away = awayMap(apps);
+let series = null;
+let seriesErr = null;
+try {
+  series = readSeries(path.join(ROOT, 'data/series.json'));
+  if (ticks) recordAll(series, ticks, { away });
+} catch (e) {
+  seriesErr = e;
+  series = null;
+}
+// Average of the last 7 days with a value in an app's daily history: { v, n: days } (null: none).
+function lastDays(id, n = 7) {
+  const v = (series?.apps?.[id]?.v || []).filter((x) => Number.isFinite(x)).slice(-n);
+  return v.length ? { v: Math.round(v.reduce((s, x) => s + x, 0) / v.length), n: v.length } : null;
+}
 const rankTop = cfg.rankTop || 30;
 // Search ranks are only shown when they were collected for the topic's current rank term (a changed term shows
 // none until the next daily run). last-run.json: rankTerms { topic: term }, or the older rankTerm (gallery only).
@@ -151,10 +187,15 @@ function rankMoves(id, a) {
 const list = []; // [{ e: the app's numbers, a: its apps.json row }], apps in at least one switched-on topic
 const geoIn = []; // per-app inputs of the country andaaj (below)
 for (const [id, a] of Object.entries(apps)) {
-  if (a.removed || a.stale) continue;
+  // Apps Google Play no longer shows (scripts/gone.mjs: missing in every country; sure after 3 runs in a row) stay on
+  // the page with their last known numbers and a "gone" field: no daily number, no chart ranks.
+  const gone = goneOf(a);
+  if (a.stale && !gone) continue;
   if (!Object.keys(a.topics || {}).some((t) => topicIds.has(t))) continue;
+  const tk = ticks?.apps?.[id];
   let pts = points(id);
-  // Not updated for 3+ days: leave it out. Not in the latest snapshot: show totals but no daily numbers.
+  // Not updated for 3+ days: leave it out (an app gone from Google Play: its last numbers). Not in the latest
+  // snapshot: show totals but no daily numbers.
   let lagDays = pts.length ? (latest - pts.at(-1)[0]) / DAY : Infinity;
   // An app just found by a quick discovery pass has no daily snapshot yet: its first count (inst0) is shown
   // with no daily numbers until the daily job has looked at it.
@@ -162,9 +203,9 @@ for (const [id, a] of Object.entries(apps)) {
   if (manual) {
     pts = [];
     lagDays = Infinity;
-  } else if (lagDays > 3) continue;
+  } else if (lagDays > 3 && !(gone && (pts.length || tk?.length || a.inst0 != null))) continue;
   const fresh = lagDays < 0.5;
-  const inst = manual ? a.inst0 : pts.at(-1)[1];
+  const inst = manual ? a.inst0 : pts.length ? pts.at(-1)[1] : tk?.length ? tk.at(-1)[1] : a.inst0;
   const relT = a.rel ? Date.parse(a.rel) : NaN;
   const age = Number.isNaN(relT) ? null : Math.max(0, Math.floor((latest - relT) / DAY));
   const updDays = a.upd ? Math.max(0, Math.floor((latest - a.upd) / DAY)) : null;
@@ -174,14 +215,17 @@ for (const [id, a] of Object.entries(apps)) {
   const rates = dailyRates(pts);
   // Daily installs from Google's own count updates. Only an app with no count history (older data) falls back to
   // the difference between the two latest snapshots (Google updates each count about once a day, at its own time,
-  // so snapshots less than a day apart can hold a full day of installs or none).
-  const tk = ticks?.apps?.[id];
-  const td = tk ? dailyOf(tk, checkedAt, active) : null;
-  const d1 = tk ? (td ? td.d1 : null) : fresh && rates.length && rates.at(-1).t === pts.at(-1)[0] ? rates.at(-1).v : null;
+  // so snapshots less than a day apart can hold a full day of installs or none). An app back on Google Play after a
+  // time away (data/apps.json "away"): its days count from its return.
+  const td = tk && !gone ? dailyOf(tk, checkedAt, active, away[id]) : null;
+  // a gone app: its daily number at its last count (only for its last known estimate below)
+  const tdLast = gone && tk?.length ? dailyOf(tk, tk.at(-1)[2], active, away[id]) : td;
+  const d1 = gone ? null : tk ? (td ? td.d1 : null) : fresh && rates.length && rates.at(-1).t === pts.at(-1)[0] ? rates.at(-1).v : null;
   // Total shown: the newest exact count (a quick check can be newer than the daily snapshot).
-  const instNow = tk?.length && tk.at(-1)[2] >= (manual ? a.inst0At || 0 : pts.at(-1)[0]) ? tk.at(-1)[1] : inst;
-  const d7 = fresh ? rateOver(pts, 7) : null;
-  const d30 = fresh ? rateOver(pts, 30) : null;
+  const instNow = tk?.length && tk.at(-1)[2] >= (manual ? a.inst0At || 0 : (pts.at(-1)?.[0] ?? 0)) ? tk.at(-1)[1] : inst;
+  // (a gone app: over the days up to its last snapshot)
+  const d7 = fresh || gone ? rateOver(pts, 7) : null;
+  const d30 = fresh || gone ? rateOver(pts, 30) : null;
   // growth: last 7 days vs the 7 days before
   let g7 = null;
   if (d7 != null) {
@@ -200,9 +244,13 @@ for (const [id, a] of Object.entries(apps)) {
     const prev = cut > 0 ? rateOver(pts, 7, cut) : null;
     if (prev) g7 = +(d7 / prev - 1).toFixed(2);
   }
-  // Rough estimate, only until the app has its first daily number, and only with a trustworthy release date.
-  const est = (tk ? d1 == null : pts.length < 2) && relOk ? Math.round(instNow / Math.max(1, age)) : null;
+  // Rough estimate, only until the app has its first daily number, and only with a trustworthy release date (a gone
+  // app: as at its last count).
+  const est = (tk ? (gone ? tdLast?.d1 : d1) == null : pts.length < 2) && relOk ? Math.round(instNow / Math.max(1, age)) : null;
   const last30 = rates.slice(-30).map((r) => r.v);
+  // a gone app: the days after its last count change hold no update (it went missing before Google's next one)
+  if (gone) while (last30.length && last30.at(-1) === 0) last30.pop();
+  const ld = gone ? lastDays(id) : null;
   let cv = null;
   if (last30.length >= 7) {
     const mean = last30.reduce((s, x) => s + x, 0) / last30.length;
@@ -232,8 +280,8 @@ for (const [id, a] of Object.entries(apps)) {
     est,
     cv,
     spark: last30,
-    ranks: a.ranks || {},
-    mv: fresh ? rankMoves(id, a) : {},
+    ranks: gone ? {} : a.ranks || {},
+    mv: fresh && !gone ? rankMoves(id, a) : {},
     score: a.score,
     ratings: a.ratings || 0,
     upd: updDays,
@@ -242,9 +290,15 @@ for (const [id, a] of Object.entries(apps)) {
     // in-app purchases / ads (from the app page; false = not stated; left out while never read)
     ...(typeof a.iap === 'boolean' ? { iap: a.iap } : {}),
     ...(typeof a.ads === 'boolean' ? { ads: a.ads } : {}),
+    // preinstalled on many phones (Google's count grows mainly with Play Store installs, not with new phones)
+    ...(isPre(id) ? { pre: true } : {}),
+    // Google Play no longer shows it: { at: first check that found it missing (ms), sure: confirmed by 3 runs }, and
+    // its last known installs a day (average of its last 7 days with a value in its daily history)
+    ...(gone ? { gone } : {}),
+    ...(gone && ld != null ? { ld: ld.v, ...(ld.n < 7 ? { ldn: ld.n } : {}) } : {}),
   };
   list.push({ e, a });
-  geoIn.push({ e, id, a, manual, t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
+  geoIn.push({ e, id, a, manual, gone: Boolean(gone), t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
 }
 
 // ---- Country andaaj (estimate): the exact worldwide numbers split over countries (scripts/geo.mjs, config.json "geo").
@@ -267,16 +321,18 @@ function andaaj(items) {
     return Object.fromEntries(rev.langs.map((L, j) => [L, row[j + 1] || 0]));
   };
   for (const x of items) {
-    x.snaps = x.manual ? [ranksSnap(x.a)] : windowOf(hist, x.id, x.a, P0);
+    // a gone app: its last known chart ranks (data/apps.json keeps them), so it keeps its last estimate
+    x.snaps = x.manual || x.gone ? [ranksSnap(x.a)] : windowOf(hist, x.id, x.a, P0);
     x.k = chartedOf(x.snaps, G).size;
     x.cat = catOf(x.a, hist, x.id);
     x.pre = isPreinstalled(x.id, x.a.dev, x.inst, G);
     x.n30 = n30Of(x.id);
     x.N = x.n30 ? Object.values(x.n30).reduce((s, v) => s + v, 0) : 0;
-    x.D = x.d7 > 0 ? x.d7 : null;
+    x.D = !x.gone && x.d7 > 0 ? x.d7 : null;
   }
 
-  const cal = calibrate(read('data/geo-calib.json', null), items, latest, G, P0, C);
+  // (apps gone from Google Play have no new numbers: never in the calibration)
+  const cal = calibrate(read('data/geo-calib.json', null), items.filter((x) => !x.gone), latest, G, P0, C);
   for (const id in cal.over) if (!apps[id]) delete cal.over[id];
   for (const [id, days] of Object.entries(cal.over)) {
     if (days >= 7) console.log(`Country andaaj: ${id} installs far above its chart ranks for ${days} days (preinstall, ads, search?)`);
@@ -381,6 +437,7 @@ function countriesOf(rows) {
 const today = dayOf(checkedAt);
 const index = [];
 const files = {};
+const hIds = new Set(); // apps of the daily topics (each gets site/h/<appId>.json)
 // Country andaaj of a look's apps: the same model on the look's chart ranks only (no review languages, no per-country
 // totals), with the daily runs' calibration (data/geo-calib.json, only read here).
 function geoOfLook(rows) {
@@ -450,6 +507,7 @@ for (const T of allTopics) {
     const lookGeo = geoOfLook(lr);
     rows = lr.map(({ e, rec, sr }) => ({
       ...e,
+      ...(isPre(e.id) ? { pre: true } : {}),
       sr,
       fd: Number.isFinite(rec.fd) ? rec.fd : null,
       via: Array.isArray(rec.via) ? rec.via : [],
@@ -457,7 +515,7 @@ for (const T of allTopics) {
       fl: Array.isArray(rec.fl) ? rec.fl : [],
     }));
     const start = Number.isFinite(L.first) ? L.first : L.lookAt;
-    const found = rows.filter((x) => !x.base && x.fd != null);
+    const found = rows.filter((x) => !x.base && x.fd != null && !x.gone);
     files[T.id] = {
       gen: L.lookAt,
       chk: L.lookAt,
@@ -484,9 +542,12 @@ for (const T of allTopics) {
       label: T.label,
       about: T.about || '',
       n: rows.length,
-      new30: rows.filter((x) => x.relOk && x.age <= F.newDays).length,
+      new30: rows.filter((x) => !x.gone && x.relOk && x.age <= F.newDays).length,
       today: found.filter((x) => dayOf(x.fd) === today).length,
       yday: found.filter((x) => dayOf(x.fd) === today - 1).length,
+      // apps no longer on Google Play (shown with their last numbers; in n too); goneSure: of them, removed for sure
+      gone: rows.filter((x) => x.gone).length,
+      goneSure: rows.filter((x) => x.gone?.sure).length,
       start,
       rankTerm: T.find?.rankTerm || T.id,
       rankTop,
@@ -499,8 +560,11 @@ for (const T of allTopics) {
     continue;
   }
   const start = startOf(T);
-  // Found by the tracker (the topic's first run excluded): today / yesterday in India time.
-  const found = rows.filter((x) => !x.base && x.fd != null);
+  // daily installs history files (site/h, below) for the apps of the daily topics
+  for (const x of rows) hIds.add(x.id);
+  // Found by the tracker (the topic's first run excluded; apps gone from Google Play too): today / yesterday in India
+  // time.
+  const found = rows.filter((x) => !x.base && x.fd != null && !x.gone);
   // (the snapshot of the run that switched the topic on is taken at the start of that run, a little before)
   const snaps = start != null ? hist.snaps.filter((t) => t >= start - 3600e3) : rows.length ? hist.snaps : [];
   const topic = { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [] };
@@ -526,9 +590,13 @@ for (const T of allTopics) {
     label: T.label,
     about: T.about || '',
     n: rows.length,
-    new30: rows.filter((x) => x.relOk && x.age <= F.newDays).length,
+    new30: rows.filter((x) => !x.gone && x.relOk && x.age <= F.newDays).length,
     today: found.filter((x) => dayOf(x.fd) === today).length,
     yday: found.filter((x) => dayOf(x.fd) === today - 1).length,
+    // apps no longer on Google Play (shown with their last numbers; in n too); goneSure: of them, removed for sure (3
+    // checks in a row), the others are "not found" while the tracker checks again
+    gone: rows.filter((x) => x.gone).length,
+    goneSure: rows.filter((x) => x.gone?.sure).length,
     start,
     rankTerm: T.find?.rankTerm || T.id,
     rankTop,
@@ -541,8 +609,40 @@ for (const T of allTopics) {
 const site = path.join(ROOT, 'site');
 fs.mkdirSync(path.join(site, 't'), { recursive: true });
 for (const [id, f] of Object.entries(files)) fs.writeFileSync(path.join(site, 't', `${id}.json`), JSON.stringify(f));
-// Files of topics that were switched off or renamed go away (upload.mjs uploads every file in site/t).
+// Files of topics that were switched off or renamed go away (upload.mjs sends the files of site/t that changed).
 for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') && !files[f.slice(0, -5)]) fs.rmSync(path.join(site, 't', f));
+
+// ---- Daily installs history of each app: site/h/<appId>.json (scripts/series.mjs hFileOf), the chart on the app's
+// page, for every app of a daily topic with at least one day of data (the page says so for the others). From
+// data/series.json (written by the collector; steps still only in data/ticks.json are added here in memory), with the
+// days the app was not on Google Play (data/apps.json "away"). Written only when its content changed; files of apps no
+// longer in a daily topic are deleted. A damaged data/series.json leaves site/h as it is.
+let hStat = null;
+try {
+  if (!series) throw seriesErr || new Error('no series');
+  const hDir = path.join(site, 'h');
+  fs.mkdirSync(hDir, { recursive: true });
+  const want = new Map();
+  for (const id of [...hIds].sort()) {
+    if (!/^[A-Za-z0-9_.]+$/.test(id)) continue; // an app id is a package name: never a path
+    const h = hFileOf(id, series.apps[id], away[id]);
+    if (h) want.set(`${id}.json`, JSON.stringify(h));
+  }
+  hStat = { files: want.size, wrote: 0, removed: 0 };
+  for (const [f, text] of want) {
+    const p = path.join(hDir, f);
+    if (fs.existsSync(p) && fs.readFileSync(p, 'utf8') === text) continue;
+    fs.writeFileSync(p, text);
+    hStat.wrote++;
+  }
+  for (const f of fs.readdirSync(hDir)) {
+    if (want.has(f)) continue;
+    fs.rmSync(path.join(hDir, f), { force: true, recursive: true });
+    hStat.removed++;
+  }
+} catch (e) {
+  console.log(`::warning::Daily installs history files (site/h) not updated: ${e.message}`);
+}
 const def = files[cfg.defaultTopic] ? cfg.defaultTopic : allTopics[0]?.id ?? null;
 // GitHub minutes (rough, scripts/requests.mjs minutesOf): per topic "mins" = its minutes a day in the daily crawling
 // (one-time topics: what "Track daily" would add); "minutes" = the daily crawling's total a day and a month, the
@@ -559,7 +659,8 @@ fs.writeFileSync(
 const old = files.gallery || (def && files[def]);
 if (old) fs.writeFileSync(path.join(site, 'data.json'), JSON.stringify(old));
 console.log(
-  `site/topics.json: ${index.map((x) => `${x.id} ${x.n} apps (found today ${x.today})`).join(', ')}; ${list.length} apps in all, ` +
+  `site/topics.json: ${index.map((x) => `${x.id} ${x.n} apps (found today ${x.today}${x.gone ? `, ${x.gone} gone from Google Play` : ''})`).join(', ')}; ${list.length} apps in all, ` +
     `${hist.snaps.length} snapshots` +
-    (geoOut ? `, country andaaj ${JSON.stringify(geoOut.n)}` : '')
+    (geoOut ? `, country andaaj ${JSON.stringify(geoOut.n)}` : '') +
+    (hStat ? `; site/h: ${hStat.files} apps with daily history (${hStat.wrote} written, ${hStat.removed} removed)` : '')
 );

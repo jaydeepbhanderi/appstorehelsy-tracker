@@ -65,6 +65,20 @@ export function loadTopics(root, { all = false, once = false } = {}) {
 // Follow settings of a topic: config.json "defaults" overridden by the topic's own "follow".
 export const followOf = (topic, cfg) => ({ ...(cfg?.defaults || {}), ...(topic?.follow || {}) });
 
+// Apps that come preinstalled on many phones (the page's "pre" flag): Google's install count of such an app grows
+// mainly with Play Store installs, not with new phones, so its daily installs are far below its phone numbers.
+// An app is preinstalled when it is in a topic file's "preinstalled" list (any topic) or config.json geo.preinstalled,
+// or its id starts with one of config.json counts.preinstalledPrefixes (the phone makers' system apps) and it is not in
+// counts.notPreinstalled (phone makers' apps people download from Google Play: Xiaomi Home, Nothing X, ...). Google's
+// own apps count only by those lists (Google Photos, Calendar, Messages are; Authenticator, Tasks, PhotoScan are not).
+// Returns (appId) => true / false.
+export function preinstalledTest(cfg, topics = []) {
+  const ids = new Set([...(cfg?.geo?.preinstalled || []), ...topics.flatMap((t) => (Array.isArray(t?.preinstalled) ? t.preinstalled : []))]);
+  const not = new Set((cfg?.counts?.notPreinstalled || []).filter((x) => typeof x === 'string'));
+  const any = (cfg?.counts?.preinstalledPrefixes || []).filter((p) => typeof p === 'string' && p);
+  return (id) => typeof id === 'string' && (ids.has(id) || (!not.has(id) && any.some((p) => id.startsWith(p))));
+}
+
 // Fingerprints of a topic's settings (data/topics-state.json): h = rules and the follow sizes (verdicts depend on
 // them), f = find (where the tracker looks). A change is noticed by the next run (scripts/discover.mjs syncTopics).
 const hash = (v) => crypto.createHash('sha1').update(JSON.stringify(v ?? null)).digest('hex').slice(0, 12);

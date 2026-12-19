@@ -5,7 +5,8 @@
 // 2. Exact install count of the followed apps, kept in data/ticks.json (see scripts/ticks.mjs). Google updates each
 //    app's count about once a day at its own time; checking every few hours shows when, so daily installs come from
 //    Google's real updates and appear the same day for a newly found app. Tiered (config.json "counts", ticks.mjs
-//    countDue): older apps with few daily installs are counted every 8 hours, all others at every pass.
+//    countDue): older apps with few daily installs are counted every 8 hours, all others at every pass. Google's update
+//    steps also go to data/series.json for good (scripts/series.mjs; the daily run does the same).
 // Nothing else is changed; the daily run (scripts/collect.mjs) judges every followed app again. A code push runs no
 // quick pass (QUICK_SKIP, set by the workflow) unless the push also collected.
 import gplay from 'google-play-scraper';
@@ -13,12 +14,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { busy, discover, isNotFound, makeGate, settleMs, syncTopics, topicStarts } from './discover.mjs';
+import { foundStep, quickMiss, tooManyMissing } from './gone.mjs';
+import { awayMap, updateSeriesFile } from './series.mjs';
 import { addCheck, countDue, googleActive, newTicks, observe, prune } from './ticks.mjs';
 import { loadTopics, oldData } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = (f) => path.join(ROOT, f);
 const TICKS_FILE = P('data/ticks.json');
+const SERIES_FILE = P('data/series.json');
 const RUN_FILE = P('data/last-run.json');
 const STATE_FILE = P('data/topics-state.json');
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
@@ -98,6 +102,7 @@ else if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
 // one try per request here (the loop below tries again once), 30 seconds at most.
 const requestOptions = { timeout: { request: 30000 }, retry: { limit: 0 } };
 let st = null;
+let appsChanged = false; // missing / found again (scripts/gone.mjs)
 if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
   console.log('Counts were checked less than an hour ago: count check skipped.');
 } else if (ticks) {
@@ -114,24 +119,45 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
   st = { at: now, apps: followed.length, due: due.length, later: later.length, ok: due.length - ids.length, fail: 0, stop: null };
   // 2 pages at a time; "too many requests" pauses a minute once, then one at a time, slower; a second one stops.
   const gate = makeGate({ n: 2, gapMs: 300, pauses: 1 });
+  // Apps "not found" in the app's own country, the US and India: [[appId, time]] (scripts/gone.mjs: only missAt, the
+  // daily run decides whether an app is removed)
+  const missing = [];
   await gate.each(
     ids,
     async (id) => {
       try {
-        const d = await gate.ask(() => gplay.app({ appId: id, lang: 'en', country: apps[id].cc || 'us', requestOptions }));
+        let d = null;
+        let err = null;
+        for (const c of [...new Set([apps[id].cc || 'us', 'us', 'in'])]) {
+          try {
+            d = await gate.ask(() => gplay.app({ appId: id, lang: 'en', country: c, requestOptions }));
+            break;
+          } catch (e) {
+            err = e;
+            if (!isNotFound(e)) break;
+          }
+        }
+        if (!d) throw err;
         if (Number.isFinite(d.maxInstalls) && d.maxInstalls > 0) {
           observe(ticks, id, Date.now(), d.maxInstalls);
           st.ok++;
         } else st.fail++;
+        if (foundStep(apps[id])) appsChanged = true;
         failRow = 0;
       } catch (e) {
         st.fail++;
         if (gate.stop) st.stop ||= gate.stop; // Google is limiting us: ask nothing more
-        else if (!isNotFound(e) && !busy(e) && ++failRow >= 6) st.stop = gate.stop = '6 failures in a row';
+        else if (isNotFound(e)) missing.push([id, Date.now()]);
+        else if (!busy(e) && ++failRow >= 6) st.stop = gate.stop = '6 failures in a row';
       }
     },
     stopAt,
   );
+  if (missing.length) {
+    st.missing = missing.length;
+    if (tooManyMissing(missing.length, st.ok)) console.log(`::warning::Quick count check: "not found" for ${missing.length} apps; not counted as missing.`);
+    else for (const [id, t] of missing) if (quickMiss(apps[id], t)) appsChanged = true;
+  }
   if (!st.stop && st.ok + st.fail < due.length && Date.now() > stopAt) st.stop = 'time limit (10 min)';
   st.pauses = gate.paused;
   console.log(JSON.stringify(st));
@@ -141,13 +167,17 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
   if (!st.ok) console.log('::warning::Quick count check: Google Play answered for no app. No counts saved.');
   else {
     if (st.stop) console.log(`::warning::Quick count check stopped early (${st.stop}); ${st.ok} of ${due.length} due apps checked.`);
+    // Google's update steps are kept for good in data/series.json (scripts/series.mjs), before old rows are pruned.
+    const sr = updateSeriesFile(SERIES_FILE, ticks, { keepIds: new Set(Object.keys(apps)), now, away: awayMap(apps) });
+    if (sr) st.series = sr.added;
     prune(ticks, now, new Set(Object.keys(apps)));
     fs.writeFileSync(TICKS_FILE, JSON.stringify(ticks));
   }
 }
 
-// ---- 3. Save what discovery found (apps, verdicts), the topics' keys and the pass's stats (data/last-run.json)
-if (disc) fs.writeFileSync(P('data/apps.json'), JSON.stringify(apps));
+// ---- 3. Save what discovery found (apps, verdicts) and apps found missing or back, the topics' keys and the pass's
+// stats (data/last-run.json)
+if (disc || appsChanged) fs.writeFileSync(P('data/apps.json'), JSON.stringify(apps));
 if (disc || changed.length) fs.writeFileSync(P('data/seen.json'), JSON.stringify(seen));
 if (JSON.stringify(state) !== state0) fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 1));
 if (disc || st) {

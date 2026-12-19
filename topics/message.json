@@ -56,7 +56,7 @@
     "minInstallsOld": 100000,
     "risingMinDaily": 2000
   },
-  "preinstalled": [],
+  "preinstalled": ["com.google.android.apps.messaging"],
   "made": {
     "by": "request",
     "issue": 5,

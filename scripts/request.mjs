@@ -100,6 +100,7 @@ export async function runRequest(req, ctx) {
       `- Apps in the topic: **${fmt(s.n)}** (${fmt(s.new30)} released in the last 30 days, ${fmt(s.ranked)} in a Top Free chart)`,
     ];
     if (data.looks > 1) lines.push(`- New since the previous look: ${fmt(s.found)}; apps with installs a day from the two looks: ${fmt(s.withDaily)}`);
+    if (s.gone) lines.push(`- Not found on Google Play: ${fmt(s.gone)} (their page was not found in any country tried; the page keeps them with their last numbers, marked "not found", and "removed" after 3 looks in a row without them)`);
     const mins = Math.max(1, Math.round(st.ms / 6e4));
     if (st.ms) lines.push(`- The look took ${mins} ${mins === 1 ? 'minute' : 'minutes'} (${fmt(st.req)} Google Play requests${st.cut ? `; cut short by the time limit at the ${st.cut}` : ''}${st.stop ? `; Google Play asked to slow down (${md(st.stop)})` : ''}).`);
     return lines;

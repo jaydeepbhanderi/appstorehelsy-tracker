@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCheck, countDue, dailyOf, DAY, googleActive, lastCheck, newTicks, observe, prune, updatesOf } from './ticks.mjs';
+import { addCheck, countDue, dailyOf, DAY, googleActive, lastCheck, newTicks, observe, prune, updatesOf, wholeDays } from './ticks.mjs';
 
 const H = 3600e3;
 const T0 = Date.UTC(2026, 11, 18, 5, 27);
@@ -43,14 +43,61 @@ test('dailyOf: the first update counts as one day of installs (not scaled by the
   assert.deepEqual(dailyOf(rows, T0 + 8 * H), { d1: 3000, at: T0 + 2 * H, first: true });
 });
 
-test('dailyOf: two updates a day apart -> installs between them per 24 hours', () => {
+test('dailyOf: two updates a day apart -> the installs of the later update, as one day', () => {
   const rows = rowsOf([[0, 100], [4, 1100], [24, 1100], [28, 2300], [32, 2300]]);
   const r = dailyOf(rows, T0 + 32 * H);
   assert.equal(r.d1, 1200);
   assert.equal(r.first, false);
-  // 30 hours between the updates -> scaled to 24 hours
+  // 30 hours between the estimated update times is still one day of Google's (about daily) updates: whole days, so
+  // the step is not scaled down to 24 hours
   const rows2 = rowsOf([[0, 100], [4, 1100], [30, 1100], [34, 2350]]);
-  assert.equal(dailyOf(rows2, T0 + 34 * H).d1, 1000);
+  assert.equal(dailyOf(rows2, T0 + 34 * H).d1, 1250);
+});
+
+test('dailyOf: consecutive daily updates with noisy estimated times -> exactly the step', () => {
+  // Google adds exactly 1000 a day, a day apart; the checks come at uneven times (GitHub starts runs late and drops
+  // some), so the estimated update times (middle of the gap between checks) are 28.5, 19 and 23 hours apart.
+  // Dividing by those hours would give 842, 1263 and 1043 a day.
+  const checks = [0, 6, 9, 24, 30, 42, 48, 54, 56, 60, 66, 90, 96];
+  const real = [7.5, 31.5, 55.5, 79.5]; // Google's real updates (hours after T0)
+  const count = (h) => 50000 + 1000 * real.filter((u) => u <= h).length;
+  let n2 = 0;
+  for (let n = 2; n <= checks.length; n++) {
+    const seen = checks.slice(0, n);
+    const rows = rowsOf(seen.map((h) => [h, count(h)]));
+    const r = dailyOf(rows, T0 + seen.at(-1) * H);
+    if (!r) continue;
+    assert.equal(r.d1, 1000, `checks up to ${seen.at(-1)} h`);
+    if (!r.first) n2++;
+  }
+  assert.equal(n2, 8);
+  assert.deepEqual(updatesOf(rowsOf(checks.map((h) => [h, count(h)]))).map((u) => (u.t - T0) / H), [7.5, 36, 55, 78]);
+  // very uneven gaps: an update estimated 8.5 hours after the previous one, then one 28.5 hours after that
+  const uneven = rowsOf([[0, 100], [2, 1100], [17, 2100], [20, 2100], [50, 3100], [52, 3100]]);
+  const U = updatesOf(uneven);
+  assert.deepEqual(U.map((u) => (u.t - T0) / H), [1, 9.5, 38]);
+  assert.equal(dailyOf(uneven, T0 + 52 * H).d1, 1000); // 28.5 h apart -> 1 day (not 1000 / 1.19 = 842)
+  assert.equal(dailyOf(rowsOf([[0, 100], [2, 1100], [17, 2100], [18, 2100]]), T0 + 18 * H).first, true); // 8.5 h: not a day
+});
+
+test('dailyOf: no update for a day (2-day gap) -> half the step per day', () => {
+  // updates seen at ~1 h and ~49 h: Google skipped the app for a day, so the +2000 is two days of installs
+  const rows = rowsOf([[0, 100], [2, 1100], [24, 1100], [28, 1100], [48, 1100], [50, 3100], [54, 3100]]);
+  const r = dailyOf(rows, T0 + 54 * H);
+  assert.equal(r.first, false);
+  assert.equal(r.d1, 1000);
+  // 40 hours apart also rounds to 2 days, 35 hours to 1
+  assert.equal(dailyOf(rowsOf([[0, 100], [2, 1100], [40, 1100], [42, 3100]]), T0 + 42 * H).d1, 1000);
+  assert.equal(dailyOf(rowsOf([[0, 100], [2, 1100], [35, 1100], [37, 3100]]), T0 + 37 * H).d1, 2000);
+});
+
+test('dailyOf: an update in two steps after a previous daily update is one day, measured whole', () => {
+  // daily update at ~1 h, then the next day +3224 at ~25 h and +62 three hours later (merged): 3286 for the day
+  const rows = rowsOf([[0, 496145], [2, 499431], [24, 499431], [26, 502655], [30, 502717], [34, 502717]]);
+  const U = updatesOf(rows);
+  assert.equal(U.length, 2);
+  const r = dailyOf(rows, T0 + 34 * H);
+  assert.deepEqual(r, { d1: 3286, at: T0 + 25 * H, first: false });
 });
 
 test('dailyOf: an update in two steps is measured whole', () => {
@@ -69,11 +116,11 @@ test('dailyOf: a short gap between daily checks no longer doubles or zeroes the 
   assert.ok(Math.abs(r.d1 - 1100) <= 110, String(r.d1));
 });
 
-test('dailyOf: tracking started days before the first update -> spread over those days', () => {
+test('dailyOf: tracking started days before the first update -> spread over those whole days', () => {
   const rows = rowsOf([[0, 100], [24, 100], [48, 100], [60, 400]]);
   const r = dailyOf(rows, T0 + 60 * H);
   assert.equal(r.first, true);
-  assert.equal(r.d1, Math.round(300 / (54 / 24)));
+  assert.equal(r.d1, 150); // update at ~54 h: 2 whole days since tracking started
 });
 
 test('dailyOf: no update for 2.5 days -> 0 while Google updates other apps, null while it pauses', () => {
@@ -82,6 +129,29 @@ test('dailyOf: no update for 2.5 days -> 0 while Google updates other apps, null
   assert.equal(dailyOf(rows, T0 + 70 * H, false), null);
   const never = rowsOf([[0, 7], [70, 7]]);
   assert.equal(dailyOf(never, T0 + 70 * H, true).d1, 0);
+});
+
+test('dailyOf: back on Google Play after a time away -> null until its count changes, then from its return', () => {
+  // +1000 a day while on Google Play; away (page not found) from 30 h to 120 h (last miss): no installs then
+  const rows = rowsOf([[0, 100], [4, 1100], [24, 1100], [28, 2100], [29, 2100]]);
+  const away = [[T0 + 30 * H, T0 + 120 * H]];
+  // found again at 126 h with the same count: no number yet (the old rule said 0: no update for 2.5 days)
+  rows.at(-1)[2] = T0 + 126 * H;
+  assert.equal(dailyOf(rows, T0 + 126 * H, true).d1, 0);
+  assert.equal(dailyOf(rows, T0 + 126 * H, true, away), null);
+  // Google's first update after the return (+1000 at ~130 h): one day of installs, not 1000 / 4 days
+  const r2 = rowsOf([[0, 100], [4, 1100], [24, 1100], [28, 2100], [29, 2100], [126, 2100], [132, 3100]]);
+  assert.equal(dailyOf(r2, T0 + 132 * H, true).d1, 250);
+  assert.equal(dailyOf(r2, T0 + 132 * H, true, away).d1, 1000);
+  // back for more than 2.5 days without a count change: 0 (while Google updates other apps)
+  const r3 = rowsOf([[0, 100], [4, 1100], [24, 1100], [28, 2100], [29, 2100], [126, 2100], [184, 2100]]);
+  assert.equal(dailyOf(r3, T0 + 184 * H, true, away).d1, 0);
+  assert.equal(dailyOf(r3, T0 + 184 * H, false, away), null);
+  // missing in one check only (a few hours): its update that day is a normal day of installs
+  const r4 = rowsOf([[0, 100], [4, 1100], [24, 1100], [34, 2100]]);
+  assert.equal(dailyOf(r4, T0 + 34 * H, true, [[T0 + 30 * H, T0 + 30 * H]]).d1, 1000);
+  // an older time away changes nothing once the app has had updates since
+  assert.equal(dailyOf(r4, T0 + 34 * H, true, [[T0 - 90 * H, T0 - 80 * H]]).d1, 1000);
 });
 
 test('dailyOf: not seen by a check for over a day (removed, failed) -> null', () => {
@@ -140,6 +210,15 @@ test('dailyOf: after days without checks, the update is dated near the first che
 test('dailyOf: a single update is marked first (it can be the tail of an update that began before tracking)', () => {
   const rows = rowsOf([[0, 502655], [3, 502717], [8, 502717]]);
   assert.deepEqual(dailyOf(rows, T0 + 8 * H), { d1: 62, at: T0 + 1.5 * H, first: true });
+});
+
+test('wholeDays: at least 1, rounded', () => {
+  assert.equal(wholeDays(0), 1);
+  assert.equal(wholeDays(15 * H), 1);
+  assert.equal(wholeDays(35.9 * H), 1);
+  assert.equal(wholeDays(36 * H), 2);
+  assert.equal(wholeDays(47 * H), 2);
+  assert.equal(wholeDays(84 * H), 4);
 });
 
 test('addCheck and lastCheck', () => {

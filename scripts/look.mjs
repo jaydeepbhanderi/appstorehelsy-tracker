@@ -10,6 +10,7 @@
 // Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
 // that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
 import { bucketNum, busy, isNotFound, isoDate, listJobs, makeGate, playClient, prepTopics, saveIcon, searchJobs, searchYear, statusOf, viaCountry } from './discover.mjs';
+import { tooManyMissing } from './gone.mjs';
 import { mergeLook } from './once.mjs';
 import { classify, followOk, prefilter } from './topics.mjs';
 
@@ -213,6 +214,13 @@ export async function runLook(o) {
   if (visited < ids.length) stat.cut ||= pageStop || pGate.stop ? null : 'app pages';
   stat.stop ||= pageStop || pGate.stop;
   stat.dropped = dropped.length;
+  // Google answered "not found" for very many apps at once (an outage, a changed page): no app counts as missing in
+  // this look (as the daily runs, scripts/gone.mjs tooManyMissing)
+  if (gone.length && tooManyMissing(gone.length, stat.pages)) {
+    stat.missSkipped = gone.length;
+    log(`"Not found" for ${gone.length} app pages (${stat.pages} answered): not counted as missing in this look.`);
+    gone.length = 0;
+  }
   stat.gone = gone.length;
   log(`App pages: ${stat.pages} read, ${stat.pageFail} failed, ${Object.keys(members).length} in the topic${pageStop ? ` (stopped: ${pageStop})` : ''}.`);
   if (ids.length && (!stat.pages || stat.pageFail > stat.pages)) {

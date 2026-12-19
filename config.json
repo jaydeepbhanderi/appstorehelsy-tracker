@@ -92,12 +92,48 @@
     "dropAfterUnseenDays": 45,
     "dropBelowDaily": 100,
     "forgetAfterUnseenDays": 120,
-    "leaveAfterDrops": 3
+    "leaveAfterDrops": 3,
+    "forgetRemovedAfterDays": 365,
+    "removedCheckDays": 30,
+    "removedCheckEveryDays": 7
   },
   "counts": {
     "slowBelowDaily": 200,
     "slowEveryHours": 20,
-    "fastMinInstalls": 100000
+    "fastMinInstalls": 100000,
+    "preinstalledPrefixes": [
+      "com.samsung.",
+      "com.sec.android.",
+      "com.coloros.",
+      "com.oplus.",
+      "com.heytap.",
+      "com.miui.",
+      "com.mi.android.",
+      "com.xiaomi.",
+      "com.transsion.",
+      "com.vivo.",
+      "com.bbk.",
+      "com.huawei.",
+      "com.hihonor.",
+      "com.motorola.",
+      "com.oneplus.",
+      "com.realme.",
+      "com.nothing.",
+      "com.asus.",
+      "com.sonymobile.",
+      "com.lge.",
+      "com.zte.",
+      "com.tcl."
+    ],
+    "notPreinstalled": [
+      "com.xiaomi.smarthome",
+      "com.xiaomi.wearable",
+      "com.xiaomi.hm.health",
+      "com.nothing.smartcenter",
+      "com.realme.link",
+      "com.huawei.health",
+      "com.huawei.smarthome"
+    ]
   },
   "rankTop": 30,
   "chartNum": 200,

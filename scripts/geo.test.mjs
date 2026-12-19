@@ -33,6 +33,7 @@ import {
   refreshE,
   calibrate,
 } from './geo.mjs';
+import { hFileOf, readSeries, recordAll } from './series.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -386,17 +387,22 @@ function tmpRepo() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'geo-build-'));
   fs.mkdirSync(path.join(tmp, 'scripts'));
   fs.mkdirSync(path.join(tmp, 'data'));
-  for (const f of ['build.mjs', 'discover.mjs', 'geo.mjs', 'once.mjs', 'requests.mjs', 'ticks.mjs', 'topics.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
+  for (const f of ['build.mjs', 'discover.mjs', 'geo.mjs', 'gone.mjs', 'once.mjs', 'requests.mjs', 'series.mjs', 'ticks.mjs', 'topics.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
   fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(tmp, 'config.json'));
   // build.mjs -> requests.mjs (GitHub minutes) -> discover.mjs imports google-play-scraper
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(tmp, 'node_modules'));
   fs.cpSync(path.join(TROOT, 'topics'), path.join(tmp, 'topics'), { recursive: true });
-  for (const f of ['apps.json', 'history.json', 'last-run.json', 'ticks.json']) {
+  for (const f of ['apps.json', 'history.json', 'last-run.json', 'ticks.json', 'series.json']) {
     if (fs.existsSync(path.join(ROOT, 'data', f))) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(tmp, 'data', f));
   }
   return tmp;
 }
-const siteFiles = (tmp) => ['site/topics.json', 'site/data.json', ...fs.readdirSync(path.join(tmp, 'site/t')).sort().map((f) => 'site/t/' + f)];
+const siteFiles = (tmp) => [
+  'site/topics.json',
+  'site/data.json',
+  ...fs.readdirSync(path.join(tmp, 'site/t')).sort().map((f) => 'site/t/' + f),
+  ...(fs.existsSync(path.join(tmp, 'site/h')) ? fs.readdirSync(path.join(tmp, 'site/h')).sort().map((f) => 'site/h/' + f) : []),
+];
 
 // Property tests on today's real data (data/*.json), chart ranks only, in a temporary copy of the repo.
 test('build on real data: lines add up, totals add up, a second build changes nothing', () => {
@@ -530,6 +536,113 @@ test('build: iap / ads flags only when known', () => {
     assert.equal(row(no).iap, false);
     assert.equal(row(no).ads, false);
     assert.ok(!('iap' in row(unknown)) && !('ads' in row(unknown)));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// Daily installs history files (site/h/<appId>.json, scripts/series.mjs hFileOf) for every app of a daily topic with
+// a day of data: written only when their content changed, deleted with the app. And "pre" for preinstalled apps.
+test('build: daily installs history files (site/h) and the preinstalled flag', () => {
+  const tmp = tmpRepo();
+  try {
+    const build = () => execFileSync(process.execPath, [path.join(tmp, 'scripts/build.mjs')], { encoding: 'utf8' });
+    const rd = (f) => JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8'));
+    const hList = () => fs.readdirSync(path.join(tmp, 'site/h')).sort();
+    const want = () => {
+      const series = readSeries(path.join(tmp, 'data/series.json'));
+      recordAll(series, rd('data/ticks.json'));
+      const ids = new Set();
+      for (const f of fs.readdirSync(path.join(tmp, 'site/t'))) for (const a of rd(`site/t/${f}`).apps) ids.add(a.id);
+      return new Map([...ids].map((id) => [id, hFileOf(id, series.apps[id])]).filter(([, h]) => h));
+    };
+    assert.match(build(), /site\/h: \d+ apps with daily history \(\d+ written, 0 removed\)/);
+    const W = want();
+    assert.ok(W.size > 50, `${W.size} history files`);
+    assert.deepEqual(hList(), [...W.keys()].sort().map((id) => `${id}.json`));
+    for (const [id, h] of W) {
+      const f = rd(`site/h/${id}.json`);
+      assert.deepEqual(f, h, id);
+      assert.deepEqual(Object.keys(f).filter((k) => k !== 'a'), ['id', 'd0', 'v', 'since', 'upd']);
+      assert.match(f.d0, /^\d{4}-\d\d-\d\d$/);
+      assert.ok(f.v.length >= 1 && f.v.every((x) => x === null || (Number.isInteger(x) && x >= 0)), id);
+    }
+    // the same data again: no file is written (so upload.mjs sends none of them)
+    const mt = new Map(hList().map((f) => [f, fs.statSync(path.join(tmp, 'site/h', f)).mtimeMs]));
+    assert.match(build(), /\(0 written, 0 removed\)/);
+    for (const [f, t] of mt) assert.equal(fs.statSync(path.join(tmp, 'site/h', f)).mtimeMs, t, f);
+    // an app that left every topic loses its file; an app with a new day of installs gets them in its file
+    const apps = rd('data/apps.json');
+    const [left, grew] = [...W.keys()].filter((id) => apps[id] && !apps[id].removed && !apps[id].stale);
+    delete apps[left].topics;
+    fs.writeFileSync(path.join(tmp, 'data/apps.json'), JSON.stringify(apps));
+    const ticks = rd('data/ticks.json');
+    const r = ticks.apps[grew].at(-1);
+    ticks.apps[grew].push([r[2] + DAY, r[1] + 4321, r[2] + DAY]);
+    fs.writeFileSync(path.join(tmp, 'data/ticks.json'), JSON.stringify(ticks));
+    assert.match(build(), /\(1 written, 1 removed\)/);
+    assert.ok(!fs.existsSync(path.join(tmp, `site/h/${left}.json`)));
+    const sum = (v) => v.reduce((t, x) => t + (x || 0), 0);
+    const g = rd(`site/h/${grew}.json`);
+    assert.equal(sum(g.v) - sum(W.get(grew).v), 4321);
+    assert.equal(g.d0, W.get(grew).d0);
+    assert.ok(g.upd > W.get(grew).upd);
+    // preinstalled: Google's and the phone makers' own apps, never other apps
+    const gal = rd('site/t/gallery.json');
+    const row = (id) => gal.apps.find((a) => a.id === id);
+    for (const id of ['com.google.android.apps.photos', 'com.coloros.gallery3d']) if (row(id)) assert.equal(row(id).pre, true, id);
+    if (row('com.amazon.clouddrive.photos')) assert.ok(!('pre' in row('com.amazon.clouddrive.photos')));
+    assert.ok(gal.apps.every((a) => !('pre' in a) || a.pre === true));
+    assert.ok(gal.apps.some((a) => a.pre) && gal.apps.filter((a) => a.pre).length < gal.apps.length / 10);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+// Apps Google Play no longer shows (scripts/gone.mjs) stay in their topic with their last numbers and "gone": no daily
+// number, no chart ranks, not counted as found today, counted in topics.json "gone"; their history file stays.
+test('build: apps gone from Google Play stay, with their last numbers', () => {
+  const tmp = tmpRepo();
+  try {
+    const build = () => execFileSync(process.execPath, [path.join(tmp, 'scripts/build.mjs')], { encoding: 'utf8' });
+    const rd = (f) => JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8'));
+    const apps = rd('data/apps.json');
+    const ticks = rd('data/ticks.json');
+    const chk = Math.max(...rd('data/history.json').snaps, ...(ticks.checks || []));
+    const ids = Object.keys(apps).filter((id) => apps[id].topics?.gallery && !apps[id].removed && !apps[id].stale && ticks.apps[id]?.length && Object.keys(apps[id].ranks || {}).length);
+    const [sure, maybe] = ids;
+    assert.ok(sure && maybe);
+    for (const a of Object.values(apps)) if (a.topics?.gallery) a.topics.gallery.base = true;
+    fs.writeFileSync(path.join(tmp, 'data/apps.json'), JSON.stringify(apps));
+    build();
+    const before = rd('site/t/gallery.json');
+    const was = (id) => before.apps.find((a) => a.id === id);
+    assert.ok(was(sure) && was(maybe));
+    // removed for sure (3 runs in a row), and found today by a new search (still not "found today": it is gone)
+    Object.assign(apps[sure], { removed: true, removedAt: new Date(chk).toISOString().slice(0, 10), missAt: chk - 2 * DAY, miss: 3 });
+    apps[sure].topics.gallery = { ...apps[sure].topics.gallery, base: false, fd: chk - 60e3 };
+    // missing since the last check only (not sure yet)
+    Object.assign(apps[maybe], { missAt: chk - 3600e3, miss: 1, missT: chk - 3600e3 });
+    fs.writeFileSync(path.join(tmp, 'data/apps.json'), JSON.stringify(apps));
+    assert.match(build(), /gallery \d+ apps \(found today 0, 2 gone from Google Play\)/);
+    const gal = rd('site/t/gallery.json');
+    const row = (id) => gal.apps.find((a) => a.id === id);
+    assert.deepEqual(row(sure).gone, { at: chk - 2 * DAY, sure: true });
+    assert.deepEqual(row(maybe).gone, { at: chk - 3600e3, sure: false });
+    for (const id of [sure, maybe]) {
+      const x = row(id);
+      assert.equal(x.d1, null, id);
+      assert.deepEqual(x.ranks, {}, id);
+      assert.deepEqual(x.mv, {}, id);
+      assert.equal(x.inst, was(id).inst, id);
+      assert.ok(fs.existsSync(path.join(tmp, `site/h/${id}.json`)), id);
+    }
+    assert.equal(gal.apps.length, before.apps.length);
+    assert.equal(gal.apps.filter((a) => a.gone).length, 2);
+    const it = rd('site/topics.json').topics.find((t) => t.id === 'gallery');
+    assert.equal(it.gone, 2);
+    assert.equal(it.today, 0);
+    assert.equal(it.n, gal.apps.length);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

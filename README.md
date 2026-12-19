@@ -12,7 +12,8 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   photo lock/hide apps, editor, cleaner, slideshow ane photo-sharing apps **nathi** aavti.
 - Darek app no **roj na install (worldwide)**: Google darek app no saacho install aankdo divas ma lagbhag ek vaar badle
   chhe (darek app no samay alag). Tracker darek 6 kalake aankda tapase chhe ane Google na chhella be update vachche
-  umerayela install, 24 kalak pramane batave chhe (`scripts/ticks.mjs`). **Total** = Google no saacho kul aankdo.
+  umerayela install, aakha divas pramane batave chhe (`scripts/ticks.mjs`). **Total** = Google no saacho kul aankdo.
+  Vadhu: niche "Roj na install: aa aankdo shu chhe".
 - **Navi apps jaate aave chhe**: "+ Add app" button have nathi. Topic ma navi app aave to tracker te pote shodhi ne
   umere chhe (niche "Navi apps kevi rite male chhe" juo).
 - Page English ma chhe: nana app tile nu ghattu grid (1280 px screen par line ma ~7), "Details" table view, ane darek app
@@ -93,6 +94,61 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   - Study ma badhi jhadap thi vadhti navi apps (3 divas ma 5K+ install) 1–3 divas ma te chart ma aavi gai hati.
   - **Khub nani apps** (5–50 install) khali roj na search thi, ke 1–2 athavadiya pachhi male chhe.
   - Google no new-apps chart jawab na aape to page par ek line ni chetvani aave chhe; tyare khali search thi shodhay chhe.
+
+## Roj na install: aa aankdo shu chhe
+
+- Aa **Google no potano** install aankdo chhe (Play page par je "1B+" dekhay teno saacho aankdo). Google te darek app mate
+  **divas ma lagbhag ek vaar** badle chhe (moti apps mate mota bhage 12–17 UTC, etle 17:30–22:30 India samay). Tracker darek
+  6 kalake tapase chhe, etle kyo update kyare thayo te khabar pade chhe.
+- **Roj na install** = Google na be update vachche umerayela install ÷ **aakha divas** (1, 2, 3 …). Be update 15 kalak
+  ke 30 kalak na antare dekhay to pan te 1 divas j chhe (kalak thi bhagvathi 60% sudhi khoto aankdo aavto hato).
+  Google ek-be divas update na kare ane pachhi ekdam vadhare, to te install e divaso ma sarkha vaheche chhe.
+- 19 Dec 2026 na data par chakasyu: 10K+ install vali 96–100% apps no aankdo divas ma barabar ek vaar badlayo, koi
+  aankdo ghatyo nahi, ane badha desh ma e j aankdo.
+- **Preinstalled apps** (phone ma pehlethi aavti: Google Photos, Samsung / ColorOS / Xiaomi Gallery, Google Calendar …)
+  par page **"Preinstalled"** lakhe chhe. Aava apps no Google aankdo mota bhage **Play Store parthi thata install** thi
+  vadhe chhe, phone ma pehlethi aavti copy thi nahi: etle Google Photos (15 abaj+ install) na roj na install khali ~18,600
+  dekhay chhe. Aa aapni bhool nathi, Google no aankdo j aavo chhe. Badhi preinstalled apps sarkhi nathi (ColorOS Gallery:
+  18 Dec e +10 lakh), etle aa aankdo "nava vaparnara" nathi. Yaadi: topic file ma `preinstalled` (Google ni apps khali
+  aa yaadi thi: Photos, Calendar, Messages …; Authenticator, Tasks jevi Play Store parthi levati apps nahi), ane
+  `config.json` → `counts.preinstalledPrefixes` (phone company na package, jem ke `com.samsung.`, `com.coloros.`).
+  Phone company ni je apps loko Play Store parthi le chhe (Xiaomi Home, Mi Fitness, Nothing X …) te
+  `counts.notPreinstalled` ma chhe: te "Preinstalled" nathi. Navi aavi app dekhay to aa yaadi ma umero.
+- **App details page no chart**: roj na install, by default chhella **30 divas**; filter: 60, 90 divas, 6 mahina, 1 varas,
+  All time. Je divas no aankdo khabar nathi (tapas na thai) te khali rahe chhe; vaheecheyela divas alag dekhay chhe.
+- **Lambo itihas** `data/series.json` ma rahe chhe (`scripts/series.mjs`): darek app no darek divas no aankdo, kayam mate
+  (git ma roj save; app tracker mathi jaay pachhi pan 90 divas). Page mate darek app ni nani file `site/h/<appId>.json`
+  bane chhe (khali roj na topic ni apps; git ma nahi, Bunny par khali badleli file j upload thay chhe).
+  - **Pehli vaar commit**: `data/series.json` `data/ticks.json` na chhella 10 divas parthi bane chhe. Aa badlav main par
+    **lagbhag 29 Dec 2026 pehla** pahonche to kai karvanu nathi. Moda pahonche to pan install gumata nathi: vachche na
+    divaso no kul vadharo (Google no saacho aankdo) te divaso par sarkho vaheechay chhe (aachha bar). Darek divas no saacho
+    aankdo joie to commit pehla: `git pull` (aakho itihas, shallow clone nahi), pachhi `node scripts/series.mjs --replay`
+    (git ma save thayela `data/ticks.json` na badha version thi itihas fari banave chhe), pachhi commit.
+    `data/series.json` delete kari ne fari **na** banavsho: tema juna divas jata rahe chhe. Run na log ma
+    "had no count rows left" ni chetvani aave to pan aa j karo.
+
+## Google Play parthi nikli gayeli apps
+
+- App nu page **badha desh ma "not found"** aave (tracker 8 desh sudhi tapase chhe) tyare page par te app **dekhay chhe,
+  pan alag card** sathe: chhella jaanita aankda (Total, rating, release, desh no andaaj …), roj na install nahi, chart kram nahi.
+  - Pehli vaar na male: **"Not found on Google Play"** (haju pakku nathi).
+  - Roj na mota run ma **3 divas sudhi lagatar** na male: **"Removed from Google Play"** (pakku).
+  - "Too many requests" (429), "busy" (503), timeout ke biji bhool **kyarey** gani nathi. Ek sathe ghani apps "not found"
+    aave (Google ni taklif) to te divas kai ganatu nathi. Fari male to app pachhi normal.
+  - Fari male tyare, je divas te Google Play par **nahoti** te divas na install ganata nathi: app na details chart ma te
+    divas **lal-rekha vala (hatched) "Not on Google Play"** dekhay chhe (`data/apps.json` → app no `away`, chhella 20
+    vaar sudhi; page ne `site/h/<appId>.json` → `away`).
+  - Upar ni aankda ni patti (strip) ane "Removed" tab ma be aankda alag: **removed** (pakku) ane **not found** (haju tapas chale
+    chhe). Pakki kadheli app 7 divas pachhi "All apps" ni yaadi ma Google Play vali apps ni pachhal jaay chhe (Removed
+    tab ma rahe chhe).
+- **Google kaaran nathi aapti**: suspend, developer e kadhi, ke amuk desh ma band: tracker farak kahi shakto nathi.
+- Kadheli app 30 divas sudhi roj, pachhi athavadiye ek vaar fari tapasay chhe; **365 divas** pachhi bhulay chhe
+  (`config.json` → `defaults.forgetRemovedAfterDays`). Ek-vaar na topic ma refresh vakhte na maleli app pan e rite rahe
+  chhe: page par "Not found on Google Play since the look of …", ane **3 refresh lagatar** (12 kalak ke vadhu na antare)
+  na male tyare "Removed". Ek-vaar no topic khali Refresh vakhte j fari tapasay chhe.
+- Page aa apps ni alag yaadi (removed) ane darek topic ma ketli chhe te batave chhe (`site/topics.json` → `gone`, temathi pakki
+  kadheli `goneSure`).
+  Kod: `scripts/gone.mjs`.
 
 ## Samay-patrak (India samay)
 
@@ -194,8 +250,10 @@ saacha run parthi mapelu: 3 topic = roj ~48 minute). Mahine 2,000 minute ni mary
 | `scripts/collect.mjs` | Roj no moto run: Google Play mathi data |
 | `scripts/quick.mjs` | Darek 6 kalake: navi apps + install na aankda (`data/ticks.json`) |
 | `scripts/ticks.mjs` | Google na aankda na update parthi roj na install; `scripts/ticks.test.mjs` tena test |
-| `scripts/build.mjs` | Page no data: `site/topics.json` (topic list) ane `site/t/<topic>.json` (darek topic ni apps) |
-| `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe (`index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`) |
+| `scripts/series.mjs` | Roj na install no lambo itihas `data/series.json` (darek app, darek divas) ane page ni `site/h/<appId>.json`; `scripts/series.test.mjs` |
+| `scripts/gone.mjs` | Google Play parthi nikli gayeli apps (not found, removed, kyare bhulvi); `scripts/gone.test.mjs` |
+| `scripts/build.mjs` | Page no data: `site/topics.json` (topic list), `site/t/<topic>.json` (darek topic ni apps) ane `site/h/<appId>.json` (ek app no roj na install no itihas) |
+| `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe, khali badleli file (Bunny no SHA-256 checksum); `index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`. `scripts/upload.test.mjs` |
 | `scripts/geo.mjs` | Desh pramane install no andaaj; `scripts/geo.test.mjs` tena test (`npm test`) |
 | `site/index.html` | Tool nu page |
 | `data/apps.json` | Followed apps (darek app na topic, kyare ane kyathi mali) |

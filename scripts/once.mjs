@@ -10,8 +10,11 @@
 //     fd: the look that first found it (ms), via, base (found by the first look, or an older app), why, fl,
 //     ranks: { cc: { c: category, p: position } }, pr: the previous look's ranks, sr: { cc: search position },
 //     c: [[time, exact installs], ...] the last 2 looks' counts, sp: installs a day at each look with a new Google
-//     count update (at most 30), spAt: time of that update }
+//     count update (at most 30), spAt: time of that update, gone: { at, sure } when Google Play no longer showed the
+//     app (its page "not found" in every country a look tried; kept with its last numbers, scripts/gone.mjs; sure after
+//     MISS_RUNS looks in a row that read its page again and missed it, at least 12 hours apart: miss, missT) }
 // scripts/build.mjs turns it into site/t/<id>.json with the same per-app fields as a daily topic (entriesOf).
+import { goneOf, MISS_RUNS, RUN_GAP } from './gone.mjs';
 import { dailyOf, newTicks, observe } from './ticks.mjs';
 
 export const DAY = 864e5;
@@ -88,8 +91,13 @@ export const dailyOfRec = (rec, at, frozen = false) => (frozen ? dailyOf(rowsOf(
 // look: { at: look time (ms), apps: { appId: { page fields, inst, readAt, via, why, fl } } (members judged now),
 //   dropped: [appIds judged out of the topic now], gone: [appIds no longer on Google Play], ranks: { appId: { cc:
 //   { c, p } } }, sr: { appId: { cc: p } }, chartFail: [...], stat }
-// prev: the topic's data/once file or null. follow: the topic's follow settings (newDays).
+// prev: the topic's data/once file or null. follow: the topic's follow settings (newDays, forgetRemovedAfterDays).
 // Members of prev that this look did not judge (time or page limit) keep their record, with this look's ranks.
+// Members of prev whose page was "not found" now (look.gone) stay with their last record and gone: { at: this look
+// (or when an earlier look first missed it), sure }, until forgetRemovedAfterDays (365) after that. sure = the app was
+// missing in MISS_RUNS (3) looks in a row that read its page (looks less than 12 hours apart count once; a look that did
+// not read it changes nothing), as the daily runs confirm a removal (scripts/gone.mjs). Found again, they are normal
+// members again.
 export function mergeLook(prev, look, { id, follow = {} } = {}) {
   const first = !prev?.looks;
   const at = look.at;
@@ -140,9 +148,24 @@ export function mergeLook(prev, look, { id, follow = {} } = {}) {
     }
     apps[appId] = rec;
   }
-  const out = new Set([...(look.dropped || []), ...(look.gone || [])]);
+  const dropped = new Set(look.dropped || []);
+  const missing = new Set(look.gone || []);
+  const forgetMs = (follow.forgetRemovedAfterDays ?? 365) * DAY;
   for (const [appId, old] of Object.entries(prev?.apps || {})) {
-    if (apps[appId] || out.has(appId)) continue;
+    if (apps[appId] || dropped.has(appId)) continue;
+    if (missing.has(appId) || old.gone) {
+      // not on Google Play (now or since an earlier look, not read again now): its last record, marked gone
+      const g = Number.isFinite(old.gone?.at) ? old.gone : { at, sure: false };
+      if (at - g.at > forgetMs) continue;
+      let miss = Number.isFinite(old.miss) ? old.miss : old.gone ? 1 : 0;
+      let missT = Number.isFinite(old.missT) ? old.missT : old.gone ? g.at : null;
+      if (missing.has(appId) && !(missT != null && at - missT < RUN_GAP)) {
+        miss++;
+        missT = at;
+      }
+      apps[appId] = { ...old, gone: { at: g.at, sure: g.sure === true || miss >= MISS_RUNS }, miss, missT };
+      continue;
+    }
     apps[appId] = { ...old, ranks: ranksOf(appId, old), pr: old.ranks || {}, sr: look.sr?.[appId] || old.sr || {} };
   }
   return {
@@ -166,7 +189,9 @@ export function freezeDaily(id, { apps, hist, ticks, at }) {
   const out = {};
   for (const [appId, a] of Object.entries(apps || {})) {
     const m = a.topics?.[id];
-    if (!m || a.removed || a.stale) continue;
+    // apps Google Play no longer shows stay, marked gone (scripts/gone.mjs)
+    const gone = goneOf(a);
+    if (!m || (a.stale && !gone)) continue;
     const pts = pointsOf(hist, appId);
     let c = obsOfRows(ticks?.apps?.[appId]);
     if (!c.length && pts.length) c = [pts.at(-1)];
@@ -197,6 +222,7 @@ export function freezeDaily(id, { apps, hist, ticks, at }) {
       c,
       sp: dailyRates(pts).slice(-SPARK_MAX).map((r) => r.v),
       spAt: td?.at ?? null,
+      ...(gone ? { gone } : {}),
     };
   }
   return { v: 1, id, looks: 1, lookAt: at, prevLookAt: null, first: at, from: 'daily', stat: { from: 'daily' }, chartFail: [], apps: out };
@@ -216,15 +242,17 @@ export function entriesOf(data, { rankTop = 30 } = {}) {
     const age = Number.isNaN(relT) ? null : Math.max(0, Math.floor((at - relT) / DAY));
     const updDays = r.upd ? Math.max(0, Math.floor((at - r.upd) / DAY)) : null;
     const relOk = age != null && !(updDays != null && updDays > age + 1) && !((r.ratings || 0) > 100000 && age < 60);
+    // no longer on Google Play: its last known numbers, no daily number and no chart ranks
+    const gone = r.gone && Number.isFinite(r.gone.at) ? { at: r.gone.at, sure: Boolean(r.gone.sure) } : null;
     // installs a day only from two looks with Google's count update between them (or the frozen daily counts)
-    const td = c.length >= 2 ? dailyOfRec(r, at, data.from === 'daily') : null;
-    const d1 = td ? td.d1 : null;
+    const td = c.length >= 2 ? dailyOfRec(r, gone ? c.at(-1)[0] : at, data.from === 'daily') : null;
+    const d1 = td && !gone ? td.d1 : null;
     const spark = Array.isArray(r.sp) ? r.sp.slice(-SPARK_MAX) : [];
     const mv = {};
     // rank moves since the previous look, as the daily topics show them: only over half a day or more
     const span = data.prevLookAt != null ? (at - data.prevLookAt) / DAY : null;
     const days = span != null && span >= 0.5 ? Math.round(span) : null;
-    if (days != null) for (const [cc, x] of Object.entries(r.ranks || {})) if (r.pr?.[cc] && r.pr[cc].c === x.c) mv[cc] = [r.pr[cc].p, days];
+    if (days != null && !gone) for (const [cc, x] of Object.entries(r.ranks || {})) if (r.pr?.[cc] && r.pr[cc].c === x.c) mv[cc] = [r.pr[cc].p, days];
     const e = {
       id,
       t: r.t,
@@ -238,15 +266,16 @@ export function entriesOf(data, { rankTop = 30 } = {}) {
       fs: new Date(r.fd ?? at).toISOString().slice(0, 10),
       inst,
       d1,
-      da: td?.at ?? null,
-      df: td?.first ? 1 : undefined,
+      da: gone ? null : td?.at ?? null,
+      df: !gone && td?.first ? 1 : undefined,
       d7: null,
       d30: null,
       g7: null,
-      est: d1 == null && relOk ? Math.round(inst / Math.max(1, age)) : null,
+      // (a gone app: as at its last count)
+      est: (gone ? td?.d1 : d1) == null && relOk ? Math.round(inst / Math.max(1, age)) : null,
       cv: cvOf(spark),
       spark,
-      ranks: r.ranks || {},
+      ranks: gone ? {} : r.ranks || {},
       mv,
       score: r.score ?? null,
       ratings: r.ratings || 0,
@@ -254,6 +283,7 @@ export function entriesOf(data, { rankTop = 30 } = {}) {
       ud: r.upd ? new Date(r.upd).toISOString().slice(0, 10) : null,
       ...(typeof r.iap === 'boolean' ? { iap: r.iap } : {}),
       ...(typeof r.ads === 'boolean' ? { ads: r.ads } : {}),
+      ...(gone ? { gone } : {}),
     };
     rows.push({ e, rec: r, sr: Object.fromEntries(Object.entries(r.sr || {}).filter(([, p]) => p <= rankTop)) });
   }
@@ -268,12 +298,14 @@ export function lookSummary(data, { newDays = 30 } = {}) {
     const t = Date.parse(a.rel || '');
     return !Number.isNaN(t) && Math.floor(Math.max(0, at - t) / DAY) <= newDays; // whole days, as the page counts
   };
+  const live = A.filter((a) => !a.gone);
   return {
     n: A.length,
-    new30: A.filter(isNew).length,
-    found: A.filter((a) => !a.base && a.fd === at).length,
-    ranked: A.filter((a) => Object.keys(a.ranks || {}).length).length,
-    withDaily: A.filter((a) => (a.c || []).length >= 2 && dailyOfRec(a, at)?.d1 != null).length,
+    new30: live.filter(isNew).length,
+    found: live.filter((a) => !a.base && a.fd === at).length,
+    ranked: live.filter((a) => Object.keys(a.ranks || {}).length).length,
+    withDaily: live.filter((a) => (a.c || []).length >= 2 && dailyOfRec(a, at)?.d1 != null).length,
+    gone: A.length - live.length,
   };
 }
 

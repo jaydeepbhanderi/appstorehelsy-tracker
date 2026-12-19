@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { classify, compile, followOf, followOk, isNewRel, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
+import { classify, compile, followOf, followOk, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -289,4 +289,34 @@ test('topic files: order, ids, owner settings', () => {
   for (const s of ['gallery vault', 'gallery lock', 'hide photos']) assert.ok(!TOPICS.gallery.find.seedTerms.includes(s), s);
   // the gallery "sharing" exclude group is on (shared family albums are out)
   assert.ok(TOPICS.gallery.rules.not.sharing);
+});
+
+// Preinstalled apps ("pre" on the page, scripts/build.mjs): the topics' "preinstalled" lists (Google's apps only by
+// those lists), then the phone makers' package prefixes of config.json counts.preinstalledPrefixes, less the phone
+// makers' apps people download (counts.notPreinstalled).
+test('preinstalled: topic lists, phone maker prefixes less the downloaded ones; Google apps only by the lists', () => {
+  const cfg = { geo: { preinstalled: ['x.y'] }, counts: { preinstalledPrefixes: ['com.samsung.', 'com.coloros.', 'com.xiaomi.', ''], notPreinstalled: ['com.xiaomi.smarthome', 'com.coloros.gallery3d', 7] } };
+  const pre = preinstalledTest(cfg, [{ preinstalled: ['com.nothing.gallery', 'com.coloros.gallery3d'] }, { preinstalled: 'not a list' }, null]);
+  assert.equal(pre('x.y'), true);
+  assert.equal(pre('com.nothing.gallery'), true);
+  assert.equal(pre('com.samsung.android.calendar'), true);
+  assert.equal(pre('com.xiaomi.gallery'), true);
+  // a download with a phone maker's prefix: not preinstalled; a topic list says otherwise: the list wins
+  assert.equal(pre('com.xiaomi.smarthome'), false);
+  assert.equal(pre('com.coloros.gallery3d'), true);
+  // Google's apps: only when a list has them
+  assert.equal(pre('com.google.android.apps.photos'), false);
+  assert.equal(pre('com.googleandroid.gallery'), false);
+  assert.equal(pre('com.samsungx.gallery'), false);
+  assert.equal(pre('com.amazon.clouddrive.photos'), false);
+  assert.equal(pre(undefined), false);
+  assert.equal(preinstalledTest({}, [])('com.samsung.android.calendar'), false);
+  // the real settings, the test topics and the live message topic: the phone makers' system apps and the Google apps
+  // the topics list, not other apps and not Google's or the phone makers' Play Store downloads
+  const live = JSON.parse(fs.readFileSync(path.join(ROOT, 'topics/message.json'), 'utf8'));
+  const real = preinstalledTest(JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')), [...Object.values(TOPICS), live]);
+  for (const id of ['com.sec.android.gallery3d', 'com.miui.gallery', 'com.oplus.calendar', 'com.vivo.gallery', 'com.huawei.photos', 'com.transsion.calendar', 'com.motorola.gallery', 'com.oneplus.gallery', 'com.google.android.apps.photos', 'com.google.android.apps.photosgo', 'com.google.android.calendar', 'com.google.android.apps.messaging'])
+    assert.equal(real(id), true, id);
+  for (const id of ['com.simplemobiletools.gallery.pro', 'com.amazon.clouddrive.photos', 'com.samsungsoft.x', 'com.google.android.apps.photos.clone', 'com.google.android.apps.authenticator2', 'com.google.android.apps.tasks', 'com.google.android.apps.chromecast.app', 'com.google.android.apps.classroom', 'com.google.android.apps.photos.scanner', 'com.nothing.smartcenter', 'com.xiaomi.smarthome', 'com.xiaomi.wearable'])
+    assert.equal(real(id), false, id);
 });

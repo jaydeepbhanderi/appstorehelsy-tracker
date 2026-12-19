@@ -1,3 +1,5 @@
 node_modules/
 .DS_Store
 site/status.json
+# daily installs history files of the page: built from data/series.json by scripts/build.mjs (not saved in git)
+site/h/
