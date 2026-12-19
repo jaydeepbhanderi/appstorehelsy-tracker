@@ -7,8 +7,12 @@
 // the files whose content changed (new days) are uploaded, 8 at a time. When a list cannot be read, every file of
 // that folder is uploaded (as before). status.json is always uploaded, last.
 // History files of apps that are no longer in a daily topic are deleted on Bunny: only files that are not in the local
-// site/h, unchanged for over a day, at most 500 per run, and only when the local site/h has at least half as many
-// files as Bunny (a build that wrote no history files never empties the folder).
+// site/h, named like an app's file, unchanged for over a day, at most 500 per run, and only when the build vouches for
+// site/h: site/topics.json "hFiles" (the number of files scripts/build.mjs left in site/h, null when its history step
+// failed) is above 0 and the same as the files in site/h now. So a build that wrote no history files, or an older one,
+// never empties the folder.
+// No request follows a redirect (the password goes only to Bunny's storage host): a redirect counts as a failed
+// request (a list: that folder is uploaded in full and nothing is deleted there; a file: tried again, as an error).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,10 +26,10 @@ export const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('h
 // Bunny's LastChanged has no time zone ("2026-12-19T06:51:04.123"): it is UTC.
 const timeOf = (s) => (typeof s === 'string' ? Date.parse(/Z|[+-]\d\d:?\d\d$/.test(s) ? s : `${s}Z`) : NaN);
 
-// o: { root, storageHost, storageZone, password, fetch, log, run, now, concurrency, deleteMax }
+// o: { root, storageHost, storageZone, password, fetch, log, run, now, concurrency, deleteMax, retryMs }
 // Returns { uploaded: { icons, h, data }, skipped, deleted, failed: { icons, h } }.
 export async function uploadSite(o) {
-  const { root, storageHost, storageZone, password, run = 'local', concurrency = 8, deleteMax = 500 } = o;
+  const { root, storageHost, storageZone, password, run = 'local', concurrency = 8, deleteMax = 500, retryMs = 2000 } = o;
   const http = o.fetch || globalThis.fetch;
   const log = o.log || console.log;
   const now = o.now ?? Date.now();
@@ -41,6 +45,7 @@ export async function uploadSite(o) {
           method: 'PUT',
           headers: { AccessKey: password, 'Content-Type': TYPES[path.extname(rel)] || 'application/octet-stream' },
           body,
+          redirect: 'error',
           signal: AbortSignal.timeout(60000),
         });
         if (res.ok) return;
@@ -48,17 +53,17 @@ export async function uploadSite(o) {
         problem = `HTTP ${res.status}`;
       } catch (e) {
         if (e.fatal) throw e;
-        problem = e.message;
+        problem = e.cause?.message ? `${e.message} (${e.cause.message})` : e.message;
       }
       if (i >= 3) throw new Error(`${rel}: ${problem}`);
-      await new Promise((r) => setTimeout(r, 2000 * i));
+      await new Promise((r) => setTimeout(r, retryMs * i));
     }
   }
   // Files of one Bunny folder: Map name -> { sum (sha-256, lower case, '' when Bunny gave none), at (ms) }; null when
   // the list could not be read (then every file of the folder is uploaded, and nothing is deleted there).
   async function list(dir) {
     try {
-      const res = await http(base + dir, { headers: { AccessKey: password, Accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
+      const res = await http(base + dir, { headers: { AccessKey: password, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(60000) });
       if (res.status === 401) throw Object.assign(new Error('Bunny refused the password (401). Check the BUNNY_STORAGE_PASSWORD secret and the storageZone name.'), { fatal: true });
       if (res.status === 404) return new Map(); // folder not made yet
       if (!res.ok) return null;
@@ -132,7 +137,8 @@ export async function uploadSite(o) {
   const topicFiles = files('t', '.json');
   for (const f of topicFiles) await putIf(tL, f, `t/${f}`, fs.readFileSync(path.join(site, 't', f)));
   if (fs.existsSync(path.join(site, 'data.json'))) await putIf(rootL, 'data.json', 'data.json', fs.readFileSync(path.join(site, 'data.json')));
-  await putIf(rootL, 'topics.json', 'topics.json', fs.readFileSync(path.join(site, 'topics.json')));
+  const topicsBuf = fs.readFileSync(path.join(site, 'topics.json'));
+  await putIf(rootL, 'topics.json', 'topics.json', topicsBuf);
   // The CDN keeps index.html in its cache for a long time (no purge without the account key). So the page is uploaded
   // as app.js under a new address each time it changes (app.js?v=<hash>), and index.html is a small shell that never
   // changes: it reads status.json (never cached) and loads that app.js. site/index.html stays the whole page (local use).
@@ -144,13 +150,24 @@ export async function uploadSite(o) {
   // ---- History files of apps no longer in a daily topic (see the top)
   if (hL) {
     const local = new Set(hLocal);
-    const old = [...hL].filter(([f, x]) => f.endsWith('.json') && !local.has(f) && Number.isFinite(x.at) && now - x.at > DAY).map(([f]) => f);
-    if (old.length && local.size < hL.size / 2) {
-      log(`::warning::${old.length} history files on Bunny are not in site/h, but site/h has only ${local.size} files (Bunny ${hL.size}): none deleted.`);
+    // only names build.mjs writes (an app id + .json: never a path), and only inside h/
+    const old = [...hL].filter(([f, x]) => /^[A-Za-z0-9_.]+\.json$/.test(f) && !local.has(f) && Number.isFinite(x.at) && now - x.at > DAY).map(([f]) => f);
+    const hFiles = (() => {
+      try {
+        return JSON.parse(String(topicsBuf)).hFiles;
+      } catch {
+        return undefined;
+      }
+    })();
+    const hDir = new URL(`${base}h/`).pathname;
+    if (old.length && !(typeof hFiles === 'number' && hFiles > 0 && hFiles === hLocal.length)) {
+      log(`::warning::${old.length} history files on Bunny are not in site/h, but site/topics.json does not vouch for site/h (hFiles ${JSON.stringify(hFiles ?? null)}, site/h has ${hLocal.length} files): none deleted.`);
     } else {
       await pool(old.slice(0, deleteMax), concurrency, async (f) => {
+        const url = base + enc(`h/${f}`);
+        if (!new URL(url).pathname.startsWith(hDir)) return;
         try {
-          const res = await http(base + enc(`h/${f}`), { method: 'DELETE', headers: { AccessKey: password }, signal: AbortSignal.timeout(60000) });
+          const res = await http(url, { method: 'DELETE', headers: { AccessKey: password }, redirect: 'error', signal: AbortSignal.timeout(60000) });
           if (res.ok || res.status === 404) st.deleted++;
         } catch {}
       });
@@ -167,7 +184,15 @@ export async function uploadSite(o) {
   return st;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Run by node (not imported): real paths on both sides, so a path through a symlinked folder works too.
+const isMain = (() => {
+  try {
+    return !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+if (isMain) {
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
   const password = process.env.BUNNY_STORAGE_PASSWORD || '';

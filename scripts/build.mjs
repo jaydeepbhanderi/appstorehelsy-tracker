@@ -1,6 +1,7 @@
 // Turns the saved history into the numbers the page shows, one file per topic (topics/<id>.json):
 //   site/topics.json   list of topics for the page's topic switcher (apps, new apps, found today / yesterday, gone,
-//                      goneSure)
+//                      goneSure); hFiles = the number of site/h/*.json files this build left (null: the history files
+//                      were not updated), so upload.mjs deletes old history files on Bunny only after a good build
 //   site/t/<id>.json   the apps of one topic with their numbers (site/data.json = copy of the gallery file, for
 //                      pages still cached with the old address)
 //   site/h/<appId>.json  daily installs history of one app of a daily topic (from data/series.json, scripts/series.mjs
@@ -9,9 +10,11 @@
 // the same per-app fields, d1 only from two looks, d7/d30/g7 null; topic files and topics.json entries then also have
 // track, lookAt, prevLookAt and looks. A daily topic without daily data yet shows its first look the same way.
 // Per app (computed once, even when the app is in two topics):
-//   d1  = installs per day from Google's two latest updates of the app's count, over the whole days between them
-//         (data/ticks.json, scripts/ticks.mjs dailyOf); apps with no count history yet: installs gained since the
-//         previous snapshot, scaled to 24 hours
+//   d1  = installs per day from Google's latest update of the app's count: the latest day of its daily installs
+//         history, the same number as the last bar of its chart (data/series.json, scripts/series.mjs latestDay; df =
+//         that day is the history's first step); ticks.mjs dailyOf decides when there is no number (null) and when it
+//         is 0 (no count change for 2.5 days), and gives it for apps without a history; apps with no count history
+//         yet: installs gained since the previous snapshot, scaled to 24 hours
 //   d7  = average installs per day over about the last 7 days
 //   d30 = average installs per day over about the last 30 days
 //   est = total installs / days since release (a rough estimate, used until history exists)
@@ -52,7 +55,7 @@ import {
 import { goneOf } from './gone.mjs';
 import { dailyRates, entriesOf, pointsOf } from './once.mjs';
 import { minutesOf } from './requests.mjs';
-import { awayMap, hFileOf, readSeries, recordAll } from './series.mjs';
+import { awayMap, hFileOf, latestDay, readSeries, recordAll } from './series.mjs';
 import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
 import { followOf, isDaily, loadTopics, oldData, preinstalledTest, trackOf } from './topics.mjs';
 
@@ -217,7 +220,11 @@ for (const [id, a] of Object.entries(apps)) {
   // the difference between the two latest snapshots (Google updates each count about once a day, at its own time,
   // so snapshots less than a day apart can hold a full day of installs or none). An app back on Google Play after a
   // time away (data/apps.json "away"): its days count from its return.
-  const td = tk && !gone ? dailyOf(tk, checkedAt, active, away[id]) : null;
+  // The card shows what the chart shows: the latest day of the app's daily installs history (its last bar; first = a
+  // day of the history's first step), whenever dailyOf has a number that is not the 0 of "no change for 2.5 days".
+  let td = tk && !gone ? dailyOf(tk, checkedAt, active, away[id]) : null;
+  const bar = td && !td.stall ? latestDay(series?.apps?.[id]) : null;
+  if (bar) td = { ...td, d1: bar.v, first: bar.first };
   // a gone app: its daily number at its last count (only for its last known estimate below)
   const tdLast = gone && tk?.length ? dailyOf(tk, tk.at(-1)[2], active, away[id]) : td;
   const d1 = gone ? null : tk ? (td ? td.d1 : null) : fresh && rates.length && rates.at(-1).t === pts.at(-1)[0] ? rates.at(-1).v : null;
@@ -617,7 +624,9 @@ for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') &&
 // data/series.json (written by the collector; steps still only in data/ticks.json are added here in memory), with the
 // days the app was not on Google Play (data/apps.json "away"). Written only when its content changed; files of apps no
 // longer in a daily topic are deleted. A damaged data/series.json leaves site/h as it is.
+// hFiles (site/topics.json): the .json files in site/h after this step's own cleanup; null when the step failed.
 let hStat = null;
+let hFiles = null;
 try {
   if (!series) throw seriesErr || new Error('no series');
   const hDir = path.join(site, 'h');
@@ -640,6 +649,7 @@ try {
     fs.rmSync(path.join(hDir, f), { force: true, recursive: true });
     hStat.removed++;
   }
+  hFiles = fs.readdirSync(hDir).filter((f) => f.endsWith('.json')).length;
 } catch (e) {
   console.log(`::warning::Daily installs history files (site/h) not updated: ${e.message}`);
 }
@@ -651,9 +661,10 @@ const mp = minutesOf(allTopics, cfg, (t) => index.find((x) => x.id === t.id)?.n 
 for (const x of index) x.mins = mp.per[x.id] ?? null;
 const minutes = { day: mp.day, month: mp.month, budget: mp.budget, free: mp.free };
 // repo: "owner/name" of the GitHub repository (config.json "repo"): the page's topic requests are issues there.
+// hFiles: the site/h files of this build (above), read by upload.mjs.
 fs.writeFileSync(
   path.join(site, 'topics.json'),
-  JSON.stringify({ gen: latest, chk: checkedAt, snaps: hist.snaps.length, first: hist.snaps[0] ?? null, def, run, topics: index, repo: cfg.repo || null, minutes })
+  JSON.stringify({ gen: latest, chk: checkedAt, snaps: hist.snaps.length, first: hist.snaps[0] ?? null, def, run, topics: index, repo: cfg.repo || null, minutes, hFiles })
 );
 // Pages still cached with the old address load data.json: the gallery topic (or the first one).
 const old = files.gallery || (def && files[def]);

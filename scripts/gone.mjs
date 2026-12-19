@@ -87,6 +87,11 @@ export function awayEnd(away, t = Infinity) {
   return b;
 }
 
+// Is the app missing, and that not settled yet (not confirmed as removed, not cleared by a find)? Then every daily run
+// checks it (scripts/collect.mjs keep), also when it would turn stale (not seen in a list for long, barely growing),
+// so 3 misses in a row confirm the removal or a find clears it: the page's "checking" is true.
+export const missOpen = (a) => !a?.removed && a?.missAt != null;
+
 // Is a removed app checked again in this daily run? Every run for removedCheckDays days after its removal, then once
 // every removedCheckEveryDays days (12 hours early is fine: GitHub starts scheduled runs late).
 export function removedDue(a, now, defaults = {}) {

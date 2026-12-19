@@ -517,6 +517,9 @@ const p2=n=>String(n).padStart(2,'0');
 // '2026-09-26' -> '26 Sep 2026' (same in every browser)
 const dstr=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?`${+m[3]} ${MON[m[2]-1]} ${m[1]}`:'—'};
 const when=t=>{const d=new Date(t);return `${d.getDate()} ${MON[d.getMonth()]}, ${p2(d.getHours())}:${p2(d.getMinutes())}`};
+// The same in UTC, zone named: Google's last count update of an app whose count stopped changing (card and chart note
+// alike: the chart's days are UTC days).
+const uT=t=>{const d=new Date(t);return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}, ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())} UTC`};
 const dday=t=>{const d=new Date(t);return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`};
 // Time of a one-time look: "19 Dec 10:30". Time of a request: "10:05" today, else "18 Dec 10:05".
 const lk=t=>{if(!Number.isFinite(t))return '—';const d=new Date(t);return `${d.getDate()} ${MON[d.getMonth()]} ${p2(d.getHours())}:${p2(d.getMinutes())}`};
@@ -600,7 +603,7 @@ async function ver(){
  try{const s=await fetch('status.json?t='+Date.now(),{cache:'no-store'});if(s.ok){const j=await s.json();if(j.uploadedAt)return String(j.uploadedAt)}}catch{}
  return null;
 }
-async function getJson(f,v){const r=await fetch(f+'?v='+encodeURIComponent(v));if(!r.ok)throw new Error(f+' '+r.status);return r.json()}
+async function getJson(f,v){const r=await fetch(f+'?v='+encodeURIComponent(v));if(!r.ok)throw Object.assign(new Error(f+' '+r.status),{status:r.status});return r.json()}
 let checkedAt=Date.now();
 async function start(){
  // Scroll places are kept by the page itself (Back from an app's details returns to the same place in the list).
@@ -719,6 +722,7 @@ function bind(){
    // List -> details: remember the list's place for Back.
    // (details -> details: the entry before is not the list any more)
    if(!prev.app){LB={t:prev.t,s:prev.s,y:listY,id:RT.app};fromList=prev.t===RT.t}else fromList=false;
+   hRetry(RT.app);
    if(RT.t!==prev.t){openTopic(RT.t).then(focusDetails);scrollTo({top:0});return}
    draw();scrollTo({top:0});focusDetails();return;
   }
@@ -809,8 +813,9 @@ function filtered(noCountry){
  return A.filter(a=>(!q||(a.t+' '+a.dev).toLowerCase().includes(q))&&(!c||inC(a,c)));
 }
 const hotList=(src=A)=>src.filter(a=>a.rising).sort((x,y)=>y.day-x.day);
-// Found by the tracker (not by the topic's first run): today / yesterday / last 7 days, India days.
-const found=(a,k,t0=istDay(Date.now()))=>{if(a.base||a.fd==null)return false;const d=istDay(a.fd);return k==='today'?d===t0:k==='yday'?d===t0-1:d>t0-7};
+// Found by the tracker (not by the topic's first run; an app gone from Google Play is not, as in topics.json): today /
+// yesterday / last 7 days, India days.
+const found=(a,k,t0=istDay(Date.now()))=>{if(a.base||a.fd==null||a.gone)return false;const d=istDay(a.fd);return k==='today'?d===t0:k==='yday'?d===t0-1:d>t0-7};
 const steady=a=>!a.gone&&a.cv!=null&&a.cv<.5&&a.age!=null&&a.age>=D.rules.stableMinAgeDays;
 // Small line of daily installs (Details view), last 30 days (one-time look: one value per look).
 function spark(v){
@@ -872,7 +877,7 @@ const lastW=a=>!a.lastLd?'':a.lastLd===1?' (its last day on Google Play)':` (ave
 // How the daily number was measured (tooltip; details page: dayC). Preinstalled apps get PRE_TXT too (unless noPre).
 const MTH="Google Play's own exact install count, which Google updates about once a day. Daily installs = how much that count grew in Google's latest daily update";
 // No change in Google's count for over 2.5 days (stall), or no update since tracking began (no da) and nothing for 2 days.
-const noChg=a=>a.stall?`No change in Google's install count since ${when(a.da)}.`:"No change in Google's install count for over 2 days.";
+const noChg=a=>a.stall?`No change in Google's install count since ${uT(a.da)}.`:"No change in Google's install count for over 2 days.";
 function dayT(a,noAt,noPre){
  const at=a.da&&!noAt?' (about '+when(a.da)+')':'',pre=a.pre&&!noPre&&a.day!=null?' '+PRE_TXT:'';
  if(a.gone)return `${a.gone.sure?'Removed from':'Not found on'} Google Play: no daily number now.${a.lastD!=null?` Last known: ${lastV(a)}${lastW(a)}.`:''}`;
@@ -902,7 +907,7 @@ function badges(a,o){
  const bd=[];
  if(steady(a))bd.push('<span class="bdg st2" title="Daily installs vary little">Steady</span>');
  if(a.rising&&!o.rv)bd.push('<span class="bdg hot">Rising</span>');
- if(prevSeen!=null&&!a.base&&a.fd>prevSeen)bd.push('<span class="bdg nw">New since your last visit</span>');
+ if(!a.gone&&prevSeen!=null&&!a.base&&a.fd>prevSeen)bd.push('<span class="bdg nw">New since your last visit</span>');
  return bd.join('');
 }
 // Ranks in a few characters. All countries: the 4 best Top Free chart positions ("PK:7 BD:13"), else search positions.
@@ -1014,13 +1019,15 @@ function stat(l,v,s,cls){return `<div class="st"><span>${l}</span><b${cls?` clas
 // ---- Daily installs chart of the details page
 // Daily topics: one value per UTC day from site/h/<appId>.json (scripts/build.mjs writes it when it changed):
 //   { id, d0: 'YYYY-MM-DD' (UTC day of v[0]), v: [installs added that day | null = no data, …] up to the latest day with
-//   data, a: [indices of days that hold an even share of a multi-day Google step] (optional), since: ms tracking of the
-//   app began, upd: ms of Google's latest count update, away: [['YYYY-MM-DD', 'YYYY-MM-DD'], …] UTC days the app was
-//   not on Google Play (from the first to the last check that missed it; optional, no installs are counted then) }.
+//   data, a: [indices of days that hold an even share of a multi-day Google step] (optional), r: [[first index, days],
+//   …] where each such step starts and how many days it covers (optional; older files only have a), since: ms tracking
+//   of the app began, upd: ms of Google's latest count update, away: [['YYYY-MM-DD', 'YYYY-MM-DD'], …] UTC days the app
+//   was not on Google Play (from the first to the last check that missed it; optional, no installs are counted then) }.
 //   It is read only here, once per data version.
 // One-time looks (one value per look), and apps without that file (404 or damaged): the topic file's spark.
-// HC: appId -> { ver: the data version it was read for, h: the checked file, or null = not available }. After newer
-// data, the old chart stays (faded) until the new file is in.
+// HC: appId -> { ver: the data version it was read for, h: the checked file, or null = not available, err: true = it
+// could not be loaded (offline, a server error): said so, and tried again when the app's page is opened again }.
+// After newer data, the old chart stays (faded) until the new file is in.
 const HC=new Map(),HL=new Set();
 // Range: [key, label, short label (phones)]; remembered in this browser.
 const RNG=[['30','30 days','30D'],['60','60 days','60D'],['90','90 days','90D'],['6m','6 months','6M'],['1y','1 year','1Y'],['all','All time','All']];
@@ -1044,11 +1051,17 @@ function hParse(j,id){
  const t0=uDay(j.d0),v=j.v.map(x=>typeof x==='number'&&Number.isFinite(x)?Math.max(0,Math.round(x)):null);
  if(!Number.isFinite(t0)||!v.some(x=>x!=null))return null;
  const av=new Set((Array.isArray(j.a)?j.a:[]).filter(i=>Number.isInteger(i)&&v[i]!=null));
- // The days of one step hold the same share (±1 from rounding): their number is the step's length.
+ // run: index -> the length of its step. From r (where each shared step starts, and its days) when the file has it.
  const run=new Map();
+ for(const x of Array.isArray(j.r)?j.r:[]){
+  const[i0,k]=Array.isArray(x)?x:[];
+  if(Number.isInteger(i0)&&Number.isInteger(k)&&k>=2&&i0>=0&&i0+k<=v.length)for(let i=i0;i<i0+k;i++)run.set(i,k);
+ }
+ // Older files (or days r leaves out): guessed from the values. A step is shared as its installs ÷ days, the last days
+ // 1 more (the rest): the shares of one step differ by at most 1 and never go down.
  for(let i=0;i<v.length;i++){
   if(!av.has(i)||run.has(i))continue;
-  let k=i;while(av.has(k+1)&&Math.abs(v[k+1]-v[i])<=Math.max(1,v[i]*.002))k++;
+  let k=i;while(av.has(k+1)&&!run.has(k+1)&&v[k+1]>=v[k]&&v[k+1]-v[i]<=1)k++;
   for(let x=i;x<=k;x++)run.set(x,k-i+1);
  }
  const away=(Array.isArray(j.away)?j.away:[]).map(x=>Array.isArray(x)?[uDay(x[0]),uDay(x[1])]:[NaN,NaN]).filter(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x<=y);
@@ -1058,13 +1071,17 @@ async function hLoad(id){
  const ver=V,key=id+'|'+ver;
  if(HL.has(key))return;
  HL.add(key);
- let h=null;
- try{h=hParse(await getJson('h/'+encodeURIComponent(id)+'.json',ver),id)}catch{}
+ // no file (404) or one that is not usable: no history; any other failure (offline, a server error): err
+ let h=null,err=false;
+ try{h=hParse(await getJson('h/'+encodeURIComponent(id)+'.json',ver),id)}catch(e){err=e?.status!==404}
  HL.delete(key);
  if(ver!==V)return; // newer data came meanwhile: its own file is loading
- HC.set(id,{ver,h});
+ HC.set(id,{ver,h,err});
  if(RT.app===id)dayMount();
 }
+// The app's page is opened (again): a history file that could not be loaded is tried again (once per opening, never
+// by itself: dayMount loads only a file it has nothing for).
+const hRetry=id=>{if(HC.get(id)?.err)HC.delete(id)};
 // The chosen range: first index s (below 0: days before tracking began) and n days, ending on day N-1: the history's
 // latest day, or later (the days since Google's latest count update, while it has not changed the count for a while).
 // "6 months" / "1 year" go back calendar months; "All time" shows at least 30 days.
@@ -1210,15 +1227,16 @@ function daySec(a,W){
  if(ONCE){const S=sparkPart(a,W);return{h:head()+`<p class="mut">${LK?(S.c?'Installs a day between your looks (oldest on the left).':'Installs a day between your looks.'):S.c?old:MTH+'.'}</p>${preNote(a)}${S.h}`,c:S.c}}
  const e=HC.get(a.id);
  if(!e)return{h:head()+`<p class="mut">${MBAR}</p>${preNote(a)}<div class="hph" style="height:${(W<520?190:220)+36}px">Loading daily history…</div>`,c:null};
- if(!e.h){const S=sparkPart(a,W,true);return{h:head()+`<p class="mut">${S.c?old:MTH+'.'}</p>${preNote(a)}${S.h}`,c:S.c}}
+ if(!e.h){const S=sparkPart(a,W,e.err?'err':true);return{h:head()+`<p class="mut">${S.c?old:MTH+'.'}</p>${preNote(a)}${S.h}`,c:S.c}}
  const S=hPart(a,e.h,W,e.ver!==V);
  return{h:head(rangeCtl())+`<p class="mut">${MBAR}</p>${preNote(a)}${S.h}`,c:S.c};
 }
-// The topic file's spark as bars: one per look (one-time look), or per daily check (no history file for the app).
+// The topic file's spark as bars: one per look (one-time look), or per daily check (no history file for the app:
+// noHist true; 'err': the file could not be loaded). An app no longer on Google Play gets no more days.
 function sparkPart(a,W,noHist){
  const v=a.spark.map(Number).filter(Number.isFinite),LK=ONCE&&!FROZEN,n=v.length,few=n<(LK?2:3);
- const na=noHist?`<p class="hnote">Daily history is not available for this app${a.gone?'':' yet'}${few?'; the chart fills in after a few days of data':''}.</p>`:'';
- if(few)return{h:noHist?na:`<p class="mut">${waitDaily()?'The chart starts with the daily runs (from the next one).':FROZEN?'Frozen: Refresh or Track daily for new numbers.':LK?'The chart fills in after a few looks (Refresh for a new look).':'The chart fills in after a few days of data.'}</p>`,c:null};
+ const na=noHist==='err'?'<p class="hnote">Could not load the daily history. Open the app again or reload the page to try again.</p>':noHist?`<p class="hnote">Daily history is not available for this app${a.gone?'':' yet'}${few&&!a.gone?'; the chart fills in after a few days of data':''}.</p>`:'';
+ if(few)return{h:noHist?na:`<p class="mut">${a.gone?`Too few ${LK?'looks':'days'} for a chart before it went missing.`:waitDaily()?'The chart starts with the daily runs (from the next one).':FROZEN?'Frozen: Refresh or Track daily for new numbers.':LK?'The chart fills in after a few looks (Refresh for a new look).':'The chart fills in after a few days of data.'}</p>`,c:null};
  const lab=i=>{const k=n-1-i;return LK?(k===0?'Between the last two looks':`${plural(k,'look')} earlier`):k===0?'Latest day':`About ${plural(k,'day')} before the latest`};
  const C=bchart({W,pts:v.map((x,i)=>({v:x,d:lab(i),k:''})),xl:[{i:0,s:LK?'Oldest look':`≈${plural(n-1,'day')} before`},{i:n-1,s:LK?'Latest look':'Latest'}],hi:n-1,unit:'installs a day',label:`Daily installs, last ${n} ${LK?'looks':'days'}: from ${fmt(v[0])} to ${fmt(v[n-1])}, highest ${fmt(Math.max(...v))}`,each:LK?'each look':'each day'});
  const rows=v.map((x,i)=>`<tr><td>${lab(i)}</td><td>${fmt(x)}</td></tr>`).reverse().join('');
@@ -1259,12 +1277,13 @@ function hPart(a,h,W,stale){
  const sum=`<p class="hsum"><span>${esc(per)}</span>${D0.length?`<span title="${esc(fmt(tot)+' installs added')}"><b>${sh(tot)}</b> installs added</span>${DA.length>1?`<span title="${esc(avT)}"><b>${sh(totA/DA.length)}</b> a day on average</span><span title="${esc(uDW(best.t)+': '+fmt(best.v))}">Best day <b>${sh(best.v)}</b> · ${esc(bD(best.t))}</span>`:''}`:'<span>No data in these days</span>'}</p>`;
  const C=bchart({W,pts,t0:tS,hi,unit:'installs',stale,each:'each day',label:`Daily installs, ${per}: ${D0.length?`${fmt(tot)} installs added in ${plural(D0.length,'day')} with data${hi>=0?`, latest ${fmt(pts[hi].v)}`:''}, best day ${fmt(best.v)} on ${uDY(best.t)}`:'no data'}`});
  const nd=h.v.filter(x=>x!=null).length,nt=[];
- if(s<0)nt.push(`<span>Tracking of this app started ${esc(uDY(Math.min(h.since??h.t0,h.t0)))} – ${plural(nd,'day')} of data so far; longer ranges fill in day by day.</span>`);
+ if(s<0)nt.push(`<span>Tracking of this app started ${esc(uDY(Math.min(h.since??h.t0,h.t0)))} – ${plural(nd,'day')} of data ${a.gone?'before it went missing':'so far; longer ranges fill in day by day'}.</span>`);
  if(pts.some(p=>p.k==='avg'))nt.push('<span><i class="hk" aria-hidden="true"></i>Lighter bars: Google updated the count once for several days; that step is shared evenly over them.</span>');
  // the hatched days in a row, as spans (the day the app came back has its bar, so it is not one of them)
  const sp=[];for(let j=0;j<n;j++)if(pts[j].k==='away'){let e=j;while(e+1<n&&pts[e+1].k==='away')e++;sp.push(uSpan(pts[j].t,pts[e].t));j=e}
  if(sp.length)nt.push(`<span><i class="hk aw" aria-hidden="true"></i>Hatched days: Google Play did not show this app (${esc(sp.join(', '))}); no installs are counted for them.</span>`);
- if(stl)nt.push(`<span>No count update from Google since ${esc(when(h.upd))}: the days after it have no bars.</span>`);
+ // (in UTC, as the bars' days and the card's text, noChg)
+ if(stl)nt.push(`<span>No count update from Google since ${esc(uT(h.upd))}: the days after it have no bars.</span>`);
  if(C.c.cut>=0){const p=pts[C.c.cut];nt.push(`<span>The bar of ${esc(uD(p.t))} (${esc(fmt(p.v))}) goes beyond the scale, so the other days stay readable.</span>`)}
  if(fmOut)nt.push(`<span>${esc(F.length>1?uSpan(F[0].t,F.at(-1).t):uD(F[0].t))}: the first measurement, Google's first count update since tracking began. It may hold more than one day, so it is left out of the average and the best day.</span>`);
  if(a.gone)nt.push(`<span>The chart ends on ${esc(uDY(h.t0+(N0-1)*DAY))}: Google Play no longer shows this app.</span>`);

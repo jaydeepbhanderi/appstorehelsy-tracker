@@ -58,13 +58,24 @@ export function prune(ticks, now, keepIds) {
 // Google's updates of one app: [{ t, from, to }]. t = middle of the gap between the last check that saw the old
 // count and the first that saw the new one, but at most 12 hours before that first check (after days without checks
 // the middle of the gap would be days away from the real update). A change within MERGE of an update's first change
-// joins that update.
-// Estimated time of the change from count row `a` to the next row `b` (the rule above).
-export const changeAt = (a, b) => Math.max((a[2] + b[0]) / 2, b[0] - DAY / 2);
-export function updatesOf(rows) {
+// joins that update. away (data/apps.json "away", scripts/gone.mjs): see changeAt.
+// Estimated time of the change from count row `a` to the next row `b` (the rule above). An app that came back to Google
+// Play between the two checks (a time away ended after `a` was last seen) had no installs while it was away: its change
+// is dated after the last check that still found it missing (the middle of the gap from that check to `b`, or later by
+// the rule above), and when `b` came on a later UTC day than that check, from 00:00 UTC of the next day on (that day's
+// checks may all have missed it; the page marks it away), so never on a day every check missed it (scripts/series.mjs
+// uses the same time, and stepDays for its days).
+export function changeAt(a, b, away = null) {
+  const t = Math.max((a[2] + b[0]) / 2, b[0] - DAY / 2);
+  const back = awayEnd(away, b[0]);
+  if (back == null || back < a[2]) return t;
+  const next = (Math.floor(back / DAY) + 1) * DAY;
+  return Math.max(t, (back + b[0]) / 2, b[0] >= next ? next : -Infinity);
+}
+export function updatesOf(rows, away = null) {
   const out = [];
   for (let i = 1; i < rows.length; i++) {
-    const t = changeAt(rows[i - 1], rows[i]);
+    const t = changeAt(rows[i - 1], rows[i], away);
     const prev = out.at(-1);
     if (prev && t - prev.t <= MERGE) prev.to = rows[i][1];
     else out.push({ t, from: rows[i - 1][1], to: rows[i][1] });
@@ -77,9 +88,28 @@ export function updatesOf(rows) {
 // not 1.6 days of installs (dividing by the hours between them would add up to 60% noise).
 export const wholeDays = (ms) => Math.max(1, Math.round(ms / DAY));
 
+// The first check that found an app again after its last miss `back`, when its count rows show it (they keep only the
+// first and the last check of each count): the first row first seen after it, if the row before was last seen before.
+export function foundAfter(rows, back) {
+  if (back == null || !rows?.length) return null;
+  const j = rows.findIndex((r) => r[0] > back);
+  return j > 0 && rows[j - 1][2] <= back ? rows[j][0] : null;
+}
+// Whole days of a step at time t: since `from` (the app's update before it, or the start of its tracking), or since its
+// return to Google Play when that is later (back: its last miss; it had no installs while it was away). Found again on
+// a later UTC day than that miss (`found`, foundAfter): the days never reach back to the day of the miss (as changeAt).
+export function stepDays(t, from, back = null, found = null) {
+  if (back == null || back < from) return wholeDays(t - from);
+  const k = wholeDays(t - back);
+  const d = Math.floor(back / DAY);
+  return found != null && Math.floor(found / DAY) > d ? Math.max(1, Math.min(k, Math.floor(t / DAY) - d)) : k;
+}
+
 // Daily installs of one app at `now` (time of the latest check), or null when not known yet.
 //   { d1, at, first }: d1 = installs per day; at = time of Google's latest update of the app;
-//   first = true when only one update has been seen, so its installs are taken as one day.
+//   first = true when only one update has been seen, so its installs are taken as one day; stall: true (only then) =
+//   the 0 of "no update for 2.5 days" below. (The page's card takes its number from the app's daily installs history
+//   instead, scripts/build.mjs: the same as the chart; this decides when there is no number and the stall's 0.)
 // - Two updates (at least 18 hours apart): installs added from the earlier to the later one / the whole number of days
 //   between them (wholeDays; 30 at most).
 // - One update: the installs it added, as one day (or over the whole days since tracking started, if more than one).
@@ -87,14 +117,16 @@ export const wholeDays = (ms) => Math.max(1, Math.round(ms / DAY));
 // - Not seen by a check in the last day (removed from Play, or checks failed): null.
 // - Back on Google Play after a time away (`away`: [[from, to], ...], data/apps.json, scripts/gone.mjs): it had no
 //   installs while it was away, so the days count from `to` (the last check that still found it missing) when that is
-//   later; no count change seen since it came back: null (0 after 2.5 days back without one).
+//   later (stepDays), and its first change after it came back is dated after `to` (changeAt); no count change seen
+//   since it came back: null (0 after 2.5 days back without one).
 export function dailyOf(rows, now, active = true, away = null) {
   if (!rows?.length || now - rows.at(-1)[2] > DAY) return null;
-  const U = updatesOf(rows);
+  const U = updatesOf(rows, away);
   const L = U.at(-1);
   const back = awayEnd(away);
-  if (back != null && rows.at(-1)[0] <= back) return active && now - back > 2.5 * DAY ? { d1: 0, at: L ? Math.round(L.t) : null, first: false } : null;
-  if (now - (L ? L.t : rows[0][0]) > 2.5 * DAY) return active ? { d1: 0, at: L ? Math.round(L.t) : null, first: false } : null;
+  const stall = () => ({ d1: 0, at: L ? Math.round(L.t) : null, first: false, stall: true });
+  if (back != null && rows.at(-1)[0] <= back) return active && now - back > 2.5 * DAY ? stall() : null;
+  if (now - (L ? L.t : rows[0][0]) > 2.5 * DAY) return active ? stall() : null;
   if (!L) return null; // Google has not updated this app's count since tracking started
   let P = null;
   for (let i = U.length - 2; i >= 0; i--) {
@@ -104,8 +136,8 @@ export function dailyOf(rows, now, active = true, away = null) {
     }
   }
   const [t0, v0] = P ? [P.t, P.to] : [rows[0][0], rows[0][1]];
-  const t1 = back != null ? Math.max(t0, back) : t0;
-  const days = P ? Math.min(30, wholeDays(L.t - t1)) : wholeDays(L.t - t1);
+  const k = stepDays(L.t, t0, back, foundAfter(rows, back));
+  const days = P ? Math.min(30, k) : k;
   return { d1: Math.max(0, Math.round((L.to - v0) / days)), at: Math.round(L.t), first: !P };
 }
 

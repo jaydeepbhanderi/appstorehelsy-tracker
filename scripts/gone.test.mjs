@@ -3,7 +3,7 @@
 // days, then weekly, and forgotten after defaults.forgetRemovedAfterDays. Run: npm test
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AWAY_KEEP, DAY, MISS_RUNS, awayEnd, awayOf, foundStep, goneOf, missStep, quickMiss, removedDue, removedForget, tooManyMissing } from './gone.mjs';
+import { AWAY_KEEP, DAY, MISS_RUNS, awayEnd, awayOf, foundStep, goneOf, missOpen, missStep, quickMiss, removedDue, removedForget, tooManyMissing } from './gone.mjs';
 import { busy, isNotFound } from './discover.mjs';
 
 const H = 3600e3;
@@ -93,6 +93,27 @@ test('gone: found again, the time it was missing is kept in "away" (first to lat
   foundStep(o);
   assert.deepEqual(o.away, [[Date.parse('2026-11-20'), Date.parse('2026-11-20')]]);
   assert.deepEqual(awayOf({ away: [[1, 2], [3], 'x', [5, 4], [6, 7]] }), [[1, 2], [6, 7]]);
+});
+
+test('gone: a miss is open (every daily run checks the app, also when it would turn stale) until removed or found', () => {
+  const a = {};
+  assert.equal(missOpen(a), false);
+  assert.equal(missOpen(null), false);
+  // a quick pass finds it missing: open (the next daily runs settle it)
+  quickMiss(a, T0 - 6 * H);
+  assert.equal(missOpen(a), true);
+  missStep(a, T0, day(T0));
+  missStep(a, T0 + DAY, day(T0 + DAY));
+  assert.equal(missOpen(a), true);
+  // the third daily run: removed (checked as removed apps are from now on, removedDue)
+  assert.equal(missStep(a, T0 + 2 * DAY, day(T0 + 2 * DAY)), 'removed');
+  assert.equal(missOpen(a), false);
+  // found again: settled
+  const b = {};
+  missStep(b, T0, day(T0));
+  assert.equal(missOpen(b), true);
+  foundStep(b);
+  assert.equal(missOpen(b), false);
 });
 
 test('gone: old records (removed before missAt existed) and the shown time', () => {

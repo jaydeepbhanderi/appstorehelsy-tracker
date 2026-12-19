@@ -103,6 +103,9 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 - **Roj na install** = Google na be update vachche umerayela install ÷ **aakha divas** (1, 2, 3 …). Be update 15 kalak
   ke 30 kalak na antare dekhay to pan te 1 divas j chhe (kalak thi bhagvathi 60% sudhi khoto aankdo aavto hato).
   Google ek-be divas update na kare ane pachhi ekdam vadhare, to te install e divaso ma sarkha vaheche chhe.
+  Google ek update ma aankdo vadhari ne 8 kalak ni andar thodo ghatade, to te update no vadharo ghatela aankda sudhi j
+  ganay chhe (be vaar nahi). Update pehla na aankda thi pan niche jaay ane 8 kalak ma pachho vadhe, to vadharo te
+  pehla na aankda thi j ganay.
 - 19 Dec 2026 na data par chakasyu: 10K+ install vali 96–100% apps no aankdo divas ma barabar ek vaar badlayo, koi
   aankdo ghatyo nahi, ane badha desh ma e j aankdo.
 - **Preinstalled apps** (phone ma pehlethi aavti: Google Photos, Samsung / ColorOS / Xiaomi Gallery, Google Calendar …)
@@ -116,9 +119,16 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   `counts.notPreinstalled` ma chhe: te "Preinstalled" nathi. Navi aavi app dekhay to aa yaadi ma umero.
 - **App details page no chart**: roj na install, by default chhella **30 divas**; filter: 60, 90 divas, 6 mahina, 1 varas,
   All time. Je divas no aankdo khabar nathi (tapas na thai) te khali rahe chhe; vaheecheyela divas alag dekhay chhe.
+- **Card no roj no aankdo = chart no chhello bar** (`data/series.json` no chhello UTC divas jema aankdo chhe). Be update
+  14 kalak na antare be alag divas ma aave to card chhella divas no aankdo batave chhe, banne no sarvalo nahi. "First"
+  khali pehla maap na divaso par. Haju koi update nahi: aankdo nahi; 2.5 divas thi update nahi: 0 (card ane chart banne
+  Google na chhella update no samay UTC ma lakhe chhe). Sort, rank, "rising" ane desh no andaaj e j aankdo vapre chhe.
 - **Lambo itihas** `data/series.json` ma rahe chhe (`scripts/series.mjs`): darek app no darek divas no aankdo, kayam mate
   (git ma roj save; app tracker mathi jaay pachhi pan 90 divas). Page mate darek app ni nani file `site/h/<appId>.json`
   bane chhe (khali roj na topic ni apps; git ma nahi, Bunny par khali badleli file j upload thay chhe).
+  Ek update ghana divaso par vaheechayo hoy to te `r` ma lakhay chhe (`[pehlo divas, ketla divas]`), jethi page bar na
+  bhag saacha jane. `site/topics.json` → `hFiles` = aa build e `site/h` ma ketli file rakhi (`upload.mjs` Bunny parthi
+  juni file khali tyare j kadhe chhe; `null` = `site/h` nu kaam na thayu).
   - **Pehli vaar commit**: `data/series.json` `data/ticks.json` na chhella 10 divas parthi bane chhe. Aa badlav main par
     **lagbhag 29 Dec 2026 pehla** pahonche to kai karvanu nathi. Moda pahonche to pan install gumata nathi: vachche na
     divaso no kul vadharo (Google no saacho aankdo) te divaso par sarkho vaheechay chhe (aachha bar). Darek divas no saacho
@@ -126,6 +136,8 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
     (git ma save thayela `data/ticks.json` na badha version thi itihas fari banave chhe), pachhi commit.
     `data/series.json` delete kari ne fari **na** banavsho: tema juna divas jata rahe chhe. Run na log ma
     "had no count rows left" ni chetvani aave to pan aa j karo.
+    `--replay` shallow clone par **chaltu nathi** (bhool kahe chhe, file badlati nathi: pehla `git fetch --unshallow`).
+    Tracker mathi nikli gayeli app no itihas 90 divas juno na thay tya sudhi rahe chhe, roj na run jem j.
 
 ## Google Play parthi nikli gayeli apps
 
@@ -138,6 +150,10 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   - Fari male tyare, je divas te Google Play par **nahoti** te divas na install ganata nathi: app na details chart ma te
     divas **lal-rekha vala (hatched) "Not on Google Play"** dekhay chhe (`data/apps.json` → app no `away`, chhella 20
     vaar sudhi; page ne `site/h/<appId>.json` → `away`).
+  - Fari male tyare aankdo badlayelo hoy to te update **chhelli "not found" tapas pachhi** ganay chhe (biji UTC tarikhe
+    male to te tapas na pachhi na divas thi), je divas badhi tapas ma app nahoti te divas par kyarey nahi.
+  - Na maleli app (haju pakku nathi) **darek roj na run ma** tapasay chhe, jyare sudhi pakku (3 run) na thay ke fari na
+    male, bhale biji rite te "stale" thati hoy.
   - Upar ni aankda ni patti (strip) ane "Removed" tab ma be aankda alag: **removed** (pakku) ane **not found** (haju tapas chale
     chhe). Pakki kadheli app 7 divas pachhi "All apps" ni yaadi ma Google Play vali apps ni pachhal jaay chhe (Removed
     tab ma rahe chhe).

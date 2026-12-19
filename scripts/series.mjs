@@ -5,29 +5,39 @@
 // (quick.mjs), whichever sees it first. Reading the same counts again (a re-run, the next pass) adds nothing twice.
 // The page's daily installs chart per app (site/h/<appId>.json, scripts/build.mjs hFileOf) comes from it.
 //
-// data/series.json: { v: 1, apps: { appId: { d0, v, a, s, c } } }, one app per line, ids sorted (small git deltas)
+// data/series.json: { v: 1, apps: { appId: { d0, v, a, r, s, c } } }, one app per line, ids sorted (small git deltas)
 //   d0  UTC date of v[0] ("YYYY-MM-DD")
 //   v   installs Google added per UTC day from d0 on, one entry per day, up to the latest day with a value;
 //       null = no Google update counted for that day
 //   a   (only when not empty) indices into v of days that hold an average: a step that covered k >= 2 days (Google
 //       did not update the app's count for a while, or the tracker could not check it) is spread evenly over them
+//   r   (only when not empty) those steps: [[i, k], ...], one per step, in order: the step is spread over v[i] to
+//       v[i + k - 1] (k >= 2; steps next to each other can hold the same share, and two steps can share a day). Moves
+//       with v when d0 moves earlier, as "a". Files written before it have none.
 //   s   ms: when tracking of the app started (its first count in data/ticks.json)
-//   c   cursor [r, u, k, m]: r = first-seen time of the newest count row already added (later rows are new);
+//   c   cursor [f, u, k, m, g]: f = first-seen time of the newest count row already added (later rows are new);
 //       u = estimated time of the latest Google update added (null: none since tracking started); k = the days that
 //       update was spread over; m = highest count added so far (a count Google lowers adds nothing, and the way
-//       back up is not counted twice; a lowering that lasts: growth from the lower count is counted, see recordApp)
+//       back up is not counted twice; a lowering that lasts: growth from the lower count is counted, see recordApp);
+//       g = the installs that update added (files written before it have no g)
 //
 // Rules (as ticks.mjs dailyOf):
 // - A step's installs go to the UTC day of its estimated update time (ticks.mjs changeAt: the middle of the gap
 //   between the two checks, at most 12 hours before the check that saw the new count).
-// - A change within MERGE (8 hours) of an update's first change is part of that update (same days).
+// - A change within MERGE (8 hours) of an update's first change is part of that update (same days). A part that ends
+//   lower than the update's highest count: the update's change is to that lower count (as ticks.mjs updatesOf), so
+//   what the update added above it is taken back from its days (never below 0), and the lower count is the new mark
+//   (never below the count the update started from, so a dip below it that comes back within the update is not
+//   counted again).
 // - A step that covers k = wholeDays(time since the app's previous update) >= 2 days is spread evenly over the k days
 //   ending on its day (the last days get the odd installs), and those days are listed in "a".
 // - The first step after tracking started counts as one day (or over the whole days since tracking started, if
 //   more: as dailyOf "first").
 // - An app that was not on Google Play for a while (data/apps.json "away", scripts/gone.mjs) had no installs then: the
 //   first step seen after it came back counts its days from the last check that still found it missing, not from its
-//   update before it went missing (those days stay null; the page marks them from the h file's "away").
+//   update before it went missing (those days stay null; the page marks them from the h file's "away"). A count that
+//   changed while it was away is dated after that last miss, and from the next UTC day on when the app was found again
+//   on a later day (ticks.mjs changeAt; its days: stepDays), never on a day every check missed it.
 // - Count rows the cursor points to that are gone from data/ticks.json (an app that left its topics and came back, or
 //   a series file older than data/ticks.json's 10 days): the growth since the last count added is one step spread
 //   evenly over the whole days since the app's update before (as above, from its return to Google Play when later)
@@ -35,12 +45,13 @@
 // Apps: a series is kept while its app is in data/apps.json (followed, stale or removed from Google Play). After an
 // app leaves data/apps.json (left its topics, forgotten) its series stays until its last value is KEEP_LEFT_DAYS old,
 // so an app that comes back soon goes on with its chart, then it is dropped.
+// The page's card shows the same daily number as the chart: the app's latest day with a value (latestDay).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { awayEnd, awayOf } from './gone.mjs';
-import { changeAt, DAY, MERGE, wholeDays } from './ticks.mjs';
+import { changeAt, DAY, foundAfter, MERGE, stepDays, wholeDays } from './ticks.mjs';
 
 export const KEEP_LEFT_DAYS = 90;
 export const newSeries = () => ({ v: 1, apps: {} });
@@ -61,6 +72,7 @@ function put(rec, d, x, avg) {
     const n = d0 - d;
     rec.v = [...Array(n).fill(null), ...rec.v];
     if (rec.a) rec.a = rec.a.map((i) => i + n);
+    if (rec.r) rec.r = rec.r.map(([i, k]) => [i + n, k]);
     rec.d0 = dateOf(d);
     d0 = d;
   }
@@ -69,19 +81,45 @@ function put(rec, d, x, avg) {
   rec.v[i] = (rec.v[i] ?? 0) + x;
   if (avg && !rec.a?.includes(i)) rec.a = [...(rec.a || []), i].sort((p, q) => p - q);
 }
-// `add` installs spread evenly over the `k` days ending on day `d`.
+// `add` installs spread evenly over the `k` days ending on day `d` (the last days get the odd installs); a step of 2 or
+// more days goes to "r" as [index of its first day, k] (once: a later part of the same update has the same days).
 function spread(rec, d, k, add) {
   const base = Math.floor(add / k);
   const rem = add - base * k;
   for (let j = 0; j < k; j++) put(rec, d - k + 1 + j, base + (j >= k - rem ? 1 : 0), k >= 2);
+  if (k < 2) return;
+  const i = d - k + 1 - dayNum(rec.d0);
+  if (!rec.r?.some((x) => x[0] === i && x[1] === k)) rec.r = [...(rec.r || []), [i, k]].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
 }
+// Takes `x` installs back from the `k` days ending on day `d`, as evenly as spread put them (the last days give the odd
+// ones), never below 0 on a day (what a day does not hold is taken from the others, the last day first). Returns the
+// installs taken back (less than x only when the days hold less).
+function unspread(rec, d, k, x) {
+  const i0 = d - k + 1 - dayNum(rec.d0);
+  const base = Math.floor(x / k);
+  const rem = x - base * k;
+  let left = x;
+  const take = (i, n) => {
+    const y = Math.min(n, rec.v[i] ?? 0);
+    if (y > 0) {
+      rec.v[i] -= y;
+      left -= y;
+    }
+  };
+  for (let j = 0; j < k; j++) take(i0 + j, base + (j >= k - rem ? 1 : 0));
+  for (let j = k - 1; j >= 0 && left > 0; j--) take(i0 + j, left);
+  return x - left;
+}
+// A cursor (see the file format above); g = null: not known (a cursor of a file written before g).
+const cursor = (f, u, k, m, g) => (g == null ? [f, u, k, m] : [f, u, k, m, g]);
+const addedOf = (c) => (Number.isFinite(c?.[4]) ? c[4] : null);
 
 // Adds the new Google update steps of one app (its data/ticks.json rows) to the series. Returns true when it added any.
 // away: the app's times off Google Play ([[from, to], ...] ms, data/apps.json "away"; null: never).
 export function recordApp(series, id, rows, away = null) {
   if (!rows?.length) return false;
   const old = series.apps[id];
-  const copy = () => (old ? { ...old, v: [...old.v], ...(old.a ? { a: [...old.a] } : {}) } : { d0: null, v: [], s: rows[0][0] });
+  const copy = () => (old ? { ...old, v: [...old.v], ...(old.a ? { a: [...old.a] } : {}), ...(old.r ? { r: old.r.map((x) => [...x]) } : {}) } : { d0: null, v: [], s: rows[0][0] });
   let c;
   let rec = null;
   if (old?.c && rows[0][0] <= old.c[0]) c = [...old.c];
@@ -97,19 +135,30 @@ export function recordApp(series, id, rows, away = null) {
       const k = wholeDays(t - Math.max(old.c[1] ?? old.c[0], awayEnd(away, t) ?? -Infinity));
       rec = copy();
       spread(rec, dayOf(t), k, add);
-      c = [rows[0][0], t, k, rows[0][1]];
-    } else c = [rows[0][0], old.c[1], old.c[2], old.c[3]];
-  } else c = [rows[0][0], null, 0, rows[0][1]]; // a new app, or its count is lower than before it was away: from its first row on
+      c = cursor(rows[0][0], t, k, rows[0][1], add);
+    } else c = cursor(rows[0][0], old.c[1], old.c[2], old.c[3], addedOf(old.c));
+  } else c = cursor(rows[0][0], null, 0, rows[0][1], 0); // a new app, or its count is lower than before it was away: from its first row on
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (row[0] <= c[0]) continue; // added before
-    const t = Math.round(changeAt(rows[i - 1], row));
+    // (an app back on Google Play since the row before: dated after its last miss, ticks.mjs changeAt)
+    const t = Math.round(changeAt(rows[i - 1], row, away));
     rec ||= copy();
+    const g = addedOf(c);
     if (c[1] != null && t - c[1] <= MERGE) {
-      // a later part of the latest update: the same days
-      const add = Math.max(0, row[1] - c[3]);
-      if (add) spread(rec, dayOf(c[1]), c[2], add);
-      c = [row[0], c[1], c[2], Math.max(c[3], row[1])];
+      // A later part of the latest update: the same days. A part lower than the update's highest count (the update's
+      // change is to this count, as ticks.mjs updatesOf): what it added above this count is taken back from its days
+      // (never below 0; g not known: as much as those days hold), and this count is the new mark, but never below the
+      // count the update started from (c[3] - g): a count that dips below it and comes back within the update adds
+      // only what the update added from there (as updatesOf).
+      if (row[1] >= c[3]) {
+        const add = row[1] - c[3];
+        if (add) spread(rec, dayOf(c[1]), c[2], add);
+        c = cursor(row[0], c[1], c[2], row[1], g == null ? null : g + add);
+      } else {
+        const back = unspread(rec, dayOf(c[1]), c[2], Math.min(c[3] - row[1], g ?? Infinity));
+        c = cursor(row[0], c[1], c[2], g == null ? row[1] : Math.max(row[1], c[3] - g), g == null ? null : g - back);
+      }
     } else {
       // A new update. Growth from a count Google lowered in an earlier update (the count before this row is below the
       // highest one, this row is higher than it) is counted from the lower count, which becomes the new mark: the
@@ -118,16 +167,29 @@ export function recordApp(series, id, rows, away = null) {
       const low = prev < c[3] && row[1] > prev && row[1] !== c[3];
       const add = low ? row[1] - prev : Math.max(0, row[1] - c[3]);
       // k whole days since the previous update (the first one: since tracking started), or since the app came back to
-      // Google Play when that is later (it had no installs while it was away)
-      const k = wholeDays(t - Math.max(c[1] ?? c[0], awayEnd(away, row[0]) ?? -Infinity));
+      // Google Play when that is later (it had no installs while it was away; ticks.mjs stepDays: found again on a later
+      // UTC day than its last miss, never back to that day)
+      const miss = awayEnd(away, row[0]);
+      const k = stepDays(t, c[1] ?? c[0], miss, foundAfter(rows, miss));
       spread(rec, dayOf(t), k, add);
-      c = [row[0], t, k, low ? row[1] : Math.max(c[3], row[1])];
+      c = cursor(row[0], t, k, low ? row[1] : Math.max(c[3], row[1]), add);
     }
   }
   if (!rec) return false;
   rec.c = c;
-  series.apps[id] = { d0: rec.d0, v: rec.v, ...(rec.a?.length ? { a: rec.a } : {}), s: rec.s, c: rec.c };
+  series.apps[id] = { d0: rec.d0, v: rec.v, ...(rec.a?.length ? { a: rec.a } : {}), ...(rec.r?.length ? { r: rec.r } : {}), s: rec.s, c: rec.c };
   return true;
+}
+
+// The page card's daily number of an app (scripts/build.mjs: the card shows what the chart shows): { v, first } = its
+// latest day with a value (the chart's latest bar), first = that day belongs to the series' first step (the chart's
+// first measurement: v[0], and every day of that step when it was shared, "r"). null: no value.
+export function latestDay(rec) {
+  let i = (rec?.v?.length ?? 0) - 1;
+  while (i >= 0 && !Number.isFinite(rec.v[i])) i--;
+  if (i < 0) return null;
+  const k0 = rec.r?.find((x) => x[0] === 0)?.[1] ?? 1;
+  return { v: rec.v[i], first: i < k0 };
 }
 
 // Every app of data/ticks.json; then drops the series of apps that left data/apps.json (keepIds) KEEP_LEFT_DAYS ago.
@@ -165,7 +227,7 @@ export function serialize(series) {
   const ids = Object.keys(series.apps).sort();
   const line = (id) => {
     const r = series.apps[id];
-    return `${JSON.stringify(id)}:${JSON.stringify({ d0: r.d0, v: r.v, ...(r.a?.length ? { a: r.a } : {}), s: r.s, c: r.c })}`;
+    return `${JSON.stringify(id)}:${JSON.stringify({ d0: r.d0, v: r.v, ...(r.a?.length ? { a: r.a } : {}), ...(r.r?.length ? { r: r.r } : {}), s: r.s, c: r.c })}`;
   };
   return `{"v":1,"apps":{${ids.length ? `\n${ids.map(line).join(',\n')}\n` : ''}}}\n`;
 }
@@ -175,8 +237,9 @@ export function readSeries(file) {
   if (!fs.existsSync(file)) return newSeries();
   const s = JSON.parse(fs.readFileSync(file, 'utf8'));
   if (s?.v !== 1 || !s.apps || typeof s.apps !== 'object') throw new Error('not a v1 series file');
+  const steps = (r) => r == null || (Array.isArray(r) && r.every((x) => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && x[0] >= 0 && Number.isInteger(x[1]) && x[1] >= 2));
   for (const [id, r] of Object.entries(s.apps)) {
-    if (typeof r?.d0 !== 'string' || !Array.isArray(r.v) || !Array.isArray(r.c)) throw new Error(`bad entry ${id}`);
+    if (typeof r?.d0 !== 'string' || !Array.isArray(r.v) || !Array.isArray(r.c) || !steps(r.r)) throw new Error(`bad entry ${id}`);
   }
   return s;
 }
@@ -204,27 +267,46 @@ export function updateSeriesFile(file, ticks, { keepIds = null, now = Date.now()
   }
 }
 
-// One app's page file site/h/<appId>.json (the page's daily installs chart): { id, d0, v, a?, since, upd, away? }.
+// One app's page file site/h/<appId>.json (the page's daily installs chart): { id, d0, v, a?, r?, since, upd, away? }.
+// a, r = as in data/series.json (r: where each shared step starts and how many days it has).
 // since = when tracking of the app started (ms), upd = Google's latest count update (ms). null: no value yet.
 // away = [[first UTC day, last UTC day], ...] ("YYYY-MM-DD") of the times the app was not on Google Play (data/apps.json
 // "away": from its first to its last check that found it missing); left out when never.
 export function hFileOf(id, rec, away = null) {
   if (!rec?.v?.length || rec.d0 == null) return null;
   const aw = awayOf({ away }).map(([f, t]) => [dateOf(dayOf(f)), dateOf(dayOf(t))]);
-  return { id, d0: rec.d0, v: rec.v, ...(rec.a?.length ? { a: rec.a } : {}), since: rec.s ?? null, upd: rec.c?.[1] ?? null, ...(aw.length ? { away: aw } : {}) };
+  return { id, d0: rec.d0, v: rec.v, ...(rec.a?.length ? { a: rec.a } : {}), ...(rec.r?.length ? { r: rec.r } : {}), since: rec.s ?? null, upd: rec.c?.[1] ?? null, ...(aw.length ? { away: aw } : {}) };
 }
 
 // { appId: away list } of data/apps.json (apps that were off Google Play for a while).
 export const awayMap = (apps) => Object.fromEntries(Object.entries(apps || {}).map(([id, a]) => [id, awayOf(a)]).filter(([, x]) => x.length));
 
+// Time of the last check in a version of data/ticks.json (0: none).
+const lastCheckOf = (t) => Object.values(t.apps).reduce((m, rows) => Math.max(m, (Array.isArray(rows) && rows.at(-1)?.[2]) || 0), t.checks?.at?.(-1) || 0);
 // The series rebuilt from versions of data/ticks.json, oldest first (each holds only its last 10 days of counts, so
 // every committed version is needed for the days before): the same steps the collector would have recorded at the time,
-// for the apps in keepIds (data/apps.json; null: all).
-export function replaySeries(versions, { keepIds = null, away = {} } = {}) {
+// with its drop rule. After each version, as the run that wrote it: the series of apps no longer in it (they had left
+// data/apps.json) are dropped once their last value is KEEP_LEFT_DAYS old at its last check. At the end the same for
+// the apps not in keepIds (data/apps.json; null: none dropped), at `now` (default: the versions' latest check).
+export function replaySeries(versions, { keepIds = null, away = {}, now = null } = {}) {
   const series = newSeries();
-  for (const t of versions) if (t?.apps && typeof t.apps === 'object') recordAll(series, t, { away });
-  if (keepIds) for (const id of Object.keys(series.apps)) if (!keepIds.has(id)) delete series.apps[id];
+  let last = 0;
+  for (const t of versions) {
+    if (!t?.apps || typeof t.apps !== 'object') continue;
+    const at = lastCheckOf(t);
+    last = Math.max(last, at);
+    recordAll(series, t, { away, ...(at ? { keepIds: new Set(Object.keys(t.apps)), now: at } : {}) });
+  }
+  if (keepIds) recordAll(series, { apps: {} }, { keepIds, now: now ?? (last || Date.now()) });
   return series;
+}
+// Is the git repository at `root` a shallow clone (git clone --depth: only its latest commits)? false without git.
+export function isShallow(root) {
+  try {
+    return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() === 'true';
+  } catch {
+    return false;
+  }
 }
 // Every committed version of a file (git history of the current branch, oldest first); [] without git or history.
 export function gitVersions(root, file) {
@@ -249,8 +331,16 @@ export function gitVersions(root, file) {
 // the current one (git history; run it on an up-to-date full clone, then commit data/series.json): use it when the file
 // is first committed more than about 9 days after it was made, or after the warning "had no count rows left" (the
 // days in between then hold one shared step per app; the replay gives their exact days). Its first fill (no
-// data/series.json yet) is a replay too.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// data/series.json yet) is a replay too. A replay refuses to run on a shallow clone (it would lose the older days).
+// (Started through a symlinked path too: both sides are compared as real paths.)
+const isMain = () => {
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+};
+if (process.argv[1] && isMain()) {
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const FILE = path.join(ROOT, 'data/series.json');
   const ticks = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/ticks.json'), 'utf8'));
@@ -259,6 +349,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const keepIds = apps ? new Set(Object.keys(apps)) : null;
   const away = awayMap(apps);
   if (process.argv.includes('--replay') || !fs.existsSync(FILE)) {
+    if (isShallow(ROOT)) {
+      console.error('data/series.json not rebuilt: this is a shallow clone (only the latest git commits), so most versions of data/ticks.json are missing and the older days would be lost. Get the whole history first (git fetch --unshallow), then run node scripts/series.mjs --replay again.');
+      process.exit(1);
+    }
     const versions = gitVersions(ROOT, 'data/ticks.json');
     const series = replaySeries([...versions, ticks], { keepIds, away });
     fs.writeFileSync(FILE, serialize(series));

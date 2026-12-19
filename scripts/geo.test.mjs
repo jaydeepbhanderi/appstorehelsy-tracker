@@ -563,7 +563,8 @@ test('build: daily installs history files (site/h) and the preinstalled flag', (
     for (const [id, h] of W) {
       const f = rd(`site/h/${id}.json`);
       assert.deepEqual(f, h, id);
-      assert.deepEqual(Object.keys(f).filter((k) => k !== 'a'), ['id', 'd0', 'v', 'since', 'upd']);
+      // (a, r: shared steps; away: days off Google Play; only when the app has them)
+      assert.deepEqual(Object.keys(f).filter((k) => !['a', 'r', 'away'].includes(k)), ['id', 'd0', 'v', 'since', 'upd']);
       assert.match(f.d0, /^\d{4}-\d\d-\d\d$/);
       assert.ok(f.v.length >= 1 && f.v.every((x) => x === null || (Number.isInteger(x) && x >= 0)), id);
     }

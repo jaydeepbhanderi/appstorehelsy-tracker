@@ -52,7 +52,7 @@ import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 import { addCheck, newTicks, observe, prune } from './ticks.mjs';
 import { iconIdsOf } from './once.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
-import { foundStep, missStep, removedDue, removedForget, tooManyMissing } from './gone.mjs';
+import { foundStep, missOpen, missStep, removedDue, removedForget, tooManyMissing } from './gone.mjs';
 import { classify, followOk, isDaily, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -433,13 +433,16 @@ stats.listMin = Math.round((Date.now() - now) / 6e3) / 10;
 // ---- 5. App page + exact install count of every followed app and every candidate
 // Every followed app is checked daily (its own page is the accurate source), except apps that have not shown up
 // in search/charts for a long time AND barely grow. Apps removed from Google Play (scripts/gone.mjs) are checked again
-// in every run for defaults.removedCheckDays (30) days, then once every defaults.removedCheckEveryDays (7) days.
+// in every run for defaults.removedCheckDays (30) days, then once every defaults.removedCheckEveryDays (7) days. An app
+// found missing is checked in every run until that is settled (removed after 3 runs, or found again; gone.mjs
+// missOpen), so it never turns stale with an open miss (the quick passes leave stale apps out).
 const keep = (id) => {
   const a = apps[id];
   if (!a) return false;
   if (a.removed) return removedDue(a, now, cfg.defaults);
   const F = topics.filter((tp) => a.topics?.[tp.id]).map((tp) => tp.follow);
   if (!F.length) return false; // only in topics that stopped daily tracking
+  if (missOpen(a)) return true;
   const last = Date.parse(a.lastSeen || a.firstSeen);
   if (Number.isNaN(last) || now - last < Math.max(...F.map((f) => f.dropAfterUnseenDays ?? 45)) * DAY) return true;
   return momentum(id) >= Math.min(...F.map((f) => f.dropBelowDaily ?? 100));

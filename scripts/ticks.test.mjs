@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCheck, countDue, dailyOf, DAY, googleActive, lastCheck, newTicks, observe, prune, updatesOf, wholeDays } from './ticks.mjs';
+import { addCheck, changeAt, countDue, dailyOf, DAY, foundAfter, googleActive, lastCheck, newTicks, observe, prune, stepDays, updatesOf, wholeDays } from './ticks.mjs';
 
 const H = 3600e3;
 const T0 = Date.UTC(2026, 11, 18, 5, 27);
@@ -152,6 +152,75 @@ test('dailyOf: back on Google Play after a time away -> null until its count cha
   assert.equal(dailyOf(r4, T0 + 34 * H, true, [[T0 + 30 * H, T0 + 30 * H]]).d1, 1000);
   // an older time away changes nothing once the app has had updates since
   assert.equal(dailyOf(r4, T0 + 34 * H, true, [[T0 - 90 * H, T0 - 80 * H]]).d1, 1000);
+});
+
+test('changeAt/updatesOf: an app back on Google Play between two checks: its change is dated after its last miss', () => {
+  // seen at 29 h (1,100), not found from 30 h to 120 h (4 days), found again at 126 h with 5,100 (Google updated its
+  // count meanwhile)
+  const rows = rowsOf([[0, 100], [4, 1100], [29, 1100], [126, 5100]]);
+  const away = [[T0 + 30 * H, T0 + 120 * H]];
+  // without the time away: 12 hours before the check that saw it (114 h, when a check found it missing)
+  assert.equal(changeAt(rows[1], rows[2]), T0 + 114 * H);
+  // with it: the middle of the gap from its last miss to that check
+  assert.equal(changeAt(rows[1], rows[2], away), T0 + 123 * H);
+  assert.deepEqual(updatesOf(rows, away).map((u) => [(u.t - T0) / H, u.from, u.to]), [[2, 100, 1100], [123, 1100, 5100]]);
+  // the card: its days from its return, at that time
+  assert.deepEqual(dailyOf(rows, T0 + 126 * H, true, away), { d1: 4000, at: T0 + 123 * H, first: false });
+  // a time away that ended before the row's last check, or after the next check: as before
+  assert.equal(changeAt(rows[1], rows[2], [[T0 + 10 * H, T0 + 20 * H]]), T0 + 114 * H);
+  assert.equal(changeAt(rows[1], rows[2], [[T0 + 30 * H, T0 + 130 * H]]), T0 + 114 * H);
+  // found 12 hours or more after its last miss (22 Dec 09:27 -> 23 Dec 11:27, a later UTC day): not 22 Dec 23:27 (the
+  // rule of 12 hours before the find), but from 00:00 UTC of 23 Dec on (every check of 22 Dec may have missed it)
+  assert.equal(changeAt(rows[1], rows[2], [[T0 + 30 * H, T0 + 100 * H]]), Date.UTC(2026, 11, 23));
+});
+
+test('changeAt/dailyOf: found again on a later UTC day than its last miss (a run skipped): the change from 00:00 UTC of the next day', () => {
+  const U = (d, h, m = 30) => Date.UTC(2026, 11, d, h, m);
+  // +1,000 on 18 Dec; missing from 20 Dec 05:30 to 23 Dec 17:30 (the 23:30 run skipped), found 24 Dec 05:30 with
+  // +1,000: the middle of 17:30..05:30 is 23 Dec 23:30, a day all its checks missed it
+  const rows = [[U(18, 5), 1000, U(18, 11)], [U(18, 17), 2000, U(19, 23)], [U(24, 5), 3000, U(24, 5)]];
+  const away = [[U(20, 5), U(23, 17)]];
+  assert.equal(changeAt(rows[1], rows[2], away), Date.UTC(2026, 11, 24));
+  assert.deepEqual(dailyOf(rows, U(24, 5), true, away), { d1: 1000, at: Date.UTC(2026, 11, 24), first: false });
+  // the run not skipped (last miss 23:30): the middle of 23:30..05:30, as before
+  assert.equal(changeAt(rows[1], rows[2], [[U(20, 5), U(23, 23)]]), U(24, 2));
+  // missing at 01:00 and found at 05:30 the same day: the middle of that gap (that day it was found)
+  assert.equal(changeAt(rows[1], rows[2], [[U(20, 5), U(24, 1, 0)]]), U(24, 3, 15));
+});
+
+test('stepDays/foundAfter: a step after a return counts its days from the last miss, never back to that day when the app was found on a later day', () => {
+  const U = (d, h, m = 30) => Date.UTC(2026, 11, d, h, m);
+  // seen until 19 Dec 23:30, its last miss at 20 Dec 05:30, then every check failed until 22 Dec 05:30 (found again
+  // with a new count): the change at 21 Dec 17:30 is 36 hours after the miss (2 whole days), but 20 Dec gets nothing
+  const rows = [[U(18, 17), 2000, U(19, 23)], [U(22, 5), 4000, U(22, 5)]];
+  const away = [[U(20, 5), U(20, 5)]];
+  assert.equal(foundAfter(rows, U(20, 5)), U(22, 5));
+  const t = changeAt(rows[0], rows[1], away);
+  assert.equal(t, U(21, 17));
+  assert.equal(stepDays(t, U(19, 14), U(20, 5)), 2); // (found again not known: as before)
+  assert.equal(stepDays(t, U(19, 14), U(20, 5), U(22, 5)), 1);
+  assert.deepEqual(dailyOf(rows, U(22, 5), true, away), { d1: 2000, at: U(21, 17), first: true });
+  // later steps, or found again the same day as the miss: whole days as before
+  assert.equal(stepDays(U(22, 17), U(21, 17), U(20, 5), U(22, 5)), 1);
+  assert.equal(stepDays(U(21, 17), U(19, 14), U(20, 5), U(20, 11)), 2);
+  // 20 Dec 05:30 -> 24 Dec 17:30 is 4.5 days (5 whole days would reach back to 20 Dec): 21-24 Dec
+  assert.equal(stepDays(U(24, 17), U(19, 14), U(20, 5), U(22, 5)), 4);
+  assert.equal(stepDays(U(21, 17), U(19, 14)), 2);
+  // foundAfter: only when the rows show it (the row before was last seen before the miss)
+  assert.equal(foundAfter(rows, U(19, 1)), null); // inside a row: found again at some check up to its last one
+  assert.equal(foundAfter(rows, U(17, 1)), null);
+  assert.equal(foundAfter(rows, U(23, 1)), null);
+  assert.equal(foundAfter(rows, null), null);
+});
+
+test('dailyOf: the 0 of "no update for 2.5 days" is marked stall (the card keeps it; any other number comes from the chart, build.mjs)', () => {
+  assert.deepEqual(dailyOf(rowsOf([[0, 100], [4, 150], [70, 150]]), T0 + 70 * H, true), { d1: 0, at: T0 + 2 * H, first: false, stall: true });
+  assert.deepEqual(dailyOf(rowsOf([[0, 7], [70, 7]]), T0 + 70 * H, true), { d1: 0, at: null, first: false, stall: true });
+  // back on Google Play for over 2.5 days without a count change
+  const r3 = rowsOf([[0, 100], [4, 1100], [24, 1100], [28, 2100], [29, 2100], [126, 2100], [184, 2100]]);
+  assert.deepEqual(dailyOf(r3, T0 + 184 * H, true, [[T0 + 30 * H, T0 + 120 * H]]), { d1: 0, at: T0 + 26 * H, first: false, stall: true });
+  // a count Google lowered: 0 as well, but a measured one
+  assert.deepEqual(dailyOf(rowsOf([[0, 1000], [4, 900], [8, 900]]), T0 + 8 * H), { d1: 0, at: T0 + 2 * H, first: true });
 });
 
 test('dailyOf: not seen by a check for over a day (removed, failed) -> null', () => {
