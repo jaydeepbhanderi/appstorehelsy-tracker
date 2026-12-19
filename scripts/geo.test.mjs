@@ -463,6 +463,8 @@ test('build: one file per topic, found today, data.json = gallery', () => {
     const [both, gone, fresh] = ids;
     // the calendar topic holds only the test app (its start then comes from that app's find time alone)
     for (const a of Object.values(apps)) delete a.topics?.calendar;
+    // and no real gallery app counts as found today (the copied data/ is the live data of the day)
+    for (const a of Object.values(apps)) if (a.topics?.gallery) a.topics.gallery.base = true;
     apps[both].topics.calendar = { why: 'test', fl: [], fd: chk - 60e3, via: ['search', 'in', 'calendar', 3], base: false, drops: 0 };
     apps[both].sr.calendar = { in: 3, us: 45 };
     apps[fresh].topics.gallery = { ...apps[fresh].topics.gallery, fd: chk - 2 * 60e3, via: ['newchart', 'in', 'PRODUCTIVITY', 172], base: false };
