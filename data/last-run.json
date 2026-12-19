@@ -71,39 +71,123 @@
   "offTopic": 343,
   "disc": {
     "v": 1,
-    "at": 1797674527167,
+    "at": 1797709831047,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15813
+        "rows": 15717
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8634
+        "rows": 8593
       },
       "search": {
-        "req": 76,
-        "ok": 75,
-        "fail": 1,
-        "rows": 1997
+        "req": 93,
+        "ok": 93,
+        "fail": 0,
+        "rows": 2503
+      },
+      "rot": {
+        "req": 61,
+        "ok": 61,
+        "fail": 0,
+        "rows": 1440
+      },
+      "similar": {
+        "req": 4,
+        "ok": 1,
+        "fail": 3,
+        "rows": 3
+      },
+      "dev": {
+        "req": 4,
+        "ok": 4,
+        "fail": 0,
+        "rows": 12
       }
     },
-    "rows": 10022,
-    "cands": 6,
-    "pages": 0,
+    "rows": 10467,
+    "cands": 30,
+    "pages": 30,
     "pageFail": 0,
-    "added": {},
-    "found": [],
-    "stop": "HTTP 429",
+    "added": {
+      "gallery": 5,
+      "message": 5,
+      "calendar": 3
+    },
+    "found": [
+      [
+        "com.fotos.gallery",
+        "gallery"
+      ],
+      [
+        "com.pesage.poker.messages",
+        "message"
+      ],
+      [
+        "photo.gallery.photo.album.photosmanager",
+        "gallery"
+      ],
+      [
+        "messages.chating.sms.text.messenger",
+        "message"
+      ],
+      [
+        "com.vansound.appbase.gallery",
+        "gallery"
+      ],
+      [
+        "eu.bischofs.photomap",
+        "gallery"
+      ],
+      [
+        "com.genkimedia.recebersms",
+        "message"
+      ],
+      [
+        "com.messages.sms.text.messaging.chat.organizer",
+        "message"
+      ],
+      [
+        "com.grice.message",
+        "message"
+      ],
+      [
+        "com.infia.valut.photo.gallery.ai",
+        "gallery"
+      ],
+      [
+        "com.ghjstudio.kamusbahasajawa",
+        "calendar"
+      ],
+      [
+        "calendars.task.event.manager.schedule",
+        "calendar"
+      ],
+      [
+        "com.safusion.android.businesscalendar.trail",
+        "calendar"
+      ]
+    ],
+    "stop": null,
     "cut": null,
-    "ms": 149322,
-    "req": 232,
-    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early"
+    "ms": 309085,
+    "req": 351,
+    "slots": {
+      "groups": [
+        6
+      ],
+      "done": [
+        6
+      ],
+      "searches": 65,
+      "asked": 65
+    }
   },
   "suggest": 34,
   "listStop": null,
@@ -127,13 +211,14 @@
     "stop": null
   },
   "quick": {
-    "at": 1797674527165,
-    "apps": 820,
-    "due": 542,
-    "later": 278,
-    "ok": 536,
-    "fail": 6,
+    "at": 1797709831042,
+    "apps": 833,
+    "due": 828,
+    "later": 5,
+    "ok": 821,
+    "fail": 7,
     "stop": null,
-    "pauses": 0
+    "pauses": 0,
+    "series": 689
   }
 }
