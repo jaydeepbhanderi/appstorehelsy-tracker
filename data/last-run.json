@@ -71,32 +71,39 @@
   "offTopic": 343,
   "disc": {
     "v": 1,
-    "at": 1797663933223,
-    "mode": "daily",
+    "at": 1797674527167,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15646
+        "rows": 15813
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8623
+        "rows": 8634
+      },
+      "search": {
+        "req": 76,
+        "ok": 75,
+        "fail": 1,
+        "rows": 1997
       }
     },
-    "rows": 9613,
-    "cands": 114,
+    "rows": 10022,
+    "cands": 6,
     "pages": 0,
     "pageFail": 0,
     "added": {},
     "found": [],
-    "stop": null,
+    "stop": "HTTP 429",
     "cut": null,
-    "ms": 112500,
-    "req": 156
+    "ms": 149322,
+    "req": 232,
+    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early"
   },
   "suggest": 34,
   "listStop": null,
@@ -118,5 +125,15 @@
     "req": 1106,
     "fail": 0,
     "stop": null
+  },
+  "quick": {
+    "at": 1797674527165,
+    "apps": 820,
+    "due": 542,
+    "later": 278,
+    "ok": 536,
+    "fail": 6,
+    "stop": null,
+    "pauses": 0
   }
 }
