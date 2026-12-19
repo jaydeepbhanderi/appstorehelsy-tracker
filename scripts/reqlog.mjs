@@ -32,7 +32,7 @@ export function finalEntry(e0, { save = '', upload = '', event = null, at = Date
   } else if (e.result === 'done' && save !== 'success') {
     e = { ...e, result: 'failed', why: 'Something went wrong while saving, so nothing was changed. Please send the request again from the page in a little while.' };
   } else if (e.result === 'done' && upload !== 'success') {
-    e = { ...e, result: 'saved', why: 'Saved, but the page could not be updated now. It updates with the next tracker run (within about 6 hours).' };
+    e = { ...e, result: 'saved', why: 'Saved, but the page could not be updated now. It updates with the next tracker run (within about 3 hours).' };
   }
   if (e.ref == null && is.body) e.ref = refOf(is.body);
   if (e.issue == null && Number.isInteger(is.number)) e.issue = is.number;

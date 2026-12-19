@@ -15,7 +15,7 @@
 // digits, spaces and a few punctuation marks are accepted, and rules are built only from escaped words (no regex syntax
 // from the request, so no ReDoS).
 import crypto from 'node:crypto';
-import { searchJobs } from './discover.mjs';
+import { isFixedSearch, searchJobs } from './discover.mjs';
 import { SPLIT_PARTS, compile, isDaily, prefilter } from './topics.mjs';
 
 export const ACTIONS = { add: 'New topic', refresh: 'Refresh', 'daily-on': 'Track daily', 'daily-off': 'Stop daily', remove: 'Remove' };
@@ -365,30 +365,42 @@ export function setTrackText(text, track) {
 // Markdown-safe text for the answer on the issue (names and terms are already limited to safe characters).
 export const md = (s) => String(s ?? '').replace(/[\\`*_[\]<>|~@#{}$]/g, '\\$&');
 
-// Rough extra GitHub minutes a day of one more daily topic: its daily searches (rotating ones averaged), the charts of
-// chart categories no other daily topic has, the quick passes (3 a day: quick searches and counts) and its app pages.
-// Speeds measured on the GitHub run of 19 Dec 2026 (3 topics, ~1,000 apps, 35 minutes): about 1.6 s per list request
-// (one at a time, with the 429 pauses) and 0.36 s per app page (3 at a time).
+// Runs a day (.github/workflows/daily.yml): the full run at 22:17 and a quick pass every 3 hours from 01:17 (the 04:17
+// one is also the full run's backup).
+export const QUICK_PASSES = 7;
+
+// Rough extra GitHub minutes a day of one more daily topic: its part of the full run (its core, rank-term and local
+// searches, its share of the rotating searches, the Top free charts of chart categories no other daily topic has, its
+// app pages) and of the quick passes (the new-apps and movers charts of those categories, quick and local searches,
+// the rest of its rotating searches, its install counts). The rotating searches are made once in searchRotateDays
+// days: with discovery.searchGroups spread over all the day's runs (scripts/slots.mjs), else in the full run.
+// Speeds: the full run 1.6 s per list request (one at a time, 0.4 s apart, with the 429 pauses) and 0.36 s per app page
+// (3 at a time), measured on the GitHub run of 19 Dec 2026 (3 topics, ~1,000 apps, 35 minutes); a quick pass about
+// 1 s per list request (one at a time, 0.6 s apart) and 0.55 s per count (2 at a time, 0.3 s apart), counting about
+// 75% of the apps (apps with few daily installs, about a third of them on 19 Dec 2026, only every
+// counts.slowEveryHours, 9: 2 of the 7 passes).
 export function dailyMinutes(topic, cfg, { members = 300, otherCats = [] } = {}) {
   const f = topic.find || {};
   const C = cfg.countries || {};
-  const rot = Math.max(1, cfg.discovery?.searchRotateDays ?? 1);
-  const sugMax = f.suggestMax ?? cfg.discovery?.suggestMax ?? 100;
+  const D = cfg.discovery || {};
+  const sugMax = f.suggestMax ?? D.suggestMax ?? 100;
   const fake = Array.from({ length: sugMax }, (_, i) => [`suggestion ${i}`, 'us', 'en']);
-  let s = 0;
-  for (let d = 0; d < rot; d++) s += searchJobs(topic, cfg, { sug: fake, rotate: rot, day: d }).length;
+  const all = searchJobs(topic, cfg, { sug: fake, rotate: 1 });
+  const fixed = all.filter(isFixedSearch).length;
+  const rotating = (all.length - fixed) / Math.max(1, D.searchRotateDays ?? 1); // a day
+  const quickRot = D.searchGroups >= 2 ? (rotating * QUICK_PASSES) / (QUICK_PASSES + 1) : 0;
   const newCats = (f.chartCategories || []).filter((c) => !otherCats.includes(c)).length;
   const discCharts = newCats * ((C.newChart || []).length + (C.movers || []).length);
-  const charts = newCats * (C.charts || []).length + discCharts;
-  const quick = 3 * ((f.quickTerms || []).length * (C.quickSearch || ['us']).length + (f.local || []).length + discCharts);
-  const listSec = (s / rot + charts + quick) * 1.6;
-  const pageSec = members * 1.1 * 0.36 + 3 * members * 0.4 * 0.36;
+  const full = fixed + rotating - quickRot + newCats * (C.charts || []).length + discCharts;
+  const quick = QUICK_PASSES * ((f.quickTerms || []).length * (C.quickSearch || ['us']).length + (f.local || []).length + discCharts) + quickRot;
+  const listSec = full * 1.6 + quick * 1;
+  const pageSec = members * 1.1 * 0.36 + QUICK_PASSES * members * 0.75 * 0.55;
   return Math.max(1, Math.round((listSec + pageSec) / 60));
 }
 
 // GitHub minutes of the daily crawling (rough; a private repository has 2,000 free minutes a month): every daily
 // topic's dailyMinutes (a chart category it shares with a topic before it is counted once), plus about 1 minute for
-// each of the 4 daily jobs (start, install, build, upload). One-time topics: what "Track daily" would add. Topic
+// each of the day's 8 jobs (start, install, build, upload). One-time topics: what "Track daily" would add. Topic
 // requests come on top (a look: about 10-25 minutes each). members(t): the topic's app count (null: 300).
 // Returns { per: { id: minutes a day }, day, month (30 days), budget (config.json minutesBudget), free }.
 // A public repository (config.json "publicRepo": true) has free, unlimited minutes: free and budget are then null
@@ -398,7 +410,7 @@ export function minutesOf(topics, cfg, members = () => null) {
   const daily = topics.filter((t) => t.on && isDaily(t)).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.id.localeCompare(b.id));
   const cats = [];
   const per = {};
-  let day = 4;
+  let day = QUICK_PASSES + 1;
   for (const t of daily) {
     per[t.id] = dailyMinutes(t, cfg, { members: members(t) ?? 300, otherCats: cats });
     day += per[t.id];

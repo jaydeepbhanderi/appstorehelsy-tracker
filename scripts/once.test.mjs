@@ -20,8 +20,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
 const TROOT = path.join(ROOT, 'scripts/fixtures');
 const realCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
-// fewer countries: fewer stub requests
-const cfg = { ...realCfg, publicRepo: false, countries: { search: ['us', 'in'], charts: ['us', 'in', 'br'], newChart: ['in'], movers: ['us'], quickSearch: ['us'] } };
+// fewer countries: fewer stub requests. A private repository with a budget above its 2,000 free minutes: the 3 daily
+// topics with a quick pass every 3 hours need about 2,300 a month (requests.mjs minutesOf).
+const cfg = { ...realCfg, publicRepo: false, minutesBudget: 4000, countries: { search: ['us', 'in'], charts: ['us', 'in', 'br'], newChart: ['in'], movers: ['us'], quickSearch: ['us'] } };
 const DAY = 864e5;
 const NOW = Date.now();
 const relStr = (days) => new Date(NOW - days * DAY).toDateString().slice(4);

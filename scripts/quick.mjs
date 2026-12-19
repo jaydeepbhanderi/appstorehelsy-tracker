@@ -1,19 +1,22 @@
-// Quick pass (every 6 hours, .github/workflows/daily.yml; also after the daily run, where it finds nothing to do).
-// 1. Discovery (scripts/discover.mjs): new apps of every topic from Google Play's new-apps and movers charts and
-//    quick searches, added to data/apps.json at once (at most discovery.quickMaxMinutes). Topics that have not had
-//    their first daily run yet (data/topics-state.json) wait for it.
+// Quick pass (every 3 hours, .github/workflows/daily.yml; also after the daily run, where it finds nothing to do).
+// 1. Discovery (scripts/discover.mjs): new apps of every topic from Google Play's new-apps and movers charts, quick
+//    searches and the pass's share of the rotating searches (scripts/slots.mjs: every search term once a day, spread
+//    over the day's runs), added to data/apps.json at once (at most discovery.quickMaxMinutes). Topics that have not
+//    had their first daily run yet (data/topics-state.json) wait for it.
 // 2. Exact install count of the followed apps, kept in data/ticks.json (see scripts/ticks.mjs). Google updates each
 //    app's count about once a day at its own time; checking every few hours shows when, so daily installs come from
 //    Google's real updates and appear the same day for a newly found app. Tiered (config.json "counts", ticks.mjs
-//    countDue): older apps with few daily installs are counted every 8 hours, all others at every pass. Google's update
-//    steps also go to data/series.json for good (scripts/series.mjs; the daily run does the same).
+//    countDue): older apps with few daily installs are counted every 9 hours (counts.slowEveryHours), all others at
+//    every pass. Google's update steps also go to data/series.json for good (scripts/series.mjs; the daily run does
+//    the same).
 // Nothing else is changed; the daily run (scripts/collect.mjs) judges every followed app again. A code push runs no
 // quick pass (QUICK_SKIP, set by the workflow) unless the push also collected.
 import gplay from 'google-play-scraper';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { busy, discover, isNotFound, makeGate, settleMs, syncTopics, topicStarts } from './discover.mjs';
+import { QUICK_GATE, busy, discover, isNotFound, makeGate, markSeen, settleMs, syncTopics, topicStarts } from './discover.mjs';
+import { searchSlots, slotLooks } from './slots.mjs';
 import { foundStep, quickMiss, tooManyMissing } from './gone.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
 import { addCheck, countDue, googleActive, newTicks, observe, prune } from './ticks.mjs';
@@ -66,14 +69,16 @@ const state = readJson(STATE_FILE, {});
 const state0 = JSON.stringify(state);
 const changed = syncTopics(state, seen, TOPICS, cfg, now);
 if (changed.length) console.log(`Rules or search terms changed: ${changed.join(', ')} (older apps that join now are baseline).`);
-const { start, settle } = topicStarts(state, apps, TOPICS, now, settleMs(cfg));
+const { start, settle } = topicStarts(state, apps, TOPICS, now, settleMs(cfg), slotLooks(ROOT, cfg, now));
 const started = TOPICS.filter((t) => start[t.id]);
 if (started.length < TOPICS.length) console.log(`Waiting for their first daily run: ${TOPICS.filter((t) => !start[t.id]).map((t) => t.id).join(', ')}`);
 // Right after the daily run in the same job (AFTER_COLLECT=true from the workflow) discovery is skipped: that run
 // just looked at the same lists.
 const afterCollect = process.env.AFTER_COLLECT === 'true';
+let slots = null; // this pass's rotating search groups (scripts/slots.mjs)
 if (afterCollect && !force) console.log('Right after the daily run: discovery skipped.');
 else if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
+  slots = searchSlots(ROOT, cfg, now, 'quick');
   const r = await discover({
     cfg,
     topics: started,
@@ -84,15 +89,22 @@ else if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
     iconDir: P('site/icons'),
     now,
     mode: 'quick',
-    // one request at a time: Google Play says "too many requests" quickly to the shared GitHub machines (the time
-    // cap cuts the least useful lists at the end; a 429 stops discovery until the next pass)
-    gate: makeGate({ n: 1, gapMs: 300 }),
-    // one at a time needs a longer window: the lists get 60% of it (new-apps charts first, then movers, then searches)
-    deadline: now + (cfg.discovery?.quickMaxMinutes ?? 6) * 60e3,
+    // the rotating searches whose turn it is, after the other lists (candidates judged like the quick searches')
+    extra: slots.quickJobs(started),
+    // one request at a time, 0.6 s apart: Google Play says "too many requests" quickly to the shared GitHub machines
+    // (one 429 pauses a minute, a second one stops discovery until the next pass; the time cap cuts the end)
+    gate: makeGate(QUICK_GATE),
+    // one at a time needs a longer window: the lists (new-apps charts first, then movers, then searches) get at least
+    // 60% of it, more when they found few candidates (discover.mjs listEndOf)
+    deadline: now + (cfg.discovery?.quickMaxMinutes ?? 10) * 60e3,
     log: (s) => console.log(s),
   });
   disc = r.disc;
   obs = r.obs;
+  // followed apps seen in the pass's lists: lastSeen today, as in the full run (some show up only in a pass's
+  // rotating searches; collect.mjs keep() and the forget rule read it)
+  markSeen(apps, r.passIds, now);
+  slots.triedAll(r.tried);
   console.log(`Discovery: ${JSON.stringify(disc)}`);
   if (disc.warn) console.log(`::warning::${disc.warn}`);
 } else if (started.length) console.log('Discovery ran less than an hour ago: skipped.');
@@ -158,7 +170,8 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
     if (tooManyMissing(missing.length, st.ok)) console.log(`::warning::Quick count check: "not found" for ${missing.length} apps; not counted as missing.`);
     else for (const [id, t] of missing) if (quickMiss(apps[id], t)) appsChanged = true;
   }
-  if (!st.stop && st.ok + st.fail < due.length && Date.now() > stopAt) st.stop = 'time limit (10 min)';
+  // the limit, counted from the pass's start: 10 minutes, or more after a long discovery (8 minutes after it)
+  if (!st.stop && st.ok + st.fail < due.length && Date.now() > stopAt) st.stop = `time limit (${Math.round((stopAt - now) / 60e3)} min)`;
   st.pauses = gate.paused;
   console.log(JSON.stringify(st));
   // Counts seen are kept even when the check stopped early; only a check of (almost) every due app counts as a
@@ -180,6 +193,9 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
 if (disc || appsChanged) fs.writeFileSync(P('data/apps.json'), JSON.stringify(apps));
 if (disc || changed.length) fs.writeFileSync(P('data/seen.json'), JSON.stringify(seen));
 if (JSON.stringify(state) !== state0) fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 1));
+// the rotating search groups searched in full (data/search-slots.json; nothing without discovery.searchGroups)
+const slotRun = slots?.save();
+if (slotRun) disc.slots = slotRun;
 if (disc || st) {
   const out = readJson(RUN_FILE, null) || {};
   if (disc) out.disc = disc;

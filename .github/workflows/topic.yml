@@ -179,7 +179,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ "$SAVED" = "success" ]; then
-            msg="**Saved, but the page could not be updated now.** It updates with the next tracker run (within about 6 hours)."
+            msg="**Saved, but the page could not be updated now.** It updates with the next tracker run (within about 3 hours)."
           else
             msg="**Not done:** something went wrong, so nothing was changed. Please open the request again from the page in a little while."
           fi

@@ -1,12 +1,14 @@
 // Quick discovery: finds new apps of every switched-on topic (topics/<id>.json) within hours, without "+ Add app".
-// Runs at the start of every quick job (scripts/quick.mjs, every 6 hours). The daily run (scripts/collect.mjs) uses
+// Runs at the start of every quick job (scripts/quick.mjs, every 3 hours). The daily run (scripts/collect.mjs) uses
 // the same lists and candidate checks, and judges the candidates with its own app-page pass.
 //
 // 1. Lists (title, genre and install bucket come free in every row):
 //    - Google Play's "Top new free" chart (apps released in about the last 30 days) for the union of the topics'
 //      chart categories plus discovery.extraNewChartCategories, in countries.newChart;
 //    - "Movers & shakers" for the topics' chart categories in countries.movers;
-//    - each topic's find.quickTerms in countries.quickSearch, and its find.local terms in their own country/language.
+//    - each topic's find.quickTerms in countries.quickSearch, and its find.local terms in their own country/language;
+//    - this pass's share of the rotating daily searches (discovery.searchGroups: scripts/slots.mjs picks the groups),
+//      last, so the time cap cuts them first (the next run asks the rest of a group cut short).
 //    The two charts are not part of google-play-scraper: they use the same call as gplay.list (vyAe2) with another
 //    chart name. A chart that does not answer never fails the run: the "disc" block of data/last-run.json says so,
 //    and a chart that comes back shorter never means an app was removed.
@@ -16,7 +18,8 @@
 //    (new apps of any size, older apps from minInstallsOld installs). A new app goes into data/apps.json with its
 //    first count (inst0, shown at once), and topics[id] = { why, fl, fd: found time, via, base, drops: 0 }.
 // 4. Similar apps and the developer page of each newly added new app (discovery.graphPerNewApp), one level deep.
-// One request at a time with short pauses (scripts/quick.mjs); stops on HTTP 429/503 and after discovery.quickMaxMinutes.
+// One request at a time with pauses between (QUICK_GATE); on HTTP 429/503 it waits a minute once, then stops; it
+// stops after discovery.quickMaxMinutes.
 // Play descriptions are untrusted text: only topics.mjs reads them (pattern counts); nothing here saves or shows them.
 //
 // via = how an app was found: ["newchart", country, category, position], ["movers", country, category, position],
@@ -200,14 +203,15 @@ export function makeGate({ n = 3, gapMs = 300, pauses = 0, pauseMs = 60e3, maxGa
       await sleep(2000);
     }
   };
-  // Runs fn over items; starts nothing after `until` (ms) or after a stop. Returns false when it was cut short.
+  // Runs fn over items; starts nothing after `until` (ms, or a function giving it, asked before each item) or after a
+  // stop. Returns false when it was cut short.
   g.each = async (items, fn, until = Infinity) => {
     let next = 0;
     let cut = false;
     await Promise.all(
       Array.from({ length: Math.min(n, items.length) }, async () => {
         while (next < items.length) {
-          if (g.stop || Date.now() > until) {
+          if (g.stop || Date.now() > (typeof until === 'function' ? until() : until)) {
             cut = true;
             break;
           }
@@ -223,14 +227,24 @@ export function makeGate({ n = 3, gapMs = 300, pauses = 0, pauseMs = 60e3, maxGa
   };
   return g;
 }
+// The quick pass's discovery gate (scripts/quick.mjs): one request at a time, 0.6 s apart (Google said "too many
+// requests" after ~230 requests at 0.3 s); one "too many requests" waits a minute and goes on slower, a second stops.
+export const QUICK_GATE = Object.freeze({ n: 1, gapMs: 600, pauses: 1, pauseMs: 60e3 });
+// When discover() stops starting list requests (ms): when the candidates found so far need the rest of the time, their
+// pages (about the gate's gap and 0.7 s each: one request at a time) and a minute for the similar-apps lookups of the
+// new finds, but never before 60% of the time. Few candidates: the lists (the rotating searches last) get most of it.
+export const LIST_SHARE = 0.6;
+export const listEndOf = ({ t0, deadline, cands = 0, gap = 600 }) => Math.max(t0 + (deadline - t0) * LIST_SHARE, deadline - 60e3 - cands * (gap + 700));
 
 // ---- Pure parts (scripts/discover.test.mjs)
 
 // Chart categories of the topics (union, in topic order).
 export const topicCats = (topics) => [...new Set(topics.flatMap((t) => t.find?.chartCategories || []))];
 
-// The quick pass's list requests, most useful first (the time cap cuts the end).
-export function listJobs(topics, cfg, { charts = true, searches = true } = {}) {
+// The quick pass's list requests, most useful first (the time cap cuts the end). extra: more searches at the end
+// (searchJobs rows: the pass's rotating searches, scripts/slots.mjs), each keeping its group (grp); one that is also a
+// quick search is asked once, as the quick search.
+export function listJobs(topics, cfg, { charts = true, searches = true, extra = [] } = {}) {
   const C = cfg.countries || {};
   const cats = topicCats(topics);
   const jobs = [];
@@ -245,6 +259,7 @@ export function listJobs(topics, cfg, { charts = true, searches = true } = {}) {
       for (const [term, cc, lang] of t.find?.local || []) jobs.push({ kind: 'search', term, cc, lang: lang || 'en' });
     }
   }
+  for (const j of extra) jobs.push({ kind: 'search', term: j.term, cc: j.cc, lang: j.lang || 'en', grp: j.grp ?? null });
   const seenKey = new Set();
   return jobs.filter((j) => {
     const k = j.kind === 'search' ? `s|${j.term.toLowerCase()}|${j.cc}|${j.lang}` : `${j.coll}|${j.cat}|${j.cc}`;
@@ -267,15 +282,30 @@ export const MODS = (k, year) => [
 // rank term also in every chart country), local (find.local), mod (MODS of the rank term, us + in), sug (Google's
 // suggestions, data/suggest.json). core: a coreTerms search (its top 10 can keep a title without a topic word);
 // rank: the rank-term search shown as the topic's search rank.
-// rotate > 1 (discovery.searchRotateDays): Google limits requests, so the searches that only find candidates (seed
-// terms that are neither core nor the rank term, modifiers, suggestions) are split into `rotate` fixed groups and a
-// day runs one group (day = days since 1970). Core, rank-term and local searches run every day.
+// Core, rank-term and local searches ("fixed", isFixedSearch) are made by every full run. The others only find
+// candidates ("rotating": seed terms that are neither core nor the rank term, modifiers, suggestions):
+// - groups > 1 (discovery.searchGroups): they are split into `groups` fixed groups (slotOf) that are spread over the
+//   day's runs, the full run and the quick passes (scripts/slots.mjs picks each run's groups: pick = group numbers,
+//   null = all). Each rotating search returned carries its group (grp); fixed: false leaves the fixed ones out.
+// - else rotate > 1 (discovery.searchRotateDays alone, the older way): split into `rotate` fixed groups (rotGroup),
+//   and a full run makes one group a day (day = days since 1970). rotate 1: all of them in every full run.
+export const searchKey = (j) => `${lc(j.term)}|${j.cc}|${j.lang}`;
+export const isFixedSearch = (j) => Boolean(j.core || j.rank || j.kind === 'local');
 export const rotGroup = (j, rotate) => {
   let h = 0;
   for (const ch of `${lc(j.term)}|${j.cc}|${j.lang}`) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return h % rotate;
 };
-export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now()), maxSug = 100, rotate = 1, day = 0 } = {}) {
+// Group of a rotating search (discovery.searchGroups): a hash of its term, country and language (FNV-1a, then mixed so
+// that every bit counts), so a search keeps its group when other searches come and go (suggestions, topics).
+export const slotOf = (j, groups) => {
+  let h = 0x811c9dc5;
+  for (const ch of searchKey(j)) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) % groups;
+};
+export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now()), maxSug = 100, rotate = 1, day = 0, groups = 0, pick = null, fixed = true } = {}) {
   const f = topic.find || {};
   const C = cfg.countries || {};
   const rankTerm = lc(f.rankTerm);
@@ -287,13 +317,21 @@ export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now())
   if (f.modifiers && rankTerm) for (const t of MODS(rankTerm, year)) for (const cc of ['us', 'in']) jobs.push({ term: t, cc, lang: 'en', kind: 'mod' });
   for (const [t, cc, lang] of sug.slice(0, maxSug)) jobs.push({ term: t, cc, lang: lang || 'en', kind: 'sug' });
   const have = new Set();
-  return jobs
+  const all = jobs
     .filter((j) => {
       const k = `${lc(j.term)}|${j.cc}|${j.lang}`;
       return !have.has(k) && have.add(k);
     })
-    .map((j) => ({ ...j, core: j.lang === 'en' && core.has(lc(j.term)), rank: j.lang === 'en' && lc(j.term) === rankTerm }))
-    .filter((j) => rotate <= 1 || j.core || j.rank || j.kind === 'local' || rotGroup(j, rotate) === day % rotate);
+    .map((j) => ({ ...j, core: j.lang === 'en' && core.has(lc(j.term)), rank: j.lang === 'en' && lc(j.term) === rankTerm }));
+  if (groups > 1) {
+    const want = pick == null ? null : new Set(pick);
+    return all.flatMap((j) => {
+      if (isFixedSearch(j)) return fixed ? [j] : [];
+      const grp = slotOf(j, groups);
+      return !want || want.has(grp) ? [{ ...j, grp }] : [];
+    });
+  }
+  return all.filter((j) => rotate <= 1 || isFixedSearch(j) || rotGroup(j, rotate) === day % rotate);
 }
 
 // Requests that refresh a topic's Google suggestions (weekly): [[term, country, lang]].
@@ -474,6 +512,22 @@ export function newAppRow(d, { cc, now, today, topics }) {
   };
 }
 
+// Apps seen in a quick pass's lists (discover's passIds) are seen today, as the full run does with its lists
+// (collect.mjs: lastSeen; keep() stops looking at an app not seen for dropAfterUnseenDays that barely grows, and
+// forgets it after forgetAfterUnseenDays). The rotating searches are spread over the day's runs, so some followed apps
+// show up only in a quick pass. Sets lastSeen of the apps in data/apps.json among ids; returns how many changed.
+export function markSeen(apps, ids, now) {
+  const today = isoDate(now);
+  let n = 0;
+  for (const id of ids || []) {
+    const a = apps?.[id];
+    if (!a || a.lastSeen === today) continue;
+    a.lastSeen = today;
+    n++;
+  }
+  return n;
+}
+
 // Released within the newDays of one of the topics it joined (only such apps get similar/developer lookups).
 export const isNewIn = (a, tids, topics, now) =>
   tids.some((tid) => {
@@ -492,9 +546,22 @@ export const isNewIn = (a, tids, topics, now) =>
 // search terms (see joinFields).
 // Returns { start: { topicId: ms }, first: [topic ids whose next daily run is the baseline], settle: Set of topic ids }.
 export const SETTLE_MS = 30 * 3600e3;
-// With rotating searches a topic's first full look takes searchRotateDays daily runs: it settles that much longer.
+// A topic's first full look lasts until each of its rotating searches had its turn: searchRotateDays days (spread
+// over the day's runs with discovery.searchGroups, every group within a day; one group a daily run without).
+// SETTLE_MS is that day plus 6 hours for GitHub's late or dropped runs; with searchRotateDays > 1 a topic settles
+// that much longer.
 export const settleMs = (cfg) => SETTLE_MS + Math.max(0, (cfg?.discovery?.searchRotateDays ?? 1) - 1) * DAY;
-export function topicStarts(state, apps, topics, now = Date.now(), settleFor = SETTLE_MS) {
+// With discovery.searchGroups (looks = scripts/slots.mjs slotLooks: { since: when the group record began, last: each
+// group's latest full search }) the first full look is over only when every group was searched in full after it began
+// (and after the record began: its groups are new then): until then the topic goes on settling, at most 2 days
+// longer than settleFor. GitHub's late or dropped runs and Google's "too many requests" can make that look longer
+// than a day; a new record (the first run with searchGroups) gives every topic a full look under the new groups.
+export const looking = (looks, from, now, settleFor = SETTLE_MS) => {
+  if (!Array.isArray(looks?.last) || !looks.last.length) return false;
+  const t = Math.max(from, looks.since || 0);
+  return now < t + settleFor + 2 * DAY && looks.last.some((x) => !(x >= t));
+};
+export function topicStarts(state, apps, topics, now = Date.now(), settleFor = SETTLE_MS, looks = null) {
   const start = {};
   const first = [];
   const settle = new Set();
@@ -502,7 +569,8 @@ export function topicStarts(state, apps, topics, now = Date.now(), settleFor = S
     const s = state?.[t.id];
     if (s?.start && !s.off) {
       start[t.id] = s.start;
-      if (now < Math.max(s.baseAt ?? s.start, s.changedAt ?? 0) + settleFor) settle.add(t.id);
+      const from = Math.max(s.baseAt ?? s.start, s.changedAt ?? 0);
+      if (now < from + settleFor || looking(looks, from, now, settleFor)) settle.add(t.id);
       continue;
     }
     first.push(t.id);
@@ -565,17 +633,17 @@ export async function saveIcon(iconDir, id, url) {
 // o: { cfg, topics (topic files, switched on and started), apps, seen (both changed in place), coreRank,
 //      iconDir, base: Set of topic ids whose finds are baseline, settle: Set of settling topic ids, charts = true, searches = true,
 //      pages = true (false: return the candidates instead of judging them), graphOf: app ids whose similar and
-//      developer pages to look at, client, gate, now, deadline, log }
+//      developer pages to look at, extra: more searches after the lists (the pass's rotating searches, listJobs),
+//      client, gate, now, deadline, log }
 // Returns { disc (stats for data/last-run.json), cands, passIds (apps seen in a list that passed a title check, or
-// followed apps), added: [appIds], obs: [[appId, time, count]] }.
+// followed apps), added: [appIds], obs: [[appId, time, count]], tried: Set of the searches asked (searchKey; answered,
+// or failed but not with "too many requests" or after a stop) }.
 export async function discover(o) {
   const t0 = Date.now();
   const now = o.now ?? t0;
   const today = isoDate(now);
   const D = o.cfg.discovery || {};
   const deadline = o.deadline ?? t0 + (D.quickMaxMinutes ?? 4) * 60e3;
-  // lists stop at 60% of the time, so found apps still get their page and similar-apps lookups
-  const listEnd = t0 + (deadline - t0) * 0.6;
   const client = o.client || playClient();
   const gate = o.gate || makeGate();
   const log = o.log || (() => {});
@@ -588,21 +656,27 @@ export async function discover(o) {
   const cands = new Map();
   const added = [];
   const obs = [];
+  const tried = new Set();
+  // the lists leave the apps found so far the time for their pages and similar-apps lookups (listEndOf); without pages
+  // (the full run judges them itself) they stop at 60% of the time, as before
+  const listEnd = o.pages === false ? t0 + (deadline - t0) * LIST_SHARE : () => listEndOf({ t0, deadline, cands: cands.size, gap: gate.gap });
 
-  // 1. Lists
-  const jobs = listJobs(o.topics, o.cfg, { charts: o.charts !== false, searches: o.searches !== false });
+  // 1. Lists (rotating searches counted apart: disc.lists.rot)
+  const jobs = listJobs(o.topics, o.cfg, { charts: o.charts !== false, searches: o.searches !== false, extra: o.extra || [] });
   const listsDone = await gate.each(
     jobs,
     async (j) => {
-      const s = L(j.kind);
+      const s = L(j.grp != null ? 'rot' : j.kind);
       s.req++;
       let rows;
       try {
         rows = await gate.ask(() => (j.kind === 'search' ? client.search(j.term, j.cc, j.lang) : client.chart(j.coll, j.cat, j.cc)));
-      } catch {
+      } catch (e) {
         s.fail++;
+        if (j.kind === 'search' && !busy(e)) tried.add(searchKey(j));
         return;
       }
+      if (j.kind === 'search') tried.add(searchKey(j));
       s.ok++;
       s.rows += rows.length;
       rows.forEach((r, i) => {
@@ -718,6 +792,6 @@ export async function discover(o) {
     // Health line for the page: the new-apps chart is the main source of brand-new apps.
     if (nc && nc.req && !nc.rows) disc.warn = 'new-app chart not answering; searches only';
     else if (gate.stop) disc.warn = `Google Play asked to slow down (${gate.stop}); discovery stopped early`;
-    return { disc, cands, passIds, added, obs };
+    return { disc, cands, passIds, added, obs, tried };
   }
 }

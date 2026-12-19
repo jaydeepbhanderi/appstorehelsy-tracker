@@ -75,14 +75,15 @@
     "extraNewChartCategories": [
       "APPLICATION"
     ],
-    "quickMaxMinutes": 6,
+    "quickMaxMinutes": 10,
     "graphPerNewApp": true,
     "suggestRefreshDays": 7,
     "seenKeepDays": 45,
     "suggestMax": 100,
-    "searchRotateDays": 3,
-    "listMaxMinutes": 30,
-    "pageMaxMinutes": 44
+    "searchRotateDays": 1,
+    "searchGroups": 8,
+    "listMaxMinutes": 40,
+    "pageMaxMinutes": 56
   },
   "defaults": {
     "newDays": 30,
@@ -99,7 +100,7 @@
   },
   "counts": {
     "slowBelowDaily": 200,
-    "slowEveryHours": 20,
+    "slowEveryHours": 9,
     "fastMinInstalls": 100000,
     "preinstalledPrefixes": [
       "com.samsung.",

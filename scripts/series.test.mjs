@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { awayMap, dateOf, dayNum, hFileOf, isShallow, KEEP_LEFT_DAYS, latestDay, newSeries, readSeries, recordAll, recordApp, replaySeries, serialize, updateSeriesFile } from './series.mjs';
-import { addCheck, dailyOf, DAY, newTicks, observe, prune } from './ticks.mjs';
+import { addCheck, countDue, dailyOf, DAY, newTicks, observe, prune } from './ticks.mjs';
 import { foundStep, missStep, quickMiss, removedDue } from './gone.mjs';
 
 const H = 3600e3;
@@ -642,6 +642,35 @@ test('series: the card shows the latest bar of the chart (latestDay); "first" on
   assert.equal(latestDay(null), null);
   assert.equal(latestDay({ v: [] }), null);
   assert.equal(latestDay({ v: [null] }), null);
+});
+
+test('series: a small app at the real cadence (daily.yml runs, config.json counts) gets one day per update, also when its update time moves across a check', () => {
+  // Small apps are counted by the full run and by a quick pass every counts.slowEveryHours (ticks.mjs countDue). With
+  // 12 hours (checks at 22:17 and 10:17) an update at 09:55 one day and at 10:40 the next were dated 36 hours apart:
+  // 2 days, so one day showed 150 and the next 50.
+  const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const counts = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8')).counts;
+  const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/daily.yml'), 'utf8');
+  const hours = [...yml.matchAll(/^\s*- cron: '17 ([\d,]+) \* \* \*'/gm)].flatMap((m) => m[1].split(',').map(Number)).sort((a, b) => a - b);
+  assert.deepEqual(hours, [1, 4, 7, 10, 13, 16, 19, 22]);
+  // +100 at each of Google's updates (one a day): 14:00 UTC, then near 10:00 (09:55, 10:40, 09:50, 10:45), then 14:00
+  const ups = [[0, 14], [1, 14], [2, 9.92], [3, 10.67], [4, 9.83], [5, 10.75], [6, 14]].map(([d, h]) => at(24 * d + h));
+  const count = (t) => 5000 + 100 * ups.filter((u) => u <= t).length;
+  const t = newTicks();
+  const s = newSeries();
+  for (let d = 0; d < 7; d++) {
+    for (const h of hours) {
+      const now = at(24 * d + h) + 17 * 60e3;
+      // the full run (22:17) reads every followed app's page; a quick pass counts it when it is due
+      if (h !== 22 && !countDue(['x'], {}, t, now, counts).due.length) continue;
+      observe(t, 'x', now, count(now));
+      recordAll(s, t);
+      prune(t, now);
+      if (h === 22) assert.deepEqual(latestDay(rec(s)), { v: 100, first: d === 0 }, `card on day ${d}`);
+    }
+  }
+  assert.deepEqual(rec(s).v, [100, 100, 100, 100, 100, 100, 100]);
+  assert.equal(rec(s).r, undefined);
 });
 
 test('series: replay drops a series as the collector did, version by version (an app that left over 90 days ago and came back starts again)', () => {

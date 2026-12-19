@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  QUICK_PASSES,
   clean,
+  dailyMinutes,
   makeTopic,
   md,
   minutesOf,
@@ -284,7 +286,7 @@ test('minutesOf: daily topics add up, shared chart categories count once, one-ti
   const p = minutesOf([a, b, c], { ...cfg, minutesBudget: 1500 }, () => 100);
   assert.ok(p.per.a > p.per.b, 'b shares the TOOLS charts of a');
   assert.equal(p.per.c, p.per.b); // what "Track daily" would add
-  assert.equal(p.day, 4 + p.per.a + p.per.b);
+  assert.equal(p.day, QUICK_PASSES + 1 + p.per.a + p.per.b); // + about a minute for each of the day's 8 jobs
   assert.equal(p.month, 30 * p.day);
   assert.equal(p.budget, 1500);
   assert.equal(p.free, 2000);
@@ -293,6 +295,21 @@ test('minutesOf: daily topics add up, shared chart categories count once, one-ti
   assert.equal(minutesOf([a], { ...cfg, publicRepo: true }).free, null);
   assert.equal(minutesOf([a], { ...cfg, publicRepo: true }).budget, null);
   assert.equal(minutesOf([a], { ...cfg, publicRepo: true, minutesBudget: 9000 }).budget, 9000);
+});
+
+test('dailyMinutes: 7 quick passes a day; rotating searches daily with searchGroups, else 1 in searchRotateDays', () => {
+  assert.equal(QUICK_PASSES, 7);
+  const cfg = { countries: { search: ['us', 'in'], charts: ['us', 'in'], newChart: ['us'], movers: ['us'], quickSearch: ['us'] }, discovery: { suggestMax: 100 } };
+  const t = { id: 'x', on: true, find: { seedTerms: ['x one', 'x two'], rankTerm: 'x', coreTerms: ['x'], quickTerms: ['x'], modifiers: true, local: [], chartCategories: ['TOOLS'], suggestFrom: ['x'] } };
+  const D = (d, members = 0) => dailyMinutes(t, { ...cfg, discovery: { ...cfg.discovery, ...d } }, { members });
+  // every rotating search every day (about 130 here): more than one of three groups a day
+  const groups = D({ searchRotateDays: 1, searchGroups: 8 });
+  assert.ok(groups > D({ searchRotateDays: 3 }));
+  // the same searches as all in the full run, but 7 of 8 groups in the quick passes, which ask faster
+  assert.ok(groups < D({ searchRotateDays: 1 }));
+  // the counts of 7 quick passes: about 75% of 1,000 apps each, 0.55 s a page (and the full run's pages)
+  const pages = (1000 * 1.1 * 0.36 + 7 * 1000 * 0.75 * 0.55) / 60;
+  assert.ok(Math.abs(D({ searchRotateDays: 1, searchGroups: 8 }, 1000) - groups - pages) <= 1);
 });
 
 test('requests.json for the page (scripts/reqlog.mjs): final result per request, newest first', async () => {

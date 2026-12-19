@@ -49,6 +49,7 @@ import {
   viaCountry,
 } from './discover.mjs';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
+import { searchSlots, slotLooks } from './slots.mjs';
 import { addCheck, newTicks, observe, prune } from './ticks.mjs';
 import { iconIdsOf } from './once.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
@@ -181,7 +182,7 @@ stats.event = process.env.GITHUB_EVENT_NAME || 'local';
 // settles. Topics switched on since the last run (or switched off and on again) have no start yet: this run is
 // their baseline.
 const changedTopics = syncTopics(state, seen, TOPICS, cfg, now);
-const { start: starts, first: firstRun, settle } = topicStarts(state, apps, TOPICS, now, settleMs(cfg));
+const { start: starts, first: firstRun, settle } = topicStarts(state, apps, TOPICS, now, settleMs(cfg), slotLooks(ROOT, cfg, now));
 // A code push should not add an off-schedule snapshot (daily installs need ~24h steps). It collects only when the
 // latest data is not from the daily job, is more than 20 hours old, comes from an older collector, or a topic was
 // switched on (its first run should not wait for the night).
@@ -278,23 +279,34 @@ for (const t of TOPICS) {
   stats.suggest = (stats.suggest || 0) + jobs.length;
 }
 const searchRows = []; // [row, via, topic] (candidates are noted after all searches: soft titles need today's core rank)
-for (const t of TOPICS) {
-  const jobs = searchJobs(t, cfg, { sug: sug.topics[t.id]?.terms || [], year, maxSug: sugMax(t), rotate: cfg.discovery?.searchRotateDays ?? 1, day: Math.floor(now / DAY) });
+// The rotating searches of this run: the groups whose turn it is (discovery.searchGroups, scripts/slots.mjs; the quick
+// passes search the other groups), else one of searchRotateDays groups a day.
+const slots = searchSlots(ROOT, cfg, now, 'daily');
+const topicJobs = TOPICS.map((t) => {
+  const jobs = slots.add(searchJobs(t, cfg, { sug: sug.topics[t.id]?.terms || [], year, maxSug: sugMax(t), ...slots.opts }));
   const ts = stats.topics[t.id];
   ts.jobs = jobs.length;
   ts.terms = new Set(jobs.map((j) => j.term.toLowerCase())).size;
   stats.terms += ts.terms;
   searchRank[t.id] = {};
   coreRank[t.id] = {};
+  return [t, jobs];
+});
+// With discovery.searchGroups every topic's core, rank-term and local searches first, then the rotating groups, oldest
+// first (slots.order): a stop or the time cap then cuts rotating searches, not a later topic's ranks. Else topic by topic.
+for (const [t, jobs] of slots.order(topicJobs)) {
+  const ts = stats.topics[t.id];
   await gate.each(jobs, async (j) => {
     let rows;
     try {
       rows = await gate.ask(() => client.search(j.term, j.cc, j.lang));
-    } catch {
+    } catch (e) {
+      slots.tried(j, e);
       stats.searchFail++;
       ts.searchFail++;
       return;
     }
+    slots.tried(j);
     stats.search++;
     ts.search++;
     stats.searchHits += rows.length;
@@ -316,7 +328,8 @@ for (const [r, via] of searchRows) {
 searchRows.length = 0;
 console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${gate.paused} pauses${gate.stop ? ` (stopped: ${gate.stop})` : ''}.`);
 // Topics are searched in page order, so the newest topics lose their searches first when the time limit (or Google)
-// stops them: say so in the run's warnings (more daily topics need more search time).
+// stops them (with discovery.searchGroups the rotating groups do, oldest group first): say so in the run's warnings
+// (more daily topics need more search time).
 {
   const cut = TOPICS.map((t) => [t.id, stats.topics[t.id]]).filter(([, ts]) => ts.search + ts.searchFail < ts.jobs);
   if (cut.length) {
@@ -794,6 +807,9 @@ for (const id in seen.apps) if (!(now - Date.parse(seen.apps[id][4]) <= SEEN_DAY
 leftPrune(seen, now);
 fs.writeFileSync(SEEN_FILE, JSON.stringify(seen));
 fs.writeFileSync(SUG_FILE, JSON.stringify(sug));
+// The rotating search groups this run searched in full (data/search-slots.json; nothing without discovery.searchGroups)
+const slotRun = slots.save();
+if (slotRun) stats.slots = slotRun;
 // Top 10 of each topic's core searches, for the quick passes (rule "no topic word, but core search rank").
 const coreOut = { ...coreRankPrev };
 for (const t of TOPICS) {

@@ -21,7 +21,7 @@ export const DAY = 864e5;
 // Changes this close together are one Google update (an update can land in two steps).
 export const MERGE = 8 * 3600e3;
 // Rows older than this are dropped (the last one before the cut is kept as the "before" of the next change).
-// Daily installs need only the last few days; a short history keeps the file (committed ~6 times a day) small.
+// Daily installs need only the last few days; a short history keeps the file (committed about 8 times a day) small.
 const KEEP_DAYS = 10;
 
 export const newTicks = () => ({ v: 1, checks: [], apps: {} });
@@ -169,13 +169,16 @@ export const lastCheck = (ticks, snapT) => Math.max(snapT || 0, ticks?.checks?.a
 // Tiered quick checks (config.json "counts"; saves GitHub minutes). Counted at every quick check: apps with
 // slowBelowDaily or more daily installs, apps whose daily installs are not known yet but that have fastMinInstalls or
 // more installs, and apps without a count yet. All others (small apps) only when their count was last seen
-// slowEveryHours ago or more (90 minutes earlier is fine: GitHub starts scheduled jobs late): with 20 hours, the daily
-// run (which reads every followed app's page) is in practice their one check a day, and dailyOf still works from it
-// (Google updates a count about once a day). Returns { due, later } (app ids).
+// slowEveryHours ago or more (90 minutes earlier is fine: GitHub starts scheduled jobs late): with 9 hours (config.json)
+// they are checked three times a day, by the daily run at 22:17 (which reads every followed app's page) and the quick
+// passes of 07:17 and 16:17, and dailyOf still works from it (Google updates a count about once a day). Checks at most
+// 9 hours apart date an update within 4.5 hours, so two updates a day apart are dated 15 to 33 hours apart: one day
+// each (wholeDays). With 12 hours, an update at 09:55 one day and at 10:40 the next were dated 36 hours apart, 2 days.
+// Returns { due, later } (app ids).
 export function countDue(ids, apps, ticks, now, counts = {}, active = true) {
   const below = counts.slowBelowDaily ?? 200;
   const big = counts.fastMinInstalls ?? 100000;
-  const every = (counts.slowEveryHours ?? 20) * 3600e3 - 90 * 60e3;
+  const every = (counts.slowEveryHours ?? 9) * 3600e3 - 90 * 60e3;
   const due = [];
   const later = [];
   for (const id of ids) {
