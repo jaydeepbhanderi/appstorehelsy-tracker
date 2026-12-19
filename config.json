@@ -1,6 +1,8 @@
 {
   "name": "Play Tracker",
   "defaultTopic": "gallery",
+  "repo": "jaydeepbhanderi/appstorehelsy-tracker",
+  "minutesBudget": 2000,
   "countries": {
     "search": [
       "us",

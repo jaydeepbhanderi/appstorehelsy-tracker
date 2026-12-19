@@ -2,6 +2,9 @@
 //   site/topics.json   list of topics for the page's topic switcher (apps, new apps, found today / yesterday)
 //   site/t/<id>.json   the apps of one topic with their numbers (site/data.json = copy of the gallery file, for
 //                      pages still cached with the old address)
+// One-time topics ("track": "once") come from their latest look (data/once/<id>.json, scripts/once.mjs entriesOf):
+// the same per-app fields, d1 only from two looks, d7/d30/g7 null; topic files and topics.json entries then also have
+// track, lookAt, prevLookAt and looks. A daily topic without daily data yet shows its first look the same way.
 // Per app (computed once, even when the app is in two topics):
 //   d1  = installs per 24 hours from Google's two latest updates of the app's count (data/ticks.json, scripts/ticks.mjs);
 //         apps with no count history yet: installs gained since the previous snapshot, scaled to 24 hours
@@ -33,8 +36,10 @@ import {
   toLines,
   windowOf,
 } from './geo.mjs';
+import { dailyRates, entriesOf, pointsOf } from './once.mjs';
+import { minutesOf } from './requests.mjs';
 import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
-import { followOf, loadTopics, oldData } from './topics.mjs';
+import { followOf, isDaily, loadTopics, oldData, trackOf } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => {
@@ -42,8 +47,20 @@ const read = (f, d) => {
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : d;
 };
 const cfg = read('config.json');
+// Daily topics (their numbers come from the daily runs), and every switched-on topic in page order.
 const topics = loadTopics(ROOT);
 const topicIds = new Set(topics.map((T) => T.id));
+const allTopics = loadTopics(ROOT, { once: true });
+// Looks (data/once/<id>.json, written by topic requests). A damaged file only leaves its topic without apps.
+const looks = {};
+for (const T of allTopics) {
+  try {
+    const d = read(`data/once/${T.id}.json`, null);
+    if (d && d.apps && Number.isFinite(d.lookAt)) looks[T.id] = d;
+  } catch (e) {
+    console.log(`::warning::data/once/${T.id}.json could not be read (${e.message}).`);
+  }
+}
 const apps = read('data/apps.json', {});
 {
   const why = oldData(ROOT, apps);
@@ -79,14 +96,7 @@ function srOk(T) {
   return term == null || String(term).toLowerCase() === String(T.find?.rankTerm || '').toLowerCase();
 }
 
-function points(id) {
-  const arr = hist.apps[id] || [];
-  const out = [];
-  arr.forEach((v, i) => {
-    if (v != null && hist.snaps[i] != null) out.push([hist.snaps[i], v]);
-  });
-  return out;
-}
+const points = (id) => pointsOf(hist, id);
 // Average installs per day between point `endIdx` and the earlier point whose distance is closest to `days`
 // (only points between 0.75x and 1.5x `days` back count; otherwise there is not enough history -> null).
 function rateOver(pts, days, endIdx = pts.length - 1) {
@@ -108,16 +118,7 @@ function rateOver(pts, days, endIdx = pts.length - 1) {
   const span = (tEnd - pts[best][0]) / DAY;
   return Math.max(0, Math.round((vEnd - pts[best][1]) / span));
 }
-// Installs per day for each step between snapshots that are 0.8 to 2 days apart (gaps are skipped). Google updates
-// each count about once a day, so a shorter step can hold a full day of installs or none (e.g. 07:27 -> 22:17).
-function dailyRates(pts) {
-  const out = [];
-  for (let i = 1; i < pts.length; i++) {
-    const span = (pts[i][0] - pts[i - 1][0]) / DAY;
-    if (span >= 0.8 && span <= 2) out.push({ t: pts[i][0], v: Math.max(0, Math.round((pts[i][1] - pts[i - 1][1]) / span)) });
-  }
-  return out;
-}
+// dailyRates (scripts/once.mjs): installs per day for each step between snapshots that are 0.8 to 2 days apart.
 
 // Country chart movement: for each country, the app's chart position at the snapshot closest to 7 days back
 // (anything from 0.5 to 10 days back counts), so the page can show "▲12 in 7 days". { country: [oldPosition, days] }
@@ -380,34 +381,128 @@ function countriesOf(rows) {
 const today = dayOf(checkedAt);
 const index = [];
 const files = {};
-for (const T of topics) {
-  const F = followOf(T, cfg);
-  const start = startOf(T);
-  const useSr = srOk(T);
-  const rows = [];
-  for (const { e, a } of list) {
-    const m = a.topics?.[T.id];
-    if (!m) continue;
-    rows.push({
-      ...e,
-      // Search rank only within the top `rankTop` results (same depth in every country).
-      sr: useSr ? Object.fromEntries(Object.entries(a.sr?.[T.id] || {}).filter(([, p]) => p <= rankTop)) : {},
-      fd: Number.isFinite(m.fd) ? m.fd : null,
-      via: Array.isArray(m.via) ? m.via : [],
-      base: !!m.base,
-      fl: Array.isArray(m.fl) ? m.fl : [],
-    });
+// Country andaaj of a look's apps: the same model on the look's chart ranks only (no review languages, no per-country
+// totals), with the daily runs' calibration (data/geo-calib.json, only read here).
+function geoOfLook(rows) {
+  if (!cfg.geo) return null;
+  try {
+    const G = { ...cfg.geo, preinstalled: [...new Set([...(cfg.geo.preinstalled || []), ...allTopics.flatMap((T) => T.preinstalled || [])])] };
+    const cal = read('data/geo-calib.json', null) || {};
+    const Gc = cal.E ? { ...G, propensity: cal.E } : G;
+    const P = { ...G.params, b: cal.bUsed ?? G.params.b };
+    const sumT = (T) => Object.values(T).reduce((s, v) => s + v, 0);
+    const n = { h: 0, m: 0, l: 0 };
+    for (const x of rows) {
+      const snaps = [ranksSnap(x.rec)];
+      const r = shares(snaps, null, Gc, P, null);
+      const q = confidence(r, isPreinstalled(x.e.id, x.rec.dev, x.e.inst, G), P);
+      if (!q) continue;
+      const shown = shownSet(snaps, r, null, Gc, P);
+      const young = x.e.relOk && x.e.age <= (P.youngDays ?? 60);
+      const sL = toLines(r.s, shown, Gc);
+      const bL = toLines(young ? r.s : r.base, shown, Gc);
+      if (sumT(sL) !== 10000 || sumT(bL) !== 10000) continue;
+      const g = [q, linesStr(sL)];
+      if (linesStr(bL) !== g[1]) g.push(linesStr(bL));
+      x.e.g = g;
+      n[q]++;
+    }
+    return { v: G.version, b: P.b, cal: geoOut?.cal ?? null, groups: G.groups, n };
+  } catch (e) {
+    for (const x of rows) delete x.e.g;
+    console.log(`::warning::Country andaaj of a look skipped: ${e.message}`);
+    return null;
   }
-  // Found by the tracker (the topic's first run excluded): today / yesterday in India time.
-  const found = rows.filter((x) => !x.base && x.fd != null);
-  // (the snapshot of the run that switched the topic on is taken at the start of that run, a little before)
-  const snaps = start != null ? hist.snaps.filter((t) => t >= start - 3600e3) : rows.length ? hist.snaps : [];
+}
+for (const T of allTopics) {
+  const F = followOf(T, cfg);
   const rules = {
     newDays: F.newDays,
     risingMaxAgeDays: F.risingMaxAgeDays,
     risingMinDaily: F.risingMinDaily,
     stableMinAgeDays: F.stableMinAgeDays,
   };
+  const track = trackOf(T);
+  let rows = [];
+  if (isDaily(T)) {
+    const useSr = srOk(T);
+    for (const { e, a } of list) {
+      const m = a.topics?.[T.id];
+      if (!m) continue;
+      rows.push({
+        ...e,
+        // Search rank only within the top `rankTop` results (same depth in every country).
+        sr: useSr ? Object.fromEntries(Object.entries(a.sr?.[T.id] || {}).filter(([, p]) => p <= rankTop)) : {},
+        fd: Number.isFinite(m.fd) ? m.fd : null,
+        via: Array.isArray(m.via) ? m.via : [],
+        base: !!m.base,
+        fl: Array.isArray(m.fl) ? m.fl : [],
+      });
+    }
+  }
+  // A one-time topic, or a daily topic before its first daily run (data/topics-state.json): its latest look. That is
+  // also the case after "Track daily" on a topic that stopped daily tracking earlier (state "off"): its apps' old
+  // memberships are still in data/apps.json, but their numbers are from before the stop until the next daily run.
+  const st = tstate?.[T.id];
+  const L = !isDaily(T) || (!(st?.start && !st.off) && (!rows.length || st?.off)) ? looks[T.id] : null;
+  if (L) {
+    const lr = entriesOf(L, { rankTop });
+    const lookGeo = geoOfLook(lr);
+    rows = lr.map(({ e, rec, sr }) => ({
+      ...e,
+      sr,
+      fd: Number.isFinite(rec.fd) ? rec.fd : null,
+      via: Array.isArray(rec.via) ? rec.via : [],
+      base: !!rec.base,
+      fl: Array.isArray(rec.fl) ? rec.fl : [],
+    }));
+    const start = Number.isFinite(L.first) ? L.first : L.lookAt;
+    const found = rows.filter((x) => !x.base && x.fd != null);
+    files[T.id] = {
+      gen: L.lookAt,
+      chk: L.lookAt,
+      snaps: L.looks || 1,
+      first: start,
+      topic: { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [] },
+      rules,
+      countries: countriesOf(rows),
+      rankTerm: T.find?.rankTerm || T.id,
+      rankTop,
+      run: null,
+      geo: lookGeo,
+      apps: rows,
+      track,
+      lookAt: L.lookAt,
+      prevLookAt: L.prevLookAt ?? null,
+      looks: L.looks || 1,
+      // the latest look's numbers (requests, pages, time); from: "daily" = a daily topic's view frozen by "Stop daily"
+      look: L.stat ?? null,
+      from: L.from || 'look',
+    };
+    index.push({
+      id: T.id,
+      label: T.label,
+      about: T.about || '',
+      n: rows.length,
+      new30: rows.filter((x) => x.relOk && x.age <= F.newDays).length,
+      today: found.filter((x) => dayOf(x.fd) === today).length,
+      yday: found.filter((x) => dayOf(x.fd) === today - 1).length,
+      start,
+      rankTerm: T.find?.rankTerm || T.id,
+      rankTop,
+      recent: found.map((x) => x.fd).filter((t) => t >= checkedAt - 8 * DAY).sort((x, y) => x - y),
+      track,
+      lookAt: L.lookAt,
+      prevLookAt: L.prevLookAt ?? null,
+      looks: L.looks || 1,
+    });
+    continue;
+  }
+  const start = startOf(T);
+  // Found by the tracker (the topic's first run excluded): today / yesterday in India time.
+  const found = rows.filter((x) => !x.base && x.fd != null);
+  // (the snapshot of the run that switched the topic on is taken at the start of that run, a little before)
+  const snaps = start != null ? hist.snaps.filter((t) => t >= start - 3600e3) : rows.length ? hist.snaps : [];
   const topic = { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [] };
   files[T.id] = {
     gen: latest,
@@ -424,6 +519,7 @@ for (const T of topics) {
     // Country andaaj settings for the page (null when config.json has no "geo").
     geo: geoOut,
     apps: rows,
+    track,
   };
   index.push({
     id: T.id,
@@ -438,6 +534,7 @@ for (const T of topics) {
     rankTop,
     // Found times of the last 8 days, for the page's "new since your last visit" badge.
     recent: found.map((x) => x.fd).filter((t) => t >= checkedAt - 8 * DAY).sort((x, y) => x - y),
+    track,
   });
 }
 
@@ -446,10 +543,17 @@ fs.mkdirSync(path.join(site, 't'), { recursive: true });
 for (const [id, f] of Object.entries(files)) fs.writeFileSync(path.join(site, 't', `${id}.json`), JSON.stringify(f));
 // Files of topics that were switched off or renamed go away (upload.mjs uploads every file in site/t).
 for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') && !files[f.slice(0, -5)]) fs.rmSync(path.join(site, 't', f));
-const def = files[cfg.defaultTopic] ? cfg.defaultTopic : topics[0]?.id ?? null;
+const def = files[cfg.defaultTopic] ? cfg.defaultTopic : allTopics[0]?.id ?? null;
+// GitHub minutes (rough, scripts/requests.mjs minutesOf): per topic "mins" = its minutes a day in the daily crawling
+// (one-time topics: what "Track daily" would add); "minutes" = the daily crawling's total a day and a month, the
+// budget (config.json minutesBudget) and the free minutes. The page shows them next to its daily choices.
+const mp = minutesOf(allTopics, cfg, (t) => index.find((x) => x.id === t.id)?.n || null);
+for (const x of index) x.mins = mp.per[x.id] ?? null;
+const minutes = { day: mp.day, month: mp.month, budget: mp.budget, free: mp.free };
+// repo: "owner/name" of the GitHub repository (config.json "repo"): the page's topic requests are issues there.
 fs.writeFileSync(
   path.join(site, 'topics.json'),
-  JSON.stringify({ gen: latest, chk: checkedAt, snaps: hist.snaps.length, first: hist.snaps[0] ?? null, def, run, topics: index })
+  JSON.stringify({ gen: latest, chk: checkedAt, snaps: hist.snaps.length, first: hist.snaps[0] ?? null, def, run, topics: index, repo: cfg.repo || null, minutes })
 );
 // Pages still cached with the old address load data.json: the gallery topic (or the first one).
 const old = files.gallery || (def && files[def]);

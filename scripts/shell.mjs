@@ -23,7 +23,7 @@ document.body.appendChild(e)})();`;
 <html lang="en">
 <head>
 ${meta}
-<style id="bootcss">body{margin:0;font:15px system-ui,sans-serif;background:#f4f6fa;color:#5b6474}@media (prefers-color-scheme:dark){body{background:#0b0f1a;color:#a3abbe}}#boot{padding:24px}</style>
+<style id="bootcss">body{margin:0;font:15px system-ui,sans-serif;background:#fff;color:#64748b}#boot{padding:24px}</style>
 </head>
 <body>
 <p id="boot">Loading…</p>

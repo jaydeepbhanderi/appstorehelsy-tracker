@@ -71,6 +71,18 @@ jobs:
           AFTER_COLLECT: ${{ steps.collect.outputs.collected == 'true' }}
         run: node scripts/quick.mjs
 
+      # Topic requests (.github/workflows/topic.yml) commit topics/ and data/once/ at any time. The page is built with
+      # main's latest ones, so an upload never drops a topic that was just added (or shows one just removed). The
+      # save step puts this run's own copies back first, so its commit never touches them.
+      - name: Latest topics
+        id: topics
+        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
+        run: |
+          if ! git fetch -q origin main; then echo "::warning::Could not fetch main: the page is built with this run's topics."; exit 0; fi
+          git restore --source=FETCH_HEAD --worktree -- topics
+          if git cat-file -e FETCH_HEAD:data/once 2>/dev/null; then git restore --source=FETCH_HEAD --worktree -- data/once; else rm -rf data/once; fi
+          echo "rev=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Build page data
         id: build
         if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'skipped')
@@ -82,6 +94,11 @@ jobs:
         run: |
           git config user.name "play-tracker-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # topics/ and data/once/ as this run's checkout had them (only topic requests change them; the rebase below
+          # brings in theirs)
+          git restore --source=HEAD --worktree -- topics
+          if git cat-file -e HEAD:data/once 2>/dev/null; then git restore --source=HEAD --worktree -- data/once; fi
+          git clean -fdq -- topics data/once
           git add data site/icons
           # Page files (rebuilt by every job; the upload uses the fresh ones) are saved once a day only, with the daily
           # data. They exist only after a successful build.
@@ -103,4 +120,22 @@ jobs:
         if: always() && steps.build.outcome == 'success'
         env:
           BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
-        run: node scripts/upload.mjs
+          BUILT_WITH: ${{ steps.topics.outputs.rev }}
+        run: |
+          # A topic request that landed after the build: build the page again with it (a few seconds, no Google Play).
+          # Checked once more after the upload: a request that landed while this run uploaded may have uploaded its own
+          # page first, without this run's data, so this run uploads again with both.
+          rev="$BUILT_WITH"
+          sync() {
+            [ -n "$rev" ] || return 1
+            git fetch -q origin main || return 1
+            if git diff --quiet "$rev" FETCH_HEAD -- topics data/once; then return 1; fi
+            echo "Topics changed on main during this run: building the page again."
+            git restore --source=FETCH_HEAD --worktree -- topics
+            if git cat-file -e FETCH_HEAD:data/once 2>/dev/null; then git restore --source=FETCH_HEAD --worktree -- data/once; else rm -rf data/once; fi
+            rev=$(git rev-parse FETCH_HEAD)
+            node scripts/build.mjs || exit 1
+          }
+          sync || true
+          node scripts/upload.mjs
+          if sync; then node scripts/upload.mjs; fi

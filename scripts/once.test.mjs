@@ -1,0 +1,552 @@
+// One-time topics: looks (scripts/look.mjs, scripts/once.mjs), the request actions (scripts/request.mjs), the page
+// build of a look (scripts/build.mjs) and the daily runs' topic filter. A stub Google Play client, no network.
+// Run: npm test
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { listJobs, searchJobs } from './discover.mjs';
+import { LookError, runLook } from './look.mjs';
+import { entriesOf, freezeDaily, mergeLook, obsOfRows, rowsOf } from './once.mjs';
+import { requestOf, runRequest } from './request.mjs';
+import { makeTopic, parseFields, parseIssue } from './requests.mjs';
+import { dailyOf } from './ticks.mjs';
+import { isDaily, loadTopics, trackOf } from './topics.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const realCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
+// fewer countries: fewer stub requests
+const cfg = { ...realCfg, countries: { search: ['us', 'in'], charts: ['us', 'in', 'br'], newChart: ['in'], movers: ['us'], quickSearch: ['us'] } };
+const DAY = 864e5;
+const NOW = Date.now();
+const relStr = (days) => new Date(NOW - days * DAY).toDateString().slice(4);
+const FAST = { listGapMs: 0, pageGapMs: 0, pauseMs: 20, maxMinutes: 5 };
+
+// ---- Stub Google Play
+const PAGES = {
+  'com.fm.alpha': { title: 'File Manager - Explorer', genre: 'Tools', maxInstalls: 5_000_000, rel: 2000 },
+  'com.fm.beta': { title: 'File Explorer Pro', genre: 'Tools', maxInstalls: 2_000_000, rel: 1500 },
+  'com.fm.new': { title: 'Files Go Lite: File Manager', genre: 'Tools', maxInstalls: 3_000, rel: 5 },
+  'com.fm.oldsmall': { title: 'Tiny File Manager', genre: 'Tools', maxInstalls: 5_000, rel: 900 },
+  'com.fm.vault': { title: 'File Vault - Hide Photos', genre: 'Tools', maxInstalls: 1_000_000, rel: 700 },
+  'com.fm.org': { title: 'Smart File Organizer', genre: 'Productivity', maxInstalls: 500_000, rel: 800 },
+  'com.fm.game': { title: 'File Manager Tycoon', genre: 'Simulation', genreId: 'GAME_SIMULATION', maxInstalls: 900_000, rel: 300 },
+  'com.cal.x': { title: 'Calendar 2027', genre: 'Productivity', maxInstalls: 9_000_000, rel: 3000 },
+};
+const page = (id, o = {}) => {
+  const p = PAGES[id];
+  return {
+    title: p.title,
+    genre: p.genre,
+    genreId: p.genreId || p.genre.toUpperCase(),
+    summary: 'Manage files and folders on your phone',
+    description: 'Browse, copy, move and share your files and folders. Storage cleaner and file transfer.',
+    released: relStr(p.rel),
+    maxInstalls: o.counts?.[id] ?? p.maxInstalls,
+    installs: '1,000+',
+    developer: `Dev ${id.split('.')[1]}`,
+    developerId: `Dev+${id.split('.')[1]}`,
+    updated: NOW - 3 * DAY,
+    score: 4.31,
+    ratings: 1200,
+    icon: null,
+    offersIAP: id === 'com.fm.alpha',
+    adSupported: true,
+  };
+};
+const row = (appId, lang = 'en') => ({ appId, title: PAGES[appId].title, genre: PAGES[appId].genre, installs: '1,000,000+', dev: 'Dev', lang });
+function stub({ counts = {}, failSearch = 0, failPages = false, newIds = ['com.fm.new'] } = {}) {
+  const log = { search: [], chart: [], app: 0, suggest: 0 };
+  const search = {
+    'file manager': ['com.fm.alpha', 'com.fm.vault', 'com.fm.oldsmall', 'com.fm.new', 'com.fm.game', 'com.cal.x'],
+    'file explorer': ['com.fm.beta', 'com.fm.alpha'],
+    'file manager pro': ['com.fm.org'],
+  };
+  return {
+    log,
+    async search(term, cc, lang) {
+      log.search.push(`${term}|${cc}`);
+      if (failSearch && log.search.length <= failSearch) throw Object.assign(new Error('HTTP 429'), { status: 429 });
+      return (search[term] || []).map((id) => row(id, lang));
+    },
+    async chart(coll, cat, cc) {
+      log.chart.push(`${coll}|${cat}|${cc}`);
+      if (coll === 'topselling_free' && cat === 'TOOLS') return ['com.fm.beta', 'com.fm.alpha'].map((id) => row(id));
+      if (coll === 'topselling_new_free') return newIds.map((id) => row(id));
+      return [];
+    },
+    async app(id) {
+      log.app++;
+      if (failPages) throw Object.assign(new Error('HTTP 500'), { status: 500 });
+      if (!PAGES[id]) throw Object.assign(new Error('App not found (404)'), { status: 404 });
+      return page(id, { counts });
+    },
+    async suggest(term) {
+      log.suggest++;
+      return [`${term} pro`, `${term} vault`];
+    },
+    devName: (x) => x,
+  };
+}
+
+// ---- A repository copy in a temp folder (topics, config, data; scripts for the build)
+function mkRoot({ topics = ['gallery', 'calendar', 'pdf-reader'], scripts = false } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-'));
+  fs.mkdirSync(path.join(dir, 'topics'));
+  fs.mkdirSync(path.join(dir, 'data'));
+  for (const t of topics) fs.copyFileSync(path.join(ROOT, 'topics', `${t}.json`), path.join(dir, 'topics', `${t}.json`));
+  fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify(cfg, null, 2));
+  if (scripts) {
+    fs.mkdirSync(path.join(dir, 'scripts'));
+    for (const f of fs.readdirSync(path.join(ROOT, 'scripts')).filter((x) => x.endsWith('.mjs') && !x.includes('.test.'))) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(dir, 'scripts', f));
+    fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+  }
+  return dir;
+}
+const readJ = (dir, f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+const addReq = (o = {}) => parseFields({ action: 'add', name: 'File manager', search: 'file manager; file explorer', must: 'file', exclude: 'vault; hide', track: 'once', ...o }).req;
+const build = (dir) => {
+  const r = spawnSync(process.execPath, [path.join(dir, 'scripts/build.mjs')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  return { topics: readJ(dir, 'site/topics.json'), t: (id) => readJ(dir, `site/t/${id}.json`) };
+};
+
+// ---- The daily runs never see one-time topics
+
+test('loadTopics: one-time topics are left out of the daily crawling', () => {
+  const dir = mkRoot();
+  const { topic } = makeTopic(addReq(), { id: 'file-manager', order: 4, rows: [row('com.fm.alpha')] });
+  fs.writeFileSync(path.join(dir, 'topics/file-manager.json'), JSON.stringify(topic));
+  assert.deepEqual(loadTopics(dir).map((t) => t.id), ['gallery', 'calendar', 'pdf-reader']);
+  assert.deepEqual(loadTopics(dir, { once: true }).map((t) => t.id), ['gallery', 'calendar', 'pdf-reader', 'file-manager']);
+  assert.deepEqual(loadTopics(dir, { all: true }).map((t) => t.id), ['gallery', 'calendar', 'pdf-reader', 'file-manager']);
+  assert.equal(trackOf(topic), 'once');
+  assert.equal(trackOf({}), 'daily');
+  assert.equal(isDaily({ track: 'daily' }), true);
+  // what collect.mjs / quick.mjs / discover.mjs would ask Google Play for: nothing of the one-time topic
+  const daily = loadTopics(dir);
+  const terms = new Set(daily.flatMap((t) => searchJobs(t, cfg, { rotate: 1 }).map((j) => j.term)));
+  for (const j of listJobs(daily, cfg)) if (j.term) terms.add(j.term);
+  assert.ok(!terms.has('file manager') && !terms.has('file explorer'));
+  // daily again: it is in
+  fs.writeFileSync(path.join(dir, 'topics/file-manager.json'), JSON.stringify({ ...topic, track: 'daily' }));
+  assert.ok(loadTopics(dir).some((t) => t.id === 'file-manager'));
+  // the 3 existing topics are explicitly daily
+  for (const id of ['gallery', 'calendar', 'pdf-reader']) assert.equal(readJ(ROOT, `topics/${id}.json`).track, 'daily');
+});
+
+test('the daily scripts load their topics through loadTopics without { once: true }', () => {
+  for (const f of ['collect.mjs', 'quick.mjs']) {
+    const src = fs.readFileSync(path.join(ROOT, 'scripts', f), 'utf8');
+    assert.match(src, /const TOPICS = loadTopics\(ROOT\);/, f);
+  }
+});
+
+// ---- Looks
+
+test('runLook: searches, charts, pages; members, ranks, search ranks, first finds', async () => {
+  const { topic } = makeTopic(addReq(), { id: 'file-manager', order: 4, rows: [row('com.fm.alpha'), row('com.fm.org')], suggestions: ['file manager pro'] });
+  const client = stub();
+  const { data, stat } = await runLook({ topic, cfg, client, now: NOW, ...FAST });
+  assert.deepEqual(Object.keys(data.apps).sort(), ['com.fm.alpha', 'com.fm.beta', 'com.fm.new', 'com.fm.org']);
+  // vault/hide titles, a game, an old app under 100,000 installs, a calendar: out
+  assert.equal(data.looks, 1);
+  assert.equal(data.lookAt, NOW);
+  assert.equal(data.prevLookAt, null);
+  const a = data.apps['com.fm.alpha'];
+  assert.deepEqual(a.ranks, { us: { c: 'TOOLS', p: 2 }, in: { c: 'TOOLS', p: 2 }, br: { c: 'TOOLS', p: 2 } });
+  assert.deepEqual(a.sr, { us: 1, in: 1, br: 1 }); // rank term "file manager" in search + chart countries
+  assert.equal(a.fd, NOW);
+  assert.equal(a.base, true); // first look
+  assert.equal(a.iap, true);
+  assert.equal(a.c.length, 1);
+  assert.deepEqual(data.apps['com.fm.new'].via, ['search', 'us', 'file manager', 4]);
+  assert.equal(stat.lists.search.ok, client.log.search.length);
+  // the topic's own searches only, in the config's countries
+  assert.ok(client.log.search.every((s) => /^(file manager|file explorer|file manager pro)\|(us|in|br)$/.test(s)), client.log.search.join(' '));
+  assert.ok(client.log.chart.some((c) => c.startsWith('topselling_new_free|')));
+});
+
+test('runLook: blocked before any data -> LookError, nothing returned', async () => {
+  const { topic } = makeTopic(addReq(), { id: 'file-manager', rows: [row('com.fm.alpha')] });
+  await assert.rejects(runLook({ topic, cfg, client: stub({ failSearch: 1000 }), now: NOW, ...FAST }), LookError);
+  await assert.rejects(runLook({ topic, cfg, client: stub({ failPages: true }), now: NOW, ...FAST }), /app pages failed/);
+});
+
+test('two looks: installs a day only from a count update between them; spark; rank moves; new finds', async () => {
+  const { topic } = makeTopic(addReq(), { id: 'file-manager', rows: [row('com.fm.alpha')] });
+  const t1 = NOW - 2 * DAY;
+  const { data: d1 } = await runLook({ topic, cfg, client: stub({ newIds: [] }), now: t1, ...FAST });
+  const e1 = Object.fromEntries(entriesOf(d1).map((x) => [x.e.id, x.e]));
+  assert.equal(e1['com.fm.alpha'].d1, null); // one look: no daily number
+  assert.equal(e1['com.fm.alpha'].est, Math.round(5_000_000 / e1['com.fm.alpha'].age)); // total / days since release
+  assert.ok(e1['com.fm.beta']);
+  // looks are read at "now" by the stub clock: put the first look's counts at t1
+  for (const r of Object.values(d1.apps)) r.c = r.c.map(([, v]) => [t1, v]);
+  const counts = { 'com.fm.alpha': 5_004_000, 'com.fm.new': 3_500 };
+  const { data: d2 } = await runLook({ topic, cfg, client: stub({ counts, newIds: ['com.fm.new'] }), now: NOW, prev: d1, ...FAST });
+  assert.equal(d2.looks, 2);
+  assert.equal(d2.prevLookAt, t1);
+  const E = Object.fromEntries(entriesOf(d2).map((x) => [x.e.id, x.e]));
+  // alpha: +4,000 over 2 days
+  assert.equal(E['com.fm.alpha'].d1, 2000);
+  assert.equal(E['com.fm.alpha'].df, undefined);
+  assert.ok(Math.abs(E['com.fm.alpha'].da - (NOW - DAY / 2)) < 60e3); // Google's update: at most 12 hours before the look
+  assert.deepEqual(E['com.fm.alpha'].spark, [2000]);
+  assert.equal(E['com.fm.alpha'].d7, null);
+  assert.equal(E['com.fm.alpha'].d30, null);
+  assert.equal(E['com.fm.alpha'].g7, null);
+  // beta: no change in 2 days says nothing yet (Google may not have updated it): no number, the estimate instead
+  assert.equal(E['com.fm.beta'].d1, null);
+  assert.equal(E['com.fm.beta'].est, Math.round(2_000_000 / E['com.fm.beta'].age));
+  // the new app: found by the second look (new release, not base), +500
+  assert.equal(E['com.fm.new'].d1, 250);
+  assert.equal(d2.apps['com.fm.new'].base, true); // it was in the first look's searches too
+  assert.deepEqual(E['com.fm.alpha'].mv, { us: [2, 2], in: [2, 2], br: [2, 2] });
+  // only the last 2 looks' counts are kept
+  const { data: d3 } = await runLook({ topic, cfg, client: stub({ counts: { 'com.fm.alpha': 5_010_000 } }), now: NOW + DAY, prev: d2, ...FAST });
+  assert.equal(d3.apps['com.fm.alpha'].c.length, 2);
+  assert.equal(d3.apps['com.fm.alpha'].c[0][1], 5_004_000);
+  assert.equal(d3.looks, 3);
+});
+
+test('mergeLook: an app first found by a later look is "found" only when it is new', () => {
+  const at0 = NOW - DAY;
+  const prev = mergeLook(null, { at: at0, apps: { a: { t: 'A', rel: '2020-01-01', inst: 10, readAt: at0 } }, stat: {} }, { id: 'x' });
+  const rec = (rel) => ({ t: 'N', rel, inst: 5, readAt: NOW });
+  const d = mergeLook(prev, { at: NOW, apps: { a: { t: 'A', rel: '2020-01-01', inst: 12, readAt: NOW }, n: rec(new Date(NOW - 3 * DAY).toISOString().slice(0, 10)), o: rec('2019-05-05') }, stat: {} }, { id: 'x' });
+  assert.equal(d.apps.a.base, true);
+  assert.equal(d.apps.a.fd, at0);
+  assert.equal(d.apps.n.base, false);
+  assert.equal(d.apps.n.fd, NOW);
+  assert.equal(d.apps.o.base, true);
+  // judged out now: gone; not read now: kept
+  const d2 = mergeLook(d, { at: NOW + DAY, apps: {}, dropped: ['n'], gone: ['o'], stat: {} }, { id: 'x' });
+  assert.deepEqual(Object.keys(d2.apps), ['a']);
+});
+
+test('freezeDaily: a daily topic view kept as its look gives the same daily numbers', () => {
+  const at = NOW;
+  const apps = {
+    a: { t: 'A', rel: '2024-01-01', upd: NOW - DAY, ratings: 10, topics: { calendar: { fd: NOW - 9 * DAY, via: ['top', 'us', 'TOOLS', 3], base: false, fl: [] } }, ranks: { us: { c: 'PRODUCTIVITY', p: 3 } }, sr: { calendar: { us: 2 } } },
+    b: { t: 'B', topics: { gallery: { fd: 1 } } },
+    s: { t: 'S', stale: true, topics: { calendar: { fd: 1 } } },
+  };
+  const ticks = { apps: { a: [[NOW - 3 * DAY, 1000, NOW - 2.2 * DAY], [NOW - 1.5 * DAY, 3000, NOW - 0.6 * DAY], [NOW - 0.2 * DAY, 5000, NOW - 0.1 * DAY]] } };
+  const hist = { snaps: [NOW - 2 * DAY, NOW - DAY], apps: { a: [1000, 3000] } };
+  const f = freezeDaily('calendar', { apps, hist, ticks, at });
+  assert.deepEqual(Object.keys(f.apps), ['a']);
+  assert.equal(f.from, 'daily');
+  assert.deepEqual(rowsOf(f.apps.a.c), ticks.apps.a);
+  assert.deepEqual(obsOfRows(ticks.apps.a).length, 6);
+  const e = entriesOf(f)[0].e;
+  assert.equal(e.d1, dailyOf(ticks.apps.a, at, true).d1);
+  assert.deepEqual(e.spark, [2000]);
+  assert.deepEqual(entriesOf(f)[0].sr, { us: 2 });
+  assert.equal(e.inst, 5000);
+});
+
+// ---- Requests
+
+test('request "add" (once): topic file + look; duplicates refused', async () => {
+  const dir = mkRoot();
+  const client = stub();
+  const r = await runRequest(addReq(), { root: dir, cfg, client, now: NOW, issue: 7, look: FAST });
+  assert.equal(r.result, 'done', r.answer);
+  assert.equal(r.topic, 'file-manager');
+  assert.deepEqual(r.files, ['topics/file-manager.json', 'data/once/file-manager.json', 'site/icons']);
+  assert.equal(r.close, 'completed');
+  assert.match(r.answer, /one-time topic/);
+  assert.match(r.answer, /#file-manager/);
+  const t = readJ(dir, 'topics/file-manager.json');
+  assert.equal(t.track, 'once');
+  assert.equal(t.made.issue, 7);
+  assert.equal(t.order, 4);
+  assert.equal(readJ(dir, 'data/once/file-manager.json').looks, 1);
+  const again = await runRequest(addReq(), { root: dir, cfg, client, now: NOW, look: FAST });
+  assert.equal(again.result, 'refused');
+  assert.match(again.answer, /already exists/);
+  const sameName = await runRequest(addReq({ name: 'FILE MANAGER', topic: 'other-id' }), { root: dir, cfg, client, now: NOW, look: FAST });
+  assert.equal(sameName.result, 'refused');
+  const gallery = await runRequest(addReq({ name: 'Gallery', search: 'gallery' }), { root: dir, cfg, client, now: NOW, look: FAST });
+  assert.equal(gallery.result, 'refused');
+});
+
+test('request "add": no app with the must words -> refused; Google blocked -> failed, nothing left', async () => {
+  const dir = mkRoot();
+  const none = await runRequest(addReq({ must: 'zzzz' }), { root: dir, cfg, client: stub(), now: NOW, look: FAST });
+  assert.equal(none.result, 'refused');
+  assert.match(none.answer, /found no app/);
+  assert.ok(!fs.existsSync(path.join(dir, 'topics/file-manager.json')));
+  const blocked = await runRequest(addReq(), { root: dir, cfg, client: stub({ failSearch: 1000 }), now: NOW, look: FAST });
+  assert.equal(blocked.result, 'failed');
+  assert.deepEqual(blocked.files, []);
+  assert.ok(!fs.existsSync(path.join(dir, 'topics/file-manager.json')));
+  // the probes answered, the look was blocked: a one-time topic leaves nothing
+  const late = await runRequest(addReq(), { root: dir, cfg, client: stub({ failPages: true }), now: NOW, look: FAST });
+  assert.equal(late.result, 'failed');
+  assert.ok(!fs.existsSync(path.join(dir, 'topics/file-manager.json')));
+  assert.ok(!fs.existsSync(path.join(dir, 'data/once/file-manager.json')));
+  // a daily topic is still saved for the daily run
+  const daily = await runRequest(addReq({ track: 'daily' }), { root: dir, cfg, client: stub({ failPages: true }), now: NOW, look: FAST });
+  assert.equal(daily.result, 'done');
+  assert.deepEqual(daily.files, ['topics/file-manager.json']);
+  assert.equal(readJ(dir, 'topics/file-manager.json').track, 'daily');
+});
+
+test('requests "refresh", "daily-on", "daily-off", "remove"', async () => {
+  const dir = mkRoot();
+  await runRequest(addReq(), { root: dir, cfg, client: stub(), now: NOW - DAY, look: FAST });
+  // refresh: a second look
+  const r1 = await runRequest({ action: 'refresh', topic: 'file-manager' }, { root: dir, cfg, client: stub({ counts: { 'com.fm.alpha': 5_001_000 } }), now: NOW, look: FAST });
+  assert.equal(r1.result, 'done', r1.answer);
+  assert.deepEqual(r1.files, ['data/once/file-manager.json', 'site/icons']);
+  assert.equal(readJ(dir, 'data/once/file-manager.json').looks, 2);
+  assert.match(r1.answer, /New since the previous look/);
+  // refresh of a daily topic: refused
+  assert.equal((await runRequest({ action: 'refresh', topic: 'gallery' }, { root: dir, cfg, client: stub(), look: FAST })).result, 'refused');
+  // unknown topic
+  assert.equal((await runRequest({ action: 'remove', topic: 'nope' }, { root: dir, cfg, client: stub() })).result, 'refused');
+  // daily-on: track daily, file layout kept, look kept
+  const before = fs.readFileSync(path.join(dir, 'topics/file-manager.json'), 'utf8');
+  const on = await runRequest({ action: 'daily-on', topic: 'file-manager' }, { root: dir, cfg, client: stub() });
+  assert.equal(on.result, 'done');
+  assert.deepEqual(on.files, ['topics/file-manager.json']);
+  assert.match(on.answer, /GitHub minutes \(estimate\): this topic about \d+ a day/);
+  const after = fs.readFileSync(path.join(dir, 'topics/file-manager.json'), 'utf8');
+  assert.equal(after, before.replace('"track": "once"', '"track": "daily"'));
+  assert.ok(fs.existsSync(path.join(dir, 'data/once/file-manager.json')));
+  assert.equal((await runRequest({ action: 'daily-on', topic: 'file-manager' }, { root: dir, cfg, client: stub() })).result, 'refused');
+  // daily-off of calendar: its daily view is frozen as its look, the hand-written file keeps its layout
+  fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify({ a: { t: 'Calendar A', rel: '2024-01-01', topics: { calendar: { fd: NOW - DAY, via: ['base'], base: true } }, ranks: {}, sr: {} } }));
+  fs.writeFileSync(path.join(dir, 'data/ticks.json'), JSON.stringify({ v: 1, checks: [NOW], apps: { a: [[NOW - DAY, 100, NOW]] } }));
+  fs.writeFileSync(path.join(dir, 'data/history.json'), JSON.stringify({ snaps: [NOW], apps: { a: [100] } }));
+  const cal0 = fs.readFileSync(path.join(dir, 'topics/calendar.json'), 'utf8');
+  const off = await runRequest({ action: 'daily-off', topic: 'calendar' }, { root: dir, cfg, client: stub() });
+  assert.equal(off.result, 'done', off.answer);
+  assert.deepEqual(off.files, ['topics/calendar.json', 'data/once/calendar.json']);
+  assert.equal(fs.readFileSync(path.join(dir, 'topics/calendar.json'), 'utf8'), cal0.replace('"track": "daily"', '"track": "once"'));
+  assert.deepEqual(Object.keys(readJ(dir, 'data/once/calendar.json').apps), ['a']);
+  assert.equal(readJ(dir, 'data/apps.json').a.topics.calendar.fd, NOW - DAY); // history kept
+  // remove
+  const rm = await runRequest({ action: 'remove', topic: 'file-manager' }, { root: dir, cfg, client: stub() });
+  assert.equal(rm.result, 'done');
+  assert.deepEqual(rm.files, ['topics/file-manager.json', 'data/once/file-manager.json']);
+  assert.ok(!fs.existsSync(path.join(dir, 'topics/file-manager.json')));
+  assert.ok(!fs.existsSync(path.join(dir, 'data/once/file-manager.json')));
+});
+
+test('request "add": a look that keeps no app -> once refused (nothing saved); daily kept without an empty look', async () => {
+  const dir = mkRoot();
+  // the probes find "Tiny File Manager" (a title match), but it is 900 days old with 5,000 installs: the follow rule
+  // (older apps from 100,000 installs) leaves it out
+  const req = (track) => addReq({ name: 'Tiny files', search: 'file manager', must: 'tiny', exclude: '', track });
+  const once = await runRequest(req('once'), { root: dir, cfg, client: stub(), now: NOW, look: FAST });
+  assert.equal(once.result, 'refused', once.answer);
+  assert.deepEqual(once.files, []);
+  assert.match(once.answer, /none of them is in the topic/);
+  assert.ok(!fs.existsSync(path.join(dir, 'topics/tiny-files.json')));
+  assert.ok(!fs.existsSync(path.join(dir, 'data/once/tiny-files.json')));
+  const daily = await runRequest(req('daily'), { root: dir, cfg, client: stub(), now: NOW, look: FAST });
+  assert.equal(daily.result, 'done', daily.answer);
+  assert.deepEqual(daily.files, ['topics/tiny-files.json']);
+  assert.match(daily.answer, /found no app yet/);
+  assert.ok(!fs.existsSync(path.join(dir, 'data/once/tiny-files.json')));
+});
+
+test('"Stop daily" while the page still shows the look (no daily run since "Track daily"): the look is kept whole', async () => {
+  const dir = mkRoot();
+  await runRequest(addReq(), { root: dir, cfg, client: stub(), now: NOW - DAY, look: FAST });
+  const look0 = fs.readFileSync(path.join(dir, 'data/once/file-manager.json'), 'utf8');
+  const n0 = Object.keys(JSON.parse(look0).apps).length;
+  assert.ok(n0 > 1);
+  assert.equal((await runRequest({ action: 'daily-on', topic: 'file-manager' }, { root: dir, cfg, client: stub() })).result, 'done');
+  // one app of the topic is also visited for another daily topic (not stale): a freeze would keep only that one
+  fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify({ 'com.fm.alpha': { t: 'File Manager - Explorer', rel: '2020-01-01', topics: { 'file-manager': { fd: NOW - DAY, via: ['base'], base: true }, gallery: { fd: NOW - DAY, via: ['base'], base: true } }, ranks: {}, sr: {} } }));
+  fs.writeFileSync(path.join(dir, 'data/ticks.json'), JSON.stringify({ v: 1, checks: [NOW], apps: { 'com.fm.alpha': [[NOW - DAY, 100, NOW]] } }));
+  fs.writeFileSync(path.join(dir, 'data/history.json'), JSON.stringify({ snaps: [NOW], apps: { 'com.fm.alpha': [100] } }));
+  for (const state of [{}, { 'file-manager': { start: NOW - 9 * DAY, off: NOW - DAY } }]) {
+    fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify(state));
+    const off = await runRequest({ action: 'daily-off', topic: 'file-manager' }, { root: dir, cfg, client: stub() });
+    assert.equal(off.result, 'done', off.answer);
+    assert.deepEqual(off.files, ['topics/file-manager.json']);
+    assert.match(off.answer, new RegExp(`keeps its last look \\(${n0} apps\\)`));
+    assert.equal(fs.readFileSync(path.join(dir, 'data/once/file-manager.json'), 'utf8'), look0);
+    assert.equal(readJ(dir, 'topics/file-manager.json').track, 'once');
+    assert.equal((await runRequest({ action: 'daily-on', topic: 'file-manager' }, { root: dir, cfg, client: stub() })).result, 'done');
+  }
+  // tracked daily since then (state started, not off): its daily view is frozen as usual
+  fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ 'file-manager': { start: NOW - 9 * DAY } }));
+  const off = await runRequest({ action: 'daily-off', topic: 'file-manager' }, { root: dir, cfg, client: stub() });
+  assert.deepEqual(off.files, ['topics/file-manager.json', 'data/once/file-manager.json']);
+  assert.deepEqual(Object.keys(readJ(dir, 'data/once/file-manager.json').apps), ['com.fm.alpha']);
+});
+
+test('daily tracking within the GitHub minutes budget: "Track daily" and a daily add are refused above it', async () => {
+  const dir = mkRoot();
+  await runRequest(addReq(), { root: dir, cfg, client: stub(), now: NOW, look: FAST });
+  const tight = { ...cfg, minutesBudget: 100 };
+  const on = await runRequest({ action: 'daily-on', topic: 'file-manager' }, { root: dir, cfg: tight, client: stub() });
+  assert.equal(on.result, 'refused', on.answer);
+  assert.match(on.answer, /GitHub minutes a month \(estimate/);
+  assert.match(on.answer, /Stop daily tracking of another topic first/);
+  assert.equal(readJ(dir, 'topics/file-manager.json').track, 'once');
+  const client = stub();
+  const add = await runRequest(addReq({ name: 'File browser', search: 'file explorer', must: 'explorer', track: 'daily' }), { root: dir, cfg: tight, client, now: NOW, look: FAST });
+  assert.equal(add.result, 'refused', add.answer);
+  assert.ok(!fs.existsSync(path.join(dir, 'topics/file-browser.json')));
+  assert.equal(client.log.app, 0); // no look was made
+  // within the budget: done, with the estimate
+  const ok = await runRequest({ action: 'daily-on', topic: 'file-manager' }, { root: dir, cfg, client: stub() });
+  assert.equal(ok.result, 'done', ok.answer);
+  assert.match(ok.answer, /of the 2,000 free minutes a month/);
+});
+
+test('the last topic and the last daily topic stay', async () => {
+  const dir = mkRoot({ topics: ['gallery'] });
+  for (const action of ['remove', 'daily-off']) {
+    const r = await runRequest({ action, topic: 'gallery' }, { root: dir, cfg, client: stub() });
+    assert.equal(r.result, 'refused', action);
+    assert.match(r.answer, /only topic/);
+  }
+  await runRequest(addReq(), { root: dir, cfg, client: stub(), now: NOW, look: FAST });
+  assert.equal((await runRequest({ action: 'remove', topic: 'gallery' }, { root: dir, cfg, client: stub() })).result, 'refused');
+  assert.equal((await runRequest({ action: 'remove', topic: 'file-manager' }, { root: dir, cfg, client: stub() })).result, 'done');
+});
+
+test('requestOf: the issue event (owner only) and the dispatch inputs', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-ev-'));
+  const ev = (association) => {
+    const f = path.join(dir, `${association}.json`);
+    fs.writeFileSync(f, JSON.stringify({ issue: { number: 3, title: '[tracker] Refresh: File manager', body: '```tracker\naction: refresh\ntopic: file-manager\n```', author_association: association } }));
+    return { GITHUB_EVENT_NAME: 'issues', GITHUB_EVENT_PATH: f };
+  };
+  assert.deepEqual(requestOf(ev('OWNER')), { ok: true, req: { action: 'refresh', topic: 'file-manager' }, issue: 3, ref: null });
+  assert.equal(requestOf(ev('COLLABORATOR')).ok, true);
+  assert.equal(requestOf(ev('NONE')).ok, false);
+  assert.equal(requestOf(ev('CONTRIBUTOR')).ok, false);
+  const d = requestOf({ GITHUB_EVENT_NAME: 'workflow_dispatch', REQ_ACTION: 'add', REQ_NAME: 'File manager', REQ_SEARCH: 'file manager', REQ_TRACK: 'daily' });
+  assert.equal(d.ok, true);
+  assert.equal(d.req.track, 'daily');
+  assert.equal(d.issue, null);
+  assert.equal(parseIssue('[tracker] Refresh: x', '').ok, false);
+});
+
+test('request.mjs on the command line: answer file and outputs, nothing else', () => {
+  const dir = mkRoot({ scripts: true });
+  const out = path.join(dir, 'out.txt');
+  const ans = path.join(dir, 'answer.md');
+  const r = spawnSync(process.execPath, [path.join(dir, 'scripts/request.mjs')], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'workflow_dispatch', REQ_ACTION: 'remove', REQ_TOPIC: 'gallery', GITHUB_OUTPUT: out, ANSWER_FILE: ans },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(fs.readFileSync(ans, 'utf8'), '**Done: "Gallery" was removed.**\n\n- Its apps leave the daily runs from the next daily run.\n');
+  assert.equal(fs.readFileSync(out, 'utf8'), 'result=done\ntopic=gallery\nfiles=topics/gallery.json\nclose=completed\n');
+  const r2 = spawnSync(process.execPath, [path.join(dir, 'scripts/request.mjs')], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'workflow_dispatch', REQ_ACTION: 'add', REQ_NAME: '`x`', REQ_SEARCH: 'a', GITHUB_OUTPUT: out, ANSWER_FILE: ans },
+  });
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.match(fs.readFileSync(out, 'utf8'), /result=refused\ntopic=\nfiles=\nclose=not planned\n$/);
+  // the result for the page (requests.json), next to the answer
+  const log = readJ(dir, 'tracker-request.json');
+  assert.equal(log.result, 'refused');
+  assert.match(log.why, /^The topic name has characters that are not allowed/);
+  // an issue with the page's mark: the mark goes with the result, also when the request is refused
+  const ev = path.join(dir, 'ev.json');
+  const body = 'Request for the Play Tracker.\r\n\r\n```tracker\r\naction: refresh\r\ntopic: nope\r\nref: k3x9q2abc\r\n```';
+  fs.writeFileSync(ev, JSON.stringify({ issue: { number: 31, title: '[tracker] Refresh: Nope', body, author_association: 'OWNER' } }));
+  const r3 = spawnSync(process.execPath, [path.join(dir, 'scripts/request.mjs')], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'issues', GITHUB_EVENT_PATH: ev, GITHUB_OUTPUT: out, ANSWER_FILE: ans, REQ_LOG_FILE: path.join(dir, 'log3.json') },
+  });
+  assert.equal(r3.status, 0, r3.stderr);
+  const l3 = readJ(dir, 'log3.json');
+  assert.deepEqual({ ...l3, at: 0 }, { ref: 'k3x9q2abc', issue: 31, a: 'refresh', id: 'nope', result: 'refused', why: 'there is no topic "nope".', at: 0 });
+  fs.writeFileSync(ev, JSON.stringify({ issue: { number: 32, title: '[tracker] Refresh: Nope', body: body.replace('action: refresh', 'action: dance'), author_association: 'OWNER' } }));
+  spawnSync(process.execPath, [path.join(dir, 'scripts/request.mjs')], { encoding: 'utf8', env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'issues', GITHUB_EVENT_PATH: ev, GITHUB_OUTPUT: out, ANSWER_FILE: ans, REQ_LOG_FILE: path.join(dir, 'log3.json') } });
+  assert.equal(readJ(dir, 'log3.json').ref, 'k3x9q2abc');
+  assert.equal(readJ(dir, 'log3.json').issue, 32);
+});
+
+// ---- Page build of a look
+
+test('build: a one-time topic from its look (same per-app fields), topics.json fields, daily topics unchanged', async () => {
+  // this test's own "now": the second look reads its pages at the real time, and its d1 is per 24 hours of real span
+  const NOW = Date.now();
+  const dir = mkRoot({ scripts: true });
+  const add = await runRequest(addReq(), { root: dir, cfg, client: stub(), now: NOW - DAY, look: FAST });
+  assert.equal(add.result, 'done', add.answer);
+  const once = readJ(dir, 'data/once/file-manager.json');
+  // (the first searches found only Tools apps: "Smart File Organizer", Productivity, is left out by the genre rule)
+  assert.deepEqual(Object.keys(once.apps).sort(), ['com.fm.alpha', 'com.fm.beta', 'com.fm.new']);
+  for (const r of Object.values(once.apps)) r.c = r.c.map(([, v]) => [NOW - DAY, v]);
+  fs.writeFileSync(path.join(dir, 'data/once/file-manager.json'), JSON.stringify(once));
+  let b = build(dir);
+  const ix = b.topics.topics.find((x) => x.id === 'file-manager');
+  assert.deepEqual(
+    { track: ix.track, looks: ix.looks, lookAt: ix.lookAt, prevLookAt: ix.prevLookAt, n: ix.n },
+    { track: 'once', looks: 1, lookAt: NOW - DAY, prevLookAt: null, n: 3 }
+  );
+  assert.equal(b.topics.repo, cfg.repo);
+  for (const x of b.topics.topics.filter((t) => t.id !== 'file-manager')) assert.equal(x.track, 'daily');
+  let f = b.t('file-manager');
+  assert.equal(f.track, 'once');
+  assert.equal(f.looks, 1);
+  assert.equal(f.lookAt, NOW - DAY);
+  assert.ok(f.apps.every((a) => a.d1 === null && a.d7 === null && a.d30 === null && a.g7 === null));
+  const keys = ['id', 't', 'dev', 'genre', 'icon', 'rel', 'age', 'relOk', 'h', 'fs', 'inst', 'd1', 'da', 'd7', 'd30', 'g7', 'est', 'cv', 'spark', 'ranks', 'mv', 'score', 'ratings', 'upd', 'ud', 'iap', 'ads', 'sr', 'fd', 'via', 'base', 'fl'];
+  const alpha = f.apps.find((a) => a.id === 'com.fm.alpha');
+  for (const k of keys) assert.ok(k in alpha, `field ${k}`);
+  assert.ok(Array.isArray(alpha.g) && /^[hml]$/.test(alpha.g[0]), 'country estimate from the chart ranks');
+  const fresh = f.apps.find((a) => a.id === 'com.fm.new');
+  assert.equal(fresh.est, Math.round(3000 / Math.max(1, fresh.age)));
+  // a second look: d1 between the looks
+  const r = await runRequest({ action: 'refresh', topic: 'file-manager' }, { root: dir, cfg, client: stub({ counts: { 'com.fm.alpha': 5_003_000 } }), now: NOW, look: FAST });
+  assert.equal(r.result, 'done');
+  b = build(dir);
+  f = b.t('file-manager');
+  assert.equal(f.looks, 2);
+  assert.equal(f.prevLookAt, NOW - DAY);
+  const a2 = f.apps.find((a) => a.id === 'com.fm.alpha');
+  assert.equal(a2.d1, 3000); // +3,000 in one day
+  assert.deepEqual(a2.spark, [3000]);
+  // a daily topic before its first daily run shows its look, with its track
+  fs.writeFileSync(path.join(dir, 'topics/file-manager.json'), fs.readFileSync(path.join(dir, 'topics/file-manager.json'), 'utf8').replace('"track": "once"', '"track": "daily"'));
+  b = build(dir);
+  assert.equal(b.t('file-manager').track, 'daily');
+  assert.equal(b.t('file-manager').looks, 2);
+  assert.equal(b.topics.topics.find((x) => x.id === 'file-manager').lookAt, NOW);
+  assert.equal(b.t('file-manager').apps.length, 3);
+  // once it started (data/topics-state.json), its daily data is shown (none here)
+  fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ 'file-manager': { start: NOW } }));
+  b = build(dir);
+  assert.equal(b.t('file-manager').apps.length, 0);
+  assert.equal(b.t('file-manager').lookAt, undefined);
+});
+
+test('build: "Track daily" again after "Stop daily" shows the frozen look until the next daily run', async () => {
+  const dir = mkRoot({ scripts: true });
+  const at = NOW - 2 * DAY;
+  fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify({ a: { t: 'Calendar A', dev: 'D', rel: '2024-01-01', topics: { calendar: { fd: at, via: ['base'], base: true } }, ranks: {}, sr: {} } }));
+  fs.writeFileSync(path.join(dir, 'data/ticks.json'), JSON.stringify({ v: 1, checks: [at], apps: { a: [[at - DAY, 100, at]] } }));
+  fs.writeFileSync(path.join(dir, 'data/history.json'), JSON.stringify({ snaps: [at], apps: { a: [100] } }));
+  fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ calendar: { start: at - 5 * DAY } }));
+  assert.equal((await runRequest({ action: 'daily-off', topic: 'calendar' }, { root: dir, cfg, client: stub(), now: at })).result, 'done');
+  // a daily run then finds calendar off (collect.mjs marks it, its memberships stay in data/apps.json)
+  fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ calendar: { start: at - 5 * DAY, off: NOW - DAY } }));
+  assert.equal((await runRequest({ action: 'daily-on', topic: 'calendar' }, { root: dir, cfg, client: stub() })).result, 'done');
+  let b = build(dir);
+  const ix = b.topics.topics.find((x) => x.id === 'calendar');
+  assert.deepEqual({ track: ix.track, lookAt: ix.lookAt, n: ix.n }, { track: 'daily', lookAt: at, n: 1 });
+  assert.equal(b.t('calendar').from, 'daily');
+  // the next daily run starts it again (state without "off"): the daily view
+  fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ calendar: { start: NOW } }));
+  b = build(dir);
+  assert.equal(b.t('calendar').lookAt, undefined);
+  assert.equal(b.t('calendar').apps.length, 1);
+});

@@ -108,15 +108,57 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 - Roj 200 thi ochha install vali apps (ane jena roj na install haju khabar nathi ane 1 lakh thi ochha kul install) no
   aankdo divas ma ek vaar levay chhe (roj na mota run ma); baki badhi apps dar 6 kalake (minutes bachava).
 
+## Page parthi navo topic (ek vaar ke roj)
+
+1. Page par upar jamni baju **+ New topic** dabavo ane bharo: naam, Google Play search na shabd (1–8, `,` ke `;` thi
+   alag), app na naam ma hova j joie evo shabd (jem ke "file"), ane bahar rakhva na shabd (jem ke "vault, hide"). Pachhi
+   pasand karo: **ek vaar** (One-time look) ke **roj** (Competitor – track daily).
+2. Page GitHub par ek bharelu issue khole chhe (title `[tracker] New topic: ...`). Tame (repo na owner) "Submit new
+   issue" dabavo. Page ma koi password ke token nathi; khali owner nu issue j chale chhe.
+3. GitHub (`.github/workflows/topic.yml`) topic banave chhe, Google Play par ek vaar jue chhe, page update kare chhe ane
+   issue par jawab lakhi ne issue bandh kare chhe. Kai khotu hoy (shabd, naam, koi app na male) to jawab ma kaaran aave.
+   Pehli look ma ek pan app topic ma na rahe (30 divas thi juni apps ne 100,000 install joie) to ek-vaar no topic
+   save nathi thato (kaaran sathe); roj no topic save thay chhe ane roj na run navi apps shodhta rahe chhe.
+4. Samay: ek vaar ni look **lagbhag 5–10 minute** (Google "too many requests" kahe to 20 minute sudhi), ane etla j
+   GitHub minute. Test (19 Dec, "File manager"): 139 apps, 350 Google Play request, 2.5 minute; GitHub na machine par
+   list request lagbhag 1.6 gana dhima chhe.
+
+**Ek vaar (Once)**: khali hamna ni maahiti mate (temporary). Roj na run ma nathi aavto, etle roj na GitHub minute nathi
+vaparta. Page par "Refresh" thi navi look thay chhe; be look vachche Google e install no aankdo badlyo hoy to roj na
+install dekhay chhe, nahi to andaaj (kul install / umar).
+
+**Roj (Daily)**: competitor tarike roj track. "Track daily" thi (ke umerti vakhte Daily pasand karo to) topic roj na run
+ma aave chhe. Darek roj na topic thi **roj lagbhag 4–18 GitHub minute** vadhe chhe: File manager jevo nano topic (~140
+apps, chart category bija topic sathe) ~4–5 minute, Gallery/Calendar/PDF reader jevo moto topic ~15–18 minute (19 Dec na
+saacha run parthi mapelu: 3 topic = roj ~48 minute). Mahine 2,000 minute ni maryada dhyan ma rakho (niche juo).
+
+- "Stop daily": topic roj na run mathi nikle chhe; page par teno hamna no data (frozen) rahe chhe, ane apps no itihas
+  save rahe chhe (pachhi "Track daily" karo to tya thi aagal vadhe).
+- "Remove": topic ane teni look (`data/once/<id>.json`) kadhi nakhe chhe (chhello topic, ke chhello roj no topic, kadhi
+  shakato nathi; "Stop daily" pan chhella roj na topic par nathi).
+- Aa badha button page par **Manage** ma chhe (ek vaar na topic par "Refresh" ane "Track daily" upar ni patti ma pan).
+  Darek button GitHub par bharelu issue khole chhe; "Submit new issue" dabavo. Jya sudhi kaam chale tya sudhi page par
+  tabs pase nani "being added / refreshing ..." chip dekhay chhe; page jate navo data lai le chhe.
+- Request chalu hoy tyare te topic na button ni jagya e **Send again** (GitHub par issue banavyu j na hoy to fari mokalo)
+  ane **Forget** (request bhuli jao) dekhay chhe, jethi bhool thi be request na jaay.
+- Tracker e request na kari shake (refuse ke fail) to page par kaaran sathe note aave chhe ("... was not done: ...") ane
+  issue ni link. Aa mate workflow darek request nu parinaam Bunny par `requests.json` ma lakhe chhe (chhella 30; darek
+  issue ma `ref:` line page ni request ne olkhe chhe). Be request ek sathe puri thay to kyarek ek note na pan aave;
+  tyare chip 3 kalak pachhi "Not ready? Check the request on GitHub" batave chhe.
+- "Stop daily" karo pan topic ne hju roj no data malyo j na hoy, to page tena chhella look na apps j rakhe chhe.
+- Niyam: naam 2–40 akshar, darek shabd 2–40 akshar; akshar, ank, space ane `& ' . + - / : ! ? ( )` j chale (`,` `"`
+  emoji vagere nahi: page tya j kahe chhe); vadhu ma vadhu 30 topic.
+
 ## Navo topic kevi rite umervo
 
 1. Claude ne kaho, jem ke: "Notes apps no navo topic umero" (shu joie ane shu nahi te pan lakho).
 2. Claude `topics/<id>.json` banavshe (shodh na shabd, niyam, size), ane Google Play par **dry run** karshe
    (`node scripts/topic-check.mjs <id>`, koi file badlatu nathi): kai apps aave ane kai bahar jaay, mota udaharan sathe.
    Tame list joi ne "OK" kaho.
-3. Pachhi file ma `"on": true`. Pehlo moto run te topic ni hamna ni apps ne "base" tarike umere chhe (te "Found today"
-   ma nathi ganati), pachhi navi apps roj ganay chhe.
-4. Darek nava topic thi GitHub minutes vadhe chhe (niche juo), etle 4tho topic umerta pehla minutes tapaso.
+3. Pachhi file ma `"on": true` ane `"track": "daily"` (`"once"` hoy to topic roj na run ma nathi). Pehlo moto run te
+   topic ni hamna ni apps ne "base" tarike umere chhe (te "Found today" ma nathi ganati), pachhi navi apps roj ganay chhe.
+4. Darek nava roj na topic thi GitHub minutes vadhe chhe (niche juo), etle 4tho roj no topic umerta pehla minutes tapaso.
+   Page (Manage, New topic, Track daily) ane issue no jawab andaaj batave chhe.
 
 ## GitHub minutes
 
@@ -132,6 +174,14 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   badha search ke badha chart fail thay to moto run atke chhe (data save nathi thato, 04:17 no backup fari prayatn kare
   chhe). List request mate vadhu ma vadhu 30 minute (`config.json` → `discovery.listMaxMinutes`), app page 44 minute sudhi.
 - Vadhu bachava: `minInstallsOld` vadharo, ke search shabd ochha karo (Claude ne kaho).
+- Ek-vaar (Once) na topic roj na minute nathi vaparta: khali umerti vakhte ane "Refresh" vakhte ~5–10 minute.
+- Andaaj ane maryada: `config.json` → `minutesBudget` (2,000). Page parthi navo roj no topic ke "Track daily" tyare j
+  thay chhe jyare badha roj na topic no andaaj mahine aa maryada ni andar hoy; nahi to issue par kaaran sathe "Not done".
+  Andaaj (`scripts/requests.mjs` → `minutesOf`) saacha run karta thodo vadhu chhe (3 topic: andaaj ~1,770, saacha
+  ~1,400–1,600), etle chotho moto roj no topic refuse thai shake. Saacha minute joi ne `minutesBudget` badli shakay
+  (jem ke 2,300), pan mahine 2,000 thi vadhu thay to GitHub run atkavi de chhe (private repo).
+- Moto run Google Play ni bandhi samay maryada ma badha search na kari shake to run ma `::warning::Not all searches were
+  made` aave chhe (te divase ketlik navi apps modi male).
 
 ## Files
 
@@ -155,6 +205,11 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 | `data/` (baaki) | Itihas: install aankda, chart kram, desh no andaaj. Roj GitHub pote save kare chhe. |
 | `data/archive/` | Topic niyam pachhi bahar kadheli gallery apps no juno data (jarur pade to paachhu laavi shakay) |
 | `.github/workflows/daily.yml` | Roj nu ane dar 6 kalak nu automatic kaam (page na data file `site/t` git ma roj ek vaar save thay chhe) |
+| `.github/workflows/topic.yml` | Page parthi aavela topic request (issue): navo topic, Refresh, Track daily, Stop daily, Remove; jawab issue par |
+| `scripts/request.mjs` | Ek topic request chalave (issue vanche, tapase, files lakhe); `scripts/requests.mjs` request na niyam ane navo topic file banave |
+| `scripts/look.mjs` | Ek topic par ek vaar ni look (search, chart, app page), vadhu ma vadhu 20 minute |
+| `scripts/once.mjs` | Look no data (`data/once/<id>.json`) ane page mate tena aankda; `scripts/once.test.mjs`, `scripts/requests.test.mjs` test |
+| `data/once/<id>.json` | Ek-vaar (ane "Stop daily" karela) topic ni chhelli look: apps, chhella 2 install aankda, chart kram |
 
 ## BunnyCDN setup
 

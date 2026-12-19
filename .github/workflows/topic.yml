@@ -1,0 +1,193 @@
+name: Play Tracker topic request
+
+# A request from the page: the page opens a prefilled GitHub issue "[tracker] <Action>: <Topic>" that the owner
+# submits; this job does it (scripts/request.mjs) and answers on the issue (comment + close):
+#   New topic (add), Refresh (a new look of a one-time topic), Track daily, Stop daily, Remove.
+# Also by hand: Actions -> "Play Tracker topic request" -> Run workflow (same fields).
+# Issues that are not tracker requests, or that someone other than the owner (or a member/collaborator) opened, skip
+# the job (no GitHub minutes). No secret is needed for the request itself: the built-in GITHUB_TOKEN commits and answers.
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'What to do'
+        type: choice
+        options: [add, refresh, daily-on, daily-off, remove]
+        default: add
+      topic:
+        description: 'Topic id, e.g. file-manager (not needed for add)'
+        required: false
+        default: ''
+      name:
+        description: 'add: topic name, e.g. File manager'
+        required: false
+        default: ''
+      search:
+        description: 'add: Google Play search terms, separated by ; (1-8)'
+        required: false
+        default: ''
+      must:
+        description: 'add: words an app name must have, separated by ; (optional)'
+        required: false
+        default: ''
+      exclude:
+        description: 'add: words that leave an app out, separated by ; (optional)'
+        required: false
+        default: ''
+      track:
+        description: 'add: once = one-time look only, daily = also in the daily runs'
+        type: choice
+        options: [once, daily]
+        default: once
+
+permissions:
+  contents: write
+  issues: write
+
+# Not the daily-data group (GitHub cancels a waiting run when another one queues in the same group): every request
+# runs on its own. A request only changes its own topic's files (topics/<id>.json, data/once/<id>.json) and adds icons
+# (site/icons), so it is safe next to the daily runs and other requests; its commit is rebased onto the latest main.
+concurrency:
+  group: topic-request-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  request:
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.event.issue.title, '[tracker]') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # The request is read from the issue (GITHUB_EVENT_PATH) or from the inputs below, only inside node: no request
+      # text is ever put into a shell command.
+      - name: Do the request
+        id: req
+        timeout-minutes: 26
+        env:
+          REQ_ACTION: ${{ inputs.action }}
+          REQ_TOPIC: ${{ inputs.topic }}
+          REQ_NAME: ${{ inputs.name }}
+          REQ_SEARCH: ${{ inputs.search }}
+          REQ_MUST: ${{ inputs.must }}
+          REQ_EXCLUDE: ${{ inputs.exclude }}
+          REQ_TRACK: ${{ inputs.track }}
+          ANSWER_FILE: ${{ runner.temp }}/tracker-answer.md
+          REQ_LOG_FILE: ${{ runner.temp }}/tracker-request.json
+        run: node scripts/request.mjs
+
+      - name: Save the topic to the repository
+        id: save
+        if: steps.req.outputs.result == 'done'
+        env:
+          FILES: ${{ steps.req.outputs.files }}
+          TOPIC: ${{ steps.req.outputs.topic }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "play-tracker-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set -f
+          # FILES: the request's own paths (topic id is a-z, 0-9 and "-"), space separated
+          git add -A -- $FILES
+          set +f
+          if git diff --cached --quiet; then echo "No changes"; git pull -q --rebase --autostash origin main; exit 0; fi
+          git commit -q -m "Topic request${ISSUE:+ #$ISSUE}: $TOPIC"
+          # the build step below uses this freshly pulled tree (the latest daily data and topics)
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --autostash -X theirs origin main && git push origin HEAD:main; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 10))
+          done
+          exit 1
+
+      - name: Build page data
+        id: build
+        if: steps.req.outputs.result == 'done'
+        run: node scripts/build.mjs
+
+      # A daily or quick run (daily.yml) can save newer data while this run builds or uploads, and upload at the same
+      # time. The newest data must be uploaded last: before the upload, and once more after it, main is checked; when
+      # its data or topics moved, the page is built again with them and uploaded (a few seconds, no Google Play).
+      - name: Upload page to Bunny
+        id: upload
+        if: steps.build.outcome == 'success'
+        env:
+          BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+        run: |
+          rev=$(git rev-parse HEAD)
+          sync() {
+            git fetch -q origin main || return 1
+            if git diff --quiet "$rev" FETCH_HEAD -- data topics; then return 1; fi
+            echo "main moved during this run: building the page again with its latest data and topics."
+            git restore --source=FETCH_HEAD --worktree -- data topics site/icons
+            rev=$(git rev-parse FETCH_HEAD)
+            node scripts/build.mjs || exit 1
+          }
+          sync || true
+          node scripts/upload.mjs
+          if sync; then node scripts/upload.mjs; fi
+
+      # The page's waiting request is settled with this (requests.json on Bunny): refused and failed requests show why.
+      - name: Tell the page how the request ended
+        if: always() && github.event_name == 'issues' && steps.req.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+          REQ_LOG_FILE: ${{ runner.temp }}/tracker-request.json
+          STEP_SAVE: ${{ steps.save.outcome }}
+          STEP_UPLOAD: ${{ steps.upload.outcome }}
+        run: node scripts/reqlog.mjs
+
+      - name: Answer on the issue
+        id: answer
+        if: success() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          CLOSE: ${{ steps.req.outputs.close }}
+          ANSWER_FILE: ${{ runner.temp }}/tracker-answer.md
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '\n<sub>[Run details](%s)</sub>\n' "$RUN_URL" >> "$ANSWER_FILE"
+          gh issue comment "$ISSUE" --body-file "$ANSWER_FILE"
+          echo "posted=true" >> "$GITHUB_OUTPUT"
+          if [ "$CLOSE" = "completed" ]; then gh issue close "$ISSUE" --reason completed; else gh issue close "$ISSUE" --reason "not planned"; fi
+
+      - name: Answer on the issue (something went wrong)
+        if: failure() && github.event_name == 'issues' && steps.answer.outputs.posted != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          SAVED: ${{ steps.save.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$SAVED" = "success" ]; then
+            msg="**Saved, but the page could not be updated now.** It updates with the next tracker run (within about 6 hours)."
+          else
+            msg="**Not done:** something went wrong, so nothing was changed. Please open the request again from the page in a little while."
+          fi
+          printf '%s\n\n<sub>[Run details](%s)</sub>\n' "$msg" "$RUN_URL" > "$RUNNER_TEMP/tracker-failed.md"
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/tracker-failed.md"
+          if [ "$SAVED" = "success" ]; then gh issue close "$ISSUE" --reason completed; else gh issue close "$ISSUE" --reason "not planned"; fi
+
+      # Google Play blocked the look: the answer above says so; the run is marked failed too.
+      - name: Mark the run as failed
+        if: success() && steps.req.outputs.result == 'failed'
+        run: exit 1

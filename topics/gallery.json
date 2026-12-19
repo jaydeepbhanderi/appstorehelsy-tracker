@@ -2,6 +2,7 @@
   "id": "gallery",
   "label": "Gallery",
   "on": true,
+  "track": "daily",
   "order": 1,
   "about": "Photo gallery and album apps, including phone-maker galleries and photo libraries like Google Photos. Galleries with a vault feature are kept with a \"+ vault\" tag. Not included: vault, lock and hide apps, calculator vaults, editors, cleaners, slideshow and photo-sharing apps.",
   "find": {

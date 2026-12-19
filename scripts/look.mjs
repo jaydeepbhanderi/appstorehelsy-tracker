@@ -1,0 +1,252 @@
+// One look at a topic, on request (scripts/request.mjs): what the daily run does for a topic, once.
+// 1. The topic's searches (seed terms in countries.search, its rank term in every chart country for the search ranks,
+//    local-language and modifier terms), one request at a time.
+// 2. The Top Free charts of its chart categories in countries.charts (country ranks), then Google Play's new-apps and
+//    movers charts (brand-new and rising apps; scripts/discover.mjs listJobs).
+// 3. Title check (topics.mjs prefilter) of every row, then the app page of the candidates and of the apps the last
+//    look found (at most pagesCap: the last look's apps biggest first, then new-apps-chart finds, then the biggest
+//    other finds; at least 100 places for new finds), judged with topics.mjs classify and the topic's follow rule.
+// 4. Icons (site/icons, like the daily run), then scripts/once.mjs mergeLook -> the topic's data/once file.
+// Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
+// that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
+import { bucketNum, busy, isNotFound, isoDate, listJobs, makeGate, playClient, prepTopics, saveIcon, searchJobs, searchYear, statusOf, viaCountry } from './discover.mjs';
+import { mergeLook } from './once.mjs';
+import { classify, followOk, prefilter } from './topics.mjs';
+
+export class LookError extends Error {}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// o: { topic (topic file), cfg, prev (data/once file or null), client, now, maxMinutes = 20, pagesCap = 400,
+//      iconDir (null: no icons), log, listGapMs = 400, pageGapMs = 250, pauseMs = 60000 (tests: shorter) }.
+// Returns { data (new data/once file), stat }.
+export async function runLook(o) {
+  const { topic, cfg, prev = null, maxMinutes = 20, pagesCap = 400, iconDir = null, listGapMs = 400, pageGapMs = 250, pauseMs = 60e3 } = o;
+  const log = o.log || (() => {});
+  const client = o.client || playClient();
+  const now = o.now ?? Date.now();
+  const t0 = Date.now();
+  const M = 60e3;
+  const end = t0 + maxMinutes * M;
+  // lists get the first half of the time (searches leave the charts at least a quarter), app pages until 2 minutes
+  // before the end, icons the rest
+  const listUntil = t0 + 0.5 * maxMinutes * M;
+  const searchUntil = t0 + 0.3 * maxMinutes * M;
+  const pagesUntil = end - Math.min(2, 0.1 * maxMinutes) * M;
+  const tp = prepTopics([topic], cfg)[0];
+  const C = cfg.countries || {};
+  const RANK_TOP = cfg.rankTop || 30;
+  const stat = { at: now, lists: {}, pages: 0, pageFail: 0, cands: 0, capped: 0, members: 0, dropped: 0, gone: 0, icons: 0, stop: null, cut: null };
+  const L = (k) => (stat.lists[k] ||= { req: 0, ok: 0, fail: 0, rows: 0 });
+  const rowsAll = []; // [row, via]
+  const searchRank = {}; // appId -> { cc: position in the rank-term search (top rankTop) }
+  const coreRank = {}; // appId -> best position in the core searches
+  const chartRank = {}; // appId -> { cc: { c, p } } best Top Free position per country
+
+  // ---- 1. Searches
+  const sGate = makeGate({ n: 1, gapMs: listGapMs, pauses: 2, pauseMs });
+  const sJobs = searchJobs(topic, cfg, { sug: [], year: searchYear(now), rotate: 1 });
+  await sGate.each(
+    sJobs,
+    async (j) => {
+      const s = L('search');
+      s.req++;
+      let rows;
+      try {
+        rows = await sGate.ask(() => client.search(j.term, j.cc, j.lang));
+      } catch {
+        s.fail++;
+        return;
+      }
+      s.ok++;
+      s.rows += rows.length;
+      rows.forEach((r, i) => {
+        if (j.rank && i < RANK_TOP) (searchRank[r.appId] ||= {})[j.cc] = i + 1;
+        if (j.core && !(coreRank[r.appId] <= i + 1)) coreRank[r.appId] = i + 1;
+        rowsAll.push([r, ['search', j.cc, j.term, i + 1]]);
+      });
+    },
+    searchUntil,
+  );
+  log(`Searches: ${L('search').ok} of ${sJobs.length} answered${sGate.stop ? ` (stopped: ${sGate.stop})` : ''}.`);
+  if (!L('search').ok || !L('search').rows) {
+    throw new LookError(`Google Play did not answer the searches${sGate.stop ? ` (${sGate.stop}, "too many requests")` : ''}`);
+  }
+  if (L('search').ok < sJobs.length) stat.cut = sGate.stop ? null : 'searches';
+  stat.stop = sGate.stop;
+
+  // ---- 2. Top Free charts (country ranks), then new-apps and movers charts
+  const cats = topic.find?.chartCategories || [];
+  const topJobs = (C.charts || []).flatMap((cc) => cats.map((cat) => ({ kind: 'top', coll: 'topselling_free', cat, cc })));
+  const cJobs = [...topJobs, ...listJobs([topic], cfg, { charts: true, searches: false })];
+  const cGate = makeGate({ n: 1, gapMs: listGapMs, pauses: 2, pauseMs });
+  const chartFail = [];
+  const tried = new Set();
+  await cGate.each(
+    cJobs,
+    async (j) => {
+      tried.add(j);
+      const s = L(j.kind);
+      s.req++;
+      let list;
+      try {
+        list = await cGate.ask(() => client.chart(j.coll, j.cat, j.cc, cfg.chartNum || 200));
+      } catch {
+        s.fail++;
+        if (j.kind === 'top') chartFail.push(`${j.cc}|${j.cat}`);
+        return;
+      }
+      s.ok++;
+      s.rows += list.length;
+      list.forEach((x, i) => {
+        rowsAll.push([x, [j.kind, j.cc, j.cat, i + 1]]);
+        if (j.kind !== 'top') return;
+        const cr = (chartRank[x.appId] ||= {});
+        if (!cr[j.cc] || cr[j.cc].p > i + 1) cr[j.cc] = { c: j.cat, p: i + 1 };
+      });
+    },
+    Math.max(listUntil, Date.now() + 0.2 * maxMinutes * M),
+  );
+  // charts never asked (time limit or stop): like failed ones, so an app does not look like it left the chart
+  for (const j of topJobs) if (!tried.has(j)) chartFail.push(`${j.cc}|${j.cat}`);
+  if (tried.size < cJobs.length) stat.cut ||= cGate.stop ? null : 'charts';
+  stat.stop ||= cGate.stop;
+  log(`Charts: ${cJobs.length} asked, ${['top', 'newchart', 'movers'].map((k) => `${k} ${stat.lists[k]?.ok ?? 0}/${stat.lists[k]?.req ?? 0}`).join(', ')}${cGate.stop ? ` (stopped: ${cGate.stop})` : ''}.`);
+
+  // ---- 3. Candidates (title check), then app pages
+  const cands = new Map(); // appId -> { row, via, nc: seen in a new-apps chart }
+  for (const [r, via] of rowsAll) {
+    if (!r?.appId) continue;
+    const c = cands.get(r.appId);
+    if (c) {
+      if (via[0] === 'newchart') c.nc = true;
+      continue;
+    }
+    // genre names of a non-English page are translated: the app page (English) checks the genre
+    const genre = (r.lang || 'en') === 'en' ? r.genre : null;
+    if (!prefilter(r.title, genre, tp.T, { appId: r.appId, coreRank: coreRank[r.appId] })) continue;
+    cands.set(r.appId, { row: r, via, nc: via[0] === 'newchart' });
+  }
+  rowsAll.length = 0;
+  const old = prev?.apps || {};
+  const lastCount = (id) => old[id]?.c?.at(-1)?.[1] || 0;
+  const memIds = Object.keys(old).sort((a, b) => lastCount(b) - lastCount(a) || (a < b ? -1 : 1));
+  const newIds = [...cands.keys()]
+    .filter((id) => !old[id])
+    .sort((a, b) => cands.get(b).nc - cands.get(a).nc || bucketNum(cands.get(b).row.installs) - bucketNum(cands.get(a).row.installs));
+  const newSlots = Math.min(newIds.length, Math.max(100, pagesCap - memIds.length));
+  const ids = [...memIds.slice(0, Math.max(0, pagesCap - newSlots)), ...newIds.slice(0, newSlots)];
+  stat.cands = cands.size;
+  stat.capped = memIds.length + newIds.length - ids.length;
+
+  const pGate = makeGate({ n: 3, gapMs: pageGapMs, pauses: 2, pauseMs });
+  const members = {};
+  const dropped = [];
+  const gone = [];
+  let pageStop = null;
+  let busyApps = 0;
+  let failRow = 0;
+  let visited = 0;
+  await pGate.each(
+    ids,
+    async (id) => {
+      if (pageStop) return;
+      visited++;
+      const c = cands.get(id);
+      const was = old[id];
+      const via = c?.via || was?.via || [];
+      const tries = [...new Set([was?.cc, 'us', viaCountry(via), ...Object.keys(chartRank[id] || {}), ...Object.keys(searchRank[id] || {}), 'in'].filter(Boolean))].slice(0, 5);
+      let d = null;
+      let cc = null;
+      let err = null;
+      for (const x of tries) {
+        try {
+          d = await pGate.ask(() => client.app(id, x));
+          cc = x;
+          break;
+        } catch (e) {
+          err = e;
+          if (!isNotFound(e)) break;
+        }
+      }
+      if (!d) {
+        stat.pageFail++;
+        if (pGate.stop) pageStop ||= pGate.stop;
+        else if (busy(err)) {
+          if (++busyApps >= 10) pageStop ||= `HTTP ${statusOf(err) || '429/503'}`;
+        } else if (isNotFound(err)) {
+          if (was) gone.push(id);
+        } else if (++failRow >= 20) pageStop ||= '20 app pages in a row failed';
+        return;
+      }
+      failRow = 0;
+      stat.pages++;
+      const rel = isoDate(d.released);
+      const v = classify({ ...d, appId: id }, tp.T, { coreRank: coreRank[id], member: Boolean(was) });
+      if (!v.keep || !followOk({ rel: rel || was?.rel, inst: d.maxInstalls }, tp.follow, now)) {
+        dropped.push(id);
+        return;
+      }
+      members[id] = {
+        t: d.title,
+        dev: d.developer ?? null,
+        devId: d.developerId ?? null,
+        genre: d.genre || '',
+        rel,
+        upd: d.updated || null,
+        score: d.score ? +d.score.toFixed(2) : null,
+        ratings: d.ratings || 0,
+        cc,
+        // true = the page says so, false = not stated (as the daily run)
+        ...(typeof d.offersIAP === 'boolean' ? { iap: Boolean(d.offersIAP) } : {}),
+        ...(typeof d.adSupported === 'boolean' ? { ads: Boolean(d.adSupported) } : {}),
+        inst: Number.isFinite(d.maxInstalls) ? d.maxInstalls : null,
+        readAt: Date.now(),
+        via,
+        why: v.why,
+        fl: v.fl || [],
+        iconUrl: d.icon || null,
+      };
+    },
+    pagesUntil,
+  );
+  if (visited < ids.length) stat.cut ||= pageStop || pGate.stop ? null : 'app pages';
+  stat.stop ||= pageStop || pGate.stop;
+  stat.dropped = dropped.length;
+  stat.gone = gone.length;
+  log(`App pages: ${stat.pages} read, ${stat.pageFail} failed, ${Object.keys(members).length} in the topic${pageStop ? ` (stopped: ${pageStop})` : ''}.`);
+  if (ids.length && (!stat.pages || stat.pageFail > stat.pages)) {
+    throw new LookError(`most app pages failed${pageStop || pGate.stop ? ` (${pageStop || pGate.stop})` : ''}`);
+  }
+
+  // ---- 4. Icons (96 px, once per app), then the merge
+  const mIds = Object.keys(members);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (next < mIds.length) {
+        const id = mIds[next++];
+        const m = members[id];
+        const url = m.iconUrl;
+        delete m.iconUrl;
+        if (!iconDir) continue;
+        if (Date.now() > end) {
+          m.icon = old[id]?.icon ?? null;
+          continue;
+        }
+        m.icon = await saveIcon(iconDir, id, url);
+        if (m.icon) stat.icons++;
+        await sleep(50);
+      }
+    }),
+  );
+  // ranks of this look's members and of the last look's apps (those this look did not read keep their record, with
+  // this look's ranks)
+  const keepRank = (src) => Object.fromEntries(Object.keys({ ...members, ...old }).filter((id) => src[id]).map((id) => [id, src[id]]));
+  const look = { at: now, apps: members, dropped, gone, ranks: keepRank(chartRank), sr: keepRank(searchRank), chartFail, stat };
+  const data = mergeLook(prev, look, { id: topic.id, follow: tp.follow });
+  stat.members = Object.keys(data.apps).length;
+  stat.req = sGate.req + cGate.req + pGate.req;
+  stat.ms = Date.now() - t0;
+  return { data, stat };
+}

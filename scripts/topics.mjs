@@ -24,7 +24,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SPLIT = '\\s[-–—]|[-–—]\\s|[|:(),・/]|\\s&\\s|\\sand\\s|\\+(?=\\S)';
+// Where a title is cut into parts (" - ", ":", "/", "(", " & ", " and ", "+" before a letter, ...). Topics made from a
+// request leave out the separators their own title words contain (rules.nameSplit, scripts/requests.mjs), so "C++" or
+// "Black and White" stays one piece.
+export const SPLIT_PARTS = ['\\s[-–—]', '[-–—]\\s', '[|:(),・/]', '\\s&\\s', '\\sand\\s', '\\+(?=\\S)'];
+export const SPLIT = SPLIT_PARTS.join('|');
 const RX = (s, f = 'i') => (s ? new RegExp(s, f) : null);
 const norm = (s) => String(s ?? '').normalize('NFC');
 export const stripHtml = (s) =>
@@ -37,8 +41,15 @@ export const stripHtml = (s) =>
     .replace(/&nbsp;/g, ' ');
 const count = (rx, s) => (rx ? (s.match(new RegExp(rx.source, 'gi')) || []).length : 0);
 
-// Switched-on topics (on: true), in page order. { all: true } also returns switched-off ones (dry runs).
-export function loadTopics(root, { all = false } = {}) {
+// "track" of a topic: "daily" (also when missing) = in the daily crawling (collect.mjs, quick.mjs, discovery);
+// "once" = looked at only on request (scripts/request.mjs, scripts/look.mjs; data in data/once/<id>.json): the daily
+// and quick runs never search, chart, read app pages or count installs for it.
+export const trackOf = (t) => (t?.track === 'once' ? 'once' : 'daily');
+export const isDaily = (t) => trackOf(t) === 'daily';
+
+// Switched-on topics (on: true) of the daily crawling, in page order. { once: true } also returns switched-on one-time
+// ("track": "once") topics (the page build); { all: true } returns every topic file (dry runs).
+export function loadTopics(root, { all = false, once = false } = {}) {
   const dir = path.join(root, 'topics');
   if (!fs.existsSync(dir)) return [];
   const out = [];
@@ -46,7 +57,7 @@ export function loadTopics(root, { all = false } = {}) {
     const t = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     if (t.id !== f.replace(/\.json$/, '')) throw new Error(`topics/${f}: "id" must be "${f.replace(/\.json$/, '')}"`);
     if (!t.rules?.is) throw new Error(`topics/${f}: rules.is is missing`);
-    if (all || t.on) out.push(t);
+    if (all || (t.on && (once || isDaily(t)))) out.push(t);
   }
   return out.sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.id.localeCompare(b.id));
 }

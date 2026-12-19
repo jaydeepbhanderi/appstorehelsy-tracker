@@ -27,6 +27,7 @@ if (process.env.QUICK_SKIP === 'true') {
   process.exit(0);
 }
 const cfg = readJson(P('config.json'));
+// Daily topics only ("track": "once" topics are never in the quick passes).
 const TOPICS = loadTopics(ROOT);
 const ON = new Set(TOPICS.map((t) => t.id));
 const apps = readJson(P('data/apps.json'), {});

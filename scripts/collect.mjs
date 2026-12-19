@@ -49,7 +49,8 @@ import {
 } from './discover.mjs';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 import { addCheck, newTicks, observe, prune } from './ticks.mjs';
-import { classify, followOk, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
+import { iconIdsOf } from './once.mjs';
+import { classify, followOk, isDaily, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = (f) => path.join(ROOT, f);
@@ -66,12 +67,35 @@ const ICON_DIR = P('site/icons');
 
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
 const cfg = readJson(P('config.json'));
+// Daily topics only: one-time topics ("track": "once", data in data/once/<id>.json) are never searched, charted or
+// counted here, and their apps are not added to data/apps.json.
 const TOPICS = loadTopics(ROOT);
 if (!TOPICS.length) {
   console.error('No topic is switched on (topics/*.json "on": true): nothing to collect.');
   process.exit(1);
 }
 const ON = new Set(TOPICS.map((t) => t.id));
+// One-time topics that were tracked daily before ("Stop daily"): apps only in them are not looked at any more, but they
+// keep their data and history here (marked stale), so daily tracking can resume.
+const PAUSED = new Set(loadTopics(ROOT, { once: true }).filter((t) => !isDaily(t)).map((t) => t.id));
+const paused = (a) => Object.keys(a?.topics || {}).some((t) => PAUSED.has(t));
+// Looks of the topics (data/once/<id>.json, written by topic requests): their apps keep their icons; a topic's look
+// gives its apps their first find when the topic's daily tracking starts.
+const ONCE_DIR = P('data/once');
+const looks = fs.existsSync(ONCE_DIR)
+  ? fs.readdirSync(ONCE_DIR).filter((f) => f.endsWith('.json')).map((f) => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(ONCE_DIR, f), 'utf8'));
+      } catch {
+        return null;
+      }
+    }).filter(Boolean)
+  : [];
+const lookOf = Object.fromEntries(looks.filter((d) => ON.has(d.id)).map((d) => [d.id, d.apps || {}]));
+const lookLeft = (id, tid) => {
+  const r = lookOf[tid]?.[id];
+  return r && Number.isFinite(r.fd) ? [r.fd, Array.isArray(r.via) ? r.via : [], Boolean(r.base)] : null;
+};
 const apps = readJson(APPS_FILE, {});
 {
   const why = oldData(ROOT, apps);
@@ -173,9 +197,10 @@ const topics = prepTopics(TOPICS, cfg, base, settle);
 stats.base = firstRun;
 stats.settle = [...settle];
 
-// Apps whose topics were all switched off are no longer followed ("left" keeps when they were found).
+// Apps whose topics were all switched off are no longer followed ("left" keeps when they were found). Apps of a topic
+// that stopped daily tracking stay (stale, not looked at).
 for (const id of Object.keys(apps)) {
-  if (!inTopics(apps[id]).length) {
+  if (!inTopics(apps[id]).length && !paused(apps[id])) {
     console.log(`Not in any switched-on topic any more: ${id}`);
     for (const [t, m] of Object.entries(apps[id].topics || {})) leftPut(seen, id, t, m, today);
     delete apps[id];
@@ -221,11 +246,13 @@ const RANK_TOP = cfg.rankTop || 30;
 // ---- 2. Searches per topic: seed, local, modifier and suggestion terms (one request each, ~30 results)
 const SUG_DAYS = cfg.discovery?.suggestRefreshDays ?? 7;
 const SUG_MAX = cfg.discovery?.suggestMax ?? 100;
+// a topic can keep fewer suggestion searches (find.suggestMax; requested topics: 30)
+const sugMax = (t) => t.find?.suggestMax ?? SUG_MAX;
 const year = searchYear(now);
 const sug = readJson(SUG_FILE, { v: 1, topics: {} });
 sug.topics ||= {};
 for (const t of TOPICS) {
-  const key = JSON.stringify([t.find?.suggestFrom, t.find?.local, t.find?.rankTerm, t.find?.termExclude, cfg.countries?.quickSearch, SUG_MAX, year]);
+  const key = JSON.stringify([t.find?.suggestFrom, t.find?.local, t.find?.rankTerm, t.find?.termExclude, cfg.countries?.quickSearch, sugMax(t), year]);
   const old = sug.topics[t.id];
   if (old && old.key === key && now - old.at < SUG_DAYS * DAY) continue;
   const jobs = suggestJobs(t, cfg);
@@ -242,14 +269,15 @@ for (const t of TOPICS) {
   // keep the old list when most requests failed
   if (results.length >= jobs.length / 2 || !old) {
     results.sort((x, y) => jobs.indexOf(x[0]) - jobs.indexOf(y[0]));
-    sug.topics[t.id] = { at: now, key, terms: suggestPick(results, t, { year, max: SUG_MAX }) };
+    sug.topics[t.id] = { at: now, key, terms: suggestPick(results, t, { year, max: sugMax(t) }) };
   }
   stats.suggest = (stats.suggest || 0) + jobs.length;
 }
 const searchRows = []; // [row, via, topic] (candidates are noted after all searches: soft titles need today's core rank)
 for (const t of TOPICS) {
-  const jobs = searchJobs(t, cfg, { sug: sug.topics[t.id]?.terms || [], year, maxSug: SUG_MAX, rotate: cfg.discovery?.searchRotateDays ?? 1, day: Math.floor(now / DAY) });
+  const jobs = searchJobs(t, cfg, { sug: sug.topics[t.id]?.terms || [], year, maxSug: sugMax(t), rotate: cfg.discovery?.searchRotateDays ?? 1, day: Math.floor(now / DAY) });
   const ts = stats.topics[t.id];
+  ts.jobs = jobs.length;
   ts.terms = new Set(jobs.map((j) => j.term.toLowerCase())).size;
   stats.terms += ts.terms;
   searchRank[t.id] = {};
@@ -283,6 +311,16 @@ for (const [r, via] of searchRows) {
 }
 searchRows.length = 0;
 console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${gate.paused} pauses${gate.stop ? ` (stopped: ${gate.stop})` : ''}.`);
+// Topics are searched in page order, so the newest topics lose their searches first when the time limit (or Google)
+// stops them: say so in the run's warnings (more daily topics need more search time).
+{
+  const cut = TOPICS.map((t) => [t.id, stats.topics[t.id]]).filter(([, ts]) => ts.search + ts.searchFail < ts.jobs);
+  if (cut.length) {
+    const why = gate.stop ? `Google Play stopped them (${gate.stop})` : `the search time limit (${LIST_MIN - 8} min) was reached`;
+    console.log(`::warning::Not all searches were made, ${why}: ${cut.map(([id, ts]) => `${id} ${ts.search + ts.searchFail} of ${ts.jobs}`).join(', ')}. Fewer daily topics, or a higher discovery.listMaxMinutes, give them their time back.`);
+    stats.searchCut = cut.map(([id]) => id);
+  }
+}
 
 // ---- 3. Top free charts per country (country ranks; finds apps that search misses)
 // Failed charts are remembered per snapshot, so a failed request is not read as "dropped out of the top 200".
@@ -396,6 +434,7 @@ const keep = (id) => {
   if (!a) return false;
   if (a.removed) return now - Date.parse(a.removedAt || today) < 30 * DAY;
   const F = topics.filter((tp) => a.topics?.[tp.id]).map((tp) => tp.follow);
+  if (!F.length) return false; // only in topics that stopped daily tracking
   const last = Date.parse(a.lastSeen || a.firstSeen);
   if (Number.isNaN(last) || now - last < Math.max(...F.map((f) => f.dropAfterUnseenDays ?? 45)) * DAY) return true;
   return momentum(id) >= Math.min(...F.map((f) => f.dropBelowDaily ?? 100));
@@ -508,7 +547,7 @@ async function checkApp(id) {
     const cr = coreNow[tp.id]?.[id];
     const was = prev?.topics?.[tp.id];
     const v = classify({ ...d, appId: id }, tp.T, { coreRank: cr, member: Boolean(was) });
-    const add = joinFields(tp, { rel, via, now, left: leftOf(seen, id, tp.id) });
+    const add = joinFields(tp, { rel, via, now, left: leftOf(seen, id, tp.id) || lookLeft(id, tp.id) });
     let m = rerun && was && !v.keep && !v.hard ? was : memberStep(was, v, { leaveAfterDrops: LEAVE_AFTER, now, add });
     // New apps of any size; older apps only from the topic's follow.minInstallsOld installs. Checked every day, so a
     // small new app leaves once it is older than newDays ("SMALL" lets it in again when its install bucket gets there).
@@ -533,7 +572,7 @@ async function checkApp(id) {
     if (m) verdicts[tp.id] = null;
   }
   seenPut(seen, id, d, verdicts, today, cands.get(id)?.row);
-  if (!Object.keys(member).some((t) => ON.has(t))) {
+  if (!Object.keys(member).some((t) => ON.has(t) || PAUSED.has(t))) {
     if (prev) {
       delete apps[id];
       stats.droppedNotInTopic = (stats.droppedNotInTopic || 0) + 1;
@@ -619,7 +658,7 @@ const FORGET_DAYS = cfg.defaults?.forgetAfterUnseenDays ?? 120;
 for (const id of Object.keys(apps)) {
   const a = apps[id];
   const gone = a.removed && now - Date.parse(a.removedAt || a.lastSeen || a.firstSeen) > 60 * DAY;
-  const old = a.stale && !a.removed && now - Date.parse(a.lastSeen || a.firstSeen) > FORGET_DAYS * DAY;
+  const old = a.stale && !a.removed && !paused(a) && now - Date.parse(a.lastSeen || a.firstSeen) > FORGET_DAYS * DAY;
   if (!gone && !old) continue;
   for (const [t, m] of Object.entries(a.topics || {})) leftPut(seen, id, t, m, today);
   delete apps[id];
@@ -706,15 +745,21 @@ if (problems.length) {
   console.error(`Data not saved: ${problems.join(', ')}. Google Play may be blocking or has changed its pages.`);
   process.exit(1);
 }
-if (prevRun?.seen && stats.seen < prevRun.seen * 0.5) {
+// (not after a topic stopped or started daily tracking: then fewer apps are expected)
+const sameTopics = Object.keys(prevRun?.topics || {}).sort().join() === Object.keys(stats.topics || {}).sort().join();
+if (prevRun?.seen && sameTopics && stats.seen < prevRun.seen * 0.5) {
   console.log(`::warning::Found far fewer apps than last run (${stats.seen} vs ${prevRun.seen}). Google Play pages may have changed.`);
 }
 
 fs.mkdirSync(path.dirname(APPS_FILE), { recursive: true });
-// History and icons are kept only for apps we follow.
+// History and icons are kept only for apps we follow (icons also for the apps of the topics' looks).
 for (const id in hist.apps) if (!apps[id]) delete hist.apps[id];
 for (const id in hist.ranks) if (!apps[id]) delete hist.ranks[id];
-for (const f of fs.readdirSync(ICON_DIR)) if (!apps[f.replace(/\.webp$/, '')]) fs.unlinkSync(path.join(ICON_DIR, f));
+const lookIcons = iconIdsOf(looks);
+for (const f of fs.readdirSync(ICON_DIR)) {
+  const id = f.replace(/\.webp$/, '');
+  if (!apps[id] && !lookIcons.has(id)) fs.unlinkSync(path.join(ICON_DIR, f));
+}
 fs.writeFileSync(APPS_FILE, JSON.stringify(apps));
 fs.writeFileSync(HIST_FILE, JSON.stringify(hist));
 for (const id in seen.apps) if (!(now - Date.parse(seen.apps[id][4]) <= SEEN_DAYS * DAY)) delete seen.apps[id];

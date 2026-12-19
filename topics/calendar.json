@@ -2,6 +2,7 @@
   "id": "calendar",
   "label": "Calendar",
   "on": true,
+  "track": "daily",
   "order": 2,
   "about": "Calendar apps, including Hijri, Panchang, Vietnamese lunar and shift-work calendars. Not included: planners, agendas and to-do apps without a calendar in their name, period trackers, birthday, countdown and Ramadan timetable apps, calendar makers.",
   "find": {

@@ -384,8 +384,10 @@ function tmpRepo() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'geo-build-'));
   fs.mkdirSync(path.join(tmp, 'scripts'));
   fs.mkdirSync(path.join(tmp, 'data'));
-  for (const f of ['build.mjs', 'geo.mjs', 'ticks.mjs', 'topics.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
+  for (const f of ['build.mjs', 'discover.mjs', 'geo.mjs', 'once.mjs', 'requests.mjs', 'ticks.mjs', 'topics.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
   fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(tmp, 'config.json'));
+  // build.mjs -> requests.mjs (GitHub minutes) -> discover.mjs imports google-play-scraper
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(tmp, 'node_modules'));
   fs.cpSync(path.join(ROOT, 'topics'), path.join(tmp, 'topics'), { recursive: true });
   for (const f of ['apps.json', 'history.json', 'last-run.json', 'ticks.json']) {
     if (fs.existsSync(path.join(ROOT, 'data', f))) fs.copyFileSync(path.join(ROOT, 'data', f), path.join(tmp, 'data', f));
