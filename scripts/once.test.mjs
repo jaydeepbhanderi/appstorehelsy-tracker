@@ -19,7 +19,7 @@ import { isDaily, loadTopics, trackOf } from './topics.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const realCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
 // fewer countries: fewer stub requests
-const cfg = { ...realCfg, countries: { search: ['us', 'in'], charts: ['us', 'in', 'br'], newChart: ['in'], movers: ['us'], quickSearch: ['us'] } };
+const cfg = { ...realCfg, publicRepo: false, countries: { search: ['us', 'in'], charts: ['us', 'in', 'br'], newChart: ['in'], movers: ['us'], quickSearch: ['us'] } };
 const DAY = 864e5;
 const NOW = Date.now();
 const relStr = (days) => new Date(NOW - days * DAY).toDateString().slice(4);

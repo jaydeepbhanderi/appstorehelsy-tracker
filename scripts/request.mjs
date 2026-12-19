@@ -92,7 +92,7 @@ export async function runRequest(req, ctx) {
   const overBudget = (p, t) =>
     `tracking "${md(t.label)}" daily would bring the daily runs to about ${fmt(p.month)} GitHub minutes a month (estimate; this topic about ${fmt(p.per[t.id])} a day), more than the ${fmt(p.budget)} the tracker may use${p.budget === p.free ? ' (the free minutes of the plan)' : ' (config.json "minutesBudget")'}. Stop daily tracking of another topic first (Manage), or keep "${md(t.label)}" as a one-time topic.`;
   const minutesLine = (p, id) =>
-    `- GitHub minutes (estimate): this topic about ${fmt(p.per[id])} a day (about ${fmt(p.per[id] * 30)} a month); all daily tracking together about ${fmt(p.month)} of the ${fmt(p.free)} free minutes a month. Requests from the page, like this one, come on top.`;
+    `- GitHub minutes (estimate): this topic about ${fmt(p.per[id])} a day (about ${fmt(p.per[id] * 30)} a month); all daily tracking together about ${fmt(p.month)}${p.free == null ? ' a month (free: the repository is public)' : ` of the ${fmt(p.free)} free minutes a month`}. Requests from the page, like this one, come on top.`;
   const lookLines = (data, topic) => {
     const s = lookSummary(data, { newDays: topic.follow?.newDays ?? 30 });
     const st = data.stat || {};
@@ -142,7 +142,7 @@ export async function runRequest(req, ctx) {
     // daily: within the GitHub minutes (checked before the look, with the usual 300 apps; nothing is written)
     if (topic.track === 'daily') {
       const p = planWith(topic, null);
-      if (p.month > p.budget) return refused(id, overBudget(p, topic));
+      if (p.budget != null && p.month > p.budget) return refused(id, overBudget(p, topic));
     }
     writeJson(topicPath(id), topic, true);
     log(`topics/${id}.json written: ${JSON.stringify(topic.find)}`);
@@ -223,7 +223,7 @@ export async function runRequest(req, ctx) {
   if (req.action === 'daily-on') {
     if (isDaily(T)) return refused(id, `"${label}" is already tracked daily.`);
     const p = planWith(T, null);
-    if (p.month > p.budget) return refused(id, overBudget(p, T));
+    if (p.budget != null && p.month > p.budget) return refused(id, overBudget(p, T));
     setTrack('daily');
     return done(
       id,

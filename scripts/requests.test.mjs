@@ -289,6 +289,10 @@ test('minutesOf: daily topics add up, shared chart categories count once, one-ti
   assert.equal(p.budget, 1500);
   assert.equal(p.free, 2000);
   assert.equal(minutesOf([a], cfg).budget, 2000);
+  // public repository: free, unlimited minutes (no budget unless config.json sets one)
+  assert.equal(minutesOf([a], { ...cfg, publicRepo: true }).free, null);
+  assert.equal(minutesOf([a], { ...cfg, publicRepo: true }).budget, null);
+  assert.equal(minutesOf([a], { ...cfg, publicRepo: true, minutesBudget: 9000 }).budget, 9000);
 });
 
 test('requests.json for the page (scripts/reqlog.mjs): final result per request, newest first', async () => {

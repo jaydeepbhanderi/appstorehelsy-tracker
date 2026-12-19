@@ -1266,7 +1266,7 @@ ${f('nt-must','must','Title must contain',true,"Words an app's name must have, s
 ${f('nt-ex','exclude','Leave out apps with',true,'Apps with one of these words are left out, separated by commas.','e.g. cleaner, vpn')}
 <fieldset class="fld" aria-describedby="nt-tr-h"><legend>Tracking</legend><div class="ch">
 ${ch('once','One-time look (not crawled daily)','One look now, about 10–25 minutes. Refresh it whenever you want fresh numbers.')}
-${ch('daily','Competitor – track daily',`Checked every day with your other competitor topics. Each daily topic uses about 5–20 GitHub minutes a day (150–600 a month).${MIN()?` Now: ${plural(nDaily(),'daily topic')}, about ${fmt(MIN().month)} of the ${fmt(MIN().free)} free minutes a month.`:''}`)}
+${ch('daily','Competitor – track daily',`Checked every day with your other competitor topics. Each daily topic uses about 5–20 GitHub minutes a day (150–600 a month).${MIN()?` Now: ${plural(nDaily(),'daily topic')}, about ${fmt(MIN().month)}${MIN().free==null?' minutes a month (free: the repository is public).':` of the ${fmt(MIN().free)} free minutes a month.`}`:''}`)}
 </div><p class="hint" id="nt-tr-h" style="margin-top:8px">Adding takes about 10–25 minutes either way. You can switch later in Manage.</p></fieldset>
 ${noRepo()}</div>
 <div class="dlf"><button type="button" class="btn" data-dx>Cancel</button><button type="submit" class="btn pri"${repo()?'':' disabled'}>Continue on GitHub ↗</button></div></form>`;
@@ -1318,12 +1318,12 @@ ${T.length?`<ul class="ml">${rows}</ul>`:'<p class="empty">No topic yet.</p>'}${
 // GitHub minutes (topics.json, rough estimates of the tracker): the daily runs a month, and what one topic adds a day.
 const MIN=()=>TI?.minutes&&Number.isFinite(TI.minutes.month)?TI.minutes:null;
 const nDaily=()=>(TI?.topics||[]).filter(t=>trk(t)==='daily').length;
-const minTxt=()=>{const m=MIN();return m?`Daily tracking uses about ${fmt(m.month)} of the ${fmt(m.free)} free GitHub minutes a month (${plural(nDaily(),'daily topic')}).`:''};
+const minTxt=()=>{const m=MIN();return m?(m.free==null?`Daily tracking uses about ${fmt(m.month)} GitHub minutes a month (${plural(nDaily(),'daily topic')}); they are free and unlimited because the repository is public.`:`Daily tracking uses about ${fmt(m.month)} of the ${fmt(m.free)} free GitHub minutes a month (${plural(nDaily(),'daily topic')}).`):''};
 function minAdd(t){
  const m=MIN(),x=t?.mins;
- if(!m||!Number.isFinite(x))return 'Each daily topic uses about 5–20 GitHub minutes a day (150–600 a month) of the 2,000 free minutes.';
- const tot=m.month+x*30,over=tot>m.budget;
- return `This adds about ${fmt(x)} GitHub minutes a day (≈${fmt(x*30)} a month): daily tracking then uses about ${fmt(tot)} of the ${fmt(m.free)} free minutes a month.${over?` That is more than the tracker may use (${fmt(m.budget)}), so it will refuse: stop daily tracking of another topic first.`:''}`;
+ if(!m||!Number.isFinite(x))return 'Each daily topic uses about 5–20 GitHub minutes a day (150–600 a month).';
+ const tot=m.month+x*30,over=m.budget!=null&&tot>m.budget;
+ return `This adds about ${fmt(x)} GitHub minutes a day (≈${fmt(x*30)} a month): daily tracking then uses about ${fmt(tot)}${m.free==null?' a month (free: the repository is public).':` of the ${fmt(m.free)} free minutes a month.`}${over?` That is more than the tracker may use (${fmt(m.budget)}), so it will refuse: stop daily tracking of another topic first.`:''}`;
 }
 // What each action does, in plain words (confirmation step).
 function actInfo(a,t){

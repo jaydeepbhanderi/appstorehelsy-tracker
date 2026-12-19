@@ -391,6 +391,8 @@ export function dailyMinutes(topic, cfg, { members = 300, otherCats = [] } = {})
 // each of the 4 daily jobs (start, install, build, upload). One-time topics: what "Track daily" would add. Topic
 // requests come on top (a look: about 10-25 minutes each). members(t): the topic's app count (null: 300).
 // Returns { per: { id: minutes a day }, day, month (30 days), budget (config.json minutesBudget), free }.
+// A public repository (config.json "publicRepo": true) has free, unlimited minutes: free and budget are then null
+// (no limit) unless config.json sets "minutesBudget".
 export const FREE_MINUTES = 2000;
 export function minutesOf(topics, cfg, members = () => null) {
   const daily = topics.filter((t) => t.on && isDaily(t)).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.id.localeCompare(b.id));
@@ -403,5 +405,6 @@ export function minutesOf(topics, cfg, members = () => null) {
     cats.push(...(t.find?.chartCategories || []));
   }
   for (const t of topics) if (!(t.id in per)) per[t.id] = dailyMinutes(t, cfg, { members: members(t) ?? 300, otherCats: cats });
-  return { per, day, month: day * 30, budget: cfg.minutesBudget ?? FREE_MINUTES, free: FREE_MINUTES };
+  const free = cfg.publicRepo ? null : FREE_MINUTES;
+  return { per, day, month: day * 30, budget: cfg.minutesBudget ?? free, free };
 }

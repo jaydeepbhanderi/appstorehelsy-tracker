@@ -157,15 +157,16 @@ saacha run parthi mapelu: 3 topic = roj ~48 minute). Mahine 2,000 minute ni mary
    Tame list joi ne "OK" kaho.
 3. Pachhi file ma `"on": true` ane `"track": "daily"` (`"once"` hoy to topic roj na run ma nathi). Pehlo moto run te
    topic ni hamna ni apps ne "base" tarike umere chhe (te "Found today" ma nathi ganati), pachhi navi apps roj ganay chhe.
-4. Darek nava roj na topic thi GitHub minutes vadhe chhe (niche juo), etle 4tho roj no topic umerta pehla minutes tapaso.
+4. Darek nava roj na topic thi moto run lambo thay chhe (niche juo; public repo ma minute mafat chhe).
    Page (Manage, New topic, Track daily) ane issue no jawab andaaj batave chhe.
 
 ## GitHub minutes
 
-- Free private repo ma mahine 2,000 minute. Andaaj: **lagbhag 1,400–1,600 minute/mahino** (3 topic, ~1,000 apps):
-  moto run ~25 minute roj, ane 6 kalak na 3 run ~7–8 minute. Google GitHub na machine ne jaldi "too many requests" kahe
-  chhe, etle request dhime dhime jaay chhe ane run lamba chhe. Pehla athavadiya pachhi saacha minute tapasvana
-  (`gh run list`). Repo **public** karo to GitHub minute mafat ane anlimited chhe (tyare run vadhu vaar chalavi shakay).
+- Repo **public** chhe (`config.json` → `"publicRepo": true`): GitHub na minute **mafat ane anlimited** chhe, etle
+  roj na topic ni koi minute-maryada nathi. (Private repo ma mahine 2,000 free minute hoy; 3 topic ~1,400–1,600 vaparta.)
+- GitHub nu kaam: crawling chalave te computer (Google Play par jaay, data bhego kare, ganatri kare, Bunny par upload
+  kare). Bunny: page ane data rakhe ane batave. Saachi maryada have Google ni chhe ("too many requests"), ane moto run
+  70 minute ni andar puro thavo joye (darek roj no topic ~4–18 minute umere chhe).
 - Minute bachava: nani apps no aankdo divas ma ek vaar, navi apps ni shodh vadhu ma vadhu 6 minute, juni calendar/PDF apps khali 100,000+
   (30 divas pachhi nani apps nikli jaay chhe), desh na andaaj mate review vadhu ma vadhu 4 minute roj
   (`config.json` → `geo.reviews.maxMinutes`). 120 divas sudhi koi list ma na dekhayeli ane roj 100 thi ochha install vali
@@ -175,11 +176,9 @@ saacha run parthi mapelu: 3 topic = roj ~48 minute). Mahine 2,000 minute ni mary
   chhe). List request mate vadhu ma vadhu 30 minute (`config.json` → `discovery.listMaxMinutes`), app page 44 minute sudhi.
 - Vadhu bachava: `minInstallsOld` vadharo, ke search shabd ochha karo (Claude ne kaho).
 - Ek-vaar (Once) na topic roj na minute nathi vaparta: khali umerti vakhte ane "Refresh" vakhte ~5–10 minute.
-- Andaaj ane maryada: `config.json` → `minutesBudget` (2,000). Page parthi navo roj no topic ke "Track daily" tyare j
-  thay chhe jyare badha roj na topic no andaaj mahine aa maryada ni andar hoy; nahi to issue par kaaran sathe "Not done".
-  Andaaj (`scripts/requests.mjs` → `minutesOf`) saacha run karta thodo vadhu chhe (3 topic: andaaj ~1,770, saacha
-  ~1,400–1,600), etle chotho moto roj no topic refuse thai shake. Saacha minute joi ne `minutesBudget` badli shakay
-  (jem ke 2,300), pan mahine 2,000 thi vadhu thay to GitHub run atkavi de chhe (private repo).
+- Andaaj (`scripts/requests.mjs` → `minutesOf`): page ane issue no jawab roj na minute batave chhe. Public repo ma maryada
+  nathi; repo pachhi private karo to `"publicRepo": false` karo, tyare 2,000 (ke `minutesBudget`) thi vadhu thay evo roj no
+  topic refuse thay chhe.
 - Moto run Google Play ni bandhi samay maryada ma badha search na kari shake to run ma `::warning::Not all searches were
   made` aave chhe (te divase ketlik navi apps modi male).
 

@@ -476,7 +476,8 @@ test('build: one file per topic, found today, data.json = gallery', () => {
     const gal = rd('site/t/gallery.json');
     const cal = rd('site/t/calendar.json');
     assert.deepEqual(rd('site/data.json'), gal);
-    assert.deepEqual(idx.topics.map((t) => t.id), ['gallery', 'calendar', 'pdf-reader']);
+    // the 3 first topics; topics added from the page (topics/*.json of the live repo) come after them
+    assert.deepEqual(idx.topics.map((t) => t.id).slice(0, 3), ['gallery', 'calendar', 'pdf-reader']);
     assert.equal(idx.def, 'gallery');
     for (const t of idx.topics) assert.equal(t.n, rd(`site/t/${t.id}.json`).apps.length, t.id);
     assert.ok(!gal.apps.some((a) => a.id === gone));
