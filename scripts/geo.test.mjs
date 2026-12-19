@@ -559,7 +559,8 @@ test('build: daily installs history files (site/h) and the preinstalled flag', (
     assert.match(build(), /site\/h: \d+ apps with daily history \(\d+ written, 0 removed\)/);
     const W = want();
     assert.ok(W.size > 50, `${W.size} history files`);
-    assert.deepEqual(hList(), [...W.keys()].sort().map((id) => `${id}.json`));
+    // file names sorted as hList sorts them ("a.b.json" comes after "a.b.c.json", "a.b" before "a.b.c")
+    assert.deepEqual(hList(), [...W.keys()].map((id) => `${id}.json`).sort());
     for (const [id, h] of W) {
       const f = rd(`site/h/${id}.json`);
       assert.deepEqual(f, h, id);
