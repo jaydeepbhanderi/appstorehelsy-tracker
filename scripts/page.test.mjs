@@ -291,7 +291,10 @@ test('page: the listing card says what kind of listing it is, its language and w
   j.C[1].f = [];
   assert.match(card('us'), /No visible difference from the main listing\./);
   j.C[1].f = null;
-  assert.match(card('us'), /The main listing is not checked yet: its differences follow\./);
+  assert.match(card('us'), /No checked country shows the main listing: nothing to compare with\./);
+  // All countries says the same for that row
+  L("LST.c='us'");
+  assert.match(ltext(lSec(j)), /Custom A English \(United States\) No main listing to compare/);
   // Google's translation of a main listing in another language, with its own title and short description
   L("LST.c=''");
   Object.assign(j, { dl: 'ja-JP', dlt: 'Nihon title', dls: 'Nihon short' });
@@ -369,7 +372,8 @@ test('page: the listing status chip and which country is shown first', () => {
   assert.deepEqual(J(L('lStat')(L('lParse')({ ...lfile(), next: null, C: lfile().C.slice(0, 2) }, 'x.app'), { gone: { at: 1 } })), ['cu', 'Custom listing in 1 of 1 country']);
   assert.deepEqual(lStat(L('lParse')({ ...lfile(), C: lfile().C.slice(0, 1) }, 'x.app')), ['wt', 'Main listing only so far']);
   assert.deepEqual(lStat(L('lParse')({ ...lfile(), C: [lfile().C[0], lfile().C[3]] }, 'x.app')), ['na', 'Not available in the checked countries']);
-  // shown first: the chosen chip, else the list's chosen country when checked, else Main, else the US
+  // shown first: the chosen chip, else the list's chosen country when checked, else Main, else the first country that
+  // shows the main listing, else the US
   const sel = (c, cty, ll = l) => {
     L(`LST={id:'x.app',c:'${c}',g:''};cur='${cty}'`);
     return lSel(ll)?.c;
@@ -380,8 +384,20 @@ test('page: the listing status chip and which country is shown first', () => {
   assert.equal(sel('', 'jp'), 'zz'); // not checked
   assert.equal(sel('in', 'us'), 'in');
   assert.equal(sel('vn', ''), 'zz');
+  // no Main (the page without a country is the US page, so the page file leaves it out when it is not the main
+  // listing): the first country that shows the main listing
   const noMain = L('lParse')({ ...lfile(), C: lfile().C.slice(1) }, 'x.app');
-  assert.equal(sel('', '', noMain), 'us');
+  assert.equal(sel('', '', noMain), 'in');
+  assert.equal(sel('', 'us', noMain), 'us');
+  // no country shows the main listing: the US
+  const allCustom = lfile();
+  allCustom.C = allCustom.C.slice(1).map((r) => (r.c === 'in' ? { ...r, lid: '77', v: VB, k: 'B', f: null } : r));
+  allCustom.main = null;
+  assert.equal(sel('', '', L('lParse')(allCustom, 'x.app')), 'us');
+  // the US even when it is not the first row
+  allCustom.C = [allCustom.C[1], allCustom.C[0], allCustom.C[2]];
+  assert.deepEqual(allCustom.C.map((r) => r.c), ['in', 'us', 'vn']);
+  assert.equal(sel('', '', L('lParse')(allCustom, 'x.app')), 'us');
   assert.equal(sel('', '', L('lParse')({ ...lfile(), C: lfile().C.slice(2) }, 'x.app')), 'in');
   assert.equal(sel('', '', L('lParse')({ ...lfile(), C: lfile().C.slice(3) }, 'x.app')), undefined);
   assert.match(text(L('lstSec')(app, { ver: 'v1', l: L('lParse')({ ...lfile(), C: lfile().C.slice(3) }, 'x.app'), err: false }, {})), /Not available in the checked countries\. All countries/);

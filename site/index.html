@@ -1429,7 +1429,8 @@ function lName(c){
  if(!LRE.loc.test(c))return c;
  try{const n=LDN?.of(c);return n&&n!=='root'?n:c}catch{return c}
 }
-// Country name: the page's own, else the browser's; 'zz' = no country (Google Play then shows the main listing).
+// Country name: the page's own, else the browser's; 'zz' = no country (the page file has that row only when it shows
+// the main listing).
 function lCn(c){
  if(c==='zz')return 'No country';
  if(own(CN,c))return CN[c];
@@ -1513,9 +1514,10 @@ function lStat(L,a){
  if(cu.length)return['cu',`Custom listing${nl>1?'s':''} in ${cu.length} of ${n} ${cs}`];
  return['ok',`Same listing in ${n} ${cs}`];
 }
-// The row shown: the chosen country, else the list's chosen country when checked, else Main (no country), else the US.
+// The row shown: the chosen country, else the list's chosen country when checked, else Main (no country), else the first
+// country that shows the main listing, else the US.
 function lSel(L){
- const ok=c=>!!c&&L.C.some(r=>r.c===c&&!r.na),c=[LST.c,cty(),'zz','us'].find(ok)||L.C.find(r=>!r.na)?.c;
+ const ok=c=>!!c&&L.C.some(r=>r.c===c&&!r.na),c=[LST.c,cty(),'zz',L.C.find(r=>!r.na&&r.k==='M')?.c,'us'].find(ok)||L.C.find(r=>!r.na)?.c;
  return L.C.find(r=>r.c===c&&!r.na)||null;
 }
 // A conclusion sentence, its lead ("United States:", "Main listing default language:") in bold. HTML.
@@ -1545,7 +1547,7 @@ function lCard(L,r,v){
  // the main listing in its default language, when the English page is Google's translation or another version
  const dt=M&&L.dl&&L.dlt&&L.dlt!==v.t?L.dlt:'',ds=M&&L.dl&&L.dls&&L.dls!==v.s?L.dls:'';
  const orig=dt||ds?`<p class="lor"><span class="mut">In ${esc(lName(L.dl))}:</span> <span lang="${esc(L.dl)}" dir="auto">${dt?`<b>${esc(dt)}</b>${ds?' · ':''}`:''}${esc(ds)}</span></p>`:'';
- const diff=zz&&M?'<span>What Google Play shows in every country without a listing of its own.</span>':M?`<span class="lsame">${CHK}Same as the main listing</span>`:r.f==null?'<span>The main listing is not checked yet: its differences follow.</span>':r.f.length?`<span>Differs from main:</span>${r.f.map(x=>`<span class="lfx">${esc(LFN[x])}</span>`).join('')}`:'<span>No visible difference from the main listing.</span>';
+ const diff=zz&&M?'<span>What Google Play shows in every country without a listing of its own.</span>':M?`<span class="lsame">${CHK}Same as the main listing</span>`:r.f==null?'<span>No checked country shows the main listing: nothing to compare with.</span>':r.f.length?`<span>Differs from main:</span>${r.f.map(x=>`<span class="lfx">${esc(LFN[x])}</span>`).join('')}`:'<span>No visible difference from the main listing.</span>';
  const img=v.fg?`<img src="${IMG}${esc(v.fg)}=w640-rw" alt="Feature graphic" width="1024" height="500" ${LIA}>`:'';
  const box=v.vd?`<a class="lfg${img?'':' noimg'}" href="https://www.youtube.com/watch?v=${esc(v.vd)}" target="_blank" rel="noopener" aria-label="Promo video on YouTube (opens in a new tab)">${img}<span class="lply">${PLY}</span></a>`:img?`<span class="lfg">${img}</span>`:'';
  const fg=box?`<figure class="lfw">${box}<figcaption>${!img?LVC:v.vd?'Feature graphic · promo video on YouTube ↗':'Feature graphic'}</figcaption></figure>`:'';
@@ -1565,7 +1567,7 @@ function lMedia(v){
 // "All countries": one row per checked country (the chosen one highlighted).
 function lAll(L,sel,open){
  const rows=L.C.map(r=>{
-  const v=r.na?null:L.V[r.v],f=r.na||r.k==='M'?'—':r.f==null?'Main listing not checked yet':r.f.length?esc(r.f.map(x=>LFN[x].toLowerCase()).join(', ')):'Nothing visible';
+  const v=r.na?null:L.V[r.v],f=r.na||r.k==='M'?'—':r.f==null?'No main listing to compare':r.f.length?esc(r.f.map(x=>LFN[x].toLowerCase()).join(', ')):'Nothing visible';
   const ls=r.na?'Not available':r.k==='M'?'Main':r.k==='?'?'Other':'Custom '+esc(r.k);
   return `<tr${r.c===sel?' class="hl"':''}><td>${r.c==='zz'?GLB:flag(r.c)} ${esc(lCn(r.c))}</td><td>${ls}</td><td>${v?esc(lLang(v)):'—'}</td><td>${f}</td><td>${esc(lDay(r.d,L.d))}</td></tr>`;
  }).join('');

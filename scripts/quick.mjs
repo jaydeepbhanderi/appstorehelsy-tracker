@@ -254,7 +254,7 @@ if (ls && st && !st.stop && !disc?.stop) {
     const iconsUntil = Date.now() + LC.quickMaxMinutes * 60e3;
     const ic = (ls.icons = await iconCheck(listings, { max: LC.iconChecks, until: iconsUntil, today, log }));
     console.log(
-      `Store listings: ${ls.snaps} from the count pages (${ls.changed} changes); sweep: ${sw.apps} of ${sw.due} due apps, ${sw.req} requests ` +
+      `Store listings: ${ls.snaps} from the count pages (${ls.changed} changes); sweep: ${sw.apps} of ${sw.due} due apps${sw.late ? ` (+${sw.late} late default-language pages)` : ''}, ${sw.req} requests ` +
         `(${sw.na} not available, ${sw.fail} failed), ${sw.changed} changes${sw.stop ? ` (stopped: ${sw.stop})` : ''}; icon check: ${ic.pairs} pairs ` +
         `(${ic.same} same, ${ic.diff} different, ${ic.fail} unknown).`,
     );

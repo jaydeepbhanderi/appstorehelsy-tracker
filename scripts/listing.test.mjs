@@ -691,7 +691,7 @@ test('sweep: one app, an en-US default (no zz/en request), a 404 country, the da
   const gaps = [];
   const r = await sweep(st, { ids: ['a.b'], apps: {}, momentum: {}, cfg: CFG, today: D, fetchPage, gate: fakeGate(), sleep: async (ms) => gaps.push(ms) });
   assert.deepEqual(calls, ['a.b zz/gsw', 'a.b in/en', 'a.b vn/en']);
-  assert.deepEqual(r, { due: 1, apps: 1, req: 3, ok: 2, fail: 0, na: 1, dropped: 0, changed: 0, stop: null, zz: 1, zzMain: 1 });
+  assert.deepEqual(r, { due: 1, apps: 1, req: 3, ok: 2, fail: 0, na: 1, dropped: 0, changed: 0, stop: null, zz: 1, zzMain: 1, late: 0 });
   assert.deepEqual(gaps, [7, 7]);
   const e = st.apps['a.b'];
   assert.equal(e.sw, D);
@@ -746,11 +746,326 @@ test('sweep: the zz/en rule (another default language, no locale, no page withou
   assert.equal(noLoc.st.apps['a.b'].dl, undefined);
   // gl=zz served a custom listing (never seen): not the main listing, zz/en asked
   assert.deepEqual((await run({ lid: '5', loc: 'en-US' })).calls.slice(0, 2), ['zz/gsw', 'zz/en']);
-  // 404 without a country: zz/en would say the same, not asked
+  // 404 without a country: zz/en would say the same, not asked; then gsw in the first country that showed the main
+  // listing (dlStep; "not found" here: a failed page that keeps the US row and leaves the default language unknown)
   const gone = await run(404);
-  assert.deepEqual(gone.calls, ['zz/gsw', 'us/en', 'in/en', 'vn/en']);
+  assert.deepEqual(gone.calls, ['zz/gsw', 'us/en', 'in/en', 'vn/en', 'us/gsw']);
   assert.deepEqual(bare(gone.st.apps['a.b'].c.zz), { d: D, na: 1 });
-  assert.equal(gone.r.apps, 1);
+  assert.equal(gone.st.apps['a.b'].c.us.lid, '0');
+  assert.equal(gone.st.apps['a.b'].dl, undefined);
+  assert.deepEqual([gone.r.apps, gone.r.na, gone.r.fail], [1, 1, 1]);
+});
+
+test('sweep: the default language from a country when the page without a country is not the main listing (dlStep)', async () => {
+  // from GitHub's machines gl=zz is the US page: here the US has a custom listing (lid 7), India and Vietnam the main one
+  const pages = {
+    'zz/gsw': { lid: '7', loc: 'en-US', t: 'US own' },
+    'zz/en': { lid: '7', t: 'US own' },
+    'us/en': { lid: '7', t: 'US own' },
+    'in/en': { mt: 'German (Germany)', s: 'Plan (translated)' },
+    'vn/en': { mt: 'German (Germany)', s: 'Plan (translated)' },
+    'in/gsw': { loc: 'de-DE', t: 'Kalender', s: 'Plan' },
+  };
+  const go = async (st, pg = pages, o = {}) => {
+    const p = fakePlay(pg);
+    const r = await sweep(st, { ids: ['a.b'], cfg: CFG, today: D, fetchPage: p.fetchPage, gate: fakeGate(), sleep: noSleep, ...o });
+    return { r, calls: p.calls.map((c) => c.split(' ')[1]) };
+  };
+  const st = newStore();
+  const a = await go(st);
+  // the custom gsw answer is not taken; after the plan, gsw in India (the first listing country with listing id "0")
+  assert.deepEqual(a.calls, ['zz/gsw', 'zz/en', 'us/en', 'in/en', 'vn/en', 'in/gsw']);
+  const e = st.apps['a.b'];
+  assert.deepEqual(bare(e.dl), { loc: 'de-DE', d: D, t: 'Kalender', s: 'Plan' });
+  assert.equal(e.dl.q, e.n); // the latest read
+  assert.deepEqual([a.r.apps, a.r.req, a.r.ok, a.r.fail, a.r.na, a.r.zz, a.r.zzMain, a.r.stop], [1, 6, 6, 0, 0, 2, 0, null]);
+  // no row or snapshot from the gsw page: India keeps its English (machine-translated) row
+  assert.deepEqual(Object.keys(e.c).sort(), ['in', 'us', 'vn', 'zz']);
+  assert.equal(e.v[e.c.in.v].mt, 'de-DE');
+  assert.equal(Object.values(e.v).some((v) => v.t === 'Kalender'), false);
+  assert.equal(e.sw, D);
+  // the page file and its conclusion: the default language, and no "no country" row (it is the US page)
+  const f = pageFile(e, { id: 'a.b', today: D, cfg: CFG, store: st });
+  assert.equal(f.dl, 'de-DE');
+  assert.deepEqual([f.dlt, f.dls], ['Kalender', 'Plan']);
+  assert.deepEqual(f.C.map((r) => [r.c, r.k]), [['us', 'A'], ['in', 'M'], ['vn', 'M']]);
+  assert.ok(f.S.includes("Main listing default language: German (Germany); it has no English version, so English users get Google's translation."), f.S.join(' | '));
+  // asked again the same day: nothing (the default language is read today)
+  assert.deepEqual((await go(st)).calls, []);
+
+  // the page without a country is the main listing: no extra request
+  const main = await go(newStore(), { ...pages, 'zz/gsw': { loc: 'en-US' }, 'us/en': {} });
+  assert.deepEqual(main.calls, ['zz/gsw', 'us/en', 'in/en', 'vn/en']);
+  // no checked country shows the main listing: nothing to ask, the default language stays unknown, the app is swept
+  const st2 = newStore();
+  const none = await go(st2, { ...pages, 'in/en': { lid: '7', t: 'US own' }, 'vn/en': { lid: '8' } });
+  assert.deepEqual(none.calls, ['zz/gsw', 'zz/en', 'us/en', 'in/en', 'vn/en']);
+  assert.deepEqual([st2.apps['a.b'].dl, st2.apps['a.b'].sw], [undefined, D]);
+  const f2 = pageFile(st2.apps['a.b'], { id: 'a.b', today: D, cfg: CFG, store: st2 });
+  assert.ok(f2.S.includes('United States and India share one custom listing.'), f2.S.join(' | '));
+  assert.ok(f2.S.includes('No checked country shows the main listing: nothing to compare with.'), f2.S.join(' | '));
+  assert.equal(f2.S.at(-1), 'Main listing default language: not known.');
+  // the gsw page of that country fails ("not found", an error, no listing read) or shows a custom listing by now:
+  // the default language stays unknown, the country's row stays, and the app is swept all the same
+  for (const ans of [404, 500, null, { lid: '9', loc: 'de-DE' }]) {
+    const s3 = newStore();
+    const x = await go(s3, { ...pages, 'in/gsw': ans });
+    assert.equal(x.calls.at(-1), 'in/gsw');
+    assert.deepEqual([s3.apps['a.b'].dl, s3.apps['a.b'].sw, s3.apps['a.b'].c.in.lid], [undefined, D, '0'], String(ans));
+    assert.equal(x.r.na, 0);
+    assert.equal(x.r.apps, 1);
+  }
+  // "too many requests" on it: the sweep stops, the app stays due
+  const s4 = newStore();
+  const busy4 = await go(s4, { ...pages, 'in/gsw': 429 });
+  assert.equal(busy4.r.stop, 'HTTP 429');
+  assert.equal(s4.apps['a.b'].sw, undefined);
+  // the request limit right before it: the app stays due; the next run that day asks only the gsw page
+  const s5 = newStore();
+  const cut5 = await go(s5, pages, { maxReq: 5 });
+  assert.deepEqual([cut5.calls.length, cut5.r.apps, cut5.r.stop, s5.apps['a.b'].sw], [5, 0, 'request limit (5)', undefined]);
+  assert.deepEqual(sweepDue(s5, ['a.b'], { cfg: CFG, today: D }), ['a.b']);
+  const more = await go(s5);
+  assert.deepEqual(more.calls, ['in/gsw']);
+  assert.deepEqual([s5.apps['a.b'].dl.loc, s5.apps['a.b'].sw], ['de-DE', D]);
+  // a "not found" page without a country read in an earlier run that day: the same (its row is saved by then)
+  const s6 = newStore();
+  await go(s6, { ...pages, 'zz/gsw': 404, 'us/en': {} }, { maxReq: 1 });
+  assert.deepEqual(bare(s6.apps['a.b'].c.zz), { d: D, na: 1 });
+  const six = await go(s6, { ...pages, 'us/en': {} });
+  assert.deepEqual(six.calls, ['us/en', 'in/en', 'vn/en', 'us/gsw']);
+});
+
+test('sweep: an app that is not due and whose default language was never read: one gsw page first, once per sweep (lateStep)', async () => {
+  // swept in full yesterday, before dlStep (or its page failed): the page without a country (the US page from GitHub)
+  // shows a custom listing (lid 7), India and Vietnam the main one; no default language
+  const mk = (rows = {}) => {
+    const st = newStore();
+    const r = { zz: { lid: '7', t: 'US own' }, us: { lid: '7', t: 'US own' }, in: { mt: 'German (Germany)', s: 'Plan (translated)' }, vn: { mt: 'German (Germany)', s: 'Plan (translated)' }, ...rows };
+    for (const [cc, x] of Object.entries(r)) {
+      if (x === 'na') recordNa(st, 'a.b', cc, day(-1));
+      else recordSnap(st, 'a.b', cc, snap(x), day(-1));
+    }
+    Object.assign(st.apps['a.b'], { sw: day(-1), nx: day(6) });
+    return st;
+  };
+  const pages = { 'a.b in/gsw': { loc: 'de-DE', t: 'Kalender', s: 'Plan' } };
+  const go = async (st, pg = pages, o = {}) => {
+    const p = fakePlay(pg);
+    const r = await sweep(st, { ids: ['a.b'], cfg: CFG, today: D, fetchPage: p.fetchPage, gate: fakeGate(), sleep: noSleep, ...o });
+    return { r, calls: p.calls };
+  };
+  const st = mk();
+  assert.deepEqual(sweepDue(st, ['a.b'], { cfg: CFG, today: D }), []);
+  const rows = JSON.stringify(st.apps['a.b'].c);
+  const a = await go(st);
+  assert.deepEqual(a.calls, ['a.b in/gsw']);
+  const e = st.apps['a.b'];
+  assert.deepEqual(bare(e.dl), { loc: 'de-DE', d: D, t: 'Kalender', s: 'Plan' });
+  assert.equal(e.dl.q, e.n);
+  // not a sweep: no row from it, the app keeps its sweep days and does not count as swept
+  assert.equal(JSON.stringify(e.c), rows);
+  assert.deepEqual([e.sw, e.nx, e.dk], [day(-1), day(6), day(-1)]);
+  assert.deepEqual([a.r.due, a.r.apps, a.r.req, a.r.ok, a.r.fail, a.r.na, a.r.late, a.r.zz, a.r.stop], [0, 0, 1, 1, 0, 0, 1, 0, null]);
+  assert.equal(pageFile(e, { id: 'a.b', today: D, cfg: CFG, store: st }).dl, 'de-DE');
+  // read: nothing more, that day or later; the stored text has no dk once the default language is known
+  assert.deepEqual((await go(st)).calls, []);
+  assert.deepEqual((await go(st, pages, { today: day(1) })).calls, []);
+  assert.doesNotMatch(serializeListings(st), /"dk"/);
+
+  // its page fails ("not found", an error, no listing read) or shows a custom listing by now: asked once for this
+  // sweep (dk), not again until the next sweep; no row changes, "not found" is not saved
+  for (const ans of [404, 500, null, { lid: '9', loc: 'de-DE' }]) {
+    const s2 = mk();
+    const x = await go(s2, { 'a.b in/gsw': ans });
+    assert.deepEqual(x.calls, ans === 500 ? ['a.b in/gsw', 'a.b in/gsw'] : ['a.b in/gsw'], String(ans));
+    const e2 = s2.apps['a.b'];
+    assert.deepEqual([e2.dl, e2.dk, e2.sw, e2.c.in.lid, x.r.na, x.r.fail], [undefined, day(-1), day(-1), '0', 0, ans === 404 || ans === 500 ? 1 : 0], String(ans));
+    assert.deepEqual((await go(s2, pages)).calls, [], String(ans));
+    assert.deepEqual((await go(s2, pages, { today: day(1) })).calls, [], String(ans));
+    // dk is kept in the stored text
+    assert.match(serializeListings(s2), new RegExp(`"dk":"${day(-1)}"`));
+    // a new sweep (a new sweep day): asked once more
+    Object.assign(e2, { sw: D, nx: day(7) });
+    assert.deepEqual((await go(s2, pages)).calls, ['a.b in/gsw'], String(ans));
+    assert.equal(e2.dl.loc, 'de-DE');
+  }
+
+  // the page without a country showed the main listing (its gsw page failed): that page, without a country
+  const s3 = mk({ zz: { t: 'Main' }, us: { t: 'Main' } });
+  const z = await go(s3, { 'a.b zz/gsw': { loc: 'pt-BR', t: 'Principal', s: 'Fotos' } });
+  assert.deepEqual(z.calls, ['a.b zz/gsw']);
+  assert.deepEqual([s3.apps['a.b'].dl.loc, s3.apps['a.b'].dl.t, z.r.zz, z.r.late], ['pt-BR', 'Principal', 0, 1]);
+  assert.equal(s3.apps['a.b'].c.zz.v, mk({ zz: { t: 'Main' } }).apps['a.b'].c.zz.v);
+  // no page shows the main listing (custom in India, not available in Vietnam): nothing to ask
+  assert.deepEqual((await go(mk({ in: { lid: '7', t: 'US own' }, vn: 'na' }))).calls, []);
+  // never swept in full: due, so the sweep asks (dlStep after its pages), not lateStep
+  const full = {
+    ...pages,
+    'a.b zz/gsw': { lid: '7', loc: 'en-US', t: 'US own' },
+    'a.b zz/en': { lid: '7', t: 'US own' },
+    'a.b us/en': { lid: '7', t: 'US own' },
+    'a.b in/en': { mt: 'German (Germany)', s: 'Plan (translated)' },
+    'a.b vn/en': { mt: 'German (Germany)', s: 'Plan (translated)' },
+  };
+  const s4 = mk();
+  delete s4.apps['a.b'].sw;
+  const x4 = await go(s4, full);
+  assert.deepEqual(x4.calls, ['a.b zz/gsw', 'a.b zz/en', 'a.b us/en', 'a.b in/en', 'a.b vn/en', 'a.b in/gsw']);
+  assert.deepEqual([x4.r.late, x4.r.apps, s4.apps['a.b'].dk, s4.apps['a.b'].dl.loc], [0, 1, undefined, 'de-DE']);
+  // swept today and its dlStep page failed: one more try in a later run (lateStep), then none until the next sweep
+  const s8 = newStore();
+  const x8 = await go(s8, { ...full, 'a.b in/gsw': 500 });
+  assert.deepEqual([x8.calls.at(-1), s8.apps['a.b'].sw, s8.apps['a.b'].dl], ['a.b in/gsw', D, undefined]);
+  const y8 = await go(s8, { ...full, 'a.b in/gsw': 500 });
+  assert.deepEqual([y8.calls, y8.r.late, s8.apps['a.b'].dk], [['a.b in/gsw', 'a.b in/gsw'], 1, D]);
+  assert.deepEqual((await go(s8, full)).calls, []);
+  assert.deepEqual((await go(s8, full, { today: day(1) })).calls, []);
+
+  // first, before the due apps; the request limit and "too many requests" count it
+  const due = { 'c.d zz/gsw': { loc: 'en-US' }, 'c.d us/en': {}, 'c.d in/en': {}, 'c.d vn/en': {} };
+  const s5 = mk();
+  const p5 = fakePlay({ ...pages, ...due });
+  const r5 = await sweep(s5, { ids: ['c.d', 'a.b'], cfg: CFG, today: D, fetchPage: p5.fetchPage, gate: fakeGate(), sleep: noSleep });
+  assert.equal(p5.calls[0], 'a.b in/gsw');
+  assert.deepEqual([r5.due, r5.apps, r5.late, s5.apps['a.b'].dl.loc, s5.apps['c.d'].sw], [1, 1, 1, 'de-DE', D]);
+  const s6 = mk();
+  const p6 = fakePlay({ ...pages, ...due });
+  const r6 = await sweep(s6, { ids: ['c.d', 'a.b'], cfg: CFG, today: D, fetchPage: p6.fetchPage, gate: fakeGate(), sleep: noSleep, maxReq: 1 });
+  assert.deepEqual([p6.calls, r6.stop, r6.apps, s6.apps['c.d']], [['a.b in/gsw'], 'request limit (1)', 0, undefined]);
+  const s7 = mk();
+  const p7 = fakePlay({ ...due, 'a.b in/gsw': 429 });
+  const r7 = await sweep(s7, { ids: ['c.d', 'a.b'], cfg: CFG, today: D, fetchPage: p7.fetchPage, gate: fakeGate(), sleep: noSleep });
+  // "too many requests" on it: the sweep stops, and its try is not used (the next run asks it again)
+  assert.deepEqual([r7.stop, r7.apps, s7.apps['a.b'].dl, s7.apps['a.b'].dk, s7.apps['c.d']?.sw], ['HTTP 429', 0, undefined, undefined, undefined]);
+  const again7 = fakePlay({ ...pages, ...due });
+  const r7b = await sweep(s7, { ids: ['a.b'], cfg: CFG, today: D, fetchPage: again7.fetchPage, gate: fakeGate(), sleep: noSleep });
+  assert.deepEqual([again7.calls, r7b.late, s7.apps['a.b'].dl?.loc], [['a.b in/gsw'], 1, 'de-DE']);
+});
+
+test('sweep: the default-language pages in more cases (dlStep, lateStep): which country, which day, a stop on the way', async () => {
+  const call = (p) => p.calls.map((c) => c.split(' ')[1]);
+  const run = async (st, pages, o = {}) => {
+    const p = fakePlay(pages);
+    const r = await sweep(st, { ids: ['a.b'], cfg: CFG, today: D, fetchPage: p.fetchPage, gate: fakeGate(), sleep: noSleep, ...o });
+    return { r, calls: call(p) };
+  };
+  const custom = { lid: '7', t: 'US own' };
+  const mt = { mt: 'German (Germany)', s: 'Plan (translated)' };
+  const base = { 'zz/gsw': { lid: '7', loc: 'en-US', t: 'US own' }, 'zz/en': custom, 'us/en': custom, 'in/en': mt, 'vn/en': mt, 'in/gsw': { loc: 'de-DE' }, 'vn/gsw': { loc: 'de-DE' } };
+  // rows of an earlier sweep (a custom listing without a country and in the US, the main listing in India and Vietnam)
+  const old = (d, sw, rows = {}) => {
+    const st = newStore();
+    for (const [cc, x] of Object.entries({ zz: custom, us: custom, in: mt, vn: mt, ...rows })) {
+      if (x === 'na') recordNa(st, 'a.b', cc, d);
+      else recordSnap(st, 'a.b', cc, snap(x), d);
+    }
+    Object.assign(st.apps['a.b'], { sw, nx: new Date(Date.parse(sw) + 21 * DAY).toISOString().slice(0, 10) });
+    return st;
+  };
+
+  // a page failed this run (the app stays due) but the default language was read today: the next run that day asks
+  // only the failed page
+  const s1 = newStore();
+  const a1 = await run(s1, { ...base, 'vn/en': 500 });
+  assert.deepEqual(a1.calls, ['zz/gsw', 'zz/en', 'us/en', 'in/en', 'vn/en', 'vn/en', 'in/gsw']);
+  assert.deepEqual([s1.apps['a.b'].dl.loc, s1.apps['a.b'].sw, s1.apps['a.b'].sf], ['de-DE', undefined, D]);
+  assert.deepEqual((await run(s1, base)).calls, ['vn/en']);
+  assert.equal(s1.apps['a.b'].sw, D);
+
+  // dlStep takes a country that showed the main listing today: India failed today (its old row shows it), Vietnam
+  const s2 = old(day(-30), day(-30));
+  const a2 = await run(s2, { ...base, 'in/en': 500, 'in/gsw': 500 });
+  assert.deepEqual(a2.calls, ['zz/gsw', 'zz/en', 'us/en', 'in/en', 'in/en', 'vn/en', 'vn/gsw']);
+  assert.equal(s2.apps['a.b'].dl.loc, 'de-DE');
+
+  // the gsw page without a country showed a custom listing and its English page failed: dlStep all the same
+  const s3 = newStore();
+  const a3 = await run(s3, { ...base, 'zz/en': 500 });
+  assert.deepEqual(a3.calls, ['zz/gsw', 'zz/en', 'zz/en', 'us/en', 'in/en', 'vn/en', 'in/gsw']);
+  assert.equal(s3.apps['a.b'].dl.loc, 'de-DE');
+  // both pages without a country failed today (its row of 30 days ago is custom): no dlStep (not known today)
+  const s4 = old(day(-30), day(-30));
+  const a4 = await run(s4, { ...base, 'zz/gsw': 500, 'zz/en': 500 });
+  assert.deepEqual(a4.calls, ['zz/gsw', 'zz/gsw', 'zz/en', 'zz/en', 'us/en', 'in/en', 'vn/en']);
+  assert.equal(s4.apps['a.b'].dl, undefined);
+
+  // the main listing only in a chart country (Bangladesh): dlStep and lateStep ask there
+  const chart = { 'a.b': { ranks: { bd: { p: 3 } } } };
+  const s5 = newStore();
+  const a5 = await run(s5, { ...base, 'in/en': { lid: '8' }, 'vn/en': { lid: '9' }, 'bd/en': mt, 'bd/gsw': { loc: 'de-DE' } }, { apps: chart });
+  assert.deepEqual(a5.calls, ['zz/gsw', 'zz/en', 'us/en', 'in/en', 'vn/en', 'bd/en', 'bd/gsw']);
+  assert.equal(s5.apps['a.b'].dl.loc, 'de-DE');
+  const s6 = old(day(-1), day(-1), { in: { lid: '8' }, vn: { lid: '9' }, bd: mt });
+  assert.deepEqual((await run(s6, { 'bd/gsw': { loc: 'de-DE' } }, { apps: chart })).calls, ['bd/gsw']);
+  assert.equal(s6.apps['a.b'].dl.loc, 'de-DE');
+
+  // lateStep: "not found" without a country (no US page): the first country that shows the main listing
+  const s7 = old(day(-1), day(-1), { zz: 'na', us: 'na' });
+  assert.deepEqual((await run(s7, base)).calls, ['in/gsw']);
+  assert.equal(s7.apps['a.b'].dl.loc, 'de-DE');
+  // an app due and without a default language: its sweep (with dlStep), no lateStep page besides
+  const s8 = old(day(-30), day(-30));
+  const a8 = await run(s8, base);
+  assert.deepEqual([a8.calls, a8.r.late, a8.r.apps], [['zz/gsw', 'zz/en', 'us/en', 'in/en', 'vn/en', 'in/gsw'], 0, 1]);
+
+  // a stop on the way: another app's "too many requests" lands while a default-language page is still asked
+  const later = (ms, ans) => () => new Promise((res, rej) => setTimeout(() => (typeof ans === 'number' ? rej(err(ans)) : res({ L: snap(ans) })), ms));
+  for (const [ans, used] of [[404, true], [500, false]]) {
+    // lateStep: the page's "not found" is an answer (its try is used), never "not available"; another error: not used
+    const s9 = old(day(-1), day(-1));
+    s9.apps['b.b'] = structuredClone(s9.apps['a.b']);
+    const p9 = fakePlay({ 'b.b in/gsw': later(10, 429), 'a.b in/gsw': later(40, ans) });
+    const r9 = await sweep(s9, { ids: ['b.b', 'a.b'], cfg: CFG, today: D, fetchPage: p9.fetchPage, gate: fakeGate(), sleep: noSleep });
+    assert.deepEqual([r9.stop, r9.na, r9.late, s9.apps['a.b'].c.in.lid, s9.apps['a.b'].c.in.d, s9.apps['a.b'].dk, s9.apps['b.b'].dk], ['HTTP 429', 0, 2, '0', day(-1), used ? day(-1) : undefined, undefined], String(ans));
+    // the same when the page without a country showed the main listing (lateStep's page is zz/gsw): its row stays
+    const s9z = old(day(-1), day(-1), { zz: mt });
+    s9z.apps['b.b'] = structuredClone(s9z.apps['a.b']);
+    const p9z = fakePlay({ 'b.b zz/gsw': later(10, 429), 'a.b zz/gsw': later(40, ans) });
+    const r9z = await sweep(s9z, { ids: ['b.b', 'a.b'], cfg: CFG, today: D, fetchPage: p9z.fetchPage, gate: fakeGate(), sleep: noSleep });
+    assert.deepEqual(p9z.calls, ['b.b zz/gsw', 'a.b zz/gsw'], String(ans));
+    assert.deepEqual([r9z.stop, r9z.na, r9z.zz, s9z.apps['a.b'].c.zz.lid, s9z.apps['a.b'].c.zz.d, s9z.apps['a.b'].dk], ['HTTP 429', 0, 0, '0', day(-1), used ? day(-1) : undefined], String(ans));
+    // dlStep of a due app: its country rows stay; "not found" (an answer): the app is swept; another error: it stays due
+    const s10 = newStore();
+    const p10 = fakePlay({ ...base, 'a.b in/gsw': later(40, ans), 'c.d zz/gsw': later(20, 429) });
+    const r10 = await sweep(s10, { ids: ['a.b', 'c.d'], cfg: CFG, today: D, fetchPage: p10.fetchPage, gate: fakeGate(), sleep: noSleep });
+    assert.ok(p10.calls.includes('a.b in/gsw'), String(ans));
+    assert.deepEqual([r10.stop, r10.na, s10.apps['a.b'].c.in.lid, s10.apps['a.b'].dl, s10.apps['a.b'].sw], ['HTTP 429', 0, '0', undefined, used ? D : undefined], String(ans));
+  }
+});
+
+test('sweep: the default language\'s own text change is about the main listing, not a custom listing without a country', async () => {
+  // a Japanese main listing; the page without a country (the US page) shows a custom listing, machine-translated
+  const mk = () => {
+    const st = newStore();
+    recordSnap(st, 'r.n', 'zz', snap({ lid: '7', mt: 'Japanese (Japan)', s: 'Own words, translated' }), day(-9));
+    recordDefault(st, 'r.n', snap({ loc: 'ja-JP', t: 'A', s: 'a' }), day(-9));
+    recordDefault(st, 'r.n', snap({ loc: 'ja-JP', t: 'A', s: 'b' }), day(-2)); // the main listing's own text changed
+    assert.equal(st.apps['r.n'].dl.c, day(-2));
+    st.apps['r.n'].sw = day(-30);
+    return st;
+  };
+  const pages = {
+    'zz/gsw': { lid: '7', loc: 'ja-JP' },
+    'us/en': { lid: '7', mt: 'Japanese (Japan)', s: 'Own words, translated anew' },
+    'in/en': { mt: 'Japanese (Japan)', s: 'b, translated' },
+    'vn/en': { mt: 'Japanese (Japan)', s: 'b, translated' },
+    'in/gsw': { loc: 'ja-JP', t: 'A', s: 'b' },
+  };
+  // the custom listing's new machine translation without a country: no change (the default language is the main one)
+  const st = mk();
+  const p = fakePlay({ ...pages, 'zz/en': { lid: '7', mt: 'Japanese (Japan)', s: 'Own words, translated anew' } });
+  await sweep(st, { ids: ['r.n'], cfg: CFG, today: D, fetchPage: p.fetchPage, gate: fakeGate(), sleep: noSleep });
+  assert.deepEqual(p.calls.map((c) => c.split(' ')[1]), ['zz/gsw', 'zz/en', 'us/en', 'in/en', 'vn/en', 'in/gsw']);
+  const e = st.apps['r.n'];
+  assert.deepEqual(e.h.filter((h) => h.c === 'zz'), []);
+  assert.equal(e.c.zz.since, day(-9));
+  // the same page without a country showing the main listing: its new machine translation is that change
+  const st2 = mk();
+  st2.apps['r.n'].c.zz.lid = '0';
+  const p2 = fakePlay({ ...pages, 'zz/gsw': { loc: 'ja-JP', t: 'A', s: 'b' }, 'zz/en': { mt: 'Japanese (Japan)', s: 'Own words, translated anew' } });
+  await sweep(st2, { ids: ['r.n'], cfg: CFG, today: D, fetchPage: p2.fetchPage, gate: fakeGate(), sleep: noSleep });
+  assert.deepEqual(st2.apps['r.n'].h.filter((h) => h.c === 'zz').map((h) => h.f), [['s']]);
 });
 
 test('sweep: "too many requests" mid-app stops everything; the app is not marked swept', async () => {
@@ -759,7 +1074,7 @@ test('sweep: "too many requests" mid-app stops everything; the app is not marked
   const one = fakePlay(pages);
   const r = await sweep(st, { ids: ['a.b'], cfg: CFG, today: D, fetchPage: one.fetchPage, gate: fakeGate(), sleep: noSleep });
   assert.deepEqual(one.calls, ['a.b zz/gsw', 'a.b us/en', 'a.b in/en']);
-  assert.deepEqual(r, { due: 1, apps: 0, req: 3, ok: 2, fail: 1, na: 0, dropped: 0, changed: 0, stop: 'HTTP 429', zz: 1, zzMain: 1 });
+  assert.deepEqual(r, { due: 1, apps: 0, req: 3, ok: 2, fail: 1, na: 0, dropped: 0, changed: 0, stop: 'HTTP 429', zz: 1, zzMain: 1, late: 0 });
   // what was read before the stop is kept; the app stays due
   assert.equal(st.apps['a.b'].sw, undefined);
   assert.ok(st.apps['a.b'].c.us);
@@ -789,7 +1104,7 @@ test('sweep: another error keeps the old data and the app due; retries count as 
   const r = await sweep(st, { ids: ['a.b'], cfg: CFG, today: D, fetchPage, gate: fakeGate(), sleep: noSleep });
   assert.equal(tries, 2);
   assert.equal(calls.length, 5);
-  assert.deepEqual(r, { due: 1, apps: 0, req: 5, ok: 3, fail: 1, na: 0, dropped: 0, changed: 0, stop: null, zz: 1, zzMain: 1 });
+  assert.deepEqual(r, { due: 1, apps: 0, req: 5, ok: 3, fail: 1, na: 0, dropped: 0, changed: 0, stop: null, zz: 1, zzMain: 1, late: 0 });
   const e = st.apps['a.b'];
   assert.equal(e.sw, undefined);
   assert.equal(e.sf, D); // the first day the sweep could not finish
@@ -1952,8 +2267,28 @@ test('conclusion: every country custom (WhatsApp-like); custom listings with the
   const many = fileOf(appStore(Object.fromEntries(['us', 'in', 'id', 'mx', 'vn', 'br', 'de'].map((cc) => [cc, { lid: '2', ic: 'x' }]))));
   assert.equal(many.S[1], 'United States, India, Indonesia and 4 more share one custom listing: only the icon differs.');
   // without a main listing seen yet
-  const nomain = fileOf(appStore({ us: { lid: '1' }, in: { lid: '1' } }, { zz: null }));
-  assert.deepEqual(nomain.S.slice(0, 2), ['Every checked country shows a custom listing.', 'United States and India share one custom listing; the main listing is not checked yet.']);
+  const nomain = fileOf(appStore({ us: { lid: '1' }, in: { lid: '1' } }, { zz: null, dl: null }));
+  assert.deepEqual(nomain.S, [
+    'Every checked country shows a custom listing.',
+    'United States and India share one custom listing.',
+    'No checked country shows the main listing: nothing to compare with.',
+    'Main listing default language: not known.',
+  ]);
+  // many custom listings and no main listing: each told once, the reason once, the rest counted (nothing "differs")
+  const eight = fileOf(appStore(Object.fromEntries(['us', 'in', 'id', 'mx', 'vn', 'br', 'de', 'gb'].map((cc, i) => [cc, { lid: String(i + 1), t: `T${i}` }])), { zz: null, dl: null }));
+  assert.deepEqual(eight.S.slice(1), [
+    'The United States shows a custom listing.',
+    'India shows a custom listing.',
+    'Indonesia shows a custom listing.',
+    'Mexico shows a custom listing.',
+    'Vietnam shows a custom listing.',
+    'Brazil shows a custom listing.',
+    '2 more custom listings (see All countries).',
+    'No checked country shows the main listing: nothing to compare with.',
+    'Main listing default language: not known.',
+  ]);
+  // the main listing seen but its default language not read yet (lateStep or the next full check reads it)
+  assert.equal(fileOf(appStore({ us: {} }, { dl: null })).S.at(-1), 'Main listing default language: not read yet.');
   assert.equal(nomain.main, null);
   assert.equal(nomain.C[0].f, null);
 });
@@ -1985,7 +2320,11 @@ test('conclusion: only the US checked so far; the first full check not finished'
   assert.equal(us.next, null);
   assert.deepEqual(us.S, ['Only the United States listing is checked so far (daily); the other countries follow within a few days.', 'The United States shows the main listing.']);
   const usc = fileOf(appStore({ us: { lid: '77' } }, { zz: null, dl: null, sw: null }));
-  assert.deepEqual(usc.S, ['Only the United States listing is checked so far (daily); the other countries follow within a few days.', 'The United States shows a custom listing; the main listing is not checked yet.']);
+  assert.deepEqual(usc.S, [
+    'Only the United States listing is checked so far (daily); the other countries follow within a few days.',
+    'The United States shows a custom listing.',
+    'No checked country shows the main listing: nothing to compare with.',
+  ]);
   const part = fileOf(appStore({ us: {}, in: {} }, { sw: null }));
   assert.equal(part.S[1], 'The first check of all countries is not finished yet; more follow within a few days.');
   // only the main listing without a country so far; nothing available
@@ -2019,6 +2358,50 @@ test('conclusion: only the US checked so far; the first full check not finished'
   const gone = fileOf(appStore({ us: {} }, { zz: null, dl: null, sw: null }), { gone: true });
   assert.equal(gone.next, null);
   assert.deepEqual(gone.S, ['No custom listing in the checked country (United States): it shows the main listing.']);
+});
+
+test('pageFile: the page without a country only when it shows the main listing (from GitHub it is the US page)', () => {
+  // a custom listing without a country: the US row shows it; the letters start with the US
+  const cust = appStore({ us: { lid: '7', t: 'US own' }, in: {} }, { zz: { lid: '7', t: 'US own' } });
+  const f = fileOf(cust);
+  assert.deepEqual(f.C.map((r) => [r.c, r.k]), [['us', 'A'], ['in', 'M']]);
+  assert.equal(f.main, cust.e.c.in.v);
+  // "not found" without a country: the US row says it
+  const na = appStore({ us: null, in: {} }, { zz: null });
+  recordNa(na.st, na.id, 'zz', D);
+  assert.deepEqual(fileOf(na).C.map((r) => [r.c, r.na ?? r.k]), [['us', 1], ['in', 'M']]);
+  // the main listing without a country: kept (the page's Main)
+  assert.deepEqual(fileOf(appStore({ us: { lid: '7' }, in: {} })).C.map((r) => [r.c, r.k]), [['zz', 'M'], ['us', 'A'], ['in', 'M']]);
+  // nothing but a custom listing without a country: no file
+  assert.equal(fileOf(appStore({}, { zz: { lid: '7' } })), null);
+  // the history names the page without a country only while its row is shown: else it is the US page, whose own row
+  // tells the change (the same switch seen by the daily US page, then by the sweep without a country)
+  const st = newStore();
+  for (const cc of ['zz', 'us', 'in']) recordSnap(st, 'com.h', cc, snap({ t: 'Old' }), day(-5));
+  recordSnap(st, 'com.h', 'us', snap({ lid: '7', t: 'US own' }), day(-2));
+  recordSnap(st, 'com.h', 'zz', snap({ lid: '7', t: 'US own' }), D);
+  st.apps['com.h'].sw = D;
+  const hf = pageFile(st.apps['com.h'], { id: 'com.h', today: D, cfg: PCFG, store: st });
+  assert.deepEqual(hf.C.map((r) => r.c), ['us', 'in']);
+  assert.deepEqual(hf.H.map((r) => [r.d, r.cs, r.k]), [[day(-2), ['us'], 'A']]);
+  assert.ok(hf.S.includes(`Changes seen in the last 30 days: switch to a custom listing: title (seen 18 Dec, United States).`), hf.S.join(' | '));
+  // told once even when the sweep's record does not join the daily one (the US changed twice between sweeps)
+  const st2 = newStore();
+  for (const cc of ['zz', 'us', 'in']) recordSnap(st2, 'com.h', cc, snap({ t: 'Old' }), day(-9));
+  recordSnap(st2, 'com.h', 'us', snap({ t: 'Mid' }), day(-6));
+  recordSnap(st2, 'com.h', 'in', snap({ t: 'Mid' }), day(-6));
+  recordSnap(st2, 'com.h', 'us', snap({ lid: '7', t: 'US own' }), day(-3));
+  recordSnap(st2, 'com.h', 'zz', snap({ lid: '7', t: 'US own' }), D);
+  st2.apps['com.h'].sw = D;
+  const h2 = pageFile(st2.apps['com.h'], { id: 'com.h', today: D, cfg: PCFG, store: st2 });
+  assert.deepEqual(h2.H.map((r) => [r.d, r.cs, r.k]), [[day(-3), ['us'], 'A'], [day(-6), ['us', 'in'], 'M']]);
+  assert.ok(!h2.S.join(' ').includes('no country'), h2.S.join(' | '));
+  // shown (the main listing without a country): its records keep it
+  const st3 = newStore();
+  for (const cc of ['zz', 'us']) recordSnap(st3, 'com.h', cc, snap({ t: 'Old' }), day(-5));
+  for (const cc of ['zz', 'us']) recordSnap(st3, 'com.h', cc, snap({ t: 'New' }), day(-1));
+  st3.apps['com.h'].sw = day(-1);
+  assert.deepEqual(pageFile(st3.apps['com.h'], { id: 'com.h', today: D, cfg: PCFG, store: st3 }).H.map((r) => [r.d, r.cs, r.k]), [[day(-1), ['zz', 'us'], 'M']]);
 });
 
 test('pageFile history: merged across countries and days, newest first, pixel-same icons dropped, counts', () => {

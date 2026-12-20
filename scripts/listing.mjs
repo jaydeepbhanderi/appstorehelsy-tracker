@@ -6,7 +6,10 @@
 // - Sweep (extra requests, rotating, sweep()): per due app gl=zz&hl=gsw (the main listing in its default language:
 //   Google never machine-translates gsw), gl=zz&hl=en when that default is not en-US, then hl=en in each listing
 //   country. The details token says which listing a country gets: listing id "0" = the main listing, any other id = a
-//   custom store listing (the same id in several countries = one custom listing for all of them).
+//   custom store listing (the same id in several countries = one custom listing for all of them). Google answers
+//   gl=zz (no country) with the page of the country the request comes from: from GitHub's machines the US page. When
+//   that is not the main listing (a custom listing for the US, or no US page), hl=gsw in a country that showed the
+//   main listing gives its default language.
 // - Icons: a new icon URL is sometimes the same picture uploaded again; iconCheck compares small PNGs pixel by pixel.
 // Only country-targeted custom listings can be seen from outside (not ads, search keywords, special links, lapsed
 // users or A/B tests): the conclusion is always about the checked countries only.
@@ -326,7 +329,7 @@ export function langCodeOf(name) {
 // A stored language (a code, or the name Google gave when it had no code) as text.
 const langText = (x) => langName(x) || (typeof x === 'string' && x ? x : 'another language');
 
-// English country name; "zz" (no country) is the main listing seen without a country.
+// English country name; "zz" (no country): the page asked without a country (from GitHub's machines, the US page).
 export function countryName(cc) {
   if (cc === 'zz') return 'no country';
   if (typeof cc !== 'string' || !CC_RE.test(cc)) return String(cc);
@@ -407,7 +410,8 @@ const icChange = (h) => Array.isArray(h?.f) && h.f.includes('ic');
 // No change between two snapshots (diffFields f): no field, or only Google's machine translation of the short
 // description moved (both machine-translated), unless `real` (the sweep saw the default language's own text change).
 const quietOf = (f, a, b, real) => !f.length || (!real && f.length === 1 && f[0] === 's' && Boolean(a.mt) && Boolean(b.mt));
-// A row of the main listing: listing id "0", or zz when its listing id could not be read (zz shows the main listing).
+// A row of the main listing: listing id "0", or zz when its listing id could not be read (taken as the main listing:
+// the US page then, from GitHub's machines; listing ids have always been readable so far).
 const mainLid = (cc, lid) => lid === '0' || (cc === 'zz' && lid == null);
 // The read number of a row or record (0: none, as in a store written by hand).
 const qOf = (x) => (Number.isSafeInteger(x?.q) && x.q > 0 ? x.q : 0);
@@ -617,6 +621,7 @@ function canonEntry(e) {
   if (qOf({ q: e.n })) out.n = e.n;
   if (isObj(e.m) && typeof e.m.v === 'string' && okDay(e.m.s)) out.m = qOf(e.m) ? { v: e.m.v, s: e.m.s, q: e.m.q } : { v: e.m.v, s: e.m.s };
   if (e.dl) out.dl = pick(e.dl, ['loc', 'd', 'q', 't', 's', 'c']);
+  else if (okDay(e.dk)) out.dk = e.dk;
   const withQ = (x, r) => (qOf(x) ? { d: r.d, q: x.q, ...r } : r);
   out.c = sortedMap(e.c || {}, (x) => withQ(x, x.na ? { d: x.d, na: 1 } : { d: x.d, lid: x.lid ?? null, v: x.v ?? null, since: x.since ?? x.d }));
   out.v = sortedMap(e.v || {}, (v) => Object.fromEntries(VKEYS.map((k) => [k, v[k] ?? (k === 'sh' ? [] : null)])));
@@ -812,20 +817,23 @@ export function sweepPlan(store, id, app, cfg, today) {
 // countries is rare). listed: answers with a listing.
 const tooManyNa = (na, listed) => na > Math.max(30, 0.7 * (na + listed));
 
-// The sweep: due apps (sweepDue) 2 at a time, the requests of one app one after another (cfg.gapMs apart), every
-// request through gate.ask (default: its own gate that stops at the first 429/503). fetchPage(appId, cc, hl) resolves
-// to { L } or throws like gplay.app (status 404, 429, 503...). A 404 is saved as "not available" after the sweep,
-// unless most answers were 404 (tooManyNa: the sweep stops, and they count as failed pages). Another error, or a page
-// with no listing that can be read, keeps that country's old data and the app stays due (sf: the first day of it). sw
-// is set when every planned request answered, or when the sweep could not finish on an earlier day too and this run got
-// answers for the app (a page that always fails costs one more day, not every run); then countries that are no longer
-// listing countries (and were not fetched today) are dropped, and nx is the day of the next sweep. Nothing new starts
-// (not even a try again after an error) after a stop, maxReq requests or the deadline (ms). Never throws.
-// Returns { due, apps (swept in full), req, ok, fail, na, dropped (of na, not saved: most answers were "not found"),
-// changed (new history entries), stop, zz (pages without a country that answered: a listing, or "not found"), zzMain
-// (of them, with listing id "0") }.
+// The sweep: first the apps that need lateStep's page (one page each: swept in full on an earlier run, not due, default
+// language never read and not asked yet in this sweep), then the due apps (sweepDue); 2 apps at a time, the requests of
+// one app one after another (cfg.gapMs apart; each lateStep page too), every request through gate.ask (default: its own
+// gate that stops at the first 429/503); after a due app's planned pages, one more (dlStep) when its page without a
+// country showed no main listing (a custom listing, or "not found"). fetchPage(appId, cc, hl) resolves to { L } or
+// throws like gplay.app (status 404, 429, 503...). A 404 is saved as "not available" after the sweep (never dlStep's or
+// lateStep's: they only read the default language), unless most answers were 404 (tooManyNa: the sweep stops, and they
+// count as failed pages). Another error, or a page with no listing that can be read, keeps that country's old data and
+// the app stays due (sf: the first day of it). sw is set when every planned request answered, or when the sweep could
+// not finish on an earlier day too and this run got answers for the app (a page that always fails costs one more day,
+// not every run); then countries that are no longer listing countries (and were not fetched today) are dropped, and nx
+// is the day of the next sweep. Nothing new starts (not even a try again after an error) after a stop, maxReq requests
+// or the deadline (ms). Never throws. Returns { due, apps (swept in full), req, ok, fail, na, dropped (of na, not
+// saved: most answers were "not found"), changed (new history entries), stop, zz (planned pages without a country that
+// answered: a listing, or "not found"), zzMain (of them, with listing id "0"), late (lateStep pages asked) }.
 export async function sweep(store, o = {}) {
-  const st = { due: 0, apps: 0, req: 0, ok: 0, fail: 0, na: 0, dropped: 0, changed: 0, stop: null, zz: 0, zzMain: 0 };
+  const st = { due: 0, apps: 0, req: 0, ok: 0, fail: 0, na: 0, dropped: 0, changed: 0, stop: null, zz: 0, zzMain: 0, late: 0 };
   try {
     const { ids = [], apps = {}, momentum, cfg, today, fetchPage, log = () => {}, sleep = wait } = o;
     const maxReq = Number.isFinite(o.maxReq) ? o.maxReq : Infinity;
@@ -855,18 +863,66 @@ export async function sweep(store, o = {}) {
       else if (Date.now() > deadline) st.stop = 'time limit';
       return Boolean(st.stop);
     };
-    const one = async (id) => {
-      const plan = sweepPlan(store, id, apps?.[id], C, today);
+    // After an app's planned pages: the main listing's default language when the page without a country did not give it
+    // (zzOff: its gsw answer in this run was a custom listing or "not found"; or its row of today is). Google answers
+    // gl=zz with the page of the country the request comes from (from GitHub's machines the US page), so an app with a
+    // custom listing for that country, or no page there, never shows its main listing without a country. hl=gsw in the
+    // first listing country that showed the main listing today (listing id "0") gives it: gsw is never
+    // machine-translated, so the page is the main listing in its default language. null: not needed, or no such
+    // country.
+    const dlStep = (id, zzOff) => {
+      const e = store.apps[id];
+      if (!isObj(e) || !isObj(e.c) || e.dl?.d === today) return null;
+      const z = e.c.zz;
+      if (!zzOff && !(isObj(z) && z.d === today && (z.na || (z.lid != null && z.lid !== '0')))) return null;
+      const cc = listingCountries(apps?.[id], C).find((c) => {
+        const x = e.c[c];
+        return isObj(x) && x.d === today && !x.na && x.lid === '0';
+      });
+      return cc ? { cc, hl: 'gsw', dl: true } : null;
+    };
+    // An app swept in full on an earlier run that is not due, whose default language was never read (its gsw page
+    // failed or named no language, no country showed the main listing that day, or the sweep ran before dlStep
+    // existed): one gsw page, once per sweep (dk: the sweep day it was asked for), without a country when that page
+    // showed the main listing, else in the first listing country that showed it (on any day: recordDefault still takes
+    // the main listing only). null: not needed, or no such page.
+    const lateStep = (id) => {
+      const e = store.apps[id];
+      if (!isObj(e) || !isObj(e.c) || e.dl || !okDay(e.sw) || e.dk === e.sw) return null;
+      const z = e.c.zz;
+      if (isObj(z) && !z.na && mainLid('zz', z.lid ?? null)) return { cc: 'zz', hl: 'gsw', dl: true, late: true };
+      const cc = listingCountries(apps?.[id], C).find((c) => {
+        const x = e.c[c];
+        return isObj(x) && !x.na && x.lid === '0';
+      });
+      return cc ? { cc, hl: 'gsw', dl: true, late: true } : null;
+    };
+    // late: only lateStep's page (the app is not due), and the app is not marked swept
+    const one = async (id, late = false) => {
+      const plan = late ? [] : sweepPlan(store, id, apps?.[id], C, today);
       let complete = true;
       let answered = 0; // pages of this app that answered in this run (a listing, or "not available")
       let needEn = true; // zz/en, unless the gsw answer was the en-US main listing
+      let zzOff = false; // the gsw page without a country gave no main listing (a custom listing, or "not found")
       let first = true;
-      for (const step of plan) {
+      let dlAsked = false; // dlStep was asked (once, after the plan)
+      for (let i = 0; ; i++) {
+        let step = plan[i];
+        if (!step) {
+          if (dlAsked) break;
+          dlAsked = true;
+          step = late ? lateStep(id) : dlStep(id, zzOff);
+          if (!step) break;
+        }
         if (step.cond && !needEn) continue;
         if (cut()) return;
         if (!first) await sleep(C.gapMs);
         first = false;
         if (cut()) return;
+        if (step.late) {
+          store.apps[id].dk = store.apps[id].sw;
+          st.late++;
+        }
         let res;
         let tries = 0;
         st.req++;
@@ -881,12 +937,28 @@ export async function sweep(store, o = {}) {
             return fetchPage(id, step.cc, step.hl);
           });
         } catch (e) {
+          // dlStep and lateStep only read the default language (best effort): a page that fails, "not found" too,
+          // never makes its country "not available" (its row stays) and never keeps the app due; the language stays
+          // unknown until lateStep's try in a later run, or the next sweep. A stop (this page's 429/503, or another
+          // page's while this one was on its way) ends the app's pages as at any page, and lateStep's try is not used.
+          if (step.dl) {
+            st.fail++;
+            if (busy(e) || (gate.stop && !isNotFound(e))) {
+              if (step.late) delete store.apps[id].dk;
+              st.stop ||= gate.stop || `HTTP ${statusOf(e) || '429/503'}`;
+              return;
+            }
+            continue;
+          }
           if (isNotFound(e) && !busy(e)) {
             st.na++;
             if (step.cc === 'zz') st.zz++;
             answered++;
             nas.set(id, [...(nas.get(id) || []), step.cc]);
-            if (step.hl === 'gsw') needEn = false; // no page without a country: zz/en says the same
+            if (step.hl === 'gsw') {
+              needEn = false; // no page without a country: zz/en says the same
+              zzOff = true;
+            }
             continue;
           }
           if (busy(e) || gate.stop) {
@@ -900,17 +972,24 @@ export async function sweep(store, o = {}) {
         }
         st.ok++;
         const L = isObj(res?.L) ? res.L : null;
-        // a page whose listing cannot be read: as a failed page (its country keeps its old row)
+        // a page whose listing cannot be read: as a failed page (its country keeps its old row; dlStep: as above)
         if (!L) {
-          complete = false;
+          if (!step.dl) complete = false;
           continue;
         }
         listed++;
         answered++;
+        // dlStep: only the default language (recordDefault takes the main listing only); no country row from it
+        if (step.dl) {
+          recordDefault(store, id, L, today);
+          continue;
+        }
         if (step.cc === 'zz') st.zz++;
         if (step.cc === 'zz' && L.lid === '0') st.zzMain++;
         if (step.hl === 'gsw') {
           recordDefault(store, id, L, today);
+          // a custom listing without a country (as recordDefault, which then takes nothing): dlStep after the plan
+          if (L.lid != null && L.lid !== '0') zzOff = true;
           // an en-US default: the hl=en page would be the same listing
           if (!L.mt && L.loc === 'en-US' && L.lid === '0') {
             st.changed += recordSnap(store, id, 'zz', L, today, { keep, sweep: true }).length;
@@ -919,13 +998,18 @@ export async function sweep(store, o = {}) {
         } else {
           // the default language's own title or short description changed after the zz row was last checked: on a
           // main listing that has no English version, the new machine translation of its short description is that
-          // change (recordDefault dl.c)
+          // change (recordDefault dl.c). The default language is the main listing's: not for a custom listing.
           const was = store.apps[id];
-          const real = step.cc === 'zz' && okDay(was?.dl?.c) && !(was.c?.zz && !was.c.zz.na && was.c.zz.d >= was.dl.c);
+          const custom = typeof L.lid === 'string' && LID_RE.test(L.lid) && L.lid !== '0';
+          const real =
+            step.cc === 'zz' && !custom && okDay(was?.dl?.c) && !(was.c?.zz && !was.c.zz.na && was.c.zz.d >= was.dl.c);
           st.changed += recordSnap(store, id, step.cc, L, today, { keep, real, sweep: true }).length;
         }
       }
-      ends.push([id, complete, answered]);
+      // a lateStep page was asked: this worker's next app waits the gap too (the lateStep apps come one after another)
+      if (late) {
+        if (!first) await sleep(C.gapMs);
+      } else ends.push([id, complete, answered]);
     };
     const mark = (id, complete, answered) => {
       if (!complete) {
@@ -952,13 +1036,17 @@ export async function sweep(store, o = {}) {
       e.nx = addDays(today, everyOf(momOf(momentum, id), C));
       st.apps++;
     };
+    // first the apps that are not due and need lateStep's page (one page each), then the due apps
+    const dueSet = new Set(due);
+    const queue = [...new Set(ids || [])].filter((id) => okId(id) && !dueSet.has(id) && lateStep(id)).map((id) => [id, true]);
+    for (const id of due) queue.push([id, false]);
     let next = 0;
     await Promise.all(
       [0, 1].map(async () => {
-        while (next < due.length && !cut()) {
-          const id = due[next++];
+        while (next < queue.length && !cut()) {
+          const [id, late] = queue[next++];
           try {
-            await one(id);
+            await one(id, late);
           } catch (e) {
             st.stop ||= `error: ${String(e?.message || e).slice(0, 120)}`;
             log(`Listing sweep: ${st.stop}`);
@@ -1211,7 +1299,11 @@ export function pageFile(entry, { id, today, cfg, store, momentum, gone = false 
   if (!okId(id) || !isObj(entry) || !isObj(entry.c) || !isObj(entry.v)) return null;
   const C = listingCfg(cfg);
   const same = isObj(store?.same) ? store.same : {};
-  const codes = countryOrder(Object.keys(entry.c).filter((cc) => okCc(cc) && isObj(entry.c[cc]) && okDay(entry.c[cc].d)), C.countries);
+  // the page without a country only when it shows the main listing: Google answers it with the page of the country the
+  // request comes from (from GitHub's machines the US page), so its custom listing or "not found" is that country's,
+  // which the country's own row shows
+  const shown = (cc) => cc !== 'zz' || (!entry.c.zz.na && mainLid('zz', entry.c.zz.lid ?? null));
+  const codes = countryOrder(Object.keys(entry.c).filter((cc) => okCc(cc) && isObj(entry.c[cc]) && okDay(entry.c[cc].d) && shown(cc)), C.countries);
   if (!codes.length) return null;
   const V = entry.v;
   const mr = mainRow(entry, C.countries);
@@ -1321,7 +1413,10 @@ function historyRows(entry, { kindOf, sameIcon, codes, mainV }) {
     const x = changeOf(h, V, { kindOf, sameIcon, mainV });
     if (!x) continue;
     const { a, b, f, k } = x;
-    const cs = [...new Set(countriesOf(h).filter(okCc))];
+    // the page without a country only when its row is shown (else it is another country's page: the US from GitHub,
+    // whose own row tells the same change)
+    const cs = [...new Set(countriesOf(h).filter((c) => okCc(c) && (c !== 'zz' || rank.has('zz'))))];
+    if (!cs.length) continue;
     const key = `${h.a}>${h.b}>${k}`;
     const r = last.get(key);
     // another record of the same change (its countries not in that row yet: else the change came again)
@@ -1444,16 +1539,17 @@ export function conclusion(file, { today, swept = false } = {}) {
   const plainOnes = clusters.filter((c) => main && Array.isArray(c.f) && !c.f.length);
   const shown = clusters.filter((c) => !plainOnes.includes(c));
   for (const c of shown.slice(0, 6)) {
-    if (!main || !Array.isArray(c.f)) {
-      const who = c.cs.length === 1 && c.k !== '?' ? `${upFirst(subjectName(c.cs[0]))} shows a custom listing` : `${label(c)}`;
-      S.push(`${who}; the main listing is not checked yet.`);
-    } else if (c.f.length === 1) S.push(`${label(c)}: ${onlyPhrase(c.f[0], c.v, main)}.`);
+    // no main listing to compare with: only who shows which listing (the reason is told once, below)
+    if (!main || !Array.isArray(c.f)) S.push(`${c.cs.length === 1 && c.k !== '?' ? `${upFirst(subjectName(c.cs[0]))} shows a custom listing` : label(c)}.`);
+    else if (c.f.length === 1) S.push(`${label(c)}: ${onlyPhrase(c.f[0], c.v, main)}.`);
     else S.push(`${label(c)}: ${listed(c).map((f) => fieldPhrase(f, c.v, main)).join(', ')}.`);
   }
   if (shown.length > 6) {
     const more = shown.slice(6).reduce((s, c) => s + c.n, 0);
-    S.push(`${more} more custom listing${more === 1 ? ' differs' : 's differ'} too (see All countries).`);
+    S.push(main ? `${more} more custom listing${more === 1 ? ' differs' : 's differ'} too (see All countries).` : `${more} more custom listing${more === 1 ? '' : 's'} (see All countries).`);
   }
+  // no current row shows the main listing (the page without a country is the US page from GitHub, see dlStep)
+  if (!main && shown.length) S.push('No checked country shows the main listing: nothing to compare with.');
   if (plainOnes.length) {
     const cs = inOrder(plainOnes.flatMap((c) => c.cs));
     const n = plainOnes.reduce((s, c) => s + c.n, 0);
@@ -1480,6 +1576,10 @@ export function conclusion(file, { today, swept = false } = {}) {
     if (main?.mt) S.push(`Main listing default language: ${name}; it has no English version, so English users get Google's translation.`);
     else if (!/^en\b/.test(file.dl) && main && /^en\b/.test(main.loc || '')) S.push(`Main listing default language: ${name}; it also has an English version.`);
     else S.push(`Main listing default language: ${name}.`);
+  } else if (N && file?.next) {
+    // after a full check (and more to come: not a gone app): not read yet (lateStep asks in a later run, else the next
+    // full check), or no checked country shows the main listing
+    S.push(main ? 'Main listing default language: not read yet.' : 'Main listing default language: not known.');
   }
   const foreign = custom.filter((r) => V[r.v].loc && !/^en\b/.test(V[r.v].loc));
   if (foreign.length) {

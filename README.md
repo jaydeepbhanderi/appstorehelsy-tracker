@@ -189,7 +189,8 @@ App details page par "Daily installs" pachhi **Store listing** vibhag (khali roj
   - chhella 30 divas ma dekhayela listing badlav (tarikh = tapas ma pehli vaar dekhayo te divas);
   - main listing ni default bhasha. Jem ke Bangla Calendar: Bangla. English version na hoy to English vala ne Google nu
     translation dekhay chhe, ane page mool bhasha nu short description pan batave chhe.
-- **Desh na button**: Main + darek tapaselo desh. Akshar (A, B, C) = custom listing; sarkho akshar = sarkhu listing.
+- **Desh na button**: Main (koi desh nahi; khali jyare te main listing batave) + darek tapaselo desh. Akshar (A, B, C) =
+  custom listing; sarkho akshar = sarkhu listing.
   Button dabavo etle te desh nu listing card dekhay chhe.
 - **Listing card**: icon, naam, short description, bhasha, kyare thi dekhay chhe, description ketla akshar nu, main thi shu
   alag chhe, feature graphic (promo video hoy to YouTube link) ane **screenshots** (Phone / Large screen / Watch).
@@ -200,10 +201,11 @@ Data kevi rite aave chhe:
 - Roj na run ma install aankda mate app nu page pehla thi aave chhe; temathi j listing pan levay chhe, **vadhara request
   vagar** (saamanya rite US nu listing).
 - Biija desh varafarti tapasay chhe (**sweep**): darek app mate `config.json` → `listing.countries` na 12 desh, app na
-  Top Free chart na desh (kul vadhu ma vadhu 16), ane "koi desh nahi" (Google Play nu **main listing**). Roj 1,000 ke
+  Top Free chart na desh (kul vadhu ma vadhu 16), ane "koi desh nahi" (`gl=zz`, niche juo). Roj 1,000 ke
   tethi vadhu install vali app dar 7 divase (pachhi thi moti thayeli app pan), baki dar 21 divase.
-  Kram: pehla jena roj na listing ma badlav dekhayo te apps (tapas na j divase, tapas pachhi dekhayo hoy to bija divase),
-  pachhi kadi na tapaseli apps (moti pehla), pachhi jemno samay thai gayo te.
+  Kram: sauthi pehla jeni default bhasha kadi na vanchai hoy te apps nu ek-ek page (niche "Default bhasha" juo), pachhi
+  jena roj na listing ma badlav dekhayo te apps (tapas na j divase, tapas pachhi dekhayo hoy to bija divase), pachhi kadi
+  na tapaseli apps (moti pehla), pachhi jemno samay thai gayo te.
 - Maryada: moto run ma review pachhi vadhu ma vadhu 1,000 request / 8 minute, dar 3 kalak vala run ma 200 request /
   2 minute (`config.json` → `listing`). Pehli vaar badhi apps (~850) tapasta lagbhag 6 divas laage chhe.
 - Google "too many requests" (429) ke "busy" (503) kahe to te run ma khali listing ni tapas atke chhe; run nu baaki kaam
@@ -221,9 +223,24 @@ Data kevi rite aave chhe:
   vachche aavyu hoy to thodo modo). Durlabh kissa: listing thoda kalak mate badlai ne pachhu aave ane ek desh ghano modo
   (8-10 kalak) hoy, to Main ketlak divas junu listing batavi shake; pachhi ni tapas ma pachhu sachu thai jaay chhe.
 - **Custom listing kevi rite oolkhay chhe**: Play page ma ek chhupo listing id hoy chhe: `0` = main listing, biju koi pan =
-  custom listing. Andaaj nathi. "Koi desh nahi" vali tapas hamesha main listing aape chhe (run na log ma `zzMain`).
+  custom listing. Andaaj nathi.
+- **"Koi desh nahi"**: Google te page, request je desh thi aave te desh nu aape chhe. GitHub na machine thi te US nu page
+  aave chhe (pehla run ma 67 ma thi 67 apps ma te US jevu j hatu). US ma custom listing hoy to te pan custom
+  listing batave chhe; tyare page par Main button nathi aavtu, Listing changes ma "No country" nathi lakhatu (US ni
+  line e j badlav kahe chhe), ane conclusion main listing vala desh batave chhe ke "No checked country shows the main
+  listing: nothing to compare with." lakhe chhe.
 - **Default bhasha**: ek evi bhasha (`hl=gsw`) ma page mangay chhe jema koi app nu listing nathi hotu; tyare Google mool
-  (default) bhasha nu listing aape chhe, translation vagar.
+  (default) bhasha nu listing aape chhe, translation vagar. "Koi desh nahi" nu page main listing na hoy (US ma custom
+  listing), to je tapaselo desh main listing batave tya `hl=gsw` thi ek vadhu request thay chhe. Te na chale, ke app
+  aa niyam pehla tapasai hoy, to aavta run ma app dith ek request (sweep dith ek j vaar, `dk`; Google "too many
+  requests" kahe to te vaar ganati nathi). Aa request kadi koi desh ne "not available" nathi banavti. Bhasha kadi na
+  vanchai hoy to page lakhe chhe: "Main listing default language: not read yet" (main listing dekhay chhe; aavta run
+  ke aavti tapas ma vanchashe) ke "not known" (koi tapaselo desh main listing nathi batavto). Pehla vanchayeli bhasha
+  hoy to te j dekhay chhe. Durlabh kissa: US ma custom listing hoy ane main listing English vagar ni bhasha ma hoy (jem
+  ke Japanese), to tena mool short description no badlav **Listing changes** ma nathi aavto (desh na page ma
+  Google nu translation badlay chhe, pan te Google pote pan badle chhe, etle tene badlav ganatu nathi); page par navu
+  mool lakhan dekhay chhe, pan "seen since" junu rahe chhe. Pehla run ma 55 ma thi 1 j app ni default bhasha
+  English na hati.
 - **Icon**: custom listing ma icon nu link alag hoy pan chitra e j hoy evu bane chhe. Tracker nana (64 px) chitra
   sarkhave chhe (run dith vadhu ma vadhu 30 jodi); sarkhu hoy to "new icon" nathi ganatu.
 

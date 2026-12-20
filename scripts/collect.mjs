@@ -818,10 +818,13 @@ if (GEO && !problems.length) {
   }
 }
 
-// ---- 7. Store listings, country by country (scripts/listing.mjs sweep): each due app's page without a country (the
-// main listing, in its default language and in English) and in each listing country (config.json listing.countries,
-// then its chart countries), apps with a listing change seen since their last sweep first (bigger momentum first),
-// then never swept apps (bigger momentum first), then the most overdue. Own gate: 2 at a time, the first "too many requests" stops it. At most
+// ---- 7. Store listings, country by country (scripts/listing.mjs sweep): each due app's page without a country (from
+// GitHub's machines Google gives the US page: the main listing unless the US has a custom one; hl=gsw for the default
+// language, and in English) and in each listing country (config.json listing.countries, then its chart countries); when
+// the page without a country shows no main listing, the default language from hl=gsw in a country that does (dlStep).
+// Order: first one default-language page for each app not due whose default language was never read (lateStep), then
+// apps with a listing change seen since their last sweep (bigger momentum first), then never swept apps (bigger
+// momentum first), then the most overdue. Own gate: 2 at a time, the first "too many requests" stops it. At most
 // listing.perRun requests and listing.maxMinutes minutes; the apps not reached stay due. Then the icon pixel check (a
 // new icon URL can be the same picture), within the same minutes. Only apps whose page answered today, and not after
 // Google stopped the app pages (step 5). This step never makes the run fail.
@@ -847,12 +850,13 @@ else if (listings && !problems.length) {
     // again next time, at no cost to its tries)
     const ic = (ls.icons = await iconCheck(listings, { max: LC.iconChecks, until: t0 + LC.maxMinutes * 60e3, today, log }));
     console.log(
-      `Store listings: ${ls.snaps} from today's app pages (${ls.changed} changes); sweep: ${sw.apps} of ${sw.due} due apps, ${sw.req} requests ` +
+      `Store listings: ${ls.snaps} from today's app pages (${ls.changed} changes); sweep: ${sw.apps} of ${sw.due} due apps${sw.late ? ` (+${sw.late} late default-language pages)` : ''}, ${sw.req} requests ` +
         `(${sw.na} not available, ${sw.fail} failed), ${sw.changed} changes${sw.stop ? ` (stopped: ${sw.stop})` : ''}; icon check: ${ic.pairs} pairs ` +
         `(${ic.same} same, ${ic.diff} different, ${ic.fail} unknown).`,
     );
     // Google changed its pages: no listing can be read (scripts/listing.mjs listingOf), or gl=zz no longer gives the
-    // main listing (listing id 0), so custom listings cannot be told from it
+    // main listing (listing id 0) for any app (it gives the US page: the main listing for most apps), so custom
+    // listings cannot be told from it
     if (ls.miss > ls.snaps && ls.miss >= 20) console.log(`::warning::Store listing not readable on ${ls.miss} of ${ls.miss + ls.snaps} app pages: Google Play may have changed its pages.`);
     if (sw.zz >= 5 && !sw.zzMain) console.log(`::warning::Store listing sweep: none of ${sw.zz} pages without a country (gl=zz) showed the main listing (listing id 0): Google Play may have changed these pages.`);
     if (sw.dropped) console.log(`::warning::Store listing sweep: "not found" for ${sw.dropped} pages, most of its answers: not saved as "not available" (Google Play failing, or its pages changed).`);
