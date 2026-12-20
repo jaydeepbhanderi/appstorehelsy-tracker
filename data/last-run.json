@@ -97,32 +97,51 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1797785368849,
-    "mode": "daily",
+    "at": 1797788989137,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15684
+        "rows": 15583
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8586
+        "rows": 8574
+      },
+      "search": {
+        "req": 93,
+        "ok": 93,
+        "fail": 0,
+        "rows": 2454
       }
     },
-    "rows": 9564,
-    "cands": 5,
-    "pages": 0,
+    "rows": 10036,
+    "cands": 1,
+    "pages": 1,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "gallery": 1
+    },
+    "found": [
+      [
+        "com.gallery.photovideomanager.photogallery",
+        "gallery"
+      ]
+    ],
     "stop": null,
     "cut": null,
-    "ms": 114013,
-    "req": 156
+    "ms": 330521,
+    "req": 251,
+    "slots": {
+      "groups": [],
+      "done": [],
+      "searches": 0,
+      "asked": 0
+    }
   },
   "listStop": null,
   "listPauses": 3,
