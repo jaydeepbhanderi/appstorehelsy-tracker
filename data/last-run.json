@@ -6,219 +6,129 @@
     "calendar": "calendar",
     "message": "messages"
   },
-  "date": "2026-12-19",
-  "at": 1797663933217,
-  "terms": 164,
-  "search": 352,
+  "date": "2026-12-20",
+  "at": 1797728126261,
+  "terms": 102,
+  "search": 258,
   "searchFail": 0,
-  "searchHits": 8719,
+  "searchHits": 6302,
   "chart": 176,
   "chartFail": 0,
-  "chartHits": 35197,
-  "similar": 40,
+  "chartHits": 35199,
+  "similar": 60,
   "similarFail": 0,
-  "developers": 46,
+  "developers": 68,
   "developersFail": 0,
-  "details": 895,
+  "details": 871,
   "detailsFail": 0,
   "removed": 0,
-  "newApps": 159,
-  "newIcons": 18,
+  "newApps": 22,
+  "newIcons": 20,
   "topics": {
     "gallery": {
-      "search": 157,
+      "search": 118,
       "searchFail": 0,
-      "searchHits": 3416,
-      "members": 246,
-      "joined": 5,
-      "found": 1,
-      "left": 0,
-      "jobs": 157,
-      "terms": 81
-    },
-    "calendar": {
-      "search": 130,
-      "searchFail": 0,
-      "searchHits": 3675,
-      "members": 429,
-      "joined": 9,
-      "found": 5,
-      "left": 0,
-      "jobs": 130,
-      "terms": 67
-    },
-    "message": {
-      "search": 65,
-      "searchFail": 0,
-      "searchHits": 1628,
-      "members": 145,
-      "joined": 145,
+      "searchHits": 2397,
+      "members": 255,
+      "joined": 4,
       "found": 0,
       "left": 0,
-      "jobs": 65,
-      "terms": 16
+      "jobs": 118,
+      "terms": 47
+    },
+    "calendar": {
+      "search": 94,
+      "searchFail": 0,
+      "searchHits": 2666,
+      "members": 435,
+      "joined": 6,
+      "found": 4,
+      "left": 3,
+      "jobs": 94,
+      "terms": 45
+    },
+    "message": {
+      "search": 46,
+      "searchFail": 0,
+      "searchHits": 1239,
+      "members": 160,
+      "joined": 12,
+      "found": 0,
+      "left": 2,
+      "jobs": 46,
+      "terms": 10
     }
   },
   "ci": true,
-  "event": "workflow_dispatch",
-  "base": [
-    "message"
-  ],
+  "event": "schedule",
+  "base": [],
   "settle": [
     "gallery",
-    "calendar"
+    "calendar",
+    "message"
   ],
-  "offTopic": 343,
   "disc": {
     "v": 1,
-    "at": 1797709831047,
-    "mode": "quick",
+    "at": 1797728126265,
+    "mode": "daily",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15717
+        "rows": 15627
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8593
-      },
-      "search": {
-        "req": 93,
-        "ok": 93,
-        "fail": 0,
-        "rows": 2503
-      },
-      "rot": {
-        "req": 61,
-        "ok": 61,
-        "fail": 0,
-        "rows": 1440
-      },
-      "similar": {
-        "req": 4,
-        "ok": 1,
-        "fail": 3,
-        "rows": 3
-      },
-      "dev": {
-        "req": 4,
-        "ok": 4,
-        "fail": 0,
-        "rows": 12
+        "rows": 8531
       }
     },
-    "rows": 10467,
-    "cands": 30,
-    "pages": 30,
+    "rows": 9489,
+    "cands": 8,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "gallery": 5,
-      "message": 5,
-      "calendar": 3
-    },
-    "found": [
-      [
-        "com.fotos.gallery",
-        "gallery"
-      ],
-      [
-        "com.pesage.poker.messages",
-        "message"
-      ],
-      [
-        "photo.gallery.photo.album.photosmanager",
-        "gallery"
-      ],
-      [
-        "messages.chating.sms.text.messenger",
-        "message"
-      ],
-      [
-        "com.vansound.appbase.gallery",
-        "gallery"
-      ],
-      [
-        "eu.bischofs.photomap",
-        "gallery"
-      ],
-      [
-        "com.genkimedia.recebersms",
-        "message"
-      ],
-      [
-        "com.messages.sms.text.messaging.chat.organizer",
-        "message"
-      ],
-      [
-        "com.grice.message",
-        "message"
-      ],
-      [
-        "com.infia.valut.photo.gallery.ai",
-        "gallery"
-      ],
-      [
-        "com.ghjstudio.kamusbahasajawa",
-        "calendar"
-      ],
-      [
-        "calendars.task.event.manager.schedule",
-        "calendar"
-      ],
-      [
-        "com.safusion.android.businesscalendar.trail",
-        "calendar"
-      ]
-    ],
+    "added": {},
+    "found": [],
     "stop": null,
     "cut": null,
-    "ms": 309085,
-    "req": 351,
-    "slots": {
-      "groups": [
-        6
-      ],
-      "done": [
-        6
-      ],
-      "searches": 65,
-      "asked": 65
-    }
+    "ms": 111350,
+    "req": 156
   },
-  "suggest": 34,
   "listStop": null,
-  "listPauses": 2,
-  "listMin": 12.8,
-  "candidates": 221,
+  "listPauses": 1,
+  "listMin": 9.9,
+  "candidates": 38,
+  "droppedNotInTopic": 5,
   "graphNew": {
-    "apps": 33,
-    "req": 68,
-    "cands": 13,
+    "apps": 4,
+    "req": 10,
+    "cands": 0,
     "stop": null
   },
   "pageStop": null,
   "pagePauses": 0,
-  "seen": 1032,
-  "followed": 820,
+  "seen": 965,
+  "followed": 850,
   "reviews": {
-    "apps": 79,
-    "req": 1106,
+    "apps": 81,
+    "req": 1134,
     "fail": 0,
     "stop": null
   },
-  "quick": {
-    "at": 1797709831042,
-    "apps": 833,
-    "due": 828,
-    "later": 5,
-    "ok": 821,
-    "fail": 7,
-    "stop": null,
-    "pauses": 0,
-    "series": 689
+  "slots": {
+    "groups": [
+      7
+    ],
+    "done": [
+      7
+    ],
+    "searches": 67,
+    "asked": 67
+  },
+  "series": {
+    "added": 8,
+    "dropped": 0
   }
 }
