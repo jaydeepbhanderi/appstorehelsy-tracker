@@ -7,178 +7,142 @@
     "message": "messages"
   },
   "date": "2026-12-20",
-  "at": 1797785368845,
-  "terms": 130,
-  "search": 311,
+  "at": 1797792843294,
+  "terms": 50,
+  "search": 191,
   "searchFail": 0,
-  "searchHits": 7709,
+  "searchHits": 4722,
   "chart": 176,
   "chartFail": 0,
-  "chartHits": 35195,
+  "chartHits": 35193,
   "similar": 60,
   "similarFail": 0,
-  "developers": 70,
+  "developers": 69,
   "developersFail": 0,
-  "details": 959,
+  "details": 923,
   "detailsFail": 0,
   "removed": 0,
-  "newApps": 31,
-  "newIcons": 30,
+  "newApps": 3,
+  "newIcons": 3,
   "topics": {
     "gallery": {
-      "search": 132,
+      "search": 93,
       "searchFail": 0,
-      "searchHits": 2844,
-      "members": 266,
-      "joined": 6,
-      "found": 0,
-      "left": 0,
-      "jobs": 132,
-      "terms": 59
-    },
-    "calendar": {
-      "search": 107,
-      "searchFail": 0,
-      "searchHits": 3041,
-      "members": 476,
-      "joined": 15,
-      "found": 3,
-      "left": 0,
-      "jobs": 107,
-      "terms": 50
-    },
-    "message": {
-      "search": 72,
-      "searchFail": 0,
-      "searchHits": 1824,
-      "members": 174,
-      "joined": 10,
+      "searchHits": 1907,
+      "members": 268,
+      "joined": 1,
       "found": 1,
       "left": 0,
-      "jobs": 72,
-      "terms": 21
+      "jobs": 93,
+      "terms": 28
+    },
+    "calendar": {
+      "search": 64,
+      "searchFail": 0,
+      "searchHits": 1852,
+      "members": 476,
+      "joined": 0,
+      "found": 0,
+      "left": 0,
+      "jobs": 64,
+      "terms": 20
+    },
+    "message": {
+      "search": 34,
+      "searchFail": 0,
+      "searchHits": 963,
+      "members": 176,
+      "joined": 2,
+      "found": 2,
+      "left": 0,
+      "jobs": 34,
+      "terms": 2
     }
   },
   "ci": true,
   "event": "workflow_dispatch",
   "listing": {
-    "snaps": 916,
+    "snaps": 920,
     "miss": 0,
-    "changed": 0,
+    "changed": 1,
     "sweep": {
-      "due": 916,
-      "apps": 65,
-      "req": 1000,
-      "ok": 998,
+      "due": 855,
+      "apps": 49,
+      "req": 706,
+      "ok": 706,
       "fail": 0,
-      "na": 2,
+      "na": 0,
       "dropped": 0,
       "changed": 0,
-      "stop": "request limit (1000)",
-      "zz": 93,
-      "zzMain": 69,
-      "min": 6
+      "stop": "time limit",
+      "zz": 66,
+      "zzMain": 56,
+      "late": 9,
+      "min": 8.1
     },
     "icons": {
-      "pairs": 12,
-      "same": 1,
-      "diff": 11,
+      "pairs": 0,
+      "same": 0,
+      "diff": 0,
       "fail": 0
     },
     "dropped": 0,
-    "apps": 916,
+    "apps": 920,
     "wrote": true
   },
   "base": [],
-  "settle": [
-    "gallery",
-    "calendar",
-    "message"
-  ],
+  "settle": [],
   "disc": {
     "v": 1,
-    "at": 1797788989137,
-    "mode": "quick",
+    "at": 1797792843319,
+    "mode": "daily",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15583
+        "rows": 15621
       },
       "movers": {
-        "req": 48,
-        "ok": 48,
+        "req": 40,
+        "ok": 40,
         "fail": 0,
-        "rows": 8574
-      },
-      "search": {
-        "req": 93,
-        "ok": 93,
-        "fail": 0,
-        "rows": 2454
+        "rows": 7181
       }
     },
-    "rows": 10036,
-    "cands": 1,
-    "pages": 1,
+    "rows": 8969,
+    "cands": 0,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "gallery": 1
-    },
-    "found": [
-      [
-        "com.gallery.photovideomanager.photogallery",
-        "gallery"
-      ]
-    ],
+    "added": {},
+    "found": [],
     "stop": null,
-    "cut": null,
-    "ms": 330521,
-    "req": 251,
-    "slots": {
-      "groups": [],
-      "done": [],
-      "searches": 0,
-      "asked": 0
-    }
+    "cut": "lists",
+    "ms": 216521,
+    "req": 148
   },
   "listStop": null,
-  "listPauses": 3,
-  "listMin": 17.6,
-  "candidates": 74,
-  "graphNew": {
-    "apps": 4,
-    "req": 8,
-    "cands": 0,
-    "stop": null
-  },
+  "listPauses": 0,
+  "listMin": 16.7,
+  "candidates": 6,
   "pageStop": null,
   "pagePauses": 0,
-  "seen": 999,
-  "followed": 916,
+  "seen": 740,
+  "followed": 920,
   "reviews": {
-    "apps": 60,
-    "req": 840,
+    "apps": 57,
+    "req": 798,
     "fail": 0,
     "stop": null
   },
   "slots": {
-    "groups": [
-      3,
-      4,
-      5
-    ],
-    "done": [
-      3,
-      4,
-      5
-    ],
-    "searches": 120,
-    "asked": 120
+    "groups": [],
+    "done": [],
+    "searches": 0,
+    "asked": 0
   },
   "series": {
-    "added": 506,
+    "added": 5,
     "dropped": 0
   }
 }
