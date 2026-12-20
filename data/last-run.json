@@ -69,136 +69,55 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1797761297074,
+    "at": 1797772625177,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15730
+        "rows": 15754
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8582
+        "rows": 8586
       },
       "search": {
         "req": 93,
         "ok": 93,
         "fail": 0,
-        "rows": 2481
+        "rows": 2477
       },
       "rot": {
-        "req": 57,
-        "ok": 57,
-        "fail": 0,
-        "rows": 1310
-      },
-      "similar": {
-        "req": 2,
-        "ok": 1,
+        "req": 98,
+        "ok": 97,
         "fail": 1,
-        "rows": 10
-      },
-      "dev": {
-        "req": 2,
-        "ok": 2,
-        "fail": 0,
-        "rows": 11
+        "rows": 2420
       }
     },
-    "rows": 10232,
-    "cands": 29,
-    "pages": 29,
+    "rows": 10563,
+    "cands": 47,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "calendar": 11,
-      "gallery": 2,
-      "message": 3
-    },
-    "found": [
-      [
-        "com.gurujitech.telugucalendar",
-        "calendar"
-      ],
-      [
-        "com.gallery.photoalbum.photogallery.gallerypro",
-        "gallery"
-      ],
-      [
-        "com.tonytran.nepnha",
-        "calendar"
-      ],
-      [
-        "com.ai.gallery.private.vault.hidepictures",
-        "gallery"
-      ],
-      [
-        "com.otpku.v1",
-        "message"
-      ],
-      [
-        "com.messages.chattext",
-        "message"
-      ],
-      [
-        "app.smsorganiser.messaging.text.message",
-        "message"
-      ],
-      [
-        "com.gurujitech.bengalicalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.marathicalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.punjabicalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.malayalamcalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.odiacalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.gujaraticalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.hindicalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.kannadacalendar",
-        "calendar"
-      ],
-      [
-        "com.gurujitech.tamilcalendar",
-        "calendar"
-      ]
-    ],
-    "stop": null,
+    "added": {},
+    "found": [],
+    "stop": "HTTP 429",
     "cut": null,
-    "ms": 321763,
-    "req": 340,
+    "ms": 479071,
+    "req": 348,
+    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
     "slots": {
       "groups": [
-        0,
-        1
+        2,
+        3
       ],
       "done": [
-        0,
-        1
+        2
       ],
-      "searches": 57,
-      "asked": 57
+      "searches": 113,
+      "asked": 101
     }
   },
   "listStop": null,
@@ -237,14 +156,14 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1797761297068,
+    "at": 1797772625173,
     "apps": 885,
-    "due": 862,
-    "later": 23,
-    "ok": 858,
+    "due": 483,
+    "later": 402,
+    "ok": 479,
     "fail": 4,
     "stop": null,
     "pauses": 0,
-    "series": 55
+    "series": 217
   }
 }
