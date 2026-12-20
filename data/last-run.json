@@ -69,145 +69,136 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1797747454644,
+    "at": 1797761297074,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15694
+        "rows": 15730
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8562
+        "rows": 8582
       },
       "search": {
         "req": 93,
         "ok": 93,
         "fail": 0,
-        "rows": 2482
+        "rows": 2481
       },
       "rot": {
-        "req": 50,
-        "ok": 50,
+        "req": 57,
+        "ok": 57,
         "fail": 0,
-        "rows": 1229
+        "rows": 1310
       },
       "similar": {
-        "req": 5,
-        "ok": 3,
-        "fail": 2,
-        "rows": 60
+        "req": 2,
+        "ok": 1,
+        "fail": 1,
+        "rows": 10
       },
       "dev": {
-        "req": 5,
-        "ok": 5,
+        "req": 2,
+        "ok": 2,
         "fail": 0,
-        "rows": 35
+        "rows": 11
       }
     },
-    "rows": 10467,
-    "cands": 52,
-    "pages": 52,
+    "rows": 10232,
+    "cands": 29,
+    "pages": 29,
     "pageFail": 0,
     "added": {
-      "calendar": 15,
-      "message": 1,
-      "gallery": 3
+      "calendar": 11,
+      "gallery": 2,
+      "message": 3
     },
     "found": [
       [
-        "com.aksharalabs.panchangam",
+        "com.gurujitech.telugucalendar",
         "calendar"
       ],
       [
-        "com.automessagesender.app",
+        "com.gallery.photoalbum.photogallery.gallerypro",
+        "gallery"
+      ],
+      [
+        "com.tonytran.nepnha",
+        "calendar"
+      ],
+      [
+        "com.ai.gallery.private.vault.hidepictures",
+        "gallery"
+      ],
+      [
+        "com.otpku.v1",
         "message"
       ],
       [
-        "com.gallery.photo.video.album.lumi",
-        "gallery"
+        "com.messages.chattext",
+        "message"
       ],
       [
-        "com.kyperionstudio.agendakit",
+        "app.smsorganiser.messaging.text.message",
+        "message"
+      ],
+      [
+        "com.gurujitech.bengalicalendar",
         "calendar"
       ],
       [
-        "be.foxtastic.okshift",
+        "com.gurujitech.marathicalendar",
         "calendar"
       ],
       [
-        "com.appslab.gallery",
-        "gallery"
-      ],
-      [
-        "mo.in.en.photofolder",
-        "gallery"
-      ],
-      [
-        "com.islamic.hijri.calendar.islamic.date",
+        "com.gurujitech.punjabicalendar",
         "calendar"
       ],
       [
-        "com.infivlabs.tithiwise",
+        "com.gurujitech.malayalamcalendar",
         "calendar"
       ],
       [
-        "com.sm.thakurprasadcalendar",
+        "com.gurujitech.odiacalendar",
         "calendar"
       ],
       [
-        "com.agus.brasil.calendario",
+        "com.gurujitech.gujaraticalendar",
         "calendar"
       ],
       [
-        "com.softwapptech.calendar",
+        "com.gurujitech.hindicalendar",
         "calendar"
       ],
       [
-        "com.chad.brasilcalendario",
+        "com.gurujitech.kannadacalendar",
         "calendar"
       ],
       [
-        "com.mobincube.calendario_em_portuguesEX",
-        "calendar"
-      ],
-      [
-        "com.calendar.sscalendar.holidaycalendar",
-        "calendar"
-      ],
-      [
-        "com.mi.calendar.agenda",
-        "calendar"
-      ],
-      [
-        "com.mobincube.calendario_.sc",
-        "calendar"
-      ],
-      [
-        "com.angkormobi.ukcalendar",
-        "calendar"
-      ],
-      [
-        "com.agus.deuts.calendar",
+        "com.gurujitech.tamilcalendar",
         "calendar"
       ]
     ],
     "stop": null,
-    "cut": "lists",
-    "ms": 533398,
-    "req": 364,
+    "cut": null,
+    "ms": 321763,
+    "req": 340,
     "slots": {
       "groups": [
         0,
         1
       ],
-      "done": [],
-      "searches": 109,
-      "asked": 52
+      "done": [
+        0,
+        1
+      ],
+      "searches": 57,
+      "asked": 57
     }
   },
   "listStop": null,
@@ -246,14 +237,14 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1797747454640,
-    "apps": 869,
-    "due": 479,
-    "later": 390,
-    "ok": 476,
-    "fail": 3,
+    "at": 1797761297068,
+    "apps": 885,
+    "due": 862,
+    "later": 23,
+    "ok": 858,
+    "fail": 4,
     "stop": null,
     "pauses": 0,
-    "series": 12
+    "series": 55
   }
 }
