@@ -62,31 +62,9 @@
   "ci": true,
   "event": "workflow_dispatch",
   "listing": {
-    "snaps": 920,
+    "snaps": 436,
     "miss": 0,
-    "changed": 1,
-    "sweep": {
-      "due": 855,
-      "apps": 49,
-      "req": 706,
-      "ok": 706,
-      "fail": 0,
-      "na": 0,
-      "dropped": 0,
-      "changed": 0,
-      "stop": "time limit",
-      "zz": 66,
-      "zzMain": 56,
-      "late": 9,
-      "min": 8.1
-    },
-    "icons": {
-      "pairs": 0,
-      "same": 0,
-      "diff": 0,
-      "fail": 0
-    },
-    "dropped": 0,
+    "changed": 0,
     "apps": 920,
     "wrote": true
   },
@@ -94,32 +72,56 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1797792843319,
-    "mode": "daily",
+    "at": 1797805288934,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15621
+        "rows": 15661
       },
       "movers": {
-        "req": 40,
-        "ok": 40,
+        "req": 48,
+        "ok": 48,
         "fail": 0,
-        "rows": 7181
+        "rows": 8489
+      },
+      "search": {
+        "req": 93,
+        "ok": 93,
+        "fail": 0,
+        "rows": 2469
+      },
+      "rot": {
+        "req": 108,
+        "ok": 107,
+        "fail": 1,
+        "rows": 2398
       }
     },
-    "rows": 8969,
-    "cands": 0,
+    "rows": 10486,
+    "cands": 19,
     "pages": 0,
     "pageFail": 0,
     "added": {},
     "found": [],
-    "stop": null,
-    "cut": "lists",
-    "ms": 216521,
-    "req": 148
+    "stop": "HTTP 429",
+    "cut": null,
+    "ms": 416152,
+    "req": 358,
+    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
+    "slots": {
+      "groups": [
+        6,
+        7
+      ],
+      "done": [
+        6
+      ],
+      "searches": 132,
+      "asked": 112
+    }
   },
   "listStop": null,
   "listPauses": 0,
@@ -144,5 +146,16 @@
   "series": {
     "added": 5,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1797805288928,
+    "apps": 920,
+    "due": 436,
+    "later": 484,
+    "ok": 431,
+    "fail": 5,
+    "stop": null,
+    "pauses": 0,
+    "series": 4
   }
 }
