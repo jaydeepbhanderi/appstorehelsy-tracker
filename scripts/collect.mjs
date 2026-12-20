@@ -13,6 +13,9 @@
 //    update steps for good, as installs per day, in data/series.json: scripts/series.mjs).
 // 4. Saves app details, country chart ranks and per-topic search ranks (sr) in data/apps.json.
 // 5. Fetches the review languages of about 1/14 of the apps (data/reviews.json, for the country andaaj).
+// 6. Saves each followed app's store listing (data/listings.json, scripts/listing.mjs): its page of step 2 shows it
+//    (no extra request); then a sweep of the due apps' pages without a country and in each listing country (custom
+//    store listings, default language) and the icon pixel check.
 // The first run of a newly switched-on topic is its baseline (data/topics-state.json "start"): its apps are marked
 // base, so the page does not show them all as "found today". For about a day after it, and after a change of the
 // topic's rules or search terms, older apps that join are baseline too (discover.mjs joinFields).
@@ -55,6 +58,7 @@ import { iconIdsOf } from './once.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
 import { foundStep, missOpen, missStep, removedDue, removedForget, tooManyMissing } from './gone.mjs';
 import { classify, followOk, isDaily, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
+import { iconCheck, listingCfg, pageWithListing, pruneListings, readListings, recordSnap, serializeListings, sweep, writeListings } from './listing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = (f) => path.join(ROOT, f);
@@ -68,6 +72,7 @@ const SEEN_FILE = P('data/seen.json');
 const CORE_FILE = P('data/core-rank.json');
 const SUG_FILE = P('data/suggest.json');
 const STATE_FILE = P('data/topics-state.json');
+const LISTINGS_FILE = P('data/listings.json');
 const ICON_DIR = P('site/icons');
 
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
@@ -126,6 +131,11 @@ const SEEN_DAYS = cfg.discovery?.seenKeepDays ?? 45;
 const coreRankPrev = readJson(CORE_FILE, {});
 const state = readJson(STATE_FILE, {});
 const LEAVE_AFTER = cfg.defaults?.leaveAfterDrops ?? 3;
+// Store listings of the followed apps (scripts/listing.mjs; config.json "listing"). A damaged file: no listing work in
+// this run, and the file is never overwritten (someone can still repair it).
+const LC = listingCfg(cfg);
+const listings = readListings(LISTINGS_FILE);
+if (!listings) console.log('::warning::data/listings.json could not be read: store listings are not updated in this run (the file is kept as it is).');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const isNotFound = (e) => e?.status === 404 || /\b404\b|not found/i.test(String(e?.message || e));
@@ -178,6 +188,9 @@ const stats = {
 const prevRun = readJson(RUN_FILE, null);
 stats.ci = Boolean(process.env.GITHUB_ACTIONS);
 stats.event = process.env.GITHUB_EVENT_NAME || 'local';
+// Store listings (step 6): listings recorded from today's app pages, followed apps' pages whose listing could not be
+// read, changes seen (history entries); the sweep and the icon check add their own stats
+const ls = (stats.listing = listings ? { snaps: 0, miss: 0, changed: 0 } : { skipped: 'data/listings.json could not be read' });
 
 // Changed rules or search terms (data/topics-state.json keys): verdicts of the old rules are forgotten and the topic
 // settles. Topics switched on since the last run (or switched off and on again) have no start yet: this run is
@@ -507,6 +520,7 @@ fs.mkdirSync(ICON_DIR, { recursive: true });
 // Every exact count seen today also goes to data/ticks.json (Google's count updates, scripts/ticks.mjs).
 const tickObs = [];
 // Some apps exist only in some countries: try the country that worked last time, then others.
+// Returns { d: the page (google-play-scraper), c: the country that answered, L: the store listing it shows or null }.
 async function details(id) {
   const sr = Object.values(searchRank).flatMap((m) => Object.keys(m[id] || {}));
   const tryCountries = [
@@ -515,7 +529,8 @@ async function details(id) {
   let lastErr;
   for (const c of tryCountries) {
     try {
-      return { d: await pageGate.ask(() => gplay.app({ appId: id, lang: 'en', country: c, requestOptions })), c };
+      const { d, L } = await pageGate.ask(() => pageWithListing(gplay, { appId: id, lang: 'en', country: c, requestOptions }));
+      return { d, c, L };
     } catch (e) {
       lastErr = e;
       if (!isNotFound(e)) break;
@@ -537,15 +552,29 @@ let failRow = 0;
 const visited = new Set(); // apps whose page was asked for (or skipped) today
 // Followed apps whose page was "not found" in every country tried today: [[appId, time]] (counted after the pages)
 const missingToday = [];
+// The store listing a followed app's page shows, under the country that answered (hl=en). A problem here never costs
+// the app its other data of today.
+function noteListing(id, cc, L) {
+  if (!listings) return;
+  try {
+    if (!L) ls.miss++;
+    else {
+      ls.snaps++;
+      ls.changed += recordSnap(listings, id, cc, L, today, { keep: LC.historyKeep }).length;
+    }
+  } catch (e) {
+    ls.error ||= String(e?.message || e).slice(0, 120);
+  }
+}
 async function checkApp(id) {
   visited.add(id);
   if (pageStop) {
     stats.detailsSkipped = (stats.detailsSkipped || 0) + 1;
     return;
   }
-  let d, cc;
+  let d, cc, L;
   try {
-    ({ d, c: cc } = await details(id));
+    ({ d, c: cc, L } = await details(id));
     failRow = 0;
   } catch (e) {
     stats.detailsFail++;
@@ -623,6 +652,7 @@ async function checkApp(id) {
     stale: false,
     topics: member,
   });
+  noteListing(id, cc, L);
   // found again: no longer missing / removed
   if (prev?.removed) stats.back = (stats.back || 0) + 1;
   foundStep(a);
@@ -788,6 +818,50 @@ if (GEO && !problems.length) {
   }
 }
 
+// ---- 7. Store listings, country by country (scripts/listing.mjs sweep): each due app's page without a country (the
+// main listing, in its default language and in English) and in each listing country (config.json listing.countries,
+// then its chart countries), apps with a listing change seen since their last sweep first (bigger momentum first),
+// then never swept apps (bigger momentum first), then the most overdue. Own gate: 2 at a time, the first "too many requests" stops it. At most
+// listing.perRun requests and listing.maxMinutes minutes; the apps not reached stay due. Then the icon pixel check (a
+// new icon URL can be the same picture), within the same minutes. Only apps whose page answered today, and not after
+// Google stopped the app pages (step 5). This step never makes the run fail.
+if (listings && !problems.length && stats.pageStop) console.log(`Store listing sweep skipped: the app pages were stopped (${stats.pageStop}).`);
+else if (listings && !problems.length) {
+  try {
+    const due = [...checked].filter((id) => apps[id] && !apps[id].removed && !apps[id].stale);
+    const t0 = Date.now();
+    const sw = (ls.sweep = await sweep(listings, {
+      ids: due,
+      apps,
+      momentum,
+      cfg: LC,
+      today,
+      fetchPage: (appId, country, lang) => pageWithListing(gplay, { appId, lang, country, requestOptions }),
+      gate: makeGate({ n: 2, gapMs: LC.gapMs, pauses: 0 }),
+      maxReq: LC.perRun,
+      deadline: t0 + LC.maxMinutes * 60e3,
+      log,
+    }));
+    sw.min = Math.round((Date.now() - t0) / 6e3) / 10;
+    // within the step's time (a slow image host never holds the day's data back; a pair not started in time is tried
+    // again next time, at no cost to its tries)
+    const ic = (ls.icons = await iconCheck(listings, { max: LC.iconChecks, until: t0 + LC.maxMinutes * 60e3, today, log }));
+    console.log(
+      `Store listings: ${ls.snaps} from today's app pages (${ls.changed} changes); sweep: ${sw.apps} of ${sw.due} due apps, ${sw.req} requests ` +
+        `(${sw.na} not available, ${sw.fail} failed), ${sw.changed} changes${sw.stop ? ` (stopped: ${sw.stop})` : ''}; icon check: ${ic.pairs} pairs ` +
+        `(${ic.same} same, ${ic.diff} different, ${ic.fail} unknown).`,
+    );
+    // Google changed its pages: no listing can be read (scripts/listing.mjs listingOf), or gl=zz no longer gives the
+    // main listing (listing id 0), so custom listings cannot be told from it
+    if (ls.miss > ls.snaps && ls.miss >= 20) console.log(`::warning::Store listing not readable on ${ls.miss} of ${ls.miss + ls.snaps} app pages: Google Play may have changed its pages.`);
+    if (sw.zz >= 5 && !sw.zzMain) console.log(`::warning::Store listing sweep: none of ${sw.zz} pages without a country (gl=zz) showed the main listing (listing id 0): Google Play may have changed these pages.`);
+    if (sw.dropped) console.log(`::warning::Store listing sweep: "not found" for ${sw.dropped} pages, most of its answers: not saved as "not available" (Google Play failing, or its pages changed).`);
+  } catch (e) {
+    ls.error ||= String(e?.message || e).slice(0, 120);
+    console.log(`::warning::Store listing sweep not finished: ${ls.error}`);
+  }
+}
+
 console.log(JSON.stringify({ ...stats, disc: undefined }));
 console.log(`Discovery: ${JSON.stringify(stats.disc)}`);
 if (problems.length) {
@@ -853,6 +927,26 @@ if (GEO) {
   for (const id in revData.apps) if (!apps[id]) delete revData.apps[id];
   if (revOld) fs.renameSync(REV_FILE, path.join(ROOT, `data/reviews-${today}.json`)); // columns never shift
   fs.writeFileSync(REV_FILE, JSON.stringify(revData));
+}
+// Store listings of the followed apps only (apps removed from Google Play stay while they are in data/apps.json).
+// Written only when its text changed (every run commits data/). A problem here never stops the day's data from being
+// saved.
+if (listings) {
+  try {
+    ls.dropped = pruneListings(listings, new Set(Object.keys(apps)), { keep: LC.historyKeep });
+    ls.apps = Object.keys(listings.apps).length;
+    const text = serializeListings(listings);
+    ls.wrote = false;
+    // through a temporary file (data/.listings.json.tmp, not saved in git): a run stopped while writing leaves the old
+    // file whole
+    if (!fs.existsSync(LISTINGS_FILE) || fs.readFileSync(LISTINGS_FILE, 'utf8') !== text) {
+      writeListings(LISTINGS_FILE, text);
+      ls.wrote = true;
+    }
+  } catch (e) {
+    ls.error ||= String(e?.message || e).slice(0, 120);
+    console.log(`::warning::data/listings.json not updated: ${ls.error}`);
+  }
 }
 fs.writeFileSync(RUN_FILE, JSON.stringify(stats, null, 2));
 // The workflow names its commit "Daily data" only when this run really collected.

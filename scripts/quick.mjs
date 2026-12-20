@@ -9,6 +9,9 @@
 //    countDue): older apps with few daily installs are counted every 9 hours (counts.slowEveryHours), all others at
 //    every pass. Google's update steps also go to data/series.json for good (scripts/series.mjs; the daily run does
 //    the same).
+// 3. Store listings (data/listings.json, scripts/listing.mjs): each count page also records the listing it shows (no
+//    extra request); after the counts a small sweep of the due apps' country pages and the icon pixel check. Not right
+//    after the daily run, which just did them.
 // Nothing else is changed; the daily run (scripts/collect.mjs) judges every followed app again. A code push runs no
 // quick pass (QUICK_SKIP, set by the workflow) unless the push also collected.
 import gplay from 'google-play-scraper';
@@ -19,8 +22,9 @@ import { QUICK_GATE, busy, discover, isNotFound, makeGate, markSeen, settleMs, s
 import { searchSlots, slotLooks } from './slots.mjs';
 import { foundStep, quickMiss, tooManyMissing } from './gone.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
-import { addCheck, countDue, googleActive, newTicks, observe, prune } from './ticks.mjs';
+import { addCheck, countDue, dailyOf, googleActive, newTicks, observe, prune } from './ticks.mjs';
 import { loadTopics, oldData } from './topics.mjs';
+import { iconCheck, listingCfg, pageWithListing, readListings, recordSnap, serializeListings, sweep, writeListings } from './listing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = (f) => path.join(ROOT, f);
@@ -28,6 +32,7 @@ const TICKS_FILE = P('data/ticks.json');
 const SERIES_FILE = P('data/series.json');
 const RUN_FILE = P('data/last-run.json');
 const STATE_FILE = P('data/topics-state.json');
+const LISTINGS_FILE = P('data/listings.json');
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
 if (process.env.QUICK_SKIP === 'true') {
   console.log('Code push: no quick pass (the next scheduled pass does it).');
@@ -115,12 +120,40 @@ else if (started.length && (force || now - (run?.disc?.at || 0) >= 50 * 60e3)) {
 const requestOptions = { timeout: { request: 30000 }, retry: { limit: 0 } };
 let st = null;
 let appsChanged = false; // missing / found again (scripts/gone.mjs)
+// Store listings (scripts/listing.mjs; config.json "listing"): read when the counts run, but not right after the daily
+// run (it just did the listing work). A damaged file: no listing work, and the file is never overwritten. ls: this
+// pass's listing stats (data/last-run.json "listing").
+const LC = listingCfg(cfg);
+const today = new Date(now).toISOString().slice(0, 10);
+let listings = null;
+let ls = null;
+let countsUntil = 0; // the counts' time limit (the sweep starts nothing after it)
+const counted = new Set(); // apps whose page answered in this pass
+// The store listing a count page shows, under the country that answered (hl=en). A problem here never costs the count.
+function noteListing(id, cc, L) {
+  if (!ls) return;
+  try {
+    if (!L) ls.miss++;
+    else {
+      ls.snaps++;
+      ls.changed += recordSnap(listings, id, cc, L, today, { keep: LC.historyKeep }).length;
+    }
+  } catch (e) {
+    ls.error ||= String(e?.message || e).slice(0, 120);
+  }
+}
 if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
   console.log('Counts were checked less than an hour ago: count check skipped.');
 } else if (ticks) {
   // Billed GitHub minutes: start no new app 10 minutes after this script started (at least 8 minutes for the counts),
   // and stop after 6 failures in a row (Google not answering).
   const stopAt = Math.max(now + 10 * 60e3, Date.now() + 8 * 60e3);
+  countsUntil = stopAt;
+  if (!afterCollect) {
+    listings = readListings(LISTINGS_FILE);
+    if (listings) ls = { snaps: 0, miss: 0, changed: 0 };
+    else console.log('::warning::data/listings.json could not be read: store listings skipped in this pass (the file is kept as it is).');
+  }
   let failRow = 0;
   const followed = Object.keys(apps).filter((id) => !apps[id].removed && !apps[id].stale && Object.keys(apps[id].topics || {}).some((t) => ON.has(t)));
   // first counts of the apps discovery just added (their pages were read a moment ago)
@@ -139,10 +172,13 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
     async (id) => {
       try {
         let d = null;
+        let L = null;
+        let cc = null;
         let err = null;
         for (const c of [...new Set([apps[id].cc || 'us', 'us', 'in'])]) {
           try {
-            d = await gate.ask(() => gplay.app({ appId: id, lang: 'en', country: c, requestOptions }));
+            ({ d, L } = await gate.ask(() => pageWithListing(gplay, { appId: id, lang: 'en', country: c, requestOptions })));
+            cc = c;
             break;
           } catch (e) {
             err = e;
@@ -150,6 +186,8 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
           }
         }
         if (!d) throw err;
+        counted.add(id);
+        noteListing(id, cc, L);
         if (Number.isFinite(d.maxInstalls) && d.maxInstalls > 0) {
           observe(ticks, id, Date.now(), d.maxInstalls);
           st.ok++;
@@ -188,17 +226,71 @@ if (ticks && !force && now - (ticks.checks?.at(-1) || 0) < 50 * 60e3) {
   }
 }
 
-// ---- 3. Save what discovery found (apps, verdicts) and apps found missing or back, the topics' keys and the pass's
-// stats (data/last-run.json)
+// ---- 3. Store listings: a small sweep of the apps counted in this pass (scripts/listing.mjs sweep, as in the daily run,
+// scripts/collect.mjs step 7), only when the counts ran and Google stopped nothing (discovery's gate stops only on "too
+// many requests"): at most listing.quickPerRun requests and listing.quickMaxMinutes minutes, and nothing new after the
+// counts' time limit. Then the icon pixel check, with the same time at most (a slow image host never holds the pass
+// back; an icon pair not started in time is tried again next time, at no cost to its tries).
+if (ls && st && !st.stop && !disc?.stop) {
+  try {
+    const t0 = Date.now();
+    const active = googleActive(ticks, t0);
+    // installs a day from the counts (ticks.mjs dailyOf; 0 when not known yet): fast apps first, and swept more often
+    const momentum = (id) => dailyOf(ticks.apps[id], t0, active, apps[id]?.away)?.d1 ?? 0;
+    const log = (x) => console.log(x);
+    const sw = (ls.sweep = await sweep(listings, {
+      ids: [...counted],
+      apps,
+      momentum,
+      cfg: LC,
+      today,
+      fetchPage: (appId, country, lang) => pageWithListing(gplay, { appId, lang, country, requestOptions }),
+      gate: makeGate({ n: 2, gapMs: LC.gapMs, pauses: 0 }),
+      maxReq: LC.quickPerRun,
+      deadline: Math.min(t0 + LC.quickMaxMinutes * 60e3, countsUntil),
+      log,
+    }));
+    sw.min = Math.round((Date.now() - t0) / 6e3) / 10;
+    const iconsUntil = Date.now() + LC.quickMaxMinutes * 60e3;
+    const ic = (ls.icons = await iconCheck(listings, { max: LC.iconChecks, until: iconsUntil, today, log }));
+    console.log(
+      `Store listings: ${ls.snaps} from the count pages (${ls.changed} changes); sweep: ${sw.apps} of ${sw.due} due apps, ${sw.req} requests ` +
+        `(${sw.na} not available, ${sw.fail} failed), ${sw.changed} changes${sw.stop ? ` (stopped: ${sw.stop})` : ''}; icon check: ${ic.pairs} pairs ` +
+        `(${ic.same} same, ${ic.diff} different, ${ic.fail} unknown).`,
+    );
+    if (sw.dropped) console.log(`::warning::Store listing sweep: "not found" for ${sw.dropped} pages, most of its answers: not saved as "not available" (Google Play failing, or its pages changed).`);
+  } catch (e) {
+    ls.error ||= String(e?.message || e).slice(0, 120);
+    console.log(`::warning::Store listing sweep not finished: ${ls.error}`);
+  }
+} else if (ls) console.log(`Store listing sweep skipped: ${st?.stop ? `the counts stopped (${st.stop})` : `discovery was stopped (${disc?.stop})`}.`);
+
+// ---- 4. Save what discovery found (apps, verdicts) and apps found missing or back, the topics' keys, the store
+// listings (only when their text changed) and the pass's stats (data/last-run.json)
 if (disc || appsChanged) fs.writeFileSync(P('data/apps.json'), JSON.stringify(apps));
 if (disc || changed.length) fs.writeFileSync(P('data/seen.json'), JSON.stringify(seen));
 if (JSON.stringify(state) !== state0) fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 1));
 // the rotating search groups searched in full (data/search-slots.json; nothing without discovery.searchGroups)
 const slotRun = slots?.save();
 if (slotRun) disc.slots = slotRun;
+if (ls) {
+  try {
+    ls.apps = Object.keys(listings.apps).length;
+    const text = serializeListings(listings);
+    ls.wrote = false;
+    if (!fs.existsSync(LISTINGS_FILE) || fs.readFileSync(LISTINGS_FILE, 'utf8') !== text) {
+      writeListings(LISTINGS_FILE, text);
+      ls.wrote = true;
+    }
+  } catch (e) {
+    ls.error ||= String(e?.message || e).slice(0, 120);
+    console.log(`::warning::data/listings.json not updated: ${ls.error}`);
+  }
+}
 if (disc || st) {
   const out = readJson(RUN_FILE, null) || {};
   if (disc) out.disc = disc;
   if (st) out.quick = st;
+  if (ls) out.listing = ls;
   fs.writeFileSync(RUN_FILE, JSON.stringify(out, null, 2));
 }

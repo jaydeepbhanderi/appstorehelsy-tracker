@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Play Tracker</title>
-<meta name="claude:search" content="A personal Google Play market tracker with topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with country tabs and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
+<meta name="claude:search" content="A personal Google Play market tracker with topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, store listing with icon, screenshots and custom listings per country, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with country tabs and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -330,6 +330,86 @@ body.agec .ab.b0{background:var(--a0);border-color:var(--s0)}body.agec .ab.b1{ba
 .hk{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:#a9c6fb}
 .hk.aw{background:repeating-linear-gradient(135deg,#fecaca 0 2px,#fff 2px 4px);outline:1px solid #fecaca}
 .pren{margin:6px 0 0}.pren .tag{margin:0 6px 0 0}
+/* Store listing (details page): status line, conclusion, country chips, the chosen country's listing (card, feature
+   graphic, screenshots), All countries, Listing changes, the note. Blue = a custom listing (letters A, B…). */
+.lhd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 8px}
+.sec .lhd h3{margin:0}
+.lhd>.mut{font-size:12.5px}
+.lst{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:var(--zone);color:var(--ink2);font-size:12px;font-weight:600;white-space:nowrap}
+.lst::before{content:'';width:6px;height:6px;border-radius:50%;background:#94a3b8;flex:none}
+.lst.cu{background:var(--accbg);border-color:var(--accln);color:var(--acc2)}.lst.cu::before{background:var(--acc)}
+.lst.na{background:#fef2f2;border-color:#fecaca;color:#991b1b}.lst.na::before{background:#dc2626}
+.lsum{margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.5;color:var(--ink2);max-width:125ch}
+.lsum li{margin:1px 0;overflow-wrap:anywhere}.lsum li::marker{color:#94a3b8}
+.lsum b{color:var(--ink);font-weight:600}
+.lcs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+.lcs button{height:28px;padding:0 9px;gap:5px;font-size:12.5px;color:var(--ink2);box-shadow:none}
+.lcs button svg{color:var(--mut)}
+.lcs button[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc)}
+.lcs button[aria-pressed=true] svg{color:var(--acc)}
+.lcs button:disabled{opacity:1;background:var(--zone);color:#94a3b8}.lcs button:disabled .cc{text-decoration:line-through}
+.lcl{font-size:12px;color:var(--mut);margin-left:4px}
+.lbd{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:4px;background:var(--acc2);color:#fff;font-size:10.5px;font-weight:700;line-height:1}
+.lbd.q{background:#94a3b8}
+.lcd{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lci{display:flex;flex-wrap:wrap;gap:14px 28px;padding:14px}
+.lca{flex:1 1 340px;max-width:720px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 14px;align-content:start}
+.lic{grid-row:1/span 6;display:block;width:64px;height:64px;border-radius:14px;overflow:hidden;background:var(--zone2);box-shadow:0 0 0 1px rgba(15,23,42,.06)}
+.lic img{display:block;width:100%;height:100%}
+.lca p{margin:0}
+.lca .lt1{font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.lca .ls1{margin-top:2px;color:var(--ink2);overflow-wrap:anywhere}
+.lca .lme{display:flex;flex-wrap:wrap;gap:2px 17px;margin-top:6px;font-size:12.5px;color:var(--mut);overflow:hidden}
+.lme>span{position:relative}
+.lme>span+span::before{content:'';position:absolute;left:-9px;top:3px;bottom:3px;border-left:1px solid var(--line)}
+.lkd{font-weight:600;color:var(--ink2)}.lkd.cu{color:var(--acc2)}
+.lca .lor{margin-top:6px;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}
+.lca .lfd{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;font-size:12.5px;color:var(--mut)}
+.lfd>span:first-child{margin-right:2px}
+.lfx{font-size:11.5px;font-weight:600;line-height:18px;padding:0 7px;border-radius:5px;background:var(--accbg);color:var(--acc2)}
+.lsame{display:inline-flex;align-items:center;gap:5px;color:var(--up);font-weight:500}
+.lfw{flex:0 1 300px;margin:0 0 0 auto;display:flex;flex-direction:column;gap:5px;align-self:flex-start}
+.lfg{position:relative;display:block;width:100%;aspect-ratio:1024/500;border-radius:8px;overflow:hidden;background:var(--zone2);box-shadow:0 0 0 1px rgba(15,23,42,.06);color:#fff;text-decoration:none}
+.lfg img{display:block;width:100%;height:100%;object-fit:cover}
+.lply{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(15,23,42,.68);display:grid;place-items:center;box-shadow:0 2px 8px rgba(15,23,42,.25)}
+a.lfg:hover .lply{background:rgba(15,23,42,.85)}
+.lfg.noimg{background:var(--zone);border:1px solid var(--line);box-shadow:none}
+.lfw figcaption{font-size:12px;color:var(--mut)}
+.lmd{border-top:1px solid var(--line2);padding:10px 14px 12px}
+.lmh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px}
+.sec .lmh h4{margin:0;font-size:13px}
+.lmh h4 .mut{font-size:12.5px;font-weight:500}
+.lmh .sg{height:28px}.lmh .sg>button{height:22px;padding:0 9px;font-size:12.5px}
+.lsw{position:relative}
+.lsh{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:1px 1px 8px;scrollbar-width:thin;scrollbar-color:#d4d9e1 transparent}
+.lsh.fl{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
+.lsh.fr{-webkit-mask-image:linear-gradient(to left,transparent,#000 36px);mask-image:linear-gradient(to left,transparent,#000 36px)}
+.lsh.fl.fr{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
+.lsh img{flex:none;display:block;height:200px;width:auto;min-width:40px;max-width:480px;object-fit:cover;border-radius:8px;background:var(--zone2);box-shadow:0 0 0 1px rgba(15,23,42,.08);scroll-snap-align:start}
+.lsh:focus-visible{outline-offset:-2px;border-radius:8px}
+.lnv{display:none;position:absolute;top:84px;z-index:1;width:32px;height:32px;padding:0;border-radius:50%;place-items:center;color:var(--ink2);box-shadow:var(--sh2)}
+.lnv.p{left:-6px}.lnv.n{right:-6px}
+@media(hover:hover) and (pointer:fine){.lsw.cl .lnv.p,.lsw.cr .lnv.n{display:grid}}
+#lsec .tv .tx{max-width:none}
+.ltb th,.ltb td{text-align:left;vertical-align:top}.ltb td:first-child{white-space:nowrap}
+.ltb td:nth-child(4){white-space:normal;min-width:260px}
+.ltb svg{vertical-align:-2px;color:var(--mut)}
+.lh{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line2);border-radius:8px}
+.lh>li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:2px 12px;padding:8px 12px;border-top:1px solid var(--line2)}
+.lh>li:first-child{border-top:0}
+.lh p{margin:0}
+.lhw{color:var(--mut);font-size:12.5px;line-height:20px}
+.lhx{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px!important;color:var(--mut);font-size:12.5px}
+.lth{display:inline-block;width:28px;height:28px;border-radius:7px;overflow:hidden;background:var(--zone2);box-shadow:0 0 0 1px rgba(15,23,42,.08);vertical-align:middle}
+.lth img{display:block;width:100%;height:100%}
+@media(max-width:600px){
+ .lci{padding:12px;gap:12px}.lca{grid-template-columns:52px minmax(0,1fr);gap:0 12px}.lic{width:52px;height:52px;border-radius:12px}
+ .lca .lt1{font-size:15px}.lfw{flex:1 1 100%}
+ /* the icon beside the title and short description only: the lines below get the card's full width */
+ .lic{grid-row:1/span 2}.lca .lme,.lca .lor,.lca .lfd{grid-column:1/-1}
+ .lmd{padding:10px 12px}.lsh img{height:180px}
+ .lh>li{grid-template-columns:1fr}
+}
 /* Removed app: the banner above its details, grey last-known numbers */
 .gban{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid #fecaca;border-left:3px solid #dc2626;border-radius:8px;padding:10px 14px 10px 12px;font-size:13.5px;color:var(--ink2);line-height:1.5}
 .gban svg{flex:none;margin-top:2px;color:#dc2626}
@@ -722,7 +802,7 @@ function bind(){
    // List -> details: remember the list's place for Back.
    // (details -> details: the entry before is not the list any more)
    if(!prev.app){LB={t:prev.t,s:prev.s,y:listY,id:RT.app};fromList=prev.t===RT.t}else fromList=false;
-   hRetry(RT.app);
+   hRetry(RT.app);lRetry(RT.app);LST.id='';
    if(RT.t!==prev.t){openTopic(RT.t).then(focusDetails);scrollTo({top:0});return}
    draw();scrollTo({top:0});focusDetails();return;
   }
@@ -753,6 +833,9 @@ function bind(){
   if(e.target.closest('[data-back]')){if(fromList){e.preventDefault();history.back()}return}
   // Range of the details page's daily chart (remembered in this browser).
   const hr=e.target.closest('button[data-hr]');if(hr){if(HRG!==hr.dataset.hr){HRG=hr.dataset.hr;ls.set('pt-range',HRG);dayMount()}return}
+  // Store listing: a country's listing, a screenshot group (both kept while the page is redrawn), the strip's arrows.
+  const lb=e.target.closest('button[data-lc],button[data-lg]');if(lb){if(lb.dataset.lc!=null)LST.c=lb.dataset.lc;else LST.g=lb.dataset.lg;lstMount();return}
+  const lx=e.target.closest('button[data-lsx]');if(lx){lScroll(lx);return}
   const b=e.target.closest('button[data-s]');if(b){sort=b.dataset.s;limit=PAGE;draw();$('main').querySelector(`button[data-s="${sort}"]`)?.focus();return}
   // Grid / Details view and the age-colour switch (remembered in this browser).
   const vb=e.target.closest('button[data-vw]');if(vb){VW=vb.dataset.vw;ls.set('pt-view',VW);draw();$('main').querySelector(`button[data-vw="${VW}"]`)?.focus();return}
@@ -773,6 +856,7 @@ function bind(){
  // hiding while scrolling changes only the height), with "Show the numbers" left as it was.
  let rs=0;
  addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{
+  document.querySelectorAll('#lsec .lsh').forEach(lEdges);
   const sec=$('dsec');if(!sec||!RT.app)return;
   const cs=getComputedStyle(sec),w=Math.max(240,Math.floor(sec.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)));
   if(w!==chartW)dayMount();
@@ -1309,6 +1393,261 @@ function dayMount(tv){
  const hc=$('hc');if(hc&&S.c)hcBind(hc,S.c);
  if(fk)sec.querySelector(fk)?.focus({preventScroll:true});
 }
+// ---- Store listing section of the details page (#lsec), from site/l/<appId>.json (scripts/listing.mjs pageFile, built
+// for apps of daily topics): { id, d: day of the latest check, main: variant id of the main listing | null, dl: default
+// language | null, dlt / dls: title / short description in it | null, V: { vid: { t, s, dn, ic, fg, vd, sh: [[path, w,
+// h]], loc, mt } }, C: [{ c, d, lid, v, since, k, f } | { c, d, na: 1 }], H: [{ d, cs, k, f, a, b, n }], S: [sentences],
+// next: day of the next full check | null }. It is all Google Play data (untrusted): checked here field by field (what
+// does not pass is left out), texts always escaped, image and video links built only from checked paths and ids.
+// LC: appId -> { ver: the data version it was read for, l: the checked file, or null = none (404, or not usable), err:
+// true = it could not be loaded (said so, and tried again when the app's page is opened again) }.
+// LST: the open app's chosen country (c; '' = the default) and screenshot group (g); kept while its page is redrawn.
+const LC=new Map(),LL=new Set();
+let LST={id:'',c:'',g:''};
+const IMG='https://play-lh.googleusercontent.com/';
+const LIA='loading="lazy" decoding="async" referrerpolicy="no-referrer"';
+const LRE={day:/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,vid:/^[0-9a-f]{8}$/,cc:/^([a-z]{2}|zz)$/,path:/^[A-Za-z0-9_-][A-Za-z0-9_\-/]{0,400}$/,vd:/^[A-Za-z0-9_-]{11}$/,loc:/^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/,lid:/^\d{1,20}$/,k:/^(M|\?|[A-Z]\d{0,3})$/,name:/^[\p{L}\p{M} ().'-]{1,40}$/u};
+// Listing fields in their order of importance (scripts/listing.mjs FIELDS), and their names on the page.
+const LF=['t','ic','sh','s','fg','vd','d','loc','lid'];
+const LFN={t:'Title',ic:'Icon',sh:'Screenshots',s:'Short description',fg:'Feature graphic',vd:'Video',d:'Description',loc:'Language',lid:'Listing'};
+const LGN={p:'Phone',l:'Large screen',w:'Watch'};
+const LNONE='Store listing details are collected for apps of daily topics (first data after the next daily run).';
+const LONCE='Store listings are collected only for apps of daily topics; this topic is a one-time look (Track daily adds them).';
+const LVC='Promo video on YouTube ↗';
+const LNOTE="Only country listings are visible from outside. Custom listings for Google Ads, search keywords, a special link and lapsed users, and A/B tests, can't be seen.";
+const GLB='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M1.7 8h12.6M8 1.7c1.9 1.9 2.7 4 2.7 6.3S9.9 12.4 8 14.3C6.1 12.4 5.3 10.3 5.3 8S6.1 3.6 8 1.7z"/></svg>';
+const PLY='<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 3.6v8.8L12.6 8z" fill="#fff"/></svg>';
+const CHK='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.4l3 3 6-6.6"/></svg>';
+const LDN=(()=>{try{return new Intl.DisplayNames('en',{type:'language',languageDisplay:'standard'})}catch{return null}})();
+const RDN=(()=>{try{return new Intl.DisplayNames('en',{type:'region'})}catch{return null}})();
+const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+// A listing language from its Play code ('bn-BD' -> 'Bangla (Bangladesh)'); a language name Play gave without a known
+// code stays as it is.
+function lName(c){
+ if(c==='und')return 'an unknown language';
+ if(typeof c!=='string'||!c)return '';
+ if(!LRE.loc.test(c))return c;
+ try{const n=LDN?.of(c);return n&&n!=='root'?n:c}catch{return c}
+}
+// Country name: the page's own, else the browser's; 'zz' = no country (Google Play then shows the main listing).
+function lCn(c){
+ if(c==='zz')return 'No country';
+ if(own(CN,c))return CN[c];
+ try{return RDN?.of(c.toUpperCase())||c.toUpperCase()}catch{return c.toUpperCase()}
+}
+// 'YYYY-MM-DD' -> '20 Dec' ('20 Dec 2025' when it is not the year of the day ref).
+const lDay=(s,ref)=>LRE.day.test(s||'')?`${+s.slice(8)} ${MON[+s.slice(5,7)-1]}${String(ref||'').slice(0,4)===s.slice(0,4)?'':' '+s.slice(0,4)}`:'—';
+// A variant's language. mt = Google machine-translated the main listing from that (default) language.
+const lLang=v=>v.mt?`Google's translation from ${lName(v.mt)}`:lName(v.loc)||'—';
+const lKind=k=>k==='M'?'Main listing':k==='?'?'Other listing':'Custom listing '+k;
+// The same inside a sentence: 'custom listing A'.
+const lKin=k=>lKind(k).replace(/^[MOC]/,c=>c.toLowerCase());
+// A site/l file, checked (null: not usable).
+function lParse(j,id){
+ if(!isO(j)||(j.id!=null&&j.id!==id))return null;
+ const str=(s,n)=>typeof s==='string'&&s.trim()?s.slice(0,n):null,day=s=>typeof s==='string'&&LRE.day.test(s)?s:null;
+ const path=p=>typeof p==='string'&&LRE.path.test(p)?p:null,loc=s=>typeof s==='string'&&s.length<=24&&LRE.loc.test(s)?s:null;
+ const size=x=>Number.isInteger(x)&&x>0&&x<=2e4,kind=k=>typeof k==='string'&&LRE.k.test(k)?k:'?',fields=f=>LF.filter(x=>f.includes(x));
+ const V={};
+ for(const [k,v] of Object.entries(isO(j.V)?j.V:{}).slice(0,200)){
+  if(!LRE.vid.test(k)||!isO(v))continue;
+  const sh=(Array.isArray(v.sh)?v.sh:[]).filter(x=>Array.isArray(x)&&path(x[0])).slice(0,60).map(([p,w,h])=>size(w)&&size(h)?[p,w,h]:[p,0,0]);
+  const mt=v.mt==='und'?'und':loc(v.mt)||(typeof v.mt==='string'&&LRE.name.test(v.mt)?v.mt:null);
+  V[k]={t:str(v.t,200)||'',s:str(v.s,300),dn:Number.isInteger(v.dn)&&v.dn>=0?v.dn:null,ic:path(v.ic),fg:path(v.fg),vd:typeof v.vd==='string'&&LRE.vd.test(v.vd)?v.vd:null,sh,loc:loc(v.loc),mt};
+ }
+ const vid=x=>typeof x==='string'&&Object.hasOwn(V,x)?x:null,C=[],seen=new Set();
+ for(const r of Array.isArray(j.C)?j.C.slice(0,80):[]){
+  if(!isO(r)||typeof r.c!=='string'||!LRE.cc.test(r.c)||seen.has(r.c))continue;
+  if(r.na===1){seen.add(r.c);C.push({c:r.c,d:day(r.d),na:1});continue}
+  if(!vid(r.v))continue;
+  seen.add(r.c);
+  C.push({c:r.c,d:day(r.d),lid:typeof r.lid==='string'&&LRE.lid.test(r.lid)?r.lid:null,v:r.v,since:day(r.since),k:kind(r.k),f:Array.isArray(r.f)?fields(r.f):null});
+ }
+ if(!C.length)return null;
+ const H=[],num=x=>Number.isInteger(x)&&x>=0&&x<=1e3?x:null;
+ for(const h of Array.isArray(j.H)?j.H.slice(0,30):[]){
+  if(!isO(h)||!day(h.d))continue;
+  const cs=[...new Set((Array.isArray(h.cs)?h.cs:[]).filter(c=>typeof c==='string'&&LRE.cc.test(c)))].slice(0,30),f=Array.isArray(h.f)?fields(h.f):[];
+  if(cs.length&&f.length)H.push({d:h.d,cs,k:kind(h.k),f,a:vid(h.a),b:vid(h.b),n:Array.isArray(h.n)?[num(h.n[0]),num(h.n[1])]:[null,null]});
+ }
+ const S=(Array.isArray(j.S)?j.S:[]).filter(s=>typeof s==='string'&&s.trim()).slice(0,20).map(s=>s.slice(0,600));
+ return{d:day(j.d),main:vid(j.main),dl:loc(j.dl),dlt:str(j.dlt,200),dls:str(j.dls,300),V,C,H,S,next:day(j.next)};
+}
+async function lLoad(id){
+ const ver=V,key=id+'|'+ver;
+ if(LL.has(key))return;
+ LL.add(key);
+ // no file (404) or one that is not usable: none; any other failure (offline, a server error): err (a listing shown
+ // from an older data version stays)
+ let l=null,err=false;
+ try{l=lParse(await getJson('l/'+encodeURIComponent(id)+'.json',ver),id)}catch(e){err=e?.status!==404}
+ LL.delete(key);
+ if(ver!==V)return; // newer data came meanwhile: its own file is loading
+ LC.set(id,{ver,l:err?LC.get(id)?.l??null:l,err});
+ if(RT.app===id)lstMount();
+}
+// The app's page is opened (again): a listing file that could not be loaded is tried again.
+const lRetry=id=>{if(LC.get(id)?.err)LC.delete(id)};
+// Screenshot groups. Play's web data joins every device type in one list: phone first (at least 2, at most 8 a device
+// type), then large screens and watches. Phone = the first ones, up to where the shape changes (from the 3rd on: the
+// 1st can be a wide banner) or 8; after them square ones are Watch, the others Large screen. Up to 8 in all (not
+// counting squares at the end) are all phone screenshots. [{k: 'p' | 'l' | 'w', s: [[path, w, h]]}]
+function lGroups(sh){
+ const sq=x=>x[1]>0&&x[2]>0&&Math.abs(x[1]/x[2]-1)<.1;
+ const shape=x=>x[1]>0&&x[2]>0?(x[1]>x[2]?x[1]/x[2]:-x[2]/x[1]):0;
+ const same=(x,y)=>{const a=shape(x),b=shape(y);return !a||!b||(a>0)===(b>0)&&Math.abs(a/b-1)<.04};
+ let n=sh.length;while(n>0&&sq(sh[n-1]))n--;
+ if(n<2)n=sh.length;
+ let b=Math.min(n,8);
+ if(n>8)for(let i=2;i<8;i++)if(!same(sh[i],sh[i-1])){b=i;break}
+ const R=sh.slice(b);
+ return [{k:'p',s:sh.slice(0,b)},{k:'l',s:R.filter(x=>!sq(x))},{k:'w',s:R.filter(sq)}].filter(g=>g.s.length);
+}
+// The status chip of app a: [class, text] (checked countries only; "zz" is not a country). "Listings": more than one
+// custom listing (by letter; each "?" country counts as its own).
+function lStat(L,a){
+ const av=L.C.filter(r=>r.c!=='zz'&&!r.na),cu=av.filter(r=>r.k!=='M'),n=av.length,cs=n===1?'country':'countries';
+ if(!n)return L.C.some(r=>r.c!=='zz')?['na','Not available in the checked countries']:['wt','Main listing only so far'];
+ if(!L.next&&n===1&&!a?.gone)return['wt',`${av[0].c.toUpperCase()} only so far`];
+ const nl=new Set(cu.map(r=>r.k==='?'?r.c:r.k)).size;
+ if(cu.length)return['cu',`Custom listing${nl>1?'s':''} in ${cu.length} of ${n} ${cs}`];
+ return['ok',`Same listing in ${n} ${cs}`];
+}
+// The row shown: the chosen country, else the list's chosen country when checked, else Main (no country), else the US.
+function lSel(L){
+ const ok=c=>!!c&&L.C.some(r=>r.c===c&&!r.na),c=[LST.c,cty(),'zz','us'].find(ok)||L.C.find(r=>!r.na)?.c;
+ return L.C.find(r=>r.c===c&&!r.na)||null;
+}
+// A conclusion sentence, its lead ("United States:", "Main listing default language:") in bold. HTML.
+function lBold(s){const m=/^([^":]{3,80}?):\s([\s\S]+)$/.exec(s);return m?`<b>${esc(m[1])}:</b> ${esc(m[2])}`:esc(s)}
+// Country chips: Main (no country), then each checked country; custom listings carry their letter, countries where
+// the app is not available are shown disabled.
+function lChips(L,sel){
+ const b=L.C.map(r=>{
+  const nm=lCn(r.c),zz=r.c==='zz',k=!r.na&&r.k!=='M'?r.k:'';
+  const tip=r.na?(zz?'Not available without a country':`Not available in ${nm}`):zz&&r.k==='M'?'Main listing: what Google Play shows without a country':`${nm}: ${lKin(r.k)}`;
+  const face=zz?`${GLB}<span class="cc">${r.k==='M'?'Main':'No country'}</span>`:`<span aria-hidden="true">${flag(r.c)}</span><span class="cc">${esc(r.c.toUpperCase())}</span><span class="sr"> (${esc(nm)})</span>`;
+  const bd=k?`<b class="lbd${k==='?'?' q':''}" aria-hidden="true">${esc(k)}</b><span class="sr">, ${esc(lKin(k))}</span>`:r.na?'<span class="sr">, not available</span>':'';
+  return `<button type="button" data-lc="${esc(r.c)}" aria-pressed="${r.c===sel}" title="${esc(tip)}"${r.na?' disabled':''}>${face}${bd}</button>`;
+ }).join('');
+ const lg=L.C.some(r=>!r.na&&r.k!=='M')?'<span class="lcl">Letter = custom listing (same letter, same listing)</span>':'';
+ return `<div class="lcs" role="group" aria-label="Listing by country">${b}${lg}</div>`;
+}
+// The chosen country's listing: icon, title, short description, what kind of listing, its language, and what
+// differs from the main listing; the feature graphic (with the promo video's link) and the screenshots.
+function lCard(L,r,v){
+ const M=r.k==='M',zz=r.c==='zz',lang=v.loc?` lang="${esc(v.loc)}"`:'';
+ // Google translates the short description, not the title: a translated listing's title is in its default language
+ // (lang="": not known)
+ const tlang=v.mt?` lang="${LRE.loc.test(v.mt)?esc(v.mt):''}"`:lang;
+ const ic=v.ic?`<img src="${IMG}${esc(v.ic)}=s128-rw" alt="App icon" width="64" height="64" ${LIA}>`:'';
+ const meta=[`<b class="lkd${M?'':' cu'}">${esc(lKind(r.k))}</b>`,esc(lLang(v)),r.since?'seen since '+esc(lDay(r.since,L.d)):'',v.dn!=null?'description: '+esc(fmt(v.dn))+' characters':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
+ // the main listing in its default language, when the English page is Google's translation or another version
+ const dt=M&&L.dl&&L.dlt&&L.dlt!==v.t?L.dlt:'',ds=M&&L.dl&&L.dls&&L.dls!==v.s?L.dls:'';
+ const orig=dt||ds?`<p class="lor"><span class="mut">In ${esc(lName(L.dl))}:</span> <span lang="${esc(L.dl)}" dir="auto">${dt?`<b>${esc(dt)}</b>${ds?' · ':''}`:''}${esc(ds)}</span></p>`:'';
+ const diff=zz&&M?'<span>What Google Play shows in every country without a listing of its own.</span>':M?`<span class="lsame">${CHK}Same as the main listing</span>`:r.f==null?'<span>The main listing is not checked yet: its differences follow.</span>':r.f.length?`<span>Differs from main:</span>${r.f.map(x=>`<span class="lfx">${esc(LFN[x])}</span>`).join('')}`:'<span>No visible difference from the main listing.</span>';
+ const img=v.fg?`<img src="${IMG}${esc(v.fg)}=w640-rw" alt="Feature graphic" width="1024" height="500" ${LIA}>`:'';
+ const box=v.vd?`<a class="lfg${img?'':' noimg'}" href="https://www.youtube.com/watch?v=${esc(v.vd)}" target="_blank" rel="noopener" aria-label="Promo video on YouTube (opens in a new tab)">${img}<span class="lply">${PLY}</span></a>`:img?`<span class="lfg">${img}</span>`:'';
+ const fg=box?`<figure class="lfw">${box}<figcaption>${!img?LVC:v.vd?'Feature graphic · promo video on YouTube ↗':'Feature graphic'}</figcaption></figure>`:'';
+ return `<div class="lcd"><div class="lci"><div class="lca"><span class="lic">${ic}</span><p class="lt1"${tlang} dir="auto">${esc(v.t)}</p>${v.s?`<p class="ls1"${lang} dir="auto">${esc(v.s)}</p>`:''}<p class="lme">${meta}</p>${orig}<p class="lfd">${diff}</p></div>${fg}</div>${lMedia(v)}</div>`;
+}
+// Screenshots of a variant in a sideways strip (200 px high), with Phone / Large screen / Watch when it has more than one.
+function lMedia(v){
+ const G=lGroups(v.sh);
+ if(!G.length)return '<div class="lmd"><p class="mut">No screenshots.</p></div>';
+ const g=G.find(x=>x.k===LST.g)||G[0];
+ const tabs=G.length>1?`<div class="sg" role="group" aria-label="Device">${G.map(x=>`<button type="button" data-lg="${x.k}" aria-pressed="${x===g}">${LGN[x.k]} <b>${x.s.length}</b></button>`).join('')}</div>`:'';
+ // the stored size as width and height: the strip has its final width before the pictures load (1080 x 1920 when unknown)
+ const im=g.s.map(([p,w,h],i)=>`<img src="${IMG}${esc(p)}=h400-rw" alt="Screenshot ${i+1}" width="${w||1080}" height="${h||1920}" ${LIA}>`).join('');
+ const nav=(d,l)=>`<button type="button" class="lnv ${d<0?'p':'n'}" data-lsx="${d}" tabindex="-1" aria-hidden="true">${l}</button>`;
+ return `<div class="lmd"><div class="lmh"><h4>Screenshots <span class="mut">${v.sh.length}</span></h4>${tabs}</div><div class="lsw">${nav(-1,'‹')}<div class="lsh" tabindex="0" role="region" aria-label="${esc(G.length>1?LGN[g.k]+' screenshots':'Screenshots')}">${im}</div>${nav(1,'›')}</div></div>`;
+}
+// "All countries": one row per checked country (the chosen one highlighted).
+function lAll(L,sel,open){
+ const rows=L.C.map(r=>{
+  const v=r.na?null:L.V[r.v],f=r.na||r.k==='M'?'—':r.f==null?'Main listing not checked yet':r.f.length?esc(r.f.map(x=>LFN[x].toLowerCase()).join(', ')):'Nothing visible';
+  const ls=r.na?'Not available':r.k==='M'?'Main':r.k==='?'?'Other':'Custom '+esc(r.k);
+  return `<tr${r.c===sel?' class="hl"':''}><td>${r.c==='zz'?GLB:flag(r.c)} ${esc(lCn(r.c))}</td><td>${ls}</td><td>${v?esc(lLang(v)):'—'}</td><td>${f}</td><td>${esc(lDay(r.d,L.d))}</td></tr>`;
+ }).join('');
+ return `<details class="tv" id="l-all"${open?' open':''}><summary>All countries <span class="mut">(${L.C.length})</span></summary><div class="tx"><table class="dt ltb"><thead><tr><th scope="col">Country</th><th scope="col">Listing</th><th scope="col">Language</th><th scope="col">Differs from main</th><th scope="col">Checked</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+}
+// "Listing changes": newest first; the icon before and after, and the screenshot counts.
+function lHist(L,open){
+ const th=(p,l)=>`<span class="lth"><img src="${IMG}${esc(p)}=s64-rw" alt="${l}" width="28" height="28" ${LIA}></span>`;
+ const li=L.H.map(h=>{
+  const a=h.a?L.V[h.a]:null,b=h.b?L.V[h.b]:null,fs=h.f.filter(x=>x!=='lid').map(x=>LFN[x].toLowerCase()).join(', ');
+  const where=h.cs.map(c=>c==='zz'?'No country':`${flag(c)} ${esc(c.toUpperCase())}`).join(', '),tip=h.cs.map(lCn).join(', ');
+  const what=h.f.includes('lid')?(h.k==='M'?'Back to the main listing':'Switched to '+lKin(h.k))+(fs?': '+fs:''):'Changed: '+fs;
+  const ic=h.f.includes('ic')&&a?.ic&&b?.ic?`${th(a.ic,'Icon before')} → ${th(b.ic,'Icon after')}`:'';
+  const sn=h.f.includes('sh')&&(h.n[0]!=null||h.n[1]!=null)?`<span>Screenshots ${h.n[0]??'?'} → ${h.n[1]??'?'}</span>`:'';
+  return `<li><span class="lhw">${esc(lDay(h.d,L.d))}</span><div><p><b title="${esc(tip)}">${where}</b>${h.f.includes('lid')?'':' · '+esc(lKind(h.k))}</p><p>${esc(what)}</p>${ic||sn?`<p class="lhx">${ic?`<span>${ic}</span>`:''}${sn}</p>`:''}</div></li>`;
+ }).join('');
+ return `<details class="tv" id="l-hist"${open?' open':''}><summary>Listing changes <span class="mut">(${L.H.length}, by the day first seen)</span></summary><ul class="lh">${li}</ul></details>`;
+}
+// The whole section for app a and its cache entry e (undefined: loading). o = which details are open. HTML.
+function lstSec(a,e,o){
+ const head=(chip='',meta='')=>`<div class="lhd"><h3 id="h-lst">Store listing</h3>${chip}${meta?`<span class="mut">${meta}</span>`:''}</div>`,L=e?.l;
+ if(!L)return head()+`<p class="mut">${!e?'Loading the store listing…':e.err?'Could not load the store listing. Open the app again or reload the page to try again.':esc(ONCE&&!waitDaily()?LONCE:LNONE)}</p>`;
+ const [sk,st]=lStat(L,a),r=lSel(L),v=r?L.V[r.v]:null;
+ // the countries' check days: the oldest to the newest
+ const cd=L.C.map(r=>r.d).filter(Boolean).sort(),d0=cd[0]||L.d,d1=cd.at(-1)||L.d;
+ const chk=d0?'Checked '+(d0!==d1?lDay(d0,L.d)+' – '+lDay(d1,L.d):lDay(d1,L.d)):'';
+ const meta=[a.gone?'Last known listing':'',chk,!a.gone&&L.next?'next full check '+lDay(L.next,L.d):'',L.dl?'default language '+lName(L.dl):''].filter(Boolean).join(' · ');
+ return head(`<span class="lst ${sk}">${esc(st)}</span>`,esc(meta))+(L.S.length?`<ul class="lsum">${L.S.map(s=>`<li>${lBold(s)}</li>`).join('')}</ul>`:'')+lChips(L,r?.c)
+  +(v?lCard(L,r,v):'<p class="mut">Not available in the checked countries.</p>')+lAll(L,r?.c,o?.all)+(L.H.length?lHist(L,o?.hist):'')+`<p class="hnote">${esc(LNOTE)}</p>`;
+}
+// Which of the section's <details> are open (kept when it is drawn again).
+const lOpen=s=>({all:!!s?.querySelector('#l-all')?.open,hist:!!s?.querySelector('#l-hist')?.open});
+// The focused control of the section, to focus it again after a redraw ('' = none).
+function lKey(f){
+ const d=f.dataset||{};
+ if(d.lc!=null)return `button[data-lc="${CSS.escape(d.lc)}"]`;
+ if(d.lg!=null)return `button[data-lg="${CSS.escape(d.lg)}"]`;
+ if(f.classList?.contains('lsh'))return '.lsh';
+ if(f.classList?.contains('lfg'))return '.lfg';
+ return f.closest?.('#l-all')?'#l-all>summary':f.closest?.('#l-hist')?'#l-hist>summary':'';
+}
+// A picture that does not load (Google removed that address): left out; a video's feature graphic keeps its link.
+// Removed above the top of the window, what the reader sees stays in place (measured below the section, as lstMount).
+function lImgErr(i){
+ const g=i.closest('.lfg'),w=g?.closest('.lfw'),gone=g&&g.tagName!=='A'?w||i:i;
+ const nx=$('lsec')?.nextElementSibling,up=gone.getBoundingClientRect().top<0,y0=up&&nx?nx.getBoundingClientRect().top:null;
+ if(g&&g.tagName==='A'){
+  g.classList.add('noimg');
+  const c=w?.querySelector('figcaption');if(c)c.textContent=LVC;
+ }
+ gone.remove();
+ if(y0!=null){const dy=nx.getBoundingClientRect().top-y0;if(Math.abs(dy)>1)scrollBy(0,dy)}
+}
+// Fades and arrows on the sides of the screenshot strip where it has more.
+function lEdges(s){edges(s);const w=s.parentElement;if(w){w.classList.toggle('cl',s.classList.contains('fl'));w.classList.toggle('cr',s.classList.contains('fr'))}}
+function lScroll(b){
+ const s=b.parentElement?.querySelector('.lsh');if(!s)return;
+ s.scrollBy({left:+b.dataset.lsx*Math.max(120,s.clientWidth*.8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+// Draws the Store listing section of the open details page (again when its file arrives, or a country or screenshot
+// group is chosen). Open details stay open (open: as they were before the whole page was redrawn), keyboard focus
+// stays on the same control without scrolling, and the page does not jump. One-time topics load the file too (their
+// apps rarely have one).
+function lstMount(open){
+ const sec=$('lsec'),a=RT.app&&A.find(x=>x.id===RT.app);
+ if(!sec||!a)return;
+ const e=LC.get(a.id);
+ if(!e||e.ver!==V)lLoad(a.id);
+ if(LST.id!==a.id)LST={id:a.id,c:'',g:''};
+ const o=open||lOpen(sec),f=document.activeElement,fk=f&&sec.contains(f)?lKey(f):'';
+ // the file replaces the loading text while most of it is above the window: what the reader sees below it stays in
+ // place (with its heading in view, the listing appears there instead). Where the browser's own scroll anchoring
+ // already kept it (it applies at the layout the measuring forces), nothing moved; it cannot when the top of the window
+ // is inside the loading text, the anchor that is replaced.
+ const nx=sec.nextElementSibling,r0=sec.dataset?.ld&&nx?sec.getBoundingClientRect():null,y0=r0&&r0.bottom<r0.height/2?nx.getBoundingClientRect().top:null;
+ sec.innerHTML=lstSec(a,e,o);
+ if(sec.dataset)sec.dataset.ld=e?'':'1';
+ if(y0!=null){const dy=nx.getBoundingClientRect().top-y0;if(Math.abs(dy)>1)scrollBy(0,dy)}
+ sec.querySelectorAll('img').forEach(i=>i.addEventListener('error',()=>lImgErr(i),{once:true}));
+ sec.querySelectorAll('.lsh').forEach(s=>{s.addEventListener('scroll',()=>lEdges(s),{passive:true});lEdges(s)});
+ if(fk)sec.querySelector(fk)?.focus({preventScroll:true});
+}
 // Country estimate table: every line of the estimate; the rows add up exactly to the worldwide numbers.
 function estTable(a){
  const g=a.geo;
@@ -1388,6 +1727,7 @@ function detail(id){
 <p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(a.id)}</code></p></div></div>
 <div class="stats">${sts}</div>
 <section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
+<section class="sec" id="lsec" aria-labelledby="h-lst"><div class="lhd"><h3 id="h-lst">Store listing</h3></div></section>
 <section class="sec" aria-labelledby="h-cty"><h3 id="h-cty">Countries</h3><p class="mut">Install numbers per country are not published by Google Play; the estimate below splits the exact worldwide numbers.${c?` ${flag(c)} ${esc(cname(c))} is highlighted.`:''}</p>
 <div class="cg"><div><h4>Country estimate</h4>${D.geo?estTable(a):'<p class="mut">The country estimate is switched off.</p>'}</div>
 <div><h4>Top Free charts and "${esc(D.rankTerm||'')}" search</h4>${rankTable(a)}</div></div></section>
@@ -1507,8 +1847,8 @@ function draw(){
  const ob=RT.app?'':onceBar();if($('ob').innerHTML!==ob)$('ob').innerHTML=ob;
  if(RT.app){
   // the same app drawn again (newer data): "Show the numbers" stays as it was
-  const pv=$('main').querySelector('article.dp'),tv=pv?.dataset.id===RT.app&&!!pv.querySelector('#dsec .tv')?.open;
-  $('main').innerHTML=detail(RT.app);dayMount(tv);
+  const pv=$('main').querySelector('article.dp'),same=pv?.dataset.id===RT.app,tv=same&&!!pv.querySelector('#dsec .tv')?.open,lo=same?lOpen($('lsec')):null;
+  $('main').innerHTML=detail(RT.app);dayMount(tv);lstMount(lo);
   const a=A.find(x=>x.id===RT.app);
   document.title=(a?a.t+' · ':'')+'Play Tracker';
   return;

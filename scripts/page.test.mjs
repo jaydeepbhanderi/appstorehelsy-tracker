@@ -168,3 +168,443 @@ test('page: apps gone from Google Play are not "found" and get no "New since you
   assert.match(badges(live, {}), /New since your last visit/);
   assert.equal(badges(gone, {}), '');
 });
+
+// ---- Store listing (site/l/<appId>.json): its part of the script in a sandbox of its own, with a stand-in for the
+// section element.
+const lsec = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], contains: () => false };
+const lctx = vm.createContext({ __el: (id) => (id === 'lsec' ? lsec : null), document: { activeElement: null }, CSS: { escape: String }, fetch: null });
+const lFrom = lines.findIndex((l) => l.startsWith('const LC='));
+vm.runInContext(
+  [
+    "let V='v1',A=[],RT={t:'gallery',s:'',app:''},cur='',ONCE=false,TI={topics:[]};",
+    'const $=id=>__el(id);',
+    ...['esc', 'fmt', 'flag', 'own', 'CN', 'MON', 'getJson', 'cty', 'trk', 'tinfo', 'waitDaily'].map(decl),
+    lines.slice(lFrom, lines.indexOf('}', lines.findIndex((l) => l.startsWith('function lstMount('))) + 1).join('\n'),
+  ].join('\n'),
+  lctx
+);
+const L = (code) => vm.runInContext(code, lctx);
+// Values made in the sandbox, as plain values of this side (for deepEqual), and a section's text with its characters.
+const J = (x) => JSON.parse(JSON.stringify(x));
+const ltext = (h) => text(h).replace(/&#(\d+);/g, (_, c) => String.fromCharCode(+c));
+const VA = '0000000a';
+const VB = '0000000b';
+// A listing file as scripts/listing.mjs writes it (made-up texts): main listing, a custom listing A in the US with a
+// promo video, India on the main listing, not available in Vietnam, one change.
+const lfile = () => ({
+  id: 'x.app', d: '2026-12-20', main: VA, dl: 'en-US', dlt: null, dls: null, next: '2026-12-27',
+  V: {
+    [VA]: { t: 'Main title', s: 'Main short', dn: 1200, ic: 'icA', fg: 'fgA', vd: null, sh: [['pA1', 1080, 1920], ['pA2', 1080, 1920]], loc: 'en-US', mt: null },
+    [VB]: { t: 'US title', s: 'US short', dn: 1300, ic: 'icB', fg: 'fgB', vd: 'dQw4w9WgXcQ', sh: [['pB/1_x-y', 1080, 1920]], loc: 'en-US', mt: null },
+  },
+  C: [
+    { c: 'zz', d: '2026-12-20', lid: '0', v: VA, since: '2026-12-20', k: 'M', f: [] },
+    { c: 'us', d: '2026-12-20', lid: '4835811561981824533', v: VB, since: '2026-12-18', k: 'A', f: ['t', 'ic', 'sh', 'vd'] },
+    { c: 'in', d: '2026-12-20', lid: '0', v: VA, since: '2026-12-20', k: 'M', f: [] },
+    { c: 'vn', d: '2026-12-20', na: 1 },
+  ],
+  H: [{ d: '2026-12-18', cs: ['us'], k: 'A', f: ['t', 'ic', 'lid'], a: VA, b: VB, n: [2, 1] }],
+  S: ['Custom store listings in 1 of 2 checked countries: United States. The other 1 show the main listing.'],
+});
+const app = { id: 'x.app', gone: null };
+const lSec = (j, o = {}) => L('lstSec')(app, { ver: 'v1', l: L('lParse')(j, 'x.app'), err: false }, o);
+
+test('page: a store listing file is checked field by field; what does not pass is left out', () => {
+  const lParse = L('lParse');
+  assert.equal(lParse(lfile(), 'other.app'), null); // another app's file
+  for (const bad of [null, [], 'x', { ...lfile(), C: [] }, { ...lfile(), C: 'x' }]) assert.equal(lParse(bad, 'x.app'), null);
+  const j = lfile();
+  j.V.XYZ12345 = j.V[VA]; // not a variant id
+  j.V['0000000c'] = { t: 'x'.repeat(500), s: 7, dn: '12', ic: 'https://evil.example/x', fg: '../up', vd: 'javascript:', sh: [['ok/p_1-2', '1080', 1920], ['bad path', 1, 1], ['q', 0, 5], ['r', 3e4, 10], 'x', ['s', 1080, 1920]], loc: 'en US', mt: '<b>' };
+  j.V['0000000d'] = { t: '', dn: -1, sh: 'x', mt: 'und' };
+  j.V['0000000e'] = { t: 'T', dn: 1.5, sh: [], mt: 'Hindi', vd: 'dQw4w9WgXcQx' };
+  j.C.push({ c: 'US', v: VA }, { c: 'usa', v: VA }, { c: 'us', v: VA, k: 'M' }, { c: '__proto__', v: VA }, { c: 'gb', v: 'XYZ12345' }, { c: 'de', v: 'ffffffff' }, 'x', null);
+  j.C.push({ c: 'jp', v: '0000000c', lid: 123, k: 'a', f: ['t', 'x', 'ic', '__proto__'], since: 'yesterday', d: '2026-13-01' }, { c: 'kr', v: '0000000d', k: '<b>', f: 'all' });
+  j.H.push({ d: '20 Dec', cs: ['us'], f: ['t'] }, { d: '2026-12-10', cs: ['US', 'zz', 'zz'], k: 'M', f: ['ic', 'y'], a: 'ffffffff', b: VB, n: ['1', 2000] }, { d: '2026-12-09', cs: ['in'], f: [] });
+  j.S = [1, '', '  ', 'ok', 'y'.repeat(700)];
+  Object.assign(j, { dl: 'en US', dlt: 5, next: 'soon' });
+  const l = J(lParse(j, 'x.app'));
+  assert.deepEqual(Object.keys(l.V).sort(), [VA, VB, '0000000c', '0000000d', '0000000e']);
+  assert.deepEqual(l.V['0000000c'], { t: 'x'.repeat(200), s: null, dn: null, ic: null, fg: null, vd: null, sh: [['ok/p_1-2', 0, 0], ['q', 0, 0], ['r', 0, 0], ['s', 1080, 1920]], loc: null, mt: null });
+  assert.deepEqual([l.V['0000000d'].t, l.V['0000000d'].dn, l.V['0000000d'].sh, l.V['0000000d'].mt], ['', null, [], 'und']);
+  assert.deepEqual([l.V['0000000e'].dn, l.V['0000000e'].mt, l.V['0000000e'].vd], [null, 'Hindi', null]);
+  // countries: two small letters or zz, once each, and only rows of a known variant (or not available)
+  assert.deepEqual(l.C.map((r) => r.c), ['zz', 'us', 'in', 'vn', 'jp', 'kr']);
+  assert.deepEqual(l.C[3], { c: 'vn', d: '2026-12-20', na: 1 });
+  assert.deepEqual(l.C[4], { c: 'jp', d: null, lid: null, v: '0000000c', since: null, k: '?', f: ['t', 'ic'] });
+  assert.deepEqual([l.C[5].k, l.C[5].f], ['?', null]);
+  // changes: a real day, checked countries (once each), known fields, variants of the file, counts 0 to 1000
+  assert.deepEqual(l.H, [lfile().H[0], { d: '2026-12-10', cs: ['zz'], k: 'M', f: ['ic'], a: null, b: VB, n: [null, null] }]);
+  assert.deepEqual(l.S, ['ok', 'y'.repeat(600)]);
+  assert.deepEqual([l.d, l.main, l.dl, l.dlt, l.dls, l.next], ['2026-12-20', VA, null, null, null, null]);
+});
+
+test('page: listing texts are escaped; pictures come only from Google Play\'s image host, the video is a YouTube link (never a frame)', () => {
+  const j = lfile();
+  j.V[VA].t = '<img src=x onerror=alert(1)>';
+  j.V[VA].s = '"quoted" & <b>bold</b>';
+  j.S = ['United States: new title "<script>x</script>"', 'A sentence without a lead'];
+  L("LST={id:'x.app',c:'',g:''};cur=''");
+  const h = lSec(j);
+  assert.doesNotMatch(h, /<img src=x|<script|<b>bold/);
+  assert.match(h, /&#60;img src=x onerror=alert\(1\)&#62;/);
+  assert.match(h, /&#34;quoted&#34; &#38; &#60;b&#62;bold&#60;\/b&#62;/);
+  assert.match(h, /<li><b>United States:<\/b> new title &#34;&#60;script&#62;x&#60;\/script&#62;&#34;<\/li><li>A sentence without a lead<\/li>/);
+  const imgs = (x) => [...x.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+  const check = (x) => {
+    for (const tag of x.match(/<[a-z][^>]*>/g)) assert.doesNotMatch(tag, /\son[a-z]+=/i, tag); // no inline handlers
+    for (const i of imgs(x)) {
+      assert.match(i, /^<img src="https:\/\/play-lh\.googleusercontent\.com\/[A-Za-z0-9_\-/]+=(s128|w640|h400|s64)-rw" alt="[^"]+" width="\d+" height="\d+" loading="lazy" decoding="async" referrerpolicy="no-referrer">$/, i);
+    }
+    assert.doesNotMatch(x, /<iframe|<script|<object|<embed/);
+  };
+  check(h);
+  assert.deepEqual(imgs(h).map((i) => /alt="([^"]+)"/.exec(i)[1]), ['App icon', 'Feature graphic', 'Screenshot 1', 'Screenshot 2', 'Icon before', 'Icon after']);
+  assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/icA=s128-rw" alt="App icon" width="64" height="64"/);
+  assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/fgA=w640-rw" alt="Feature graphic" width="1024" height="500"/);
+  assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/pA1=h400-rw" alt="Screenshot 1" width="1080" height="1920"/);
+  assert.doesNotMatch(h, /youtube/);
+  // the US listing: its promo video is a link to YouTube in a new tab
+  L("LST.c='us'");
+  const us = lSec(j, { hist: true });
+  check(us);
+  assert.match(us, /<a class="lfg" href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ" target="_blank" rel="noopener" aria-label="Promo video on YouTube \(opens in a new tab\)"><img src="https:\/\/play-lh\.googleusercontent\.com\/fgB=w640-rw"/);
+  assert.match(us, /src="https:\/\/play-lh\.googleusercontent\.com\/pB\/1_x-y=h400-rw"/);
+  // the change list: icon before and after
+  assert.match(us, /icA=s64-rw" alt="Icon before"[^]*icB=s64-rw" alt="Icon after"/);
+  // a screenshot of unknown size gets the usual phone size (the strip keeps its width while pictures load)
+  j.V[VA].sh = [['pA1', 0, 0]];
+  L("LST.c=''");
+  assert.match(lSec(j), /pA1=h400-rw" alt="Screenshot 1" width="1080" height="1920"/);
+});
+
+test('page: the listing card says what kind of listing it is, its language and what differs from the main listing', () => {
+  const j = lfile();
+  L("LST={id:'x.app',c:'',g:''};cur=''");
+  const card = (c) => {
+    L(`LST.c='${c}'`);
+    return ltext(lSec(j).split('<div class="lcd">')[1].split('<div class="lmd">')[0]);
+  };
+  assert.equal(card(''), 'Main title Main short Main listing English (United States) seen since 20 Dec description: 1,200 characters What Google Play shows in every country without a listing of its own. Feature graphic');
+  assert.equal(card('in'), 'Main title Main short Main listing English (United States) seen since 20 Dec description: 1,200 characters Same as the main listing Feature graphic');
+  assert.equal(card('us'), 'US title US short Custom listing A English (United States) seen since 18 Dec description: 1,300 characters Differs from main: Title Icon Screenshots Video Feature graphic · promo video on YouTube ↗');
+  j.C[1].f = [];
+  assert.match(card('us'), /No visible difference from the main listing\./);
+  j.C[1].f = null;
+  assert.match(card('us'), /The main listing is not checked yet: its differences follow\./);
+  // Google's translation of a main listing in another language, with its own title and short description
+  L("LST.c=''");
+  Object.assign(j, { dl: 'ja-JP', dlt: 'Nihon title', dls: 'Nihon short' });
+  j.V[VA].mt = 'ja-JP';
+  const ja = lSec(j);
+  assert.match(ltext(ja), /Main listing Google's translation from Japanese \(Japan\) seen since/);
+  // Google translated the short description, not the title: the title is in the default language
+  assert.match(ja, /<p class="lt1" lang="ja-JP" dir="auto">Main title<\/p><p class="ls1" lang="en-US" dir="auto">Main short<\/p>/);
+  assert.match(ja, /<p class="lor"><span class="mut">In Japanese \(Japan\):<\/span> <span lang="ja-JP" dir="auto"><b>Nihon title<\/b> · Nihon short<\/span><\/p>/);
+  assert.match(ltext(ja), /^Store listing Custom listing in 1 of 2 countries Checked 20 Dec · next full check 27 Dec · default language Japanese \(Japan\) /);
+  j.V[VA].mt = 'und';
+  assert.match(ltext(lSec(j)), /Google's translation from an unknown language/);
+  assert.match(lSec(j), /<p class="lt1" lang="und" dir="auto">/);
+  // a source language Google named without a code: not known (never marked as English)
+  j.V[VA].mt = 'Hindi';
+  assert.match(lSec(j), /<p class="lt1" lang="" dir="auto">Main title<\/p><p class="ls1" lang="en-US" dir="auto">/);
+  // a removed app: its last known listing, no next check
+  const gone = text(L('lstSec')({ id: 'x.app', gone: { at: 1 } }, { ver: 'v1', l: L('lParse')(lfile(), 'x.app'), err: false }, {}));
+  assert.match(gone, /^Store listing Custom listing in 1 of 2 countries Last known listing · Checked 20 Dec · default language English \(United States\) /);
+  assert.doesNotMatch(gone, /next full check/);
+  // the countries' check days: from the oldest to the newest; the change list is dated by the day first seen
+  const old = lfile();
+  old.C[2].d = '2026-12-13';
+  const two = ltext(lSec(old));
+  assert.match(two, /^Store listing Custom listing in 1 of 2 countries Checked 13 Dec – 20 Dec · next full check 27 Dec /);
+  assert.match(two, /Listing changes \(1, by the day first seen\)/);
+});
+
+test('page: the screenshot strip\'s focus ring is drawn inside it (its sides fade out when it scrolls)', () => {
+  assert.match(html, /\.lsh:focus-visible\{outline-offset:-2px;border-radius:8px\}/);
+  assert.match(html, /\.lsh\.fl\{-webkit-mask-image:/);
+});
+
+test('page: screenshot groups (Phone, Large screen, Watch) from the one list Google Play gives', () => {
+  const lGroups = L('lGroups');
+  const g = (sh) => lGroups(sh).map((x) => x.k + x.s.length).join(' ');
+  const n = (k, w, h) => Array.from({ length: k }, (_, i) => [`p${w}x${h}_${i}`, w, h]);
+  assert.equal(g([]), '');
+  assert.equal(g(n(5, 1080, 1920)), 'p5');
+  // up to 8 (not counting square ones at the end) are all phone screenshots, whatever their shape
+  assert.equal(g([...n(3, 1080, 1920), ...n(4, 1920, 1080)]), 'p7');
+  // a wide first picture (a banner), 7 phone ones, then 16 large-screen ones in two shapes
+  assert.equal(g([...n(1, 1280, 1024), ...n(7, 1080, 1920), ...n(1, 1440, 1036), ...n(7, 1080, 1490), ...n(1, 1440, 1036), ...n(7, 1080, 1490)]), 'p8 l16');
+  // square ones at the end: Watch
+  assert.equal(g([...n(5, 1080, 1920), ...n(4, 384, 384)]), 'p5 w4');
+  assert.equal(g([...n(8, 1080, 2340), ...n(12, 2560, 1600), ...n(3, 450, 450)]), 'p8 l12 w3');
+  // the shape changes after the 3rd: phone ends there
+  assert.equal(g([...n(3, 1080, 1920), ...n(10, 1920, 1200)]), 'p3 l10');
+  // all of one shape: 8 phone, the rest large screen (at most 8 a device type)
+  assert.equal(g(n(21, 1080, 1920)), 'p8 l13');
+  // sizes not known: never a new group by shape
+  assert.equal(g([...n(9, 0, 0)]), 'p8 l1');
+  // only square ones: all phone
+  assert.equal(g(n(3, 512, 512)), 'p3');
+});
+
+test('page: the listing status chip and which country is shown first', () => {
+  const lStat = (x) => J(L('lStat')(x));
+  const lSel = L('lSel');
+  const l = L('lParse')(lfile(), 'x.app');
+  assert.deepEqual(lStat(l), ['cu', 'Custom listing in 1 of 2 countries']);
+  const j = lfile();
+  // one custom listing in two countries: one listing
+  j.C.push({ c: 'br', v: VB, k: 'A', f: [] });
+  assert.deepEqual(lStat(L('lParse')(j, 'x.app')), ['cu', 'Custom listing in 2 of 3 countries']);
+  j.C.push({ c: 'mx', v: VB, k: 'B', f: [] });
+  assert.deepEqual(lStat(L('lParse')(j, 'x.app')), ['cu', 'Custom listings in 3 of 4 countries']);
+  // listings whose id could not be read count one each
+  assert.deepEqual(lStat(L('lParse')({ ...lfile(), C: [...lfile().C, { c: 'br', v: VB, k: '?', f: [] }, { c: 'mx', v: VB, k: '?', f: [] }] }, 'x.app')), ['cu', 'Custom listings in 3 of 4 countries']);
+  j.C = lfile().C.filter((r) => r.c !== 'us');
+  assert.deepEqual(lStat(L('lParse')(j, 'x.app')), ['ok', 'Same listing in 1 country']);
+  // before the first check of every country: the US only (daily); "Main listing only so far" before any country
+  assert.deepEqual(lStat(L('lParse')({ ...lfile(), next: null, C: lfile().C.slice(0, 2) }, 'x.app')), ['wt', 'US only so far']);
+  // an app gone from Google Play: no more checks, so not "so far"
+  assert.deepEqual(J(L('lStat')(L('lParse')({ ...lfile(), next: null, C: lfile().C.slice(0, 2) }, 'x.app'), { gone: { at: 1 } })), ['cu', 'Custom listing in 1 of 1 country']);
+  assert.deepEqual(lStat(L('lParse')({ ...lfile(), C: lfile().C.slice(0, 1) }, 'x.app')), ['wt', 'Main listing only so far']);
+  assert.deepEqual(lStat(L('lParse')({ ...lfile(), C: [lfile().C[0], lfile().C[3]] }, 'x.app')), ['na', 'Not available in the checked countries']);
+  // shown first: the chosen chip, else the list's chosen country when checked, else Main, else the US
+  const sel = (c, cty, ll = l) => {
+    L(`LST={id:'x.app',c:'${c}',g:''};cur='${cty}'`);
+    return lSel(ll)?.c;
+  };
+  assert.equal(sel('', ''), 'zz');
+  assert.equal(sel('', 'us'), 'us');
+  assert.equal(sel('', 'vn'), 'zz'); // not available there
+  assert.equal(sel('', 'jp'), 'zz'); // not checked
+  assert.equal(sel('in', 'us'), 'in');
+  assert.equal(sel('vn', ''), 'zz');
+  const noMain = L('lParse')({ ...lfile(), C: lfile().C.slice(1) }, 'x.app');
+  assert.equal(sel('', '', noMain), 'us');
+  assert.equal(sel('', '', L('lParse')({ ...lfile(), C: lfile().C.slice(2) }, 'x.app')), 'in');
+  assert.equal(sel('', '', L('lParse')({ ...lfile(), C: lfile().C.slice(3) }, 'x.app')), undefined);
+  assert.match(text(L('lstSec')(app, { ver: 'v1', l: L('lParse')({ ...lfile(), C: lfile().C.slice(3) }, 'x.app'), err: false }, {})), /Not available in the checked countries\. All countries/);
+  L("LST={id:'x.app',c:'',g:''};cur=''");
+});
+
+test('page: the store listing loads once per data version (one-time topics too); 404 = the note, other failures = said so and tried again when the app is opened again', async () => {
+  const id = 'x.app';
+  const calls = [];
+  let answer;
+  lctx.fetch = async (url) => {
+    calls.push(String(url));
+    return calls.length > 20 ? new Promise(() => {}) : answer();
+  };
+  const good = () => new Response(JSON.stringify(lfile()), { status: 200 });
+  L(`RT={t:'short-drama',s:'',app:'${id}'};A=[{id:'${id}',gone:null}];V='v1';ONCE=true;LC.clear();LST={id:'',c:'',g:''};cur=''`);
+  answer = good;
+  L('lstMount()');
+  assert.equal(text(lsec.innerHTML), 'Store listing Loading the store listing…');
+  await settle();
+  assert.deepEqual(calls, ['l/x.app.json?v=v1']);
+  assert.match(text(lsec.innerHTML), /^Store listing Custom listing in 1 of 2 countries /);
+  // drawn again (a country chosen): not loaded again; the country stays chosen when the whole page is drawn again
+  L("LST.c='us';lstMount()");
+  L('lstMount()');
+  await settle();
+  assert.equal(calls.length, 1);
+  assert.match(lsec.innerHTML, /data-lc="us" aria-pressed="true"/);
+  // open details and keyboard focus stay as they were
+  const focused = [];
+  lsec.querySelector = (q) => (q === '#l-all' ? { open: true } : q === 'button[data-lc="us"]' ? { focus: (o) => focused.push(o) } : null);
+  lsec.contains = () => true;
+  lctx.document.activeElement = { dataset: { lc: 'us' } };
+  L('lstMount()');
+  assert.match(lsec.innerHTML, /<details class="tv" id="l-all" open>/);
+  assert.deepEqual(JSON.parse(JSON.stringify(focused)), [{ preventScroll: true }]);
+  Object.assign(lsec, { querySelector: () => null, contains: () => false });
+  lctx.document.activeElement = null;
+  // the open state the whole page had before it was drawn again
+  L('lstMount({all:false,hist:true})');
+  assert.match(lsec.innerHTML, /<details class="tv" id="l-hist" open>/);
+  assert.doesNotMatch(lsec.innerHTML, /id="l-all" open/);
+  // newer data: loaded again with its version; the listing already shown stays until the new one arrives
+  L("V='v2';lstMount()");
+  assert.match(text(lsec.innerHTML), /Custom listing in 1 of 2 countries/);
+  await settle();
+  assert.deepEqual(calls.slice(1), ['l/x.app.json?v=v2']);
+  // a failure with a listing already shown (newer data that cannot be loaded): the listing stays
+  answer = () => new Response('busy', { status: 503 });
+  L("V='v3';lstMount()");
+  await settle();
+  assert.match(text(lsec.innerHTML), /Custom listing in 1 of 2 countries/);
+  const failing = { 'HTTP 500': () => new Response('busy', { status: 500 }), offline: () => Promise.reject(new TypeError('Failed to fetch')), 'not JSON': () => new Response('<html>', { status: 200 }) };
+  for (const [what, fail] of Object.entries(failing)) {
+    L('LC.clear()');
+    calls.length = 0;
+    answer = fail;
+    L('lstMount()');
+    await settle();
+    assert.equal(calls.length, 1, what);
+    assert.equal(text(lsec.innerHTML), 'Store listing Could not load the store listing. Open the app again or reload the page to try again.', what);
+    L('lstMount()');
+    await settle();
+    assert.equal(calls.length, 1, what);
+    // opened again: loaded again
+    answer = good;
+    L(`lRetry('${id}');lstMount()`);
+    await settle();
+    assert.equal(calls.length, 2, what);
+    assert.match(text(lsec.innerHTML), /Custom listing in 1 of 2 countries/, what);
+  }
+  // no file (404), another app's file, one without countries: the note, and no new request when opened again
+  const none = { 404: () => new Response('not found', { status: 404 }), 'another app': () => new Response(JSON.stringify({ ...lfile(), id: 'other.app' }), { status: 200 }), 'no country': () => new Response(JSON.stringify({ ...lfile(), C: [] }), { status: 200 }) };
+  for (const [what, ans] of Object.entries(none)) {
+    L('LC.clear()');
+    calls.length = 0;
+    answer = ans;
+    L('lstMount()');
+    await settle();
+    assert.equal(text(lsec.innerHTML), 'Store listing Store listing details are collected for apps of daily topics (first data after the next daily run).', what);
+    L(`lRetry('${id}');lstMount()`);
+    await settle();
+    assert.equal(calls.length, 1, what);
+  }
+  // a one-time topic (not switched to daily): no promise of data after the next daily run
+  L("TI={topics:[{id:'short-drama',track:'once'}]};LC.clear()");
+  calls.length = 0;
+  answer = none[404];
+  L('lstMount()');
+  await settle();
+  assert.equal(text(lsec.innerHTML), 'Store listing Store listings are collected only for apps of daily topics; this topic is a one-time look (Track daily adds them).');
+  // switched to daily: waiting for the next daily run
+  L("TI={topics:[{id:'short-drama',track:'daily'}]};lstMount()");
+  assert.match(text(lsec.innerHTML), /first data after the next daily run/);
+  L('TI={topics:[]}');
+  // another app's page: its own country and group
+  L(`A.push({id:'y.app',gone:null});RT.app='y.app';LST.c='us';LST.g='l';LC.clear()`);
+  answer = good;
+  L('lstMount()');
+  assert.deepEqual(J(L('[LST.id,LST.c,LST.g]')), ['y.app', '', '']);
+  await settle();
+  L("ONCE=false;RT.app=''");
+});
+
+test('page: when the file replaces the loading text above the reader, what they read stays in place (with or without the browser\'s scroll anchoring)', async () => {
+  const id = 'x.app';
+  const next = { top: 300 };
+  const top = { sec: 100 };
+  const scrolls = [];
+  // how far what follows the section moves when the file is drawn: 500 without scroll anchoring, or with it when the
+  // top of the window is inside the loading text (the anchor that is replaced); 0 where the browser kept the place
+  let moved = 500;
+  // the section with its loading text: 83 px high
+  Object.assign(lsec, { dataset: {}, nextElementSibling: { getBoundingClientRect: () => ({ top: next.top }) }, getBoundingClientRect: () => ({ top: top.sec, bottom: top.sec + 83, height: 83 }) });
+  Object.assign(lctx, { scrollBy: (x, y) => scrolls.push([x, y]) });
+  // a browser with scroll anchoring (Chrome, Edge, Firefox): the page still keeps the place where anchoring cannot
+  lctx.CSS.supports = (p, v) => p === 'overflow-anchor' && v === 'auto';
+  let answer = () => new Response(JSON.stringify(lfile()), { status: 200 });
+  lctx.fetch = async () => answer();
+  try {
+    const open = async () => {
+      L(`RT={t:'gallery',s:'',app:'${id}'};A=[{id:'${id}',gone:null}];V='v1';LC.clear();LST={id:'',c:'',g:''};cur=''`);
+      L('lstMount()'); // the loading text
+      assert.equal(lsec.dataset.ld, '1');
+      next.top = 300;
+      // the file arrives: the section grows by 500 px above what the reader looks at
+      const draw = lsec.innerHTML;
+      Object.defineProperty(lsec, 'innerHTML', { configurable: true, get: () => draw, set: (h) => { next.top = 300 + moved; Object.defineProperty(lsec, 'innerHTML', { configurable: true, writable: true, value: h }); } });
+      await settle();
+    };
+    top.sec = -200;
+    await open();
+    assert.deepEqual(scrolls, [[0, 500]]);
+    assert.equal(lsec.dataset.ld, '');
+    // a redraw of a shown listing (a chip): no compensation
+    L("LST.c='us';lstMount()");
+    assert.equal(scrolls.length, 1);
+    // most of the loading text above the window (its last 23 px in view): put back too
+    scrolls.length = 0;
+    top.sec = -60;
+    await open();
+    assert.deepEqual(scrolls, [[0, 500]]);
+    // the section's top in view, or its heading (cut by a pixel or 40): the reader sees the listing appear there; or a
+    // browser whose scroll anchoring kept the place (a pixel of rounding too): nothing
+    scrolls.length = 0;
+    for (const t of [40, -1, -40]) {
+      top.sec = t;
+      await open();
+    }
+    top.sec = -200;
+    for (const m of [0, 1, -1]) {
+      moved = m;
+      await open();
+    }
+    assert.deepEqual(scrolls, []);
+    // anchoring that moved the other way (what follows went up): put back too
+    moved = -120;
+    await open();
+    assert.deepEqual(scrolls, [[0, -120]]);
+  } finally {
+    for (const k of ['dataset', 'nextElementSibling', 'getBoundingClientRect']) delete lsec[k];
+    Object.defineProperty(lsec, 'innerHTML', { configurable: true, writable: true, value: '' });
+    delete lctx.CSS.supports;
+    L("RT.app=''");
+  }
+});
+
+test('page: a picture that fails above the window is left out without moving what the reader sees', () => {
+  const next = { top: 300 };
+  const scrolls = [];
+  Object.assign(lsec, { nextElementSibling: { getBoundingClientRect: () => ({ top: next.top }) } });
+  Object.assign(lctx, { scrollBy: (x, y) => scrolls.push([x, y]) });
+  // a picture (or the box it is in) at `top`; removing it moves what follows by `moved`
+  const el = (top, moved, extra = {}) => {
+    const x = { top, removed: false, getBoundingClientRect: () => ({ top }), remove: () => { x.removed = true; next.top += moved; }, closest: () => null, ...extra };
+    return x;
+  };
+  try {
+    const lImgErr = L('lImgErr');
+    // a screenshot above the window: what follows went up 200 px, put back
+    const shot = el(-500, -200);
+    lImgErr(shot);
+    assert.ok(shot.removed);
+    assert.deepEqual(scrolls, [[0, -200]]);
+    // the same in view (the reader sees it go), or above the window where the browser's scroll anchoring kept the place
+    scrolls.length = 0;
+    lImgErr(el(50, -200));
+    lImgErr(el(-500, 0));
+    lImgErr(el(-500, 1));
+    assert.deepEqual(scrolls, []);
+    // a feature graphic without a video: its whole box goes (275 px), put back
+    const box = el(-400, -275);
+    const fg = { tagName: 'DIV', closest: () => box };
+    const img = el(-380, 0, { closest: (s) => (s === '.lfg' ? fg : null) });
+    lImgErr(img);
+    assert.ok(box.removed);
+    assert.deepEqual(scrolls, [[0, -275]]);
+    // a video's feature graphic keeps its link, marked as having no picture, with the video caption
+    scrolls.length = 0;
+    const cap = { textContent: 'x' };
+    const fig = { querySelector: (s) => (s === 'figcaption' ? cap : null) };
+    const cls = new Set();
+    const link = { tagName: 'A', closest: () => fig, classList: { add: (c) => cls.add(c) } };
+    const vimg = el(-380, -100, { closest: (s) => (s === '.lfg' ? link : null) });
+    lImgErr(vimg);
+    assert.ok(vimg.removed);
+    assert.deepEqual([[...cls], cap.textContent], [['noimg'], L('LVC')]);
+    assert.deepEqual(scrolls, [[0, -100]]);
+    // no section on the page any more (another page was opened): nothing to keep in place
+    scrolls.length = 0;
+    delete lsec.nextElementSibling;
+    lImgErr(el(-500, -200));
+    assert.deepEqual(scrolls, []);
+  } finally {
+    delete lsec.nextElementSibling;
+  }
+});
+
+test('page: the country chip of a page without a country that is not available says so plainly', () => {
+  const j = lfile();
+  j.C[0] = { c: 'zz', d: '2026-12-20', na: 1 };
+  const h = L('lChips')(L('lParse')(j, 'x.app'), 'us');
+  assert.match(h, /data-lc="zz" aria-pressed="false" title="Not available without a country" disabled>/);
+  assert.match(h, /data-lc="vn" aria-pressed="false" title="Not available in Vietnam" disabled>/);
+  assert.doesNotMatch(h, /in No country/);
+});

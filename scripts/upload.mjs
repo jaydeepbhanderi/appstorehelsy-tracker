@@ -3,14 +3,15 @@
 //        config.json -> bunny.storageHost (for example sg.storage.bunnycdn.com) and bunny.storageZone.
 // Only changed files are sent: Bunny's file list of each folder (one request per folder) gives every file's SHA-256
 // checksum, and a local file with the same checksum is skipped (icons: by name, an app's icon file never changes).
-// So the daily installs history files (site/h, one small file per app, ~1,000-5,000) cost one list request, and only
-// the files whose content changed (new days) are uploaded, 8 at a time. When a list cannot be read, every file of
-// that folder is uploaded (as before). status.json is always uploaded, last.
-// History files of apps that are no longer in a daily topic are deleted on Bunny: only files that are not in the local
-// site/h, named like an app's file, unchanged for over a day, at most 500 per run, and only when the build vouches for
-// site/h: site/topics.json "hFiles" (the number of files scripts/build.mjs left in site/h, null when its history step
-// failed) is above 0 and the same as the files in site/h now. So a build that wrote no history files, or an older one,
-// never empties the folder.
+// So the per-app files, daily installs history (site/h) and store listing (site/l), one small file per app each
+// (~1,000-5,000), cost one list request per folder, and only the files whose content changed (new days, a listing
+// change) are uploaded, 8 at a time. When a list cannot be read, every file of that folder is uploaded (as before).
+// status.json is always uploaded, last.
+// Per-app files of apps that are no longer in a daily topic are deleted on Bunny: only files that are not in the local
+// folder, named like an app's file, unchanged for over a day, at most 500 per run (h/ and l/ together), and only when
+// the build vouches for the folder: site/topics.json "hFiles" for site/h, "lFiles" for site/l (the number of files
+// scripts/build.mjs left there, null when that step failed) is above 0 and the same as the files there now. So a build
+// that wrote no such files, or an older one, never empties the folder.
 // No request follows a redirect (the password goes only to Bunny's storage host): a redirect counts as a failed
 // request (a list: that folder is uploaded in full and nothing is deleted there; a file: tried again, as an error).
 import crypto from 'node:crypto';
@@ -27,7 +28,7 @@ export const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('h
 const timeOf = (s) => (typeof s === 'string' ? Date.parse(/Z|[+-]\d\d:?\d\d$/.test(s) ? s : `${s}Z`) : NaN);
 
 // o: { root, storageHost, storageZone, password, fetch, log, run, now, concurrency, deleteMax, retryMs }
-// Returns { uploaded: { icons, h, data }, skipped, deleted, failed: { icons, h } }.
+// Returns { uploaded: { icons, h, l, data }, skipped, deleted, failed: { icons, h, l }, lists, topicFiles, hFiles, lFiles }.
 export async function uploadSite(o) {
   const { root, storageHost, storageZone, password, run = 'local', concurrency = 8, deleteMax = 500, retryMs = 2000 } = o;
   const http = o.fetch || globalThis.fetch;
@@ -35,7 +36,7 @@ export async function uploadSite(o) {
   const now = o.now ?? Date.now();
   const site = path.join(root, 'site');
   const base = `https://${storageHost}/${encodeURIComponent(storageZone)}/`;
-  const st = { uploaded: { icons: 0, h: 0, data: 0 }, skipped: 0, deleted: 0, failed: { icons: 0, h: 0 }, lists: {} };
+  const st = { uploaded: { icons: 0, h: 0, l: 0, data: 0 }, skipped: 0, deleted: 0, failed: { icons: 0, h: 0, l: 0 }, lists: {} };
 
   async function put(rel, body) {
     for (let i = 1; ; i++) {
@@ -86,8 +87,8 @@ export async function uploadSite(o) {
     );
   }
   const files = (dir, ext) => (fs.existsSync(path.join(site, dir)) ? fs.readdirSync(path.join(site, dir)).filter((f) => !ext || f.endsWith(ext)).sort() : []);
-  const [rootL, tL, hL, iconL] = await Promise.all(['', 't/', 'h/', 'icons/'].map(list));
-  for (const [k, m] of Object.entries({ root: rootL, t: tL, h: hL, icons: iconL })) st.lists[k] = m ? m.size : null;
+  const [rootL, tL, hL, lL, iconL] = await Promise.all(['', 't/', 'h/', 'l/', 'icons/'].map(list));
+  for (const [k, m] of Object.entries({ root: rootL, t: tL, h: hL, l: lL, icons: iconL })) st.lists[k] = m ? m.size : null;
   // changed = not on Bunny with this exact content
   const changed = (m, name, buf) => !(m && m.get(name)?.sum === sha256(buf));
 
@@ -104,24 +105,30 @@ export async function uploadSite(o) {
     }
   });
 
-  // ---- Daily installs history of each app (site/h): only changed files (a failed one is tried again next time)
-  const hLocal = files('h', '.json');
-  const hTodo = [];
-  for (const f of hLocal) {
-    const buf = fs.readFileSync(path.join(site, 'h', f));
-    if (changed(hL, f, buf)) hTodo.push([f, buf]);
-    else st.skipped++;
-  }
-  await pool(hTodo, concurrency, async ([f, buf]) => {
-    try {
-      await put(`h/${f}`, buf);
-      st.uploaded.h++;
-    } catch (e) {
-      if (e.fatal) throw e;
-      st.failed.h++;
-      if (st.failed.h <= 5) log(`::warning::History file not uploaded: ${e.message}`);
+  // ---- Per-app files of folder dir (h: daily installs history, l: store listing), Bunny's list m: only changed files
+  // (a failed one is only a warning: it is tried again next time). Returns the local file names.
+  async function sendApps(dir, m, what) {
+    const local = files(dir, '.json');
+    const todo = [];
+    for (const f of local) {
+      const buf = fs.readFileSync(path.join(site, dir, f));
+      if (changed(m, f, buf)) todo.push([f, buf]);
+      else st.skipped++;
     }
-  });
+    await pool(todo, concurrency, async ([f, buf]) => {
+      try {
+        await put(`${dir}/${f}`, buf);
+        st.uploaded[dir]++;
+      } catch (e) {
+        if (e.fatal) throw e;
+        st.failed[dir]++;
+        if (st.failed[dir] <= 5) log(`::warning::${what} file not uploaded: ${e.message}`);
+      }
+    });
+    return local;
+  }
+  const hLocal = await sendApps('h', hL, 'History');
+  const lLocal = await sendApps('l', lL, 'Listing');
 
   // ---- Data: one file per topic (t/<id>.json), data.json (for pages still cached with the old address), then the
   // topic list. The page asks for all of them with ?v=<status.json uploadedAt>, and status.json is uploaded last, so a
@@ -147,40 +154,48 @@ export async function uploadSite(o) {
   await putIf(rootL, 'app.js', 'app.js', Buffer.from(app));
   await putIf(rootL, 'index.html', 'index.html', Buffer.from(shell));
 
-  // ---- History files of apps no longer in a daily topic (see the top)
-  if (hL) {
-    const local = new Set(hLocal);
-    // only names build.mjs writes (an app id + .json: never a path), and only inside h/
-    const old = [...hL].filter(([f, x]) => /^[A-Za-z0-9_.]+\.json$/.test(f) && !local.has(f) && Number.isFinite(x.at) && now - x.at > DAY).map(([f]) => f);
-    const hFiles = (() => {
-      try {
-        return JSON.parse(String(topicsBuf)).hFiles;
-      } catch {
-        return undefined;
-      }
-    })();
-    const hDir = new URL(`${base}h/`).pathname;
-    if (old.length && !(typeof hFiles === 'number' && hFiles > 0 && hFiles === hLocal.length)) {
-      log(`::warning::${old.length} history files on Bunny are not in site/h, but site/topics.json does not vouch for site/h (hFiles ${JSON.stringify(hFiles ?? null)}, site/h has ${hLocal.length} files): none deleted.`);
-    } else {
-      await pool(old.slice(0, deleteMax), concurrency, async (f) => {
-        const url = base + enc(`h/${f}`);
-        if (!new URL(url).pathname.startsWith(hDir)) return;
-        try {
-          const res = await http(url, { method: 'DELETE', headers: { AccessKey: password }, redirect: 'error', signal: AbortSignal.timeout(60000) });
-          if (res.ok || res.status === 404) st.deleted++;
-        } catch {}
-      });
+  // ---- Per-app files of apps no longer in a daily topic (see the top): h/ vouched for by hFiles, l/ by lFiles
+  const built = (() => {
+    try {
+      return JSON.parse(String(topicsBuf));
+    } catch {
+      return {};
     }
+  })();
+  let deleteLeft = deleteMax;
+  async function dropOld(dir, m, localFiles, key, what) {
+    if (!m) return;
+    const local = new Set(localFiles);
+    // only names build.mjs writes (an app id + .json: never a path), and only inside dir/
+    const old = [...m].filter(([f, x]) => /^[A-Za-z0-9_.]+\.json$/.test(f) && !local.has(f) && Number.isFinite(x.at) && now - x.at > DAY).map(([f]) => f);
+    const count = built?.[key];
+    const dirPath = new URL(`${base}${dir}/`).pathname;
+    if (old.length && !(typeof count === 'number' && count > 0 && count === localFiles.length)) {
+      log(`::warning::${old.length} ${what} files on Bunny are not in site/${dir}, but site/topics.json does not vouch for site/${dir} (${key} ${JSON.stringify(count ?? null)}, site/${dir} has ${localFiles.length} files): none deleted.`);
+      return;
+    }
+    const batch = old.slice(0, Math.max(0, deleteLeft));
+    deleteLeft -= batch.length;
+    await pool(batch, concurrency, async (f) => {
+      const url = base + enc(`${dir}/${f}`);
+      if (!new URL(url).pathname.startsWith(dirPath)) return;
+      try {
+        const res = await http(url, { method: 'DELETE', headers: { AccessKey: password }, redirect: 'error', signal: AbortSignal.timeout(60000) });
+        if (res.ok || res.status === 404) st.deleted++;
+      } catch {}
+    });
   }
+  await dropOld('h', hL, hLocal, 'hFiles', 'history');
+  await dropOld('l', lL, lLocal, 'lFiles', 'listing');
 
   // Small status file: when and by which run the page was last uploaded (handy for checking the daily job), which
   // app.js the shell loads, and what this upload sent.
-  const status = { uploadedAt: new Date(o.now ?? Date.now()).toISOString(), run, icons: st.uploaded.icons, app: appHash, sent: st.uploaded.h + st.uploaded.data, same: st.skipped, del: st.deleted };
+  const status = { uploadedAt: new Date(o.now ?? Date.now()).toISOString(), run, icons: st.uploaded.icons, app: appHash, sent: st.uploaded.h + st.uploaded.l + st.uploaded.data, same: st.skipped, del: st.deleted };
   fs.writeFileSync(path.join(site, 'status.json'), JSON.stringify(status));
   await put('status.json', fs.readFileSync(path.join(site, 'status.json')));
   st.topicFiles = topicFiles.length;
   st.hFiles = hLocal.length;
+  st.lFiles = lLocal.length;
   return st;
 }
 
@@ -211,8 +226,9 @@ if (isMain) {
   const lists = Object.entries(st.lists).filter(([, n]) => n == null).map(([k]) => k);
   console.log(
     `Uploaded to Bunny in ${Math.round((Date.now() - t0) / 1000)} s: ${st.uploaded.icons} new icons, ${st.uploaded.h} of ${st.hFiles} history files, ` +
-      `${st.uploaded.data} data and page files (${st.topicFiles} topic files), ${st.skipped} unchanged files skipped, ${st.deleted} old history files deleted` +
-      (st.failed.icons || st.failed.h ? `, failed: ${st.failed.icons} icons, ${st.failed.h} history files` : '') +
+      `${st.uploaded.l} of ${st.lFiles} listing files, ${st.uploaded.data} data and page files (${st.topicFiles} topic files), ${st.skipped} unchanged files skipped, ` +
+      `${st.deleted} old history and listing files deleted` +
+      (st.failed.icons || st.failed.h || st.failed.l ? `, failed: ${st.failed.icons} icons, ${st.failed.h} history files, ${st.failed.l} listing files` : '') +
       (lists.length ? ` (could not list ${lists.join(', ')} on Bunny: uploaded all their files)` : '') +
       (cfg.bunny.siteUrl ? ` -> ${cfg.bunny.siteUrl}` : '')
   );

@@ -1,5 +1,5 @@
-// Upload to Bunny (scripts/upload.mjs): only changed files are sent, status.json last, old history files deleted
-// safely. A stub of Bunny Storage (in memory: PUT, DELETE, folder lists with SHA-256 checksums), no network; for
+// Upload to Bunny (scripts/upload.mjs): only changed files are sent, status.json last, old history and store listing
+// files deleted safely. A stub of Bunny Storage (in memory: PUT, DELETE, folder lists with SHA-256 checksums), no network; for
 // redirects a local HTTP server (127.0.0.1 only). Also requests.json (scripts/reqlog.mjs putLog): no redirects.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -17,8 +17,9 @@ const HOST = 'sg.storage.bunnycdn.com';
 const ZONE = 'zone';
 
 // Bunny Storage stub. clock(): the time stored files get (LastChanged). failList: folders whose list answers HTTP 500.
-// extraRows: { folder: [list rows] } added to that folder's list (odd names).
-function bunny({ failList = [], noChecksum = false, latencyMs = 0, extraRows = {} } = {}) {
+// failPut: files whose upload answers HTTP 500. extraRows: { folder: [list rows] } added to that folder's list (odd
+// names).
+function bunny({ failList = [], failPut = [], noChecksum = false, latencyMs = 0, extraRows = {} } = {}) {
   const store = new Map(); // "h/x.json" -> { body, at }
   const calls = { put: [], del: [], list: [] };
   let clock = Date.now();
@@ -29,6 +30,7 @@ function bunny({ failList = [], noChecksum = false, latencyMs = 0, extraRows = {
     if (init.headers?.AccessKey !== 'pw') return new Response('', { status: 401 });
     if (latencyMs) await new Promise((r) => setTimeout(r, latencyMs));
     if (init.method === 'PUT') {
+      if (failPut.includes(p)) return new Response('busy', { status: 500 });
       store.set(p, { body: Buffer.from(init.body), at: clock });
       calls.put.push(p);
       return new Response('{"HttpCode":201}', { status: 201 });
@@ -54,9 +56,10 @@ function bunny({ failList = [], noChecksum = false, latencyMs = 0, extraRows = {
   return { fetch, store, calls, setClock: (t) => (clock = t) };
 }
 
-// A built site: index.html, topics.json, data.json, t/<topic>.json, h/<app>.json (n files), icons. built(): topics.json
-// as scripts/build.mjs writes it after a good history step (hFiles = the files it left in site/h).
-function site(n = 5) {
+// A built site: index.html, topics.json, data.json, t/<topic>.json, h/<app>.json (n files), l/<app>.json (nl files),
+// icons. built(): topics.json as scripts/build.mjs writes it after good history and store listing steps (hFiles, lFiles
+// = the files it left in site/h, site/l; lFiles null without site/l, as before the first data/listings.json).
+function site(n = 5, nl = 0) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'upload-'));
   const S = (f, s) => {
     fs.mkdirSync(path.dirname(path.join(root, 'site', f)), { recursive: true });
@@ -68,10 +71,13 @@ function site(n = 5) {
   S('t/gallery.json', '{"apps":[1]}');
   S('icons/a.webp', 'RIFF');
   for (let i = 0; i < n; i++) S(`h/app${i}.json`, JSON.stringify({ id: `app${i}`, d0: '2026-12-18', v: [i] }));
-  const built = () => S('topics.json', JSON.stringify({ gen: 1, hFiles: fs.readdirSync(path.join(root, 'site/h')).filter((f) => f.endsWith('.json')).length }));
+  for (let i = 0; i < nl; i++) S(`l/app${i}.json`, JSON.stringify({ id: `app${i}`, d: '2026-12-18', S: [`listing ${i}`] }));
+  const count = (dir) => (fs.existsSync(path.join(root, 'site', dir)) ? fs.readdirSync(path.join(root, 'site', dir)).filter((f) => f.endsWith('.json')).length : null);
+  const built = () => S('topics.json', JSON.stringify({ gen: 1, hFiles: count('h'), lFiles: count('l') }));
   return { root, S, built, rm: (f) => fs.rmSync(path.join(root, 'site', f)) };
 }
 const hOn = (B) => [...B.store.keys()].filter((k) => k.startsWith('h/')).sort();
+const lOn = (B) => [...B.store.keys()].filter((k) => k.startsWith('l/')).sort();
 const opts = (root, B, o = {}) => ({ root, storageHost: HOST, storageZone: ZONE, password: 'pw', fetch: B.fetch, log: () => {}, ...o });
 
 test('upload: the first upload sends everything, status.json last; then only changed files', async () => {
@@ -82,7 +88,7 @@ test('upload: the first upload sends everything, status.json last; then only cha
     assert.equal(r1.uploaded.h, 5);
     assert.equal(r1.uploaded.icons, 1);
     assert.deepEqual(B.calls.put.slice(-6), ['t/gallery.json', 'data.json', 'topics.json', 'app.js', 'index.html', 'status.json']);
-    assert.equal(B.calls.list.length, 4); // root, t/, h/, icons/: one list request each
+    assert.equal(B.calls.list.length, 5); // root, t/, h/, l/, icons/: one list request each
     // nothing changed: only status.json (the page's version stamp)
     B.calls.put.length = 0;
     const r2 = await uploadSite(opts(root, B));
@@ -191,6 +197,126 @@ test("upload: only names of app history files are deleted, and only in h/ (never
   }
 });
 
+test('upload: store listing files (site/l) like the history files: one list request, only changed files, a failed one only a warning', async () => {
+  const { root, S } = site(2, 3);
+  try {
+    const B = bunny();
+    const r1 = await uploadSite(opts(root, B));
+    assert.equal(r1.uploaded.l, 3);
+    assert.deepEqual(lOn(B), ['l/app0.json', 'l/app1.json', 'l/app2.json']);
+    // before the topic list that names the apps, status.json still last
+    assert.ok(B.calls.put.indexOf('l/app2.json') < B.calls.put.indexOf('topics.json'));
+    assert.equal(B.calls.put.at(-1), 'status.json');
+    // one listing file changed: only that one
+    B.calls.put.length = 0;
+    S('l/app1.json', JSON.stringify({ id: 'app1', d: '2026-12-19', S: ['a custom listing in India'] }));
+    const r2 = await uploadSite(opts(root, B));
+    assert.deepEqual(B.calls.put, ['l/app1.json', 'status.json']);
+    assert.equal(r2.uploaded.l, 1);
+    assert.equal(r2.skipped, 2 + 2 + 5); // history, listing, data and page files
+    assert.equal(r2.lFiles, 3);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'site/status.json'), 'utf8')).sent, 1);
+    // its upload fails (3 tries): a warning, the rest goes on, and it is sent again next time
+    S('l/app2.json', JSON.stringify({ id: 'app2', d: '2026-12-19', S: ['new title'] }));
+    S('topics.json', '{"gen":3}');
+    const F = bunny({ failPut: ['l/app2.json'] });
+    for (const [k, v] of B.store) F.store.set(k, v);
+    const logs = [];
+    const r3 = await uploadSite(opts(root, F, { retryMs: 1, log: (x) => logs.push(x) }));
+    assert.equal(r3.failed.l, 1);
+    assert.match(logs.join('\n'), /::warning::Listing file not uploaded: l\/app2\.json: HTTP 500/);
+    assert.ok(F.store.has('status.json') && F.store.get('topics.json').body.toString() === '{"gen":3}');
+    const r4 = await uploadSite(opts(root, B));
+    assert.equal(r4.uploaded.l, 1);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('upload: old store listing files are deleted only when site/topics.json vouches for site/l (lFiles), apart from h/; one deleteMax for both', async () => {
+  const { root, S, rm, built } = site(3, 3);
+  try {
+    const B = bunny();
+    const t0 = Date.now();
+    B.setClock(t0);
+    built();
+    await uploadSite(opts(root, B, { now: t0 }));
+    rm('l/app0.json');
+    // the build vouches for site/h only (its store listing step failed: lFiles null), an older build (no lFiles), counts
+    // that are not site/l's (3, and 0 while site/l has 2 files)
+    for (const lf of [null, undefined, 3, 0]) {
+      S('topics.json', JSON.stringify({ gen: 1, hFiles: 3, lFiles: lf }));
+      const logs = [];
+      const r = await uploadSite(opts(root, B, { now: t0 + 2 * DAY, log: (x) => logs.push(x) }));
+      assert.equal(r.deleted, 0, String(lf));
+      assert.match(logs.join('\n'), /1 listing files on Bunny are not in site\/l, but site\/topics\.json does not vouch for site\/l \(lFiles .*, site\/l has 2 files\): none deleted/, String(lf));
+    }
+    assert.deepEqual(B.calls.del, []);
+    // vouched: the old file goes
+    built();
+    await uploadSite(opts(root, B, { now: t0 + 2 * DAY }));
+    assert.deepEqual(B.calls.del, ['l/app0.json']);
+    assert.deepEqual(lOn(B), ['l/app1.json', 'l/app2.json']);
+    // h/ and l/ share the run's deleteMax (history files first)
+    rm('h/app0.json');
+    rm('h/app1.json');
+    rm('l/app1.json');
+    built();
+    B.calls.del.length = 0;
+    const r1 = await uploadSite(opts(root, B, { now: t0 + 4 * DAY, deleteMax: 2 }));
+    assert.equal(r1.deleted, 2);
+    assert.deepEqual(B.calls.del.sort(), ['h/app0.json', 'h/app1.json']);
+    const r2 = await uploadSite(opts(root, B, { now: t0 + 4 * DAY, deleteMax: 2 }));
+    assert.equal(r2.deleted, 1);
+    assert.deepEqual(lOn(B), ['l/app2.json']);
+    assert.deepEqual(hOn(B), ['h/app2.json']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('upload: no site/l folder at all: old store listing files on Bunny stay (lFiles 0 or null), with a warning', async () => {
+  const { root, S, built } = site(2);
+  try {
+    const B = bunny();
+    const t0 = Date.now();
+    B.setClock(t0);
+    for (const f of ['l/app0.json', 'l/app1.json']) B.store.set(f, { body: Buffer.from('{}'), at: t0 });
+    built();
+    assert.ok(!fs.existsSync(path.join(root, 'site/l')));
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'site/topics.json'), 'utf8')).lFiles, null);
+    for (const lf of [0, null]) {
+      S('topics.json', JSON.stringify({ gen: 1, hFiles: 2, lFiles: lf }));
+      const logs = [];
+      const r = await uploadSite(opts(root, B, { now: t0 + 3 * DAY, log: (x) => logs.push(x) }));
+      assert.equal(r.deleted, 0, String(lf));
+      assert.equal(r.lFiles, 0);
+      assert.ok(logs.includes(`::warning::2 listing files on Bunny are not in site/l, but site/topics.json does not vouch for site/l (lFiles ${lf}, site/l has 0 files): none deleted.`), logs.join('\n'));
+    }
+    assert.deepEqual(B.calls.del, []);
+    assert.deepEqual(lOn(B), ['l/app0.json', 'l/app1.json']);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('upload: only names of app listing files are deleted, and only in l/ (never a path out of it)', async () => {
+  const { root, built } = site(1, 1);
+  try {
+    const old = new Date(Date.now() - 3 * DAY).toISOString().slice(0, -1);
+    const row = (ObjectName) => ({ ObjectName, IsDirectory: false, Length: 2, LastChanged: old, Checksum: 'AA' });
+    const odd = ['../topics.json', '../h/app0.json', 'x/../../data.json', '..', '.json', 'a b.json', 'x%2F..%2Fdata.json', 'gone.app_2.json'];
+    const B = bunny({ extraRows: { 'l/': odd.map(row) } });
+    built();
+    const r = await uploadSite(opts(root, B));
+    assert.deepEqual(B.calls.del, ['l/gone.app_2.json']);
+    assert.equal(r.deleted, 1);
+    assert.ok(B.store.has('topics.json') && B.store.has('h/app0.json') && B.store.has('l/app0.json'));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('upload: a folder list that fails uploads every file of it and deletes nothing; no checksum = upload', async () => {
   const { root, rm, built } = site(4);
   try {
@@ -239,7 +365,7 @@ test('upload: 2,000 history files cost one list request; a pass with 300 changed
     const r = await uploadSite(opts(root, B));
     assert.equal(r.uploaded.h, 300);
     assert.equal(B.calls.put.length, 301); // + status.json
-    assert.equal(B.calls.list.length, 4);
+    assert.equal(B.calls.list.length, 5);
     assert.ok(Date.now() - t1 < first, `${Date.now() - t1} ms vs ${first} ms`);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -310,7 +436,7 @@ test('upload: no request follows a redirect, so the password never goes to anoth
     const o = opts(root, R, { retryMs: 1, log: (x) => logs.push(x) });
     // every folder list answers 302: each folder is uploaded in full, nothing is deleted
     const r1 = await uploadSite(o);
-    assert.deepEqual(r1.lists, { root: null, t: null, h: null, icons: null });
+    assert.deepEqual(r1.lists, { root: null, t: null, h: null, l: null, icons: null });
     assert.equal(r1.uploaded.h, 3);
     assert.equal(r1.deleted, 0);
     // DELETE answers 307: nothing deleted (and not counted)

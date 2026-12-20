@@ -6,6 +6,9 @@
 //                      pages still cached with the old address)
 //   site/h/<appId>.json  daily installs history of one app of a daily topic (from data/series.json, scripts/series.mjs
 //                      hFileOf): { id, d0, v, a?, since, upd, away? }, read by the page only on the app's own page
+//   site/l/<appId>.json  store listing of one app of a daily topic, country by country, with its conclusion (from
+//                      data/listings.json, scripts/listing.mjs pageFile), read by the page only on the app's own page;
+//                      lFiles in site/topics.json = the number of site/l/*.json files (null: not updated), like hFiles
 // One-time topics ("track": "once") come from their latest look (data/once/<id>.json, scripts/once.mjs entriesOf):
 // the same per-app fields, d1 only from two looks, d7/d30/g7 null; topic files and topics.json entries then also have
 // track, lookAt, prevLookAt and looks. A daily topic without daily data yet shows its first look the same way.
@@ -54,6 +57,7 @@ import {
 } from './geo.mjs';
 import { goneOf } from './gone.mjs';
 import { dailyRates, entriesOf, pointsOf } from './once.mjs';
+import { listingCfg, pageFile, readListings } from './listing.mjs';
 import { minutesOf } from './requests.mjs';
 import { awayMap, hFileOf, latestDay, readSeries, recordAll } from './series.mjs';
 import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
@@ -653,6 +657,49 @@ try {
 } catch (e) {
   console.log(`::warning::Daily installs history files (site/h) not updated: ${e.message}`);
 }
+
+// ---- Store listing of each app: site/l/<appId>.json (scripts/listing.mjs pageFile), the "Store listing" section of
+// the app's page, for every app of a daily topic with an entry in data/listings.json (written by the collector), with
+// "today" = the UTC day of the latest count check (the same data always gives the same files). Written only when its
+// content changed; files of other apps are deleted. A damaged or missing data/listings.json leaves site/l as it is.
+// lFiles (site/topics.json): the .json files in site/l after this step's own cleanup; null when the step failed.
+let lStat = null;
+let lFiles = null;
+try {
+  const lFile = path.join(ROOT, 'data/listings.json');
+  if (!fs.existsSync(lFile)) throw new Error('no data/listings.json yet');
+  const store = readListings(lFile);
+  if (!store) throw new Error('data/listings.json could not be read');
+  const LC = listingCfg(cfg);
+  const day = new Date(checkedAt).toISOString().slice(0, 10);
+  // installs a day (the card's numbers): fast apps are swept more often, so their next check comes sooner
+  const momentum = new Map(list.map(({ e }) => [e.id, e.d1 ?? e.d7 ?? e.est ?? 0]));
+  // apps gone from Google Play: their last known listing, with no next check
+  const goneIds = new Set(list.filter(({ e }) => e.gone).map(({ e }) => e.id));
+  const lDir = path.join(site, 'l');
+  fs.mkdirSync(lDir, { recursive: true });
+  const want = new Map();
+  for (const id of [...hIds].sort()) {
+    if (!/^[A-Za-z0-9_.]+$/.test(id) || !Object.hasOwn(store.apps, id)) continue; // an app id is a package name: never a path
+    const f = pageFile(store.apps[id], { id, today: day, cfg: LC, store, momentum, gone: goneIds.has(id) });
+    if (f) want.set(`${id}.json`, JSON.stringify(f));
+  }
+  lStat = { files: want.size, wrote: 0, removed: 0 };
+  for (const [f, text] of want) {
+    const p = path.join(lDir, f);
+    if (fs.existsSync(p) && fs.readFileSync(p, 'utf8') === text) continue;
+    fs.writeFileSync(p, text);
+    lStat.wrote++;
+  }
+  for (const f of fs.readdirSync(lDir)) {
+    if (want.has(f)) continue;
+    fs.rmSync(path.join(lDir, f), { force: true, recursive: true });
+    lStat.removed++;
+  }
+  lFiles = fs.readdirSync(lDir).filter((f) => f.endsWith('.json')).length;
+} catch (e) {
+  console.log(`::warning::Store listing files (site/l) not updated: ${e.message}`);
+}
 const def = files[cfg.defaultTopic] ? cfg.defaultTopic : allTopics[0]?.id ?? null;
 // GitHub minutes (rough, scripts/requests.mjs minutesOf): per topic "mins" = its minutes a day in the daily crawling
 // (one-time topics: what "Track daily" would add); "minutes" = the daily crawling's total a day and a month, the
@@ -661,10 +708,10 @@ const mp = minutesOf(allTopics, cfg, (t) => index.find((x) => x.id === t.id)?.n 
 for (const x of index) x.mins = mp.per[x.id] ?? null;
 const minutes = { day: mp.day, month: mp.month, budget: mp.budget, free: mp.free };
 // repo: "owner/name" of the GitHub repository (config.json "repo"): the page's topic requests are issues there.
-// hFiles: the site/h files of this build (above), read by upload.mjs.
+// hFiles, lFiles: the site/h and site/l files of this build (above), read by upload.mjs.
 fs.writeFileSync(
   path.join(site, 'topics.json'),
-  JSON.stringify({ gen: latest, chk: checkedAt, snaps: hist.snaps.length, first: hist.snaps[0] ?? null, def, run, topics: index, repo: cfg.repo || null, minutes, hFiles })
+  JSON.stringify({ gen: latest, chk: checkedAt, snaps: hist.snaps.length, first: hist.snaps[0] ?? null, def, run, topics: index, repo: cfg.repo || null, minutes, hFiles, lFiles })
 );
 // Pages still cached with the old address load data.json: the gallery topic (or the first one).
 const old = files.gallery || (def && files[def]);
@@ -673,5 +720,6 @@ console.log(
   `site/topics.json: ${index.map((x) => `${x.id} ${x.n} apps (found today ${x.today}${x.gone ? `, ${x.gone} gone from Google Play` : ''})`).join(', ')}; ${list.length} apps in all, ` +
     `${hist.snaps.length} snapshots` +
     (geoOut ? `, country andaaj ${JSON.stringify(geoOut.n)}` : '') +
-    (hStat ? `; site/h: ${hStat.files} apps with daily history (${hStat.wrote} written, ${hStat.removed} removed)` : '')
+    (hStat ? `; site/h: ${hStat.files} apps with daily history (${hStat.wrote} written, ${hStat.removed} removed)` : '') +
+    (lStat ? `; site/l: ${lStat.files} apps with a store listing (${lStat.wrote} written, ${lStat.removed} removed)` : '')
 );

@@ -39,7 +39,8 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
 - **View: Grid / Details**: Details = table (Total, Daily, 7-day avg, Growth, 30 divas ni nani line, Released, Updated,
   Rating, chart kram, New apps ma Found). Rang = row ni dabi baaju ni patti. Pasand browser ma yaad rahe chhe.
 - **App details page** (tile ke row dabavo): moto icon, "Open on Google Play", app id, badha aankda (Daily ni rit ane Google
-  no chhello count update), roj na install no chart, desh pramane andaaj nu table, desh pramane Top Free chart kram (▲/▼) ane
+  no chhello count update), roj na install no chart, **store listing** (icon, screenshots, custom listing ane desh pramane
+  listing; niche "Store listing" juo), desh pramane andaaj nu table, desh pramane Top Free chart kram (▲/▼) ane
   search kram, ane "Why in this topic". "← Back", Esc ke browser Back thi list ma e j jagya e paachha (e j vibhag, desh, sort).
 - Banne vibhag ma desh na tab (🌍 All countries, 🇮🇳 India, ...) ane desh pramane install no andaaj (niche juo).
   Desh na tab ma te desh na chart/search ma dekhati apps, ane tracker e je apps te desh na chart ke search ma shodhi te.
@@ -171,6 +172,72 @@ Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to Bunn
   kadheli `goneSure`).
   Kod: `scripts/gone.mjs`.
 
+## Store listing (icon, screenshots, custom listing)
+
+App details page par "Daily installs" pachhi **Store listing** vibhag (khali roj na topic ni apps mate):
+
+- **Upar ni line**: "Custom listings in 3 of 12 countries" / "Same listing in 8 countries" / "Main listing only so far" /
+  "Not available in the checked countries", tapas ni tarikh (desh alag alag divase tapasaya hoy to pehli ane chhelli,
+  jem ke "Checked 13 Dec – 20 Dec"), aavti puri tapas ane main listing ni **default bhasha**. Google Play mathi hati
+  gayeli app nu chhellu listing dekhay chhe, aavti tapas nahi.
+- **Taaran (bullets)**: tool pote lakhe chhe, code na niyam thi (AI nahi, 0 token):
+  - kaya desh ma custom store listing chhe ane kaya desh ma main listing;
+  - darek custom listing ma main thi shu alag chhe, mahatva na kram ma: naam, icon, screenshots, short description,
+    feature graphic, video, description, bhasha (jem ke "United States: new title …, new icon, 24 screenshots (none
+    shared with the main listing) …");
+  - custom listing ma sauthi vadhu shu badlay chhe ("Changed most in its custom listings: icon (3 of 3) …");
+  - chhella 30 divas ma dekhayela listing badlav (tarikh = tapas ma pehli vaar dekhayo te divas);
+  - main listing ni default bhasha. Jem ke Bangla Calendar: Bangla. English version na hoy to English vala ne Google nu
+    translation dekhay chhe, ane page mool bhasha nu short description pan batave chhe.
+- **Desh na button**: Main + darek tapaselo desh. Akshar (A, B, C) = custom listing; sarkho akshar = sarkhu listing.
+  Button dabavo etle te desh nu listing card dekhay chhe.
+- **Listing card**: icon, naam, short description, bhasha, kyare thi dekhay chhe, description ketla akshar nu, main thi shu
+  alag chhe, feature graphic (promo video hoy to YouTube link) ane **screenshots** (Phone / Large screen / Watch).
+- Niche **All countries** (desh pramane table) ane **Listing changes** (badlav no itihas).
+
+Data kevi rite aave chhe:
+
+- Roj na run ma install aankda mate app nu page pehla thi aave chhe; temathi j listing pan levay chhe, **vadhara request
+  vagar** (saamanya rite US nu listing).
+- Biija desh varafarti tapasay chhe (**sweep**): darek app mate `config.json` → `listing.countries` na 12 desh, app na
+  Top Free chart na desh (kul vadhu ma vadhu 16), ane "koi desh nahi" (Google Play nu **main listing**). Roj 1,000 ke
+  tethi vadhu install vali app dar 7 divase (pachhi thi moti thayeli app pan), baki dar 21 divase.
+  Kram: pehla jena roj na listing ma badlav dekhayo te apps (tapas na j divase, tapas pachhi dekhayo hoy to bija divase),
+  pachhi kadi na tapaseli apps (moti pehla), pachhi jemno samay thai gayo te.
+- Maryada: moto run ma review pachhi vadhu ma vadhu 1,000 request / 8 minute, dar 3 kalak vala run ma 200 request /
+  2 minute (`config.json` → `listing`). Pehli vaar badhi apps (~850) tapasta lagbhag 6 divas laage chhe.
+- Google "too many requests" (429) ke "busy" (503) kahe to te run ma khali listing ni tapas atke chhe; run nu baaki kaam
+  chale chhe ane run fail nathi thato.
+- Ek desh nu page vaarvaar na khule (ke tenu listing vanchay nahi) to app bija divase tapaseli ganay chhe; te desh nu
+  junu listing rahe chhe. Koi page j na khule (network) to kai tapaseli ganatu nathi.
+- Run na mota bhag na page (70% thi vadhu ane 30 thi vadhu) "not found" kahe to te Google ni khaami ganay chhe: te
+  "not available" tarike save nathi thata, listing ni tapas atke chhe ane apps pachhi fari tapasay chhe.
+- Ek badlav (jem ke navu naam) badha desh ma dekhay to **Listing changes** ma te ek j line ma dekhay chhe (badha desh
+  sathe, pehla dekhayo te divas).
+- **Main listing** vaanchan na kram pramane nakki thay chhe (darek vaanchan ne kram number male chhe): je desh pehla
+  main listing batavtu hatu ane have biju batave, ke kadi na joyelu listing dekhay, tyare Main badlay chhe. Google
+  badha desh ma ek sathe nathi pahonchtu: koi desh pachhal hoy (junu listing batave) ane biju desh te j divase ke
+  aagla divase haju Main batave, to Main nathi badlatu. "Seen since" = je tapas ma Main aavtu dekhayu te divas (tapas
+  vachche aavyu hoy to thodo modo). Durlabh kissa: listing thoda kalak mate badlai ne pachhu aave ane ek desh ghano modo
+  (8-10 kalak) hoy, to Main ketlak divas junu listing batavi shake; pachhi ni tapas ma pachhu sachu thai jaay chhe.
+- **Custom listing kevi rite oolkhay chhe**: Play page ma ek chhupo listing id hoy chhe: `0` = main listing, biju koi pan =
+  custom listing. Andaaj nathi. "Koi desh nahi" vali tapas hamesha main listing aape chhe (run na log ma `zzMain`).
+- **Default bhasha**: ek evi bhasha (`hl=gsw`) ma page mangay chhe jema koi app nu listing nathi hotu; tyare Google mool
+  (default) bhasha nu listing aape chhe, translation vagar.
+- **Icon**: custom listing ma icon nu link alag hoy pan chitra e j hoy evu bane chhe. Tracker nana (64 px) chitra
+  sarkhave chhe (run dith vadhu ma vadhu 30 jodi); sarkhu hoy to "new icon" nathi ganatu.
+
+Je **nathi** dekhatu (koi pan bahar thi joi shaktu nathi):
+
+- Google Ads, search keyword, khas link (`&listing=`) ane juna (inactive) user mate na custom listing, ane store listing
+  experiments (A/B test). Page ni niche aa note chhe.
+- Ek-vaar na topic (jem ke Short drama) ni apps nu listing tapasatu nathi: page par note aave chhe.
+- Aakhu description save ke batavatu nathi: khali tenu lambai ane farak padyo ke nahi.
+- Screenshot na group (Phone / Large screen / Watch) andaaj chhe: Google nu web page device nathi kahetu.
+
+Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.json` (darek app ek line), page mate
+`site/l/<appId>.json` (git ma nahi, khali Bunny par).
+
 ## Samay-patrak (India samay)
 
 | Samay (India) | UTC | Kaam |
@@ -266,6 +333,8 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
   badha search ke badha chart fail thay to moto run atke chhe (te no data save nathi thato; pachhi na 3 kalak vala run,
   pehla 01:17, fari prayatn kare chhe, ane run nu baki kaam chale chhe). List request mate vadhu ma vadhu 40 minute (`config.json` → `discovery.listMaxMinutes`), app page 56 minute sudhi.
 - Vadhu bachava: `minInstallsOld` vadharo, ke search shabd ochha karo (Claude ne kaho).
+- Store listing ni tapas: moto run ma vadhu ma vadhu 8 minute (1,000 request), dar 3 kalak vala run ma 2 minute (200
+  request); roj nu listing app page mathi j aave chhe, vadhara request vagar (upar "Store listing" juo).
 - Ek-vaar (Once) na topic roj na minute nathi vaparta: khali umerti vakhte ane "Refresh" vakhte ~5–10 minute.
 - Andaaj (`scripts/requests.mjs` → `minutesOf`): page ane issue no jawab roj na minute batave chhe. Public repo ma maryada
   nathi; repo pachhi private karo to `"publicRepo": false` karo, tyare 2,000 (ke `minutesBudget`) thi vadhu thay evo roj no
@@ -287,11 +356,13 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/ticks.mjs` | Google na aankda na update parthi roj na install; `scripts/ticks.test.mjs` tena test |
 | `scripts/series.mjs` | Roj na install no lambo itihas `data/series.json` (darek app, darek divas) ane page ni `site/h/<appId>.json`; `scripts/series.test.mjs` |
 | `scripts/gone.mjs` | Google Play parthi nikli gayeli apps (not found, removed, kyare bhulvi); `scripts/gone.test.mjs` |
-| `scripts/build.mjs` | Page no data: `site/topics.json` (topic list), `site/t/<topic>.json` (darek topic ni apps) ane `site/h/<appId>.json` (ek app no roj na install no itihas) |
+| `scripts/listing.mjs` | Store listing: Play page mathi listing (icon, screenshots, naam, bhasha, listing id), desh pramane tapas (sweep), icon sarkhamani ane page nu taaran; `scripts/listing.test.mjs` |
+| `scripts/build.mjs` | Page no data: `site/topics.json` (topic list), `site/t/<topic>.json` (darek topic ni apps), `site/h/<appId>.json` (ek app no roj na install no itihas) ane `site/l/<appId>.json` (ek app nu store listing ane taaran) |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe, khali badleli file (Bunny no SHA-256 checksum); `index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`. `scripts/upload.test.mjs` |
 | `scripts/geo.mjs` | Desh pramane install no andaaj; `scripts/geo.test.mjs` tena test (`npm test`) |
 | `site/index.html` | Tool nu page |
 | `data/apps.json` | Followed apps (darek app na topic, kyare ane kyathi mali) |
+| `data/listings.json` | Store listing: darek app (ek line) na desh, listing na version (image link, naam, short description, bhasha) ane badlav no itihas |
 | `data/seen.json` | Tapaseli pan topic ma na aaveli apps (45 divas yaad, fari tapasvani jarur nahi), ane topic mathi nikleli apps kyare mali hati (`left`, 1 varas) |
 | `data/topics-state.json` | Darek topic kyare sharu thayo, tena niyam/search shabd ni chhaap (badlay to tracker jaane chhe), off kyare thayo |
 | `data/` (baaki) | Itihas: install aankda, chart kram, desh no andaaj. Roj GitHub pote save kare chhe. |

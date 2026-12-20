@@ -1,6 +1,7 @@
 // scripts/build.mjs on a small made-up data set (with real counts of 18-19 Dec 2026), in a temporary copy of the repo
 // (its scripts, config.json and the fixture topics): the card's daily number (site/t/<topic>.json d1, df, da) is the
-// latest bar of the app's chart (site/h/<appId>.json), and site/topics.json "hFiles" (read by upload.mjs).
+// latest bar of the app's chart (site/h/<appId>.json), and site/topics.json "hFiles" (read by upload.mjs); the store
+// listing files (site/l/<appId>.json, from data/listings.json made here with scripts/listing.mjs) and "lFiles".
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,6 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { newStore, readListings, recordSnap, serializeListings } from './listing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NOW = Date.UTC(2026, 11, 19, 10, 5, 1); // the latest check (a quick pass)
@@ -107,6 +109,132 @@ test('build: hFiles counts the site/h files left after the cleanup; a damaged da
     const ai = d.card('com.ai.gallery.android');
     assert.deepEqual([ai.d1, ai.df], [6971, 1]);
     assert.equal(d.card('photo.album.galleryvault.photogallery').d1, 238);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Store listings of the made-up apps (listingOf form). Listing days are UTC days; the build's "today" is the day of
+// the latest check (19 Dec).
+const TODAY = '2026-12-19';
+const YDAY = '2026-12-18';
+const L = (o = {}) => ({ lid: '0', loc: 'en-US', mt: null, t: 'Gallery', s: 'Photos and videos', dh: '0123456789', dn: 900, ic: 'icon-main', fg: 'fg-main', vd: null, sh: [['shot-1', 1080, 1920], ['shot-2', 1080, 1920]], ...o });
+function writeListings(dir, fill, store = newStore()) {
+  fill(store);
+  fs.writeFileSync(path.join(dir, 'data/listings.json'), serializeListings(store));
+}
+const lList = (dir) => (fs.existsSync(path.join(dir, 'site/l')) ? fs.readdirSync(path.join(dir, 'site/l')).sort() : []);
+
+test('build: site/l files for the apps of daily topics with a store listing, written only when changed, others removed; lFiles counts them', () => {
+  const dir = mkRoot();
+  try {
+    // before the first daily run with store listings: no data/listings.json, no site/l, lFiles null
+    const b0 = build(dir);
+    assert.match(b0.out, /::warning::Store listing files \(site\/l\) not updated: no data\/listings\.json yet/);
+    assert.equal(b0.topics.lFiles, null);
+    assert.ok(!fs.existsSync(path.join(dir, 'site/l')));
+    writeListings(dir, (s) => {
+      // swept yesterday: the main listing without a country and in the US (today's daily page), a custom listing in India
+      const id = 'com.ai.gallery.android';
+      recordSnap(s, id, 'zz', L(), YDAY);
+      recordSnap(s, id, 'us', L(), TODAY);
+      recordSnap(s, id, 'in', L({ lid: '4851230987', t: 'Gallery India', ic: 'icon-in' }), YDAY);
+      s.apps[id].sw = YDAY;
+      // only today's daily page so far
+      recordSnap(s, 'x.first', 'us', L({ t: 'First' }), TODAY);
+      // in the store but not in a daily topic: no file
+      recordSnap(s, 'not.followed', 'us', L(), TODAY);
+    });
+    const b1 = build(dir);
+    assert.match(b1.out, /site\/l: 2 apps with a store listing \(2 written, 0 removed\)/);
+    assert.equal(b1.topics.lFiles, 2);
+    assert.deepEqual(lList(dir), ['com.ai.gallery.android.json', 'x.first.json']);
+    const f = readJ(dir, 'site/l/com.ai.gallery.android.json');
+    assert.deepEqual([f.id, f.d], ['com.ai.gallery.android', TODAY]);
+    assert.deepEqual(f.C.map((r) => [r.c, r.k]), [['zz', 'M'], ['us', 'M'], ['in', 'A']]);
+    assert.deepEqual(f.C.find((r) => r.c === 'in').f, ['t', 'ic']);
+    assert.match(f.S[0], /^Custom store listing in 1 of 2 checked countries: India\./);
+    assert.ok(f.next > YDAY); // the next sweep (21 days for a slow app, 7 for a fast one)
+    const x = readJ(dir, 'site/l/x.first.json');
+    assert.equal(x.next, null); // never swept
+    assert.ok(x.S.length >= 1 && x.S.every((t) => typeof t === 'string'));
+    // the same data: no file rewritten
+    const t0 = fs.statSync(path.join(dir, 'site/l/x.first.json')).mtimeMs;
+    assert.match(build(dir).out, /site\/l: 2 apps with a store listing \(0 written, 0 removed\)/);
+    assert.equal(fs.statSync(path.join(dir, 'site/l/x.first.json')).mtimeMs, t0);
+    // a new title in the US: only that app's file
+    writeListings(dir, (s) => recordSnap(s, 'x.first', 'us', L({ t: 'First Pro' }), TODAY), readListings(path.join(dir, 'data/listings.json')));
+    assert.match(build(dir).out, /site\/l: 2 apps with a store listing \(1 written, 0 removed\)/);
+    assert.deepEqual(readJ(dir, 'site/l/x.first.json').H.map((h) => h.f), [['t']]);
+    // an app no longer in a daily topic loses its file, a stray file goes too; an id that is not a package name never
+    // becomes a path: a card of a daily topic with counts and a store listing, but no file (build.mjs skips it)
+    fs.writeFileSync(path.join(dir, 'site/l/gone.app.json'), '{}');
+    fs.writeFileSync(path.join(dir, 'site/l/notes.txt'), 'x');
+    const apps = readJ(dir, 'data/apps.json');
+    delete apps['x.first'].topics;
+    apps['../x.stall'] = { ...apps['x.stall'] };
+    fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
+    for (const f of ['data/ticks.json', 'data/history.json']) {
+      const j = readJ(dir, f);
+      j.apps['../x.stall'] = j.apps['x.stall'];
+      fs.writeFileSync(path.join(dir, f), JSON.stringify(j));
+    }
+    const st = readListings(path.join(dir, 'data/listings.json'));
+    st.apps['../x.stall'] = structuredClone(st.apps['com.ai.gallery.android']);
+    fs.writeFileSync(path.join(dir, 'data/listings.json'), serializeListings(st));
+    const b3 = build(dir);
+    assert.ok(b3.card('../x.stall'));
+    assert.match(b3.out, /site\/l: 1 apps with a store listing \(0 written, 3 removed\)/);
+    assert.equal(b3.topics.lFiles, 1);
+    assert.deepEqual(lList(dir), ['com.ai.gallery.android.json']);
+    assert.ok(!fs.existsSync(path.join(dir, 'site/x.stall.json')));
+    assert.ok(!fs.existsSync(path.join(dir, 'x.stall.json')));
+    assert.ok([...lList(dir), ...hList(dir)].every((f) => /^[A-Za-z0-9_.]+\.json$/.test(f)));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('build: an app gone from Google Play keeps its last store listing, with no next check and no "follow" promise', () => {
+  const dir = mkRoot();
+  try {
+    const apps = readJ(dir, 'data/apps.json');
+    for (const id of ['x.first', 'x.stall']) Object.assign(apps[id], { removed: true, missAt: U(17, 5) });
+    fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
+    writeListings(dir, (s) => {
+      // swept long ago; never swept (its daily page only)
+      for (const cc of ['zz', 'us', 'in']) recordSnap(s, 'x.stall', cc, L(), '2026-11-20');
+      s.apps['x.stall'].sw = '2026-11-20';
+      recordSnap(s, 'x.first', 'us', L({ t: 'First' }), '2026-12-16');
+      // still on Google Play: next check as usual
+      recordSnap(s, 'com.ai.gallery.android', 'us', L(), '2026-11-20');
+      s.apps['com.ai.gallery.android'].sw = '2026-11-20';
+    });
+    const b = build(dir);
+    assert.ok(b.card('x.stall').gone && b.card('x.first').gone);
+    assert.equal(readJ(dir, 'site/l/x.stall.json').next, null);
+    const first = readJ(dir, 'site/l/x.first.json');
+    assert.equal(first.next, null);
+    assert.ok(!first.S.some((t) => /follow|so far|not finished/.test(t)), first.S.join(' | '));
+    assert.equal(readJ(dir, 'site/l/com.ai.gallery.android.json').next, TODAY);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('build: a damaged data/listings.json leaves site/l as it is (lFiles null: upload.mjs then deletes nothing in l/)', () => {
+  const dir = mkRoot();
+  try {
+    writeListings(dir, (s) => recordSnap(s, 'x.first', 'us', L(), TODAY));
+    assert.equal(build(dir).topics.lFiles, 1);
+    fs.writeFileSync(path.join(dir, 'data/listings.json'), '{"v":1,"apps":{"x.first":[]}}\n');
+    const d = build(dir);
+    assert.match(d.out, /::warning::Store listing files \(site\/l\) not updated: data\/listings\.json could not be read/);
+    assert.equal(d.topics.lFiles, null);
+    assert.deepEqual(lList(dir), ['x.first.json']);
+    // the rest of the build as usual
+    assert.equal(d.topics.hFiles, 4);
+    assert.equal(d.card('com.ai.gallery.android').d1, 4723);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

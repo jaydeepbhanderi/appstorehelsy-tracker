@@ -136,6 +136,33 @@
       "com.huawei.smarthome"
     ]
   },
+  "listing": {
+    "countries": [
+      "us",
+      "in",
+      "br",
+      "id",
+      "de",
+      "gb",
+      "mx",
+      "tr",
+      "vn",
+      "ph",
+      "jp",
+      "eg"
+    ],
+    "maxCountries": 16,
+    "everyDays": 7,
+    "slowEveryDays": 21,
+    "fastMinDaily": 1000,
+    "perRun": 1000,
+    "maxMinutes": 8,
+    "quickPerRun": 200,
+    "quickMaxMinutes": 2,
+    "gapMs": 350,
+    "historyKeep": 60,
+    "iconChecks": 30
+  },
   "rankTop": 30,
   "chartNum": 200,
   "similarFromTop": 60,

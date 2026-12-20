@@ -307,9 +307,15 @@ test('dailyMinutes: 7 quick passes a day; rotating searches daily with searchGro
   assert.ok(groups > D({ searchRotateDays: 3 }));
   // the same searches as all in the full run, but 7 of 8 groups in the quick passes, which ask faster
   assert.ok(groups < D({ searchRotateDays: 1 }));
-  // the counts of 7 quick passes: about 75% of 1,000 apps each, 0.55 s a page (and the full run's pages)
-  const pages = (1000 * 1.1 * 0.36 + 7 * 1000 * 0.75 * 0.55) / 60;
+  // the counts of 7 quick passes: about 75% of 1,000 apps each, 0.55 s a page (and the full run's pages), and the
+  // store listing pages: 12 countries and the page without a country, once in 7 to 21 days (14 on average), 0.45 s
+  const listing = (1000 * 13 * 0.45) / 14;
+  const pages = (1000 * 1.1 * 0.36 + 7 * 1000 * 0.75 * 0.55 + listing) / 60;
   assert.ok(Math.abs(D({ searchRotateDays: 1, searchGroups: 8 }, 1000) - groups - pages) <= 1);
+  // config.json "listing": no listing countries and rare sweeps leave about the full run and quick pass minutes
+  const L = (o) => dailyMinutes(t, { ...cfg, listing: o }, { members: 1000 });
+  assert.ok(Math.abs(L({}) - L({ countries: [], everyDays: 1000, slowEveryDays: 1000 }) - listing / 60) <= 1);
+  assert.ok(L({ maxCountries: 4 }) < L({}));
 });
 
 test('requests.json for the page (scripts/reqlog.mjs): final result per request, newest first', async () => {

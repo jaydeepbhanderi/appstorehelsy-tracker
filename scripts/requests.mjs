@@ -16,6 +16,7 @@
 // from the request, so no ReDoS).
 import crypto from 'node:crypto';
 import { isFixedSearch, searchJobs } from './discover.mjs';
+import { listingCfg } from './listing.mjs';
 import { SPLIT_PARTS, compile, isDaily, prefilter } from './topics.mjs';
 
 export const ACTIONS = { add: 'New topic', refresh: 'Refresh', 'daily-on': 'Track daily', 'daily-off': 'Stop daily', remove: 'Remove' };
@@ -372,13 +373,16 @@ export const QUICK_PASSES = 7;
 // Rough extra GitHub minutes a day of one more daily topic: its part of the full run (its core, rank-term and local
 // searches, its share of the rotating searches, the Top free charts of chart categories no other daily topic has, its
 // app pages) and of the quick passes (the new-apps and movers charts of those categories, quick and local searches,
-// the rest of its rotating searches, its install counts). The rotating searches are made once in searchRotateDays
-// days: with discovery.searchGroups spread over all the day's runs (scripts/slots.mjs), else in the full run.
+// the rest of its rotating searches, its install counts), and its store listing pages (scripts/listing.mjs: each app's
+// page without a country and in each listing country, once in listing.everyDays to slowEveryDays days, on average in
+// their middle). The rotating searches are made once in searchRotateDays days: with discovery.searchGroups spread
+// over all the day's runs (scripts/slots.mjs), else in the full run.
 // Speeds: the full run 1.6 s per list request (one at a time, 0.4 s apart, with the 429 pauses) and 0.36 s per app page
 // (3 at a time), measured on the GitHub run of 19 Dec 2026 (3 topics, ~1,000 apps, 35 minutes); a quick pass about
 // 1 s per list request (one at a time, 0.6 s apart) and 0.55 s per count (2 at a time, 0.3 s apart), counting about
 // 75% of the apps (apps with few daily installs, about a third of them on 19 Dec 2026, only every
-// counts.slowEveryHours, 9: 2 of the 7 passes).
+// counts.slowEveryHours, 9: 2 of the 7 passes); a store listing page about 0.45 s (2 at a time, listing.gapMs 0.35 s
+// apart).
 export function dailyMinutes(topic, cfg, { members = 300, otherCats = [] } = {}) {
   const f = topic.find || {};
   const C = cfg.countries || {};
@@ -395,7 +399,9 @@ export function dailyMinutes(topic, cfg, { members = 300, otherCats = [] } = {})
   const quick = QUICK_PASSES * ((f.quickTerms || []).length * (C.quickSearch || ['us']).length + (f.local || []).length + discCharts) + quickRot;
   const listSec = full * 1.6 + quick * 1;
   const pageSec = members * 1.1 * 0.36 + QUICK_PASSES * members * 0.75 * 0.55;
-  return Math.max(1, Math.round((listSec + pageSec) / 60));
+  const L = listingCfg(cfg);
+  const listingSec = (members * (Math.min(L.countries.length, L.maxCountries) + 1) * 0.45) / Math.max(1, (L.everyDays + L.slowEveryDays) / 2);
+  return Math.max(1, Math.round((listSec + pageSec + listingSec) / 60));
 }
 
 // GitHub minutes of the daily crawling (rough; a private repository has 2,000 free minutes a month): every daily
