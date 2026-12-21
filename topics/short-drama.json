@@ -2,7 +2,7 @@
   "id": "short-drama",
   "label": "short drama",
   "on": true,
-  "track": "once",
+  "track": "daily",
   "order": 4,
   "about": "Apps with \"shorts\", \"drama\", \"reels\", \"daily episodes\" in their name (Google Play search: shorts, drama, reels, daily episodes). Apps older than 30 days only from 100,000 installs.",
   "find": {
