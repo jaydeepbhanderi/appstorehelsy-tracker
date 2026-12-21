@@ -6,156 +6,156 @@
     "calendar": "calendar",
     "message": "messages"
   },
-  "date": "2026-12-20",
-  "at": 1797792843294,
-  "terms": 50,
-  "search": 191,
+  "date": "2026-12-21",
+  "at": 1797815760405,
+  "terms": 117,
+  "search": 272,
   "searchFail": 0,
-  "searchHits": 4722,
+  "searchHits": 6781,
   "chart": 176,
   "chartFail": 0,
-  "chartHits": 35193,
+  "chartHits": 35194,
   "similar": 60,
   "similarFail": 0,
   "developers": 69,
   "developersFail": 0,
-  "details": 923,
+  "details": 937,
   "detailsFail": 0,
   "removed": 0,
-  "newApps": 3,
-  "newIcons": 3,
+  "newApps": 8,
+  "newIcons": 8,
   "topics": {
     "gallery": {
-      "search": 93,
+      "search": 115,
       "searchFail": 0,
-      "searchHits": 1907,
-      "members": 268,
-      "joined": 1,
-      "found": 1,
-      "left": 0,
-      "jobs": 93,
-      "terms": 28
-    },
-    "calendar": {
-      "search": 64,
-      "searchFail": 0,
-      "searchHits": 1852,
-      "members": 476,
-      "joined": 0,
-      "found": 0,
-      "left": 0,
-      "jobs": 64,
-      "terms": 20
-    },
-    "message": {
-      "search": 34,
-      "searchFail": 0,
-      "searchHits": 963,
-      "members": 176,
+      "searchHits": 2414,
+      "members": 270,
       "joined": 2,
       "found": 2,
       "left": 0,
-      "jobs": 34,
-      "terms": 2
+      "jobs": 115,
+      "terms": 50
+    },
+    "calendar": {
+      "search": 100,
+      "searchFail": 0,
+      "searchHits": 2875,
+      "members": 478,
+      "joined": 4,
+      "found": 4,
+      "left": 2,
+      "jobs": 100,
+      "terms": 54
+    },
+    "message": {
+      "search": 57,
+      "searchFail": 0,
+      "searchHits": 1492,
+      "members": 178,
+      "joined": 2,
+      "found": 2,
+      "left": 0,
+      "jobs": 57,
+      "terms": 13
     }
   },
   "ci": true,
-  "event": "workflow_dispatch",
+  "event": "schedule",
   "listing": {
-    "snaps": 436,
+    "snaps": 926,
     "miss": 0,
     "changed": 0,
-    "apps": 920,
+    "sweep": {
+      "due": 812,
+      "apps": 68,
+      "req": 901,
+      "ok": 901,
+      "fail": 0,
+      "na": 0,
+      "dropped": 0,
+      "changed": 0,
+      "stop": "time limit",
+      "zz": 104,
+      "zzMain": 88,
+      "late": 0,
+      "min": 8
+    },
+    "icons": {
+      "pairs": 0,
+      "same": 0,
+      "diff": 0,
+      "fail": 0
+    },
+    "dropped": 2,
+    "apps": 926,
     "wrote": true
   },
   "base": [],
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1797805288934,
-    "mode": "quick",
+    "at": 1797815760434,
+    "mode": "daily",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15661
+        "rows": 15362
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8489
-      },
-      "search": {
-        "req": 93,
-        "ok": 93,
-        "fail": 0,
-        "rows": 2469
-      },
-      "rot": {
-        "req": 108,
-        "ok": 107,
-        "fail": 1,
-        "rows": 2398
+        "rows": 8426
       }
     },
-    "rows": 10486,
-    "cands": 19,
+    "rows": 9509,
+    "cands": 10,
     "pages": 0,
     "pageFail": 0,
     "added": {},
     "found": [],
-    "stop": "HTTP 429",
+    "stop": null,
     "cut": null,
-    "ms": 416152,
-    "req": 358,
-    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
-    "slots": {
-      "groups": [
-        6,
-        7
-      ],
-      "done": [
-        6
-      ],
-      "searches": 132,
-      "asked": 112
-    }
+    "ms": 143582,
+    "req": 156
   },
   "listStop": null,
-  "listPauses": 0,
-  "listMin": 16.7,
-  "candidates": 6,
+  "listPauses": 2,
+  "listMin": 16.9,
+  "candidates": 17,
+  "droppedNotInTopic": 2,
+  "graphNew": {
+    "apps": 7,
+    "req": 16,
+    "cands": 0,
+    "stop": null
+  },
   "pageStop": null,
   "pagePauses": 0,
-  "seen": 740,
-  "followed": 920,
+  "seen": 1046,
+  "followed": 926,
   "reviews": {
-    "apps": 57,
-    "req": 798,
+    "apps": 81,
+    "req": 1134,
     "fail": 0,
     "stop": null
   },
   "slots": {
-    "groups": [],
-    "done": [],
-    "searches": 0,
-    "asked": 0
+    "groups": [
+      7,
+      0
+    ],
+    "done": [
+      7,
+      0
+    ],
+    "searches": 81,
+    "asked": 81
   },
   "series": {
-    "added": 5,
+    "added": 4,
     "dropped": 0
-  },
-  "quick": {
-    "at": 1797805288928,
-    "apps": 920,
-    "due": 436,
-    "later": 484,
-    "ok": 431,
-    "fail": 5,
-    "stop": null,
-    "pauses": 0,
-    "series": 4
   }
 }

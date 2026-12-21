@@ -2,8 +2,7 @@
  "v": 1,
  "groups": 8,
  "since": 1797709831042,
- "last": [1797761297068,1797761297068,1797772625173,1797785368845,1797785368845,1797785368845,1797805288928,1797728126261],
- "part": {"7":[[1797805288928,["album|us|en","album|mx|en","album|vn|en","album|jp|en","album|eg|en","gallery hd|gb|en","gallery hd|ph|en","gallery hd|jp|en","photo viewer|vn|en","new gallery|in|en","gallery 2027|us|en","gallery pro|us|en","galeri foto dan video|id|id","galeri foto dan album|id|id","galeri oyunu|tr|tr","fotoğraf galerisi yükle|tr|tr","thư viện ảnh xiaomi|vn|vi","album ảnh nubia|vn|vi","معرض الصور بدون نت|eg|ar","fotogalerien|de|de","галерея для фото и видео|ru|ru","галерея без интернета|ru|ru","gallery ad free|us|en","gallery bhejo gallery|us|en","gallery cloud sync|us|en","calendar widget|br|en","shared calendar|gb|en","calendar planner|in|en","calendar planner|br|en","calendar planner|de|en","lunar calendar|br|en","lunar calendar|mx|en","hijri calendar|de|en","hijri calendar|tr|en","panchang|id|en","panchang|eg|en","simple calendar|in|en","calendar pro|us|en","calendar 2026 hindi|in|en","calendario menstrual|mx|es","calendario de turnos de trabajo|mx|es","kalender bali|id|id","takvimim|tr|tr","lịch vạn niên 2026|vn|vi","lịch âm dương|vn|vi","تقويم هجري و ميلادي 2026|eg|ar","تقويم جوجل|eg|ar"]]]},
+ "last": [1797815760405,1797761297068,1797772625173,1797785368845,1797785368845,1797785368845,1797805288928,1797815760405],
  "runs": [
   [1797709831042,"quick",[6],[6],65,65],
   [1797728126261,"daily",[7],[7],67,67],
@@ -13,6 +12,7 @@
   [1797785368845,"daily",[3,4,5],[3,4,5],120,120],
   [1797788989132,"quick",[],[],0,0],
   [1797792843294,"daily",[],[],0,0],
-  [1797805288928,"quick",[6,7],[6],132,112]
+  [1797805288928,"quick",[6,7],[6],132,112],
+  [1797815760405,"daily",[7,0],[7,0],81,81]
  ]
 }
