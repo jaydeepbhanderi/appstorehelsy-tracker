@@ -413,8 +413,8 @@ Password vagar pan data roj save thay chhe; khali Bunny upload chhodi de chhe.
 
 **Login (Cloudflare Access).** Zero Trust (team `helsy`) → Access → Applications → **Play Tracker panel**: aakhu
 `appstore.helsyreports.com` login pachhal chhe. Login khali email code (One-time PIN) thi, 24 kalak sudhi chale.
-Kona email chale te policy **Play Tracker panel (same emails as dom panel)** ma chhe (dom panel nu list copy karyu
-hatu; dom nu list badlay to aa nathi badlatu). Email umervu ke kadhvu hoy to te policy ma badlo.
+Kona email chale te policy **Play Tracker panel (allowed emails)** ma chhe (sharuat ma dom panel nu list copy karyu
+hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu ke kadhvu hoy to te policy ma badlo.
 
 **Juno address bandh.** Cloudflare na request header niyam "Play Tracker: mark requests ..." darek request ma
 `X-Play-Tracker-Gate` header (chhupi value) umere chhe. Bunny pull zone no edge rule "Play Tracker: only requests
@@ -423,8 +423,8 @@ Bunny ne sidhi request kaam nathi karti: page khali login vala address thi j khu
 hoy to navi value banne jagya e (Cloudflare niyam ane Bunny edge rule) ek sathe mukvi. GitHub Actions upload Bunny
 storage ma kare chhe (CDN thi kai vanchata nathi), etle te par asar nathi.
 
-Dhyan: aa repo public chhe, etle `site/` ane `data/` na files GitHub par koi pan joi shake chhe. Login khali panel ne
-roke chhe.
+Dhyan: aa repo jani joine public chhe (GitHub minutes muft, crawling ni had nahi), etle `site/` ane `data/` na files
+GitHub par koi pan joi shake chhe. Login khali panel ne roke chhe.
 
 ## Hathe chalavvu (developer mate)
 
