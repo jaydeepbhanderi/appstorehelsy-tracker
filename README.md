@@ -4,6 +4,8 @@
 new apps found automatically every 3 hours, rising apps and country chart ranks.
 Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to BunnyCDN.
 
+Panel: https://appstore.helsyreports.com/ (Bunny nu mul address https://appstorehelsy-tracker.b-cdn.net/ pan chalu chhe).
+
 ## Aa tool shu kare chhe
 
 - Google Play par **topic** pramane apps ni yaadi rakhe chhe. Atyare 3 topic: **Gallery**, **Calendar**, **PDF reader**
@@ -399,6 +401,15 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
    - Secret: Bunny storage zone no password (FTP & API Access). **Account API key nahi.**
 
 Password vagar pan data roj save thay chhe; khali Bunny upload chhodi de chhe.
+
+### Potanu subdomain: appstore.helsyreports.com
+
+- Cloudflare (zone `helsyreports.com`) ma CNAME `appstore` → `appstorehelsy-tracker.b-cdn.net`, Proxied.
+- Bunny pull zone `appstorehelsy-tracker` → Hostnames ma `appstore.helsyreports.com`. Bunny SSL ni jarur nathi:
+  SSL Cloudflare aape chhe (zone nu SSL mode "Full").
+- `config.json` nu `bunny.siteUrl` aa address chhe: topic request na jawab ma aa link jay chhe.
+- Cloudflare `app.js` ane icons ne cache kare chhe. `app.js` nu address dar badlav par navu hoy chhe, etle navu page
+  turant male chhe; `index.html` ane JSON files Cloudflare cache nathi kartu.
 
 ## Hathe chalavvu (developer mate)
 
