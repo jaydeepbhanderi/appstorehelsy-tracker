@@ -4,7 +4,7 @@
 new apps found automatically every 3 hours, rising apps and country chart ranks.
 Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to BunnyCDN.
 
-Panel: https://appstore.helsyreports.com/ (Bunny nu mul address https://appstorehelsy-tracker.b-cdn.net/ pan chalu chhe).
+Panel: https://appstore.helsyreports.com/ (email code thi login; juno address https://appstorehelsy-tracker.b-cdn.net/ bandh chhe).
 
 ## Aa tool shu kare chhe
 
@@ -410,6 +410,21 @@ Password vagar pan data roj save thay chhe; khali Bunny upload chhodi de chhe.
 - `config.json` nu `bunny.siteUrl` aa address chhe: topic request na jawab ma aa link jay chhe.
 - Cloudflare `app.js` ane icons ne cache kare chhe. `app.js` nu address dar badlav par navu hoy chhe, etle navu page
   turant male chhe; `index.html` ane JSON files Cloudflare cache nathi kartu.
+
+**Login (Cloudflare Access).** Zero Trust (team `helsy`) → Access → Applications → **Play Tracker panel**: aakhu
+`appstore.helsyreports.com` login pachhal chhe. Login khali email code (One-time PIN) thi, 24 kalak sudhi chale.
+Kona email chale te policy **Play Tracker panel (same emails as dom panel)** ma chhe (dom panel nu list copy karyu
+hatu; dom nu list badlay to aa nathi badlatu). Email umervu ke kadhvu hoy to te policy ma badlo.
+
+**Juno address bandh.** Cloudflare na request header niyam "Play Tracker: mark requests ..." darek request ma
+`X-Play-Tracker-Gate` header (chhupi value) umere chhe. Bunny pull zone no edge rule "Play Tracker: only requests
+through Cloudflare" aa header vagar ni darek request ne roke chhe (403). Etle `appstorehelsy-tracker.b-cdn.net` ane
+Bunny ne sidhi request kaam nathi karti: page khali login vala address thi j khule. Value repo ma kyay nathi; badlavi
+hoy to navi value banne jagya e (Cloudflare niyam ane Bunny edge rule) ek sathe mukvi. GitHub Actions upload Bunny
+storage ma kare chhe (CDN thi kai vanchata nathi), etle te par asar nathi.
+
+Dhyan: aa repo public chhe, etle `site/` ane `data/` na files GitHub par koi pan joi shake chhe. Login khali panel ne
+roke chhe.
 
 ## Hathe chalavvu (developer mate)
 
