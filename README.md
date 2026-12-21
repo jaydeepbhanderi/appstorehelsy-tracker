@@ -23,9 +23,12 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 
 ## Page par shu chhe
 
-- Upar **topic na button** (Gallery 156 · Calendar … · PDF reader …). Tame chhelli vaar joyu tya pachhi navi apps
-  mali hoy to topic par pilo **"N new"** badge aave chhe (aa tamara browser ma yaad rahe chhe). Page chhello joyelo topic
-  yaad rakhe chhe. Phone par aa line baaju ma scroll thay chhe.
+- Upar **topic na card**: darek card ma topic nu naam, ketli apps ("282 apps") ane aaje tracker e ketli navi apps shodhi
+  (**"+15 today"**, lila akshar ma; 0 hoy to grey). Aa e j aankdo chhe je New apps vibhag na "Found today" ma dekhay chhe.
+  Kholelo topic blue card ma hoy chhe. Tame chhelli vaar joyu tya pachhi navi apps mali hoy to naam pase **"N new"** badge
+  aave chhe (aa tamara browser ma yaad rahe chhe). One-time topic na card par ghadiyal hoy chhe ane "+N today" nathi.
+  Page chhello joyelo topic yaad rakhe chhe. Card ni line baaju ma scroll thay chhe (phone par aangli thi, computer par
+  mouse wheel thi).
 - Darek topic ma 2 vibhag:
   - **Daily installs**: All apps · 🔥 Rising (navi app, roj 2,000+ install) · Stable (6 mahina thi juni). Sort: Daily,
     7-day avg, Total, Newest.

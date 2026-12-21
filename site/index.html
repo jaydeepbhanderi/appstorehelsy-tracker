@@ -32,19 +32,29 @@ header{background:var(--card);border-bottom:1px solid var(--line)}
 h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 #sub{margin:0;font-size:12.5px;color:var(--mut);padding-left:14px;border-left:1px solid var(--line);line-height:18px}
 .hact{margin-left:auto;display:flex;gap:6px}
-.tprow{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px}
-.topics{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin-bottom:-1px;flex:0 1 auto}
+.tprow{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding-block:6px 12px}
+/* Topic tabs are small cards (name; apps and apps found today); the open topic is a blue card. The padding, offset by the
+   negative margin, gives the focus ring and the cards' shadows room inside the scroll box without moving the cards. */
+.topics{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:6px;margin:-4px;flex:0 1 auto}
 .topics::-webkit-scrollbar{display:none}
 /* more tabs than fit: a fade on the side with hidden tabs, and a thin scrollbar where there is a mouse */
 .topics.fl{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
 .topics.fr{-webkit-mask-image:linear-gradient(to left,transparent,#000 28px);mask-image:linear-gradient(to left,transparent,#000 28px)}
 .topics.fl.fr{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 @media(hover:hover) and (pointer:fine){.topics{scrollbar-width:thin;scrollbar-color:#d4d9e1 transparent}.topics::-webkit-scrollbar{display:block;height:5px}.topics::-webkit-scrollbar-thumb{background:#d4d9e1;border-radius:4px}.topics::-webkit-scrollbar-track{background:transparent}}
-.topics a{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:2px 1px 0;color:var(--mut);text-decoration:none;font-weight:500;font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent}
-.topics a:hover{color:var(--ink)}
+.topics a{position:relative;flex:none;display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:132px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.05);color:var(--ink);text-decoration:none;font-weight:500;font-size:13.5px;white-space:nowrap}
+.topics a .l1{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:650}
+.topics a .l2{display:flex;align-items:baseline;gap:8px}
 .topics a small{font-size:12px;font-weight:500;color:var(--mut)}
-.topics a[aria-current=page]{color:var(--ink);border-bottom-color:var(--acc)}
-.topics a[aria-current=page] .tn{font-weight:600}
+.topics a .td{font-size:12px;font-weight:650;color:var(--up)}
+.topics a .td.z{color:var(--mut);font-weight:500}
+.topics a:hover{border-color:var(--hov);box-shadow:0 2px 6px rgba(15,23,42,.08)}
+.topics a[aria-current=page]{border-color:var(--acc);background:var(--accbg);box-shadow:inset 0 3px 0 var(--acc),0 2px 8px rgba(37,99,235,.15)}
+.topics a[aria-current=page] .tn{color:var(--acc2)}
+/* grey on the open card's light blue: the darker grey keeps 4.5:1 */
+.topics a[aria-current=page] small,.topics a[aria-current=page] .td.z{color:var(--tmut)}
+/* High contrast mode drops the background and the top bar: a thick top border marks the open card there */
+@media(forced-colors:active){.topics a[aria-current=page]{border-width:4px 2px 2px}}
 .topics .clk{color:var(--mut);margin-left:-2px}
 .nb{background:var(--accbg);color:var(--acc2);font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;line-height:16px}
 /* Requests waiting for the tracker (pending chips) */
@@ -184,7 +194,7 @@ body.agec .tl[data-b="3"]{background:var(--a3);border-color:color-mix(in oklab,v
 .tl .bd{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
 .tl .bd .bdg{font-size:10px;padding:0 5px}
 .ft{margin-top:auto;padding-top:5px;border-top:1px solid color-mix(in oklab,var(--tmut) 16%,transparent);display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap}
-.fl{display:inline-block;margin-left:3px;font-size:10px;font-weight:600;line-height:1.4;padding:0 4px;border-radius:4px;border:1px solid color-mix(in oklab,var(--tmut) 45%,transparent);color:var(--tmut)}
+.ft .fl{display:inline-block;margin-left:3px;font-size:10px;font-weight:600;line-height:1.4;padding:0 4px;border-radius:4px;border:1px solid color-mix(in oklab,var(--tmut) 45%,transparent);color:var(--tmut)}
 .tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;line-height:1.5;padding:0 6px;border-radius:5px;border:1px solid var(--line);background:rgba(255,255,255,.6);color:var(--ink2);vertical-align:1px}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .tl .up{color:var(--tup)}.tl .dn{color:var(--tdn)}
@@ -486,11 +496,12 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 @media(max-width:600px){
  .w{padding:0 14px}
  .hd{padding-block:10px 2px;gap:4px 10px}
+ .tprow{padding-block:6px 12px}
  #sub{order:3;flex-basis:100%;padding:0;border:0;font-size:12px}
  .hact .btn{padding:0 9px}
- .topics{gap:18px}
- .topics a{height:38px;font-size:13.5px}
- #pend{margin-left:0;padding:0 0 8px}
+ .topics{gap:8px}
+ .topics a{min-width:112px;padding:7px 11px}
+ #pend{margin-left:0;padding:6px 0 0}
  .bar{position:static}
  .r1{gap:8px;padding:10px 0 8px}
  #tabs{flex:1 1 100%}#tabs a{flex:1;justify-content:center}
@@ -787,13 +798,15 @@ function focusDetails(){$('dh')?.focus({preventScroll:true})}
 function goBack(){if(fromList)history.back();else location.hash=backHash()}
 // A sideways row: fades on the sides that have hidden tabs.
 function edges(el){const m=el.scrollWidth-el.clientWidth;el.classList.toggle('fl',m>1&&el.scrollLeft>1);el.classList.toggle('fr',m>1&&el.scrollLeft<m-1)}
-// A sideways row (topic tabs) also scrolls with a mouse wheel.
-function wheelX(el){el.addEventListener('wheel',e=>{if(el.scrollWidth>el.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})}
+// A sideways row (topic tabs) also scrolls with a mouse wheel; at its end the wheel scrolls the page again.
+function wheelX(el){el.addEventListener('wheel',e=>{const m=el.scrollWidth-el.clientWidth;if(m>1&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&(e.deltaY>0?el.scrollLeft<m-1:el.scrollLeft>1)){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})}
 function bind(){
  $('q').addEventListener('input',()=>{limit=PAGE;draw();toList()});
  addEventListener('scroll',()=>{if(!RT.app)listY=scrollY},{passive:true});
  wheelX($('topics'));
- {const el=$('topics');el.addEventListener('scroll',()=>edges(el),{passive:true});new ResizeObserver(()=>edges(el)).observe(el)}
+ {const el=$('topics');el.addEventListener('scroll',()=>edges(el),{passive:true});new ResizeObserver(()=>edges(el)).observe(el)
+  // Keyboard focus on a card that is partly hidden or under a fade: scroll the row so the card and its ring show.
+  el.addEventListener('focusin',e=>{const a=e.target.closest('a');if(!a||!a.matches(':focus-visible'))return;const r=a.getBoundingClientRect(),b=el.getBoundingClientRect(),m=36;if(r.left<b.left+m)el.scrollLeft-=b.left+m-r.left;else if(r.right>b.right-m)el.scrollLeft+=r.right-(b.right-m)})}
  addEventListener('hashchange',()=>{
   // The Show filter links are re-drawn: keep keyboard focus on the chosen one.
   const seg=!!document.activeElement?.closest?.('.seg');
@@ -1767,7 +1780,8 @@ function ctabs(base){
   if(p&&el.scrollWidth>el.clientWidth)el.scrollLeft+=p.getBoundingClientRect().left-el.getBoundingClientRect().left-(el.clientWidth-p.offsetWidth)/2;
  }
 }
-// Topic tabs: apps per topic, a clock for one-time topics, and how many were found since your last look at that topic.
+// Topic tabs, as cards: the name, a clock for one-time topics and how many were found since your last look at that
+// topic; below it the apps, and for daily topics the apps found today (India day, as the tooltip).
 function topicRow(){
  // On a details page: the section of the list it was opened from.
  // (not the Removed list: another topic usually has none)
@@ -1778,8 +1792,8 @@ function topicRow(){
   // removed (sure) and not found right now (still checking); older topics.json: every gone app as "no longer on Google Play"
   const gs=Number.isFinite(t.goneSure)?Math.min(t.goneSure,t.gone||0):null,gn=(t.gone||0)-(gs??0);
   const gt=gs==null?(t.gone>0?` · ${fmt(t.gone)} no longer on Google Play`:''):(gs>0?` · ${fmt(gs)} removed from Google Play`:'')+(gn>0?` · ${fmt(gn)} not found right now`:'');
-  const tip=(once?`${onceTip(t)} · ${fmt(t.n)} apps`:`${fmt(t.n)} apps · found today: ${today}`)+gt;
-  return `<a href="#${esc(t.id)}${sfx}"${t.id===RT.t?' aria-current="page"':''} title="${esc(tip)}"><span class="tn">${esc(t.label)}</span>${once?CLK+'<span class="sr">, one-time look</span>':''}<small>${fmt(t.n)}</small>${n?`<span class="nb">${n} new<span class="sr"> since your last visit</span></span>`:''}</a>`;
+  const na=`${fmt(t.n)} ${t.n===1?'app':'apps'}`,tip=(once?`${onceTip(t)} · ${na}`:`${na} · found today: ${fmt(today)}`)+gt;
+  return `<a href="#${esc(t.id)}${sfx}"${t.id===RT.t?' aria-current="page"':''} title="${esc(tip)}"><span class="l1"><span class="tn">${esc(t.label)}</span>${once?CLK+'<span class="sr">, one-time look</span>':''}${n?`<span class="nb">${n} new<span class="sr"> since your last visit</span></span>`:''}</span><span class="l2"><small>${esc(na)}</small>${once?'':`<span class="td${today?'':' z'}">+${fmt(today)} today</span>`}</span></a>`;
  }).join('');
  if(html===lastTp)return;
  const el=$('topics'),had=!!document.activeElement?.closest?.('#topics');
