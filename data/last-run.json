@@ -4,293 +4,179 @@
   "rankTerms": {
     "gallery": "gallery",
     "calendar": "calendar",
-    "message": "messages"
+    "message": "messages",
+    "short-drama": "shorts",
+    "alarm": "alarm clock"
   },
   "date": "2026-12-21",
-  "at": 1797815760405,
-  "terms": 117,
-  "search": 272,
+  "at": 1797857256034,
+  "terms": 54,
+  "search": 259,
   "searchFail": 0,
-  "searchHits": 6781,
-  "chart": 176,
+  "searchHits": 6532,
+  "chart": 198,
   "chartFail": 0,
-  "chartHits": 35194,
-  "similar": 60,
+  "chartHits": 39576,
+  "similar": 36,
   "similarFail": 0,
-  "developers": 69,
+  "developers": 41,
   "developersFail": 0,
-  "details": 937,
+  "details": 1470,
   "detailsFail": 0,
   "removed": 0,
-  "newApps": 8,
-  "newIcons": 8,
+  "newApps": 394,
+  "newIcons": 59,
   "topics": {
     "gallery": {
-      "search": 115,
+      "search": 93,
       "searchFail": 0,
-      "searchHits": 2414,
-      "members": 270,
-      "joined": 2,
-      "found": 2,
+      "searchHits": 1947,
+      "members": 282,
+      "joined": 0,
+      "found": 0,
       "left": 0,
-      "jobs": 115,
-      "terms": 50
+      "jobs": 93,
+      "terms": 28
     },
     "calendar": {
-      "search": 100,
+      "search": 64,
       "searchFail": 0,
-      "searchHits": 2875,
-      "members": 478,
-      "joined": 4,
-      "found": 4,
-      "left": 2,
-      "jobs": 100,
-      "terms": 54
+      "searchHits": 1829,
+      "members": 501,
+      "joined": 0,
+      "found": 0,
+      "left": 0,
+      "jobs": 64,
+      "terms": 20
     },
     "message": {
-      "search": 57,
+      "search": 34,
       "searchFail": 0,
-      "searchHits": 1492,
-      "members": 178,
-      "joined": 2,
-      "found": 2,
+      "searchHits": 975,
+      "members": 179,
+      "joined": 0,
+      "found": 0,
       "left": 0,
-      "jobs": 57,
-      "terms": 13
+      "jobs": 34,
+      "terms": 2
+    },
+    "short-drama": {
+      "search": 34,
+      "searchFail": 0,
+      "searchHits": 1032,
+      "members": 339,
+      "joined": 339,
+      "found": 0,
+      "left": 0,
+      "jobs": 34,
+      "terms": 2
+    },
+    "alarm": {
+      "search": 34,
+      "searchFail": 0,
+      "searchHits": 749,
+      "members": 56,
+      "joined": 56,
+      "found": 0,
+      "left": 0,
+      "jobs": 34,
+      "terms": 2
     }
   },
   "ci": true,
-  "event": "schedule",
+  "event": "push",
   "listing": {
-    "snaps": 930,
+    "snaps": 1356,
     "miss": 0,
-    "changed": 8,
+    "changed": 1,
     "sweep": {
-      "due": 733,
-      "apps": 14,
-      "req": 200,
-      "ok": 200,
+      "due": 1145,
+      "apps": 69,
+      "req": 1000,
+      "ok": 982,
       "fail": 0,
-      "na": 0,
+      "na": 18,
       "dropped": 0,
       "changed": 0,
-      "stop": "request limit (200)",
-      "zz": 22,
-      "zzMain": 18,
+      "stop": "request limit (1000)",
+      "zz": 82,
+      "zzMain": 66,
       "late": 0,
-      "min": 1.9
+      "min": 5.1
     },
     "icons": {
-      "pairs": 5,
-      "same": 0,
-      "diff": 5,
+      "pairs": 4,
+      "same": 2,
+      "diff": 2,
       "fail": 0
     },
-    "apps": 932,
+    "dropped": 0,
+    "apps": 1356,
     "wrote": true
   },
-  "base": [],
+  "base": [
+    "short-drama",
+    "alarm"
+  ],
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1797853688442,
-    "mode": "quick",
+    "at": 1797857256055,
+    "mode": "daily",
     "lists": {
       "newchart": {
-        "req": 108,
-        "ok": 108,
+        "req": 120,
+        "ok": 120,
         "fail": 0,
-        "rows": 15254
+        "rows": 17108
       },
       "movers": {
-        "req": 48,
-        "ok": 48,
+        "req": 54,
+        "ok": 54,
         "fail": 0,
-        "rows": 8513
-      },
-      "search": {
-        "req": 93,
-        "ok": 93,
-        "fail": 0,
-        "rows": 2477
-      },
-      "rot": {
-        "req": 68,
-        "ok": 68,
-        "fail": 0,
-        "rows": 1640
-      },
-      "similar": {
-        "req": 2,
-        "ok": 1,
-        "fail": 1,
-        "rows": 10
-      },
-      "dev": {
-        "req": 2,
-        "ok": 2,
-        "fail": 0,
-        "rows": 11
+        "rows": 9718
       }
     },
-    "rows": 10360,
-    "cands": 34,
-    "pages": 34,
+    "rows": 10656,
+    "cands": 265,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "calendar": 18,
-      "gallery": 2,
-      "message": 1
-    },
-    "found": [
-      [
-        "com.haloa.flow",
-        "calendar"
-      ],
-      [
-        "com.mathrubhumi.calendar2019",
-        "calendar"
-      ],
-      [
-        "com.franco.focus.lite",
-        "gallery"
-      ],
-      [
-        "com.khushboo.marathicalendar2025",
-        "calendar"
-      ],
-      [
-        "com.marathii.marathicalendar",
-        "calendar"
-      ],
-      [
-        "com.kalnirnay.calendarapp",
-        "calendar"
-      ],
-      [
-        "com.gamesrushti.marathicalendar2018new",
-        "calendar"
-      ],
-      [
-        "app.marathicalendar.panchang",
-        "calendar"
-      ],
-      [
-        "com.marathi.mahalaxmi_marathi_calendar",
-        "calendar"
-      ],
-      [
-        "com.rahul.marathicalendar",
-        "calendar"
-      ],
-      [
-        "com.marathicalendar.mahalaxmicalendar",
-        "calendar"
-      ],
-      [
-        "marathi.calender.kinl",
-        "calendar"
-      ],
-      [
-        "com.appstrive.islamic.hijri.calendar",
-        "calendar"
-      ],
-      [
-        "com.softinit.iquitos.mainapp",
-        "message"
-      ],
-      [
-        "com.purple.photogaleria.cloudgallery",
-        "gallery"
-      ],
-      [
-        "nithra.kannada.calendar.panchanga.horoscope.rashiphala",
-        "calendar"
-      ],
-      [
-        "calendar.alert.nine",
-        "calendar"
-      ],
-      [
-        "com.thakurprasad.thakurprasadcalendar2025",
-        "calendar"
-      ],
-      [
-        "com.originalthakurprasad",
-        "calendar"
-      ],
-      [
-        "com.thakur_prasad_panchang",
-        "calendar"
-      ],
-      [
-        "com.eventplanner.schedulecalendar",
-        "calendar"
-      ]
-    ],
+    "added": {},
+    "found": [],
     "stop": null,
     "cut": null,
-    "ms": 468435,
-    "req": 357,
-    "slots": {
-      "groups": [
-        2,
-        3
-      ],
-      "done": [
-        2,
-        3
-      ],
-      "searches": 71,
-      "asked": 71
-    }
+    "ms": 121493,
+    "req": 174
   },
+  "suggest": 68,
   "listStop": null,
-  "listPauses": 2,
-  "listMin": 16.9,
-  "candidates": 17,
-  "droppedNotInTopic": 2,
+  "listPauses": 1,
+  "listMin": 10.3,
+  "candidates": 464,
   "graphNew": {
-    "apps": 7,
-    "req": 16,
-    "cands": 0,
+    "apps": 87,
+    "req": 180,
+    "cands": 44,
     "stop": null
   },
   "pageStop": null,
   "pagePauses": 0,
-  "seen": 1046,
-  "followed": 926,
+  "seen": 1176,
+  "followed": 1356,
   "reviews": {
-    "apps": 81,
-    "req": 1134,
+    "apps": 87,
+    "req": 1218,
     "fail": 0,
     "stop": null
   },
   "slots": {
-    "groups": [
-      7,
-      0
-    ],
-    "done": [
-      7,
-      0
-    ],
-    "searches": 81,
-    "asked": 81
+    "groups": [],
+    "done": [],
+    "searches": 0,
+    "asked": 0
   },
   "series": {
-    "added": 4,
+    "added": 181,
     "dropped": 0
-  },
-  "quick": {
-    "at": 1797853688433,
-    "apps": 962,
-    "due": 948,
-    "later": 14,
-    "ok": 944,
-    "fail": 4,
-    "stop": null,
-    "pauses": 0,
-    "series": 205
   }
 }
