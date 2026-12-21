@@ -62,31 +62,30 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 926,
+    "snaps": 434,
     "miss": 0,
-    "changed": 0,
+    "changed": 2,
     "sweep": {
-      "due": 812,
-      "apps": 68,
-      "req": 901,
-      "ok": 901,
+      "due": 253,
+      "apps": 15,
+      "req": 200,
+      "ok": 200,
       "fail": 0,
       "na": 0,
       "dropped": 0,
       "changed": 0,
-      "stop": "time limit",
-      "zz": 104,
-      "zzMain": 88,
+      "stop": "request limit (200)",
+      "zz": 23,
+      "zzMain": 21,
       "late": 0,
-      "min": 8
+      "min": 1.6
     },
     "icons": {
-      "pairs": 0,
-      "same": 0,
-      "diff": 0,
-      "fail": 0
+      "pairs": 26,
+      "same": 5,
+      "diff": 20,
+      "fail": 1
     },
-    "dropped": 2,
     "apps": 926,
     "wrote": true
   },
@@ -94,32 +93,131 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1797815760434,
-    "mode": "daily",
+    "at": 1797837327423,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 108,
         "ok": 108,
         "fail": 0,
-        "rows": 15362
+        "rows": 15659
       },
       "movers": {
         "req": 48,
         "ok": 48,
         "fail": 0,
-        "rows": 8426
+        "rows": 8496
+      },
+      "search": {
+        "req": 93,
+        "ok": 93,
+        "fail": 0,
+        "rows": 2449
+      },
+      "rot": {
+        "req": 88,
+        "ok": 88,
+        "fail": 0,
+        "rows": 2189
+      },
+      "similar": {
+        "req": 3,
+        "ok": 1,
+        "fail": 2,
+        "rows": 3
+      },
+      "dev": {
+        "req": 3,
+        "ok": 3,
+        "fail": 0,
+        "rows": 6
       }
     },
-    "rows": 9509,
-    "cands": 10,
-    "pages": 0,
+    "rows": 10498,
+    "cands": 24,
+    "pages": 24,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "calendar": 5,
+      "gallery": 10
+    },
+    "found": [
+      [
+        "com.chafin.caterpillarcalendar",
+        "calendar"
+      ],
+      [
+        "timeshunt.malayalam.calendar",
+        "calendar"
+      ],
+      [
+        "com.native.calendar.schedule.planner",
+        "calendar"
+      ],
+      [
+        "com.vews.gallery",
+        "gallery"
+      ],
+      [
+        "az.qalereya.gallery",
+        "gallery"
+      ],
+      [
+        "online.clipitradigitalservices.igalleryproos",
+        "gallery"
+      ],
+      [
+        "sas.gallery",
+        "gallery"
+      ],
+      [
+        "app.galleryx",
+        "gallery"
+      ],
+      [
+        "com.gallery.photo.album.photogallery.editor",
+        "gallery"
+      ],
+      [
+        "com.appinitdev.gallery",
+        "gallery"
+      ],
+      [
+        "com.frontphoto.gallery",
+        "gallery"
+      ],
+      [
+        "gallery.photogallery.photoeditor.gallerylock.album",
+        "gallery"
+      ],
+      [
+        "com.gallerybox",
+        "gallery"
+      ],
+      [
+        "com.datepanchang.datepanchang_app",
+        "calendar"
+      ],
+      [
+        "com.india.hindicalenders",
+        "calendar"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 143582,
-    "req": 156
+    "cut": "lists",
+    "ms": 543165,
+    "req": 370,
+    "slots": {
+      "groups": [
+        1,
+        2
+      ],
+      "done": [
+        1
+      ],
+      "searches": 99,
+      "asked": 90
+    }
   },
   "listStop": null,
   "listPauses": 2,
@@ -157,5 +255,16 @@
   "series": {
     "added": 4,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1797837327415,
+    "apps": 941,
+    "due": 440,
+    "later": 501,
+    "ok": 436,
+    "fail": 4,
+    "stop": null,
+    "pauses": 0,
+    "series": 37
   }
 }
