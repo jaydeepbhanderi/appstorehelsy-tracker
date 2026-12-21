@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Play Tracker</title>
+<title>PlayStoreSPY</title>
 <meta name="claude:search" content="A personal Google Play market tracker with topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, store listing with icon, screenshots and custom listings per country, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with country tabs and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -528,7 +528,7 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 <body>
 <header>
 <div class="w hd">
-<div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h1>Play Tracker</h1></div>
+<div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h1>PlayStoreSPY</h1></div>
 <p id="sub">Google Play · loading…</p>
 <div class="hact"><button type="button" class="btn nt0" id="bNew"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>New topic</button><button type="button" class="btn" id="bMan"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>Manage</button></div>
 </div>
@@ -1852,10 +1852,10 @@ function draw(){
   const pv=$('main').querySelector('article.dp'),same=pv?.dataset.id===RT.app,tv=same&&!!pv.querySelector('#dsec .tv')?.open,lo=same?lOpen($('lsec')):null;
   $('main').innerHTML=detail(RT.app);dayMount(tv);lstMount(lo);
   const a=A.find(x=>x.id===RT.app);
-  document.title=(a?a.t+' · ':'')+'Play Tracker';
+  document.title=(a?a.t+' · ':'')+'PlayStoreSPY';
   return;
  }
- document.title='Play Tracker';
+ document.title='PlayStoreSPY';
  const stableOk=a=>!a.gone&&a.age!=null&&a.age>=r.stableMinAgeDays;
  const newOk=a=>a.isNew||found(a,'7d',t0);
  ctabs(v==='new'?all.filter(newOk):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):s==='removed'?all.filter(a=>a.gone):all);
@@ -1961,7 +1961,7 @@ function reqText(a,f){
   L.push(`track: ${f.track}`);
  }
  if(f.ref)L.push(`ref: ${f.ref}`);
- return{title:`[tracker] ${ACT[a]}: ${clean(f.name)}`,body:`Request for the Play Tracker. Submit this issue as it is; the tracker answers here when it is done.\n\n${FENCE}tracker\n${L.join('\n')}\n${FENCE}`};
+ return{title:`[tracker] ${ACT[a]}: ${clean(f.name)}`,body:`Request for PlayStoreSPY. Submit this issue as it is; PlayStoreSPY answers here when it is done.\n\n${FENCE}tracker\n${L.join('\n')}\n${FENCE}`};
 }
 // Topic id for a new topic, as scripts/requests.mjs slug(): "File manager" -> "file-manager" (the tracker may change
 // it); never one in use.

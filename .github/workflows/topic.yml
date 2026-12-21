@@ -1,9 +1,9 @@
-name: Play Tracker topic request
+name: PlayStoreSPY topic request
 
 # A request from the page: the page opens a prefilled GitHub issue "[tracker] <Action>: <Topic>" that the owner
 # submits; this job does it (scripts/request.mjs) and answers on the issue (comment + close):
 #   New topic (add), Refresh (a new look of a one-time topic), Track daily, Stop daily, Remove.
-# Also by hand: Actions -> "Play Tracker topic request" -> Run workflow (same fields).
+# Also by hand: Actions -> "PlayStoreSPY topic request" -> Run workflow (same fields).
 # Issues that are not tracker requests, or that someone other than the owner (or a member/collaborator) opened, skip
 # the job (no GitHub minutes). No secret is needed for the request itself: the built-in GITHUB_TOKEN commits and answers.
 on:
@@ -99,7 +99,7 @@ jobs:
           TOPIC: ${{ steps.req.outputs.topic }}
           ISSUE: ${{ github.event.issue.number }}
         run: |
-          git config user.name "play-tracker-bot"
+          git config user.name "playstorespy-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           set -f
           # FILES: the request's own paths (topic id is a-z, 0-9 and "-"), space separated

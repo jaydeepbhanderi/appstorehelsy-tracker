@@ -1,4 +1,4 @@
-name: Play Tracker data
+name: PlayStoreSPY data
 
 on:
   schedule:
@@ -121,7 +121,7 @@ jobs:
       - name: Save history to the repository
         if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
         run: |
-          git config user.name "play-tracker-bot"
+          git config user.name "playstorespy-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # topics/ and data/once/ as this run's checkout had them (only topic requests change them; the rebase below
           # brings in theirs)

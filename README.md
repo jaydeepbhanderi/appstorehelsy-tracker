@@ -1,6 +1,6 @@
 # appstorehelsy-tracker
 
-**Play Tracker**: a personal Google Play tracker by topic (Gallery, Calendar, PDF reader): worldwide daily installs,
+**PlayStoreSPY**: a personal Google Play tracker by topic (Gallery, Calendar, PDF reader): worldwide daily installs,
 new apps found automatically every 3 hours, rising apps and country chart ranks.
 Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to BunnyCDN.
 
@@ -411,12 +411,13 @@ Password vagar pan data roj save thay chhe; khali Bunny upload chhodi de chhe.
 - Cloudflare `app.js` ane icons ne cache kare chhe. `app.js` nu address dar badlav par navu hoy chhe, etle navu page
   turant male chhe; `index.html` ane JSON files Cloudflare cache nathi kartu.
 
-**Login (Cloudflare Access).** Zero Trust (team `helsy`) → Access → Applications → **Play Tracker panel**: aakhu
+**Login (Cloudflare Access).** Zero Trust (team `helsy`) → Access → Applications → **PlayStoreSPY panel**: aakhu
 `appstore.helsyreports.com` login pachhal chhe. Login khali email code (One-time PIN) thi, 24 kalak sudhi chale.
-Kona email chale te policy **Play Tracker panel (allowed emails)** ma chhe (sharuat ma dom panel nu list copy karyu
+Kona email chale te policy **PlayStoreSPY panel (allowed emails)** ma chhe (sharuat ma dom panel nu list copy karyu
 hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu ke kadhvu hoy to te policy ma badlo.
 
-**Juno address bandh.** Cloudflare na request header niyam "Play Tracker: mark requests ..." darek request ma
+**Juno address bandh.** (Aa be niyam juna naam "Play Tracker" thi j chhe.) Cloudflare na request header niyam
+"Play Tracker: mark requests ..." darek request ma
 `X-Play-Tracker-Gate` header (chhupi value) umere chhe. Bunny pull zone no edge rule "Play Tracker: only requests
 through Cloudflare" aa header vagar ni darek request ne roke chhe (403). Etle `appstorehelsy-tracker.b-cdn.net` ane
 Bunny ne sidhi request kaam nathi karti: page khali login vala address thi j khule. Value repo ma kyay nathi; badlavi

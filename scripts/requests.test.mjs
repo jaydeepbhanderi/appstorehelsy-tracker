@@ -23,7 +23,7 @@ import {
 } from './requests.mjs';
 import { classify, compile, prefilter } from './topics.mjs';
 
-const block = (lines, info = 'tracker') => `Request for the Play Tracker. Submit this issue as it is; the tracker answers here when it is done.\n\n\`\`\`${info}\n${lines.join('\n')}\n\`\`\`\n`;
+const block = (lines, info = 'tracker') => `Request for PlayStoreSPY. Submit this issue as it is; PlayStoreSPY answers here when it is done.\n\n\`\`\`${info}\n${lines.join('\n')}\n\`\`\`\n`;
 const addLines = (o = {}) => {
   const f = { action: 'add', topic: 'file-manager', name: 'File manager', search: 'file manager; file explorer', must: 'file', exclude: 'vault; hide', track: 'once', ...o };
   return Object.entries(f).filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v}`);
