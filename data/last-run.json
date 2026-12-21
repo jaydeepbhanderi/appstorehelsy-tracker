@@ -86,31 +86,9 @@
   "ci": true,
   "event": "push",
   "listing": {
-    "snaps": 1356,
+    "snaps": 792,
     "miss": 0,
-    "changed": 1,
-    "sweep": {
-      "due": 1145,
-      "apps": 69,
-      "req": 1000,
-      "ok": 982,
-      "fail": 0,
-      "na": 18,
-      "dropped": 0,
-      "changed": 0,
-      "stop": "request limit (1000)",
-      "zz": 82,
-      "zzMain": 66,
-      "late": 0,
-      "min": 5.1
-    },
-    "icons": {
-      "pairs": 4,
-      "same": 2,
-      "diff": 2,
-      "fail": 0
-    },
-    "dropped": 0,
+    "changed": 4,
     "apps": 1356,
     "wrote": true
   },
@@ -121,32 +99,56 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1797857256055,
-    "mode": "daily",
+    "at": 1797872079483,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 120,
         "ok": 120,
         "fail": 0,
-        "rows": 17108
+        "rows": 16892
       },
       "movers": {
         "req": 54,
         "ok": 54,
         "fail": 0,
-        "rows": 9718
+        "rows": 9723
+      },
+      "search": {
+        "req": 113,
+        "ok": 113,
+        "fail": 0,
+        "rows": 3078
+      },
+      "rot": {
+        "req": 92,
+        "ok": 91,
+        "fail": 1,
+        "rows": 2204
       }
     },
-    "rows": 10656,
-    "cands": 265,
+    "rows": 11775,
+    "cands": 38,
     "pages": 0,
     "pageFail": 0,
     "added": {},
     "found": [],
-    "stop": null,
+    "stop": "HTTP 429",
     "cut": null,
-    "ms": 121493,
-    "req": 174
+    "ms": 443713,
+    "req": 380,
+    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
+    "slots": {
+      "groups": [
+        4,
+        5
+      ],
+      "done": [
+        4
+      ],
+      "searches": 150,
+      "asked": 97
+    }
   },
   "suggest": 68,
   "listStop": null,
@@ -178,5 +180,16 @@
   "series": {
     "added": 181,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1797872079477,
+    "apps": 1356,
+    "due": 792,
+    "later": 564,
+    "ok": 788,
+    "fail": 4,
+    "stop": null,
+    "pauses": 0,
+    "series": 353
   }
 }
