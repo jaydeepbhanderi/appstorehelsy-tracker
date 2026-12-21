@@ -1,0 +1,75 @@
+{
+  "id": "alarm",
+  "label": "alarm",
+  "on": true,
+  "track": "daily",
+  "order": 5,
+  "about": "Apps with \"alarm clock\", \"stopwatch\" in their name (Google Play search: alarm clock, stopwatch). Apps older than 30 days only from 100,000 installs.",
+  "find": {
+    "seedTerms": [
+      "alarm clock",
+      "stopwatch",
+      "alarm clock for free",
+      "alarm clock samsung",
+      "alarm clock for heavy sleepers",
+      "alarm clock xtreme"
+    ],
+    "suggestFrom": [
+      "alarm clock",
+      "stopwatch"
+    ],
+    "modifiers": false,
+    "local": [],
+    "rankTerm": "alarm clock",
+    "coreTerms": [
+      "alarm clock",
+      "stopwatch"
+    ],
+    "quickTerms": [
+      "alarm clock",
+      "stopwatch"
+    ],
+    "chartCategories": [
+      "TOOLS",
+      "PRODUCTIVITY"
+    ],
+    "suggestMax": 30
+  },
+  "rules": {
+    "genres": [
+      "Tools",
+      "Productivity",
+      "Health & Fitness"
+    ],
+    "is": "\\balarm[ -]?clock|\\bstopwatch",
+    "lead": {
+      "chars": 400,
+      "yes": "\\balarm[ -]?clock|\\bstopwatch",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "not": {},
+    "allow": [],
+    "block": []
+  },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 100000,
+    "risingMinDaily": 2000
+  },
+  "preinstalled": [],
+  "made": {
+    "by": "request",
+    "issue": 8,
+    "at": 1797832352224,
+    "search": [
+      "alarm clock",
+      "stopwatch"
+    ],
+    "must": [
+      "alarm clock",
+      "stopwatch"
+    ],
+    "exclude": []
+  }
+}
