@@ -69,7 +69,7 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Top New Release**: Google Play no navi free apps no chart, Google na kram ma (lagbhag badhi chhella 30 divas ni).
 - **Apps | Games**, desh na tab, search, Grid / Details, umar na rang: topic jevu j. ▲3 / ▼2 = aagla divas karta kram,
   "entered" = aagla divase aa list ma na hati.
-- Tile dabavo to app nu page: total ane roj na install, chart (90 divas sudhi yaad), desh pramane andaaj, ane darek desh ma
+- Tile dabavo to app nu page: total ane roj na install, chart (1 varas sudhi yaad), desh pramane andaaj, ane darek desh ma
   Top Free / Top New / Movers no kram.
 - **24 kalak ma khali ek vaar** update thay chhe (India 06:07, GitHub thodu modu kare to 07:00 aaspaas): lagbhag 150 request,
   ~3 minute. Aa alag kaam chhe (`.github/workflows/market.yml`): topic na run, data ke page ne aadtu nathi, ane page
@@ -79,7 +79,9 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - Kai apps gane chhe: 22 desh na Top Free, Top New ane Movers chart (200-200) ni badhi apps ane games, ~10,000; chart
   mathi nikli jaay to 14 divas sudhi vadhu.
 - Data git ma nathi: Bunny par `m/` folder ma (`m/state.json.gz` = yaad, 7 divas ni copy `m/bak/`).
-- Hathe fari tapas: GitHub → Actions → **PlayStoreSPY market** → Run workflow ("force" tick karo).
+- Hathe fari tapas: GitHub → Actions → **PlayStoreSPY market** → Run workflow ("force" tick karo). Tema chart, rating vagere
+  navu thay; roj na install divas ma ek j vaar ganay chhe. Sanje 17:30–23:30 (India) Google aankda badalto hoy chhe: tyare
+  chalavyu hoy to te divas rat no run fari gane chhe.
 - Link: `#market`, `#market/free/in`, `#market/new/games/us`, ek app: `#market/app/<appId>`.
 
 ## Topics (`topics/<id>.json`)
@@ -449,9 +451,18 @@ Password vagar pan data roj save thay chhe; khali Bunny upload chhodi de chhe.
   turant male chhe; `index.html` ane JSON files Cloudflare cache nathi kartu.
 
 **Login (Cloudflare Access).** Zero Trust (team `helsy`) → Access → Applications → **PlayStoreSPY panel**: aakhu
-`appstore.helsyreports.com` login pachhal chhe. Login khali email code (One-time PIN) thi, 24 kalak sudhi chale.
+`appstore.helsyreports.com` login pachhal chhe. Login khali email code (One-time PIN) thi, 24 kalak sudhi chale
+(app nu "Session Duration" 24h; Cloudflare no saamanya global session pan 24h), pachhi navo code.
 Kona email chale te policy **PlayStoreSPY panel (allowed emails)** ma chhe (sharuat ma dom panel nu list copy karyu
 hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu ke kadhvu hoy to te policy ma badlo.
+
+- **Page par**: upar jamni baju gol button = kaya email thi login chhe, kyar thi, ane **Log out** (te email nu login biji
+  panel mathi pan puru thay chhe; Cloudflare ma alag alag logout nathi).
+- Page khullu rakhyu hoy ane login puro thay to page pote login page par jaay chhe (10 minute ni andar, ke page par
+  paachha aavo tyare). Page potani darek request `X-Requested-With` header sathe mokle chhe, etle Cloudflare login
+  puro thaya pachhi 401 aape chhe (`ask()` ane `loginOver()`, `site/index.html`).
+- **Kone login karyu**: Cloudflare → Zero Trust → Insights → Logs → **Access authentication logs** (email, samay, desh).
+  Free plan ma khali chhella 24 kalak rahe chhe.
 
 **Juno address bandh.** (Aa be niyam juna naam "Play Tracker" thi j chhe.) Cloudflare na request header niyam
 "Play Tracker: mark requests ..." darek request ma

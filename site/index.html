@@ -31,14 +31,21 @@ header{background:var(--card);border-bottom:1px solid var(--line)}
 .logo{width:26px;height:26px;border-radius:7px;background:var(--acc);display:grid;place-items:center;flex:none}
 h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 #sub{margin:0;font-size:12.5px;color:var(--mut);padding-left:14px;border-left:1px solid var(--line);line-height:18px}
-.hact{margin-left:auto;display:flex;gap:6px}
+.hact{margin-left:auto;display:flex;align-items:center;gap:6px}
+/* Who is signed in: a round button, and a small panel under it */
+.acct{position:relative;flex:none}
+.av{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--zone2);color:var(--ink2);font:650 13px/1 inherit;font-family:inherit;cursor:pointer}
+.av:hover,.av[aria-expanded=true]{border-color:var(--hov);background:#fff;color:var(--ink)}
+.acm{position:absolute;right:0;top:calc(100% + 6px);z-index:40;box-sizing:border-box;width:264px;max-width:calc(100vw - 28px);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);font-size:12.5px;line-height:1.45;color:var(--mut)}
+.acm p{margin:0 0 8px}.acm p:last-child{margin:8px 0 0}
+.acm b{display:block;color:var(--ink);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
 /* Main switch: the topics, or the Market (body.mk: its own bar, no topic cards, no topic buttons) */
 .mode{display:flex;gap:2px;padding:3px;background:var(--zone2);border:1px solid var(--line2);border-radius:10px;flex:none}
 .mode a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:30px;padding:0 14px;border-radius:7px;color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .mode a:hover{background:rgba(255,255,255,.75)}
 .mode a[aria-current]{background:var(--acc);color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.35)}
 @media(forced-colors:active){.mode a[aria-current]{border:2px solid}}
-body.mk .tprow,body.mk .hact,body.mk #tabs,body:not(.mk) #mtabs,body:not(.mk) #mkind{display:none}
+body.mk .tprow,body.mk #bNew,body.mk #bMan,body.mk #tabs,body:not(.mk) #mtabs,body:not(.mk) #mkind{display:none}
 body.mk .hd{padding-block:12px}
 .tprow{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding-block:6px 12px}
 /* Topic tabs are small cards (name; apps and apps found today); the open topic is a blue card. The padding, offset by the
@@ -549,6 +556,8 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
  .ob{padding:8px 8px 8px 10px}
 }
 @media(max-width:519px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(max-width:900px){#sub{order:3;flex-basis:100%;padding:0;border:0}}
+@media(max-width:380px){#bNew .nw{display:none}}
 @media(max-width:400px){.hact .btn{padding:0 8px;gap:5px}#bMan svg{display:none}.brand{gap:8px}.dlf .cl2,.nlo{display:none}}
 @media(min-width:401px){.nso{display:none}}
 @media(prefers-reduced-motion:no-preference){.tl{transition:box-shadow .15s,border-color .15s}[role=switch] .tk::after{transition:left .15s}.pc:not(.late) .dot{animation:pls 1.6s ease-in-out infinite}@keyframes pls{50%{opacity:.25}}}
@@ -560,7 +569,7 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 <div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h1>PlayStoreSPY</h1></div>
 <nav class="mode" id="mode" aria-label="Main"><a href="#" data-m="t"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Topics</a><a href="#market" data-m="m"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11.5l4-4 2.7 2.7L14 5"/><path d="M10.2 5H14v3.8"/></svg>Market</a></nav>
 <p id="sub">Google Play · loading…</p>
-<div class="hact"><button type="button" class="btn nt0" id="bNew"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>New topic</button><button type="button" class="btn" id="bMan"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>Manage</button></div>
+<div class="hact"><button type="button" class="btn nt0" id="bNew" aria-label="New topic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span>New<span class="nw"> topic</span></span></button><button type="button" class="btn" id="bMan"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>Manage</button><div class="acct" id="acct" hidden><button type="button" class="av" id="bAcc" aria-expanded="false" aria-controls="acm"></button><div class="acm" id="acm" hidden></div></div></div>
 </div>
 <div class="w tprow"><nav class="topics" id="topics" aria-label="Topics"></nav><div id="pend" aria-live="polite"></div></div>
 </header>
@@ -716,13 +725,45 @@ const backHash=()=>LB&&LB.t===RT.t?'#'+LB.t+(LB.s?'/'+LB.s:''):'#'+RT.t;
 const dayOk=()=>{const b=A.filter(a=>a.inst>=1e5&&!a.gone);return !b.length||b.filter(a=>a.real).length>=.8*b.length};
 const defSort=()=>{const geo=cty()&&D?.geo;if(view()==='new')return geo?'cd':'d';const real=A.some(a=>a.real),any=real||(ONCE&&A.some(a=>a.day!=null));return geo?(real?'cd':any?'d':'ct'):any?'d':'i'};
 
+// ---- Login. The panel is behind Cloudflare Access: an emailed code, good for 24 hours (its setting there). The page's
+// own requests say that a script asks them: when the login has ended Access answers 401 (else a redirect to its login
+// page, which a script cannot follow), and the page goes to the login by itself. Other addresses (local use) have none.
+async function ask(url,o){
+ const r=await fetch(url,{...o,headers:{'X-Requested-With':'XMLHttpRequest'}});
+ if(r.status===401)loginOver();
+ return r;
+}
+function loginOver(){
+ if($('dlg').open)return; // something is being filled in: at the next request
+ // Loading the panel again brings the login page. By itself at most once in 10 minutes, so it can never go round.
+ let t=0;
+ try{t=+sessionStorage.getItem('pt-login')||0;if(Date.now()-t>6e5)sessionStorage.setItem('pt-login',String(Date.now()))}catch{t=Date.now()}
+ if(Date.now()-t>6e5)location.reload();
+ else $('main').innerHTML='<p class="empty">Your login has ended. <a href="./">Log in again</a></p>';
+}
+// Who is signed in, from Access: the round button at the top right (the email, since when, Log out).
+async function account(){
+ let u=null;
+ try{const r=await fetch('/cdn-cgi/access/get-identity',{cache:'no-store'});if(r.ok)u=await r.json()}catch{}
+ const m=typeof u?.email==='string'?u.email.trim():'';
+ if(!m)return;
+ const b=$('bAcc'),p=$('acm'),show=on=>{p.hidden=!on;b.setAttribute('aria-expanded',String(on))};
+ b.textContent=m[0].toUpperCase();b.title=m;b.setAttribute('aria-label','Signed in as '+m);
+ p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><a class="btn" href="/cdn-cgi/access/logout">Log out</a><p>This also ends your login on the other panels.</p>`;
+ $('acct').hidden=false;
+ b.onclick=()=>show(p.hidden);
+ $('acct').addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();e.preventDefault();show(false);b.focus()}});
+ document.addEventListener('pointerdown',e=>{if(!p.hidden&&!$('acct').contains(e.target))show(false)},{passive:true});
+}
+account();
+
 // The data files are cached by the CDN. status.json (tiny, never cached: unique query) says when they were last
 // uploaded, so a new upload is seen at once and the same version stays cached. Without status.json (local use): null.
 async function ver(){
- try{const s=await fetch('status.json?t='+Date.now(),{cache:'no-store'});if(s.ok){const j=await s.json();if(j.uploadedAt)return String(j.uploadedAt)}}catch{}
+ try{const s=await ask('status.json?t='+Date.now(),{cache:'no-store'});if(s.ok){const j=await s.json();if(j.uploadedAt)return String(j.uploadedAt)}}catch{}
  return null;
 }
-async function getJson(f,v){const r=await fetch(f+'?v='+encodeURIComponent(v));if(!r.ok)throw Object.assign(new Error(f+' '+r.status),{status:r.status});return r.json()}
+async function getJson(f,v){const r=await ask(f+'?v='+encodeURIComponent(v));if(!r.ok)throw Object.assign(new Error(f+' '+r.status),{status:r.status});return r.json()}
 let checkedAt=Date.now();
 async function start(){
  // Scroll places are kept by the page itself (Back from an app's details returns to the same place in the list).
@@ -739,12 +780,17 @@ async function start(){
 }
 start().catch(()=>{$('main').innerHTML='<p class="empty">Could not load the data. Please reopen the page in a little while.</p>'});
 
+// The main switch: each side opens the topic, or the Market list, that was open last (saved just before: called again then).
+function modeLinks(){
+ const mk=document.body.classList.contains('mk');
+ document.querySelectorAll('#mode a').forEach(a=>{const m=a.dataset.m==='m',l=ls.get(m?'mk-last':'pt-topic');a.href=m?'#market'+(l?'/'+l:''):'#'+(l&&tinfo(l)?l:tinfo(TI.def)?TI.def:TI.topics[0].id);if(m===mk)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+}
 // Opens a topic: its file once per page version, then the list. keep = same topic after a data refresh (keeps place).
 // While a topic loads (or after it failed), nothing of the previous topic is shown or drawn (draw() checks RT.t).
 async function openTopic(id,keep){
  const tok=++loadTok,mk=id==='market';
  document.body.classList.toggle('mk',mk);
- document.querySelectorAll('#mode a').forEach(a=>{const m=a.dataset.m==='m',l=ls.get(m?'mk-last':'pt-topic');a.href=m?'#market'+(l?'/'+l:''):'#'+(l&&tinfo(l)?l:tinfo(TI.def)?TI.def:TI.topics[0].id);if(m===mk)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ modeLinks();
  if(mk)return mOpen(keep);
  if(!cache.has(id)){
   if(!keep){
@@ -758,7 +804,7 @@ async function openTopic(id,keep){
  if(tok!==loadTok)return;
  const def=sort===defSort();
  setData(cache.get(id),id);
- ls.set('pt-topic',id);
+ ls.set('pt-topic',id);modeLinks();
  // "New since your last visit": the found times this visit has seen are remembered per topic.
  const seen=store.get('pt-seen',{}),ti=tinfo(id);
  if(!keep)prevSeen=seen[id]??null;
@@ -1417,7 +1463,7 @@ function hPart(a,h,W,stale,o={}){
  const sum=`<p class="hsum"><span>${esc(per)}</span>${D0.length?`<span title="${esc(fmt(tot)+' installs added')}"><b>${sh(tot)}</b> installs added</span>${DA.length>1?`<span title="${esc(avT)}"><b>${sh(totA/DA.length)}</b> a day on average</span><span title="${esc(uDW(best.t)+': '+fmt(best.v))}">Best day <b>${sh(best.v)}</b> · ${esc(bD(best.t))}</span>`:''}`:'<span>No data in these days</span>'}</p>`;
  const C=bchart({W,pts,t0:tS,hi,unit:'installs',stale,each:'each day',label:`Daily installs, ${per}: ${D0.length?`${fmt(tot)} installs added in ${plural(D0.length,'day')} with data${hi>=0?`, latest ${fmt(pts[hi].v)}`:''}, best day ${fmt(best.v)} on ${uDY(best.t)}`:'no data'}`});
  const nd=h.v.filter(x=>x!=null).length,nt=[];
- if(s<0)nt.push(`<span>Tracking of this app started ${esc(uDY(Math.min(h.since??h.t0,h.t0)))} – ${plural(nd,'day')} of data ${a.gone?'before it went missing':'so far; longer ranges fill in day by day'}.</span>`);
+ if(s<0)nt.push(`<span>${o.mk?'First daily number:':'Tracking of this app started'} ${esc(uDY(Math.min(h.since??h.t0,h.t0)))} – ${plural(nd,'day')} of data ${a.gone?'before it went missing':'so far; longer ranges fill in day by day'}.</span>`);
  if(pts.some(p=>p.k==='avg'))nt.push('<span><i class="hk" aria-hidden="true"></i>Lighter bars: Google updated the count once for several days; that step is shared evenly over them.</span>');
  // the hatched days in a row, as spans (the day the app came back has its bar, so it is not one of them)
  const sp=[];for(let j=0;j<n;j++)if(pts[j].k==='away'){let e=j;while(e+1<n&&pts[e+1].k==='away')e++;sp.push(uSpan(pts[j].t,pts[e].t));j=e}
@@ -1819,7 +1865,7 @@ const mWord=()=>MK.k==='g'?'games':'apps';
 // The latest version of the Market files (asked again when the section is opened or the page comes back, at most every 10 minutes).
 async function mIndex(){
  try{
-  const r=await fetch('m/index.json?t='+Date.now(),{cache:'no-store'});
+  const r=await ask('m/index.json?t='+Date.now(),{cache:'no-store'});
   if(!r.ok)throw Object.assign(new Error('m/index.json'),{status:r.status});
   const j=await r.json();
   if(!j||!j.v||!Array.isArray(j.cs))throw new Error('m/index.json');
@@ -1832,10 +1878,12 @@ async function mOpen(keep){
  const tok=loadTok;
  A=[];
  if(!keep){limit=PAGE;prevSeen=null}
- let nw=false;
- if(!MI||Date.now()-MIat>6e5){if(!MI)draw();nw=await mIndex()}
- // (keep: only the topics have newer data; the Market is drawn again when it has some too)
- if(tok===loadTok&&(nw||!keep||!MI))draw();
+ // Drawn at once with the lists already here (nothing of the topic stays), and again when there is newer data. (keep: only
+ // the topics have newer data; the Market is drawn again when it has some too)
+ let nw=false,done=false;
+ if(!keep||!MI){draw();done=!!MI}
+ if(!MI||Date.now()-MIat>6e5)nw=await mIndex();
+ if(tok===loadTok&&(nw||!done&&(!keep||!MI)))draw();
 }
 // The page came back into view: newer Market files are shown at once.
 async function mFresh(){if(Date.now()-MIat>6e5&&await mIndex()&&RT.t==='market')draw()}
@@ -1848,11 +1896,11 @@ function mFile(f){
   ML.add(key);
   getJson('m/'+f+'.json',v).then(j=>j,()=>'err').then(j=>{
    ML.delete(key);if(MI.v!==v)return;
-   MC.set(f,j&&typeof j==='object'?j:'err');
-   if(RT.t!=='market')return;
-   draw();if(RT.app)focusDetails();
+   const x=j&&typeof j==='object'?j:'err';
+   MC.set(f,x);
+   if(RT.t==='market'){draw();if(RT.app)focusDetails()}
    // a file that did not load is asked for again the next time it is opened
-   if(j==='err')MC.delete(f);
+   if(x==='err')MC.delete(f);
   });
  }
  return null;
@@ -1922,7 +1970,8 @@ function mGo(o){
  $('ctabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 // The next daily check: 00:37 UTC two days after the day of the latest one (06:07 in India; GitHub can start it late).
-const mNext=()=>{const d=new Date(Math.max(Date.parse(MI.d)+2*DAY,Date.now()));return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`};
+// After a missed day: the day of the next run still to come (the last one of a day starts at 06:37 UTC).
+const mNext=()=>{const d=new Date(Math.max(Date.parse(MI.d)+2*DAY,Date.now()+17.4*36e5));return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`};
 function mDraw(){
  const main=$('main');
  notice();
@@ -1937,7 +1986,7 @@ function mDraw(){
  if(RT.app)return mApp();
  MK=mParse(RT.s);
  if(MK.c&&!MI.cs.includes(MK.c)){MK.c='';RT={...RT,s:mAddr(MK)};history.replaceState(null,'',mHref())}
- ls.set('mk-last',RT.s);
+ ls.set('mk-last',RT.s);modeLinks();
  const c=MK.c,cn=esc(cin(c)),W=mWord(),n=MI.n||{};
  document.querySelectorAll('#mtabs a').forEach(a=>{const l=a.dataset.l;a.href=mHref({l});if(l===MK.l)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  document.querySelectorAll('#mkind a').forEach(a=>{const k=a.dataset.k;a.href=mHref({k});if(k===MK.k)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
@@ -2285,7 +2334,7 @@ function pendCheck(){
 // requests.json (never cached: unique query), read while a request is waiting.
 async function reqLog(){
  if(!pendAll().some(p=>p.ref))return;
- try{const r=await fetch('requests.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j?.list)){RQ=j.list;pendCheck()}}}catch{}
+ try{const r=await ask('requests.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j?.list)){RQ=j.list;pendCheck()}}}catch{}
 }
 // Chips near the topic tabs: "File manager · being added · requested 10:05"; after 3 hours a link to the request.
 let lastPd='';

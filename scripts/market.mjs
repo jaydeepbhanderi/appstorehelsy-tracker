@@ -19,10 +19,10 @@
 // (Top free, else Top new free, else Movers; scripts/geo.mjs chartPart, the topics' country sizes and curve). Google
 // gives no numbers per country.
 //
-// State (gzipped JSON): { v, days: [[day, ms of the check, apps asked, apps counted], …], lists: { cc: { d: day, af, an,
+// State (gzipped JSON, days up to keepDays): { v, days: [[day, ms of the check, apps asked, apps counted], …], lists: { cc: { d: day, af, an,
 //   am, gf, gn, gm: [appId, …] } }, apps: { appId: { t, dev, g, gm: 1 for a game, ic, rel, upd, s, r, f, cc, in: last
 //   day in a chart, d: day of the first count, i: [installs added on day d+1, d+2, …], l: day of the latest count, n:
-//   that count, hi / lo / p: see addCount, q: [[index in i, days], …] steps shared over several days } }, top: { d, L:
+//   that count, hi / lo / p: see addCount, q: [[index in i, days], …] steps shared over several days } }, top: { d, by, L:
 //   { key: [appId, …] } } the page's lists of the latest day, prev: the same of the day before (for ▲ ▼) }.
 // Day = days since 1970 (UTC). A copy per weekday is kept (m/bak/), used when the state is damaged.
 // Titles and developer names are untrusted text: saved as they are, the page escapes them.
@@ -49,7 +49,7 @@ export const marketCfg = (cfg) => ({
   perRequest: cfg.market?.perRequest ?? 100,
   gapMs: cfg.market?.gapMs ?? 800,
   followDays: cfg.market?.followDays ?? 14,
-  keepDays: cfg.market?.keepDays ?? 90,
+  keepDays: cfg.market?.keepDays ?? 365,
   maxApps: cfg.market?.maxApps ?? 25000,
   maxMinutes: cfg.market?.maxMinutes ?? 15,
   shards: 256, // the page has the same number (mShard)
@@ -154,17 +154,18 @@ export function marketNet({ timeoutMs = 60000, fetch: http = globalThis.fetch } 
 
 export const newState = () => ({ v: 1, days: [], lists: {}, apps: {}, top: null, prev: null });
 
-// Is the day's check done (counted at least 90% of the apps it asked for)?
-export const doneDay = (state, day) => state.days.some(([d, , asked, got]) => d === day && got >= 0.9 * asked);
+// 12:00-18:00 UTC: Google is updating the counts, some apps have the day's update already and others not.
+const updating = (t) => {
+  const h = new Date(t).getUTCHours();
+  return h >= 12 && h < 18;
+};
+// Is the day's check done (counted at least 90% of the apps it asked for; not while Google was updating the counts, as a
+// check by hand can: the next run then counts the day again)?
+export const doneDay = (state, day) => state.days.some(([d, t, asked, got]) => d === day && got >= 0.9 * asked && !updating(t));
 
-// Is a check due now? The first one always. Else once per day, and not between 12:00 and 18:00 UTC, while Google updates
-// the counts (a code push or a run by hand then would count half of the apps before their update of the day): the next
-// scheduled run does it.
-export function due(state, now) {
-  if (!state.days.length) return true;
-  const h = new Date(now).getUTCHours();
-  return !doneDay(state, dayOf(now)) && (h < 12 || h >= 18);
-}
+// Is a check due now? The first one always. Else once per day, and not while Google updates the counts (a code push then
+// would count half of the apps before their update of the day): the next scheduled run does it.
+export const due = (state, now) => !state.days.length || (!doneDay(state, dayOf(now)) && !updating(now));
 
 // A new count of an app on a day: the installs since its previous count, shared over the days between.
 // Google sometimes lowers a count for a while: installs count only above the highest count so far (hi, kept while the
@@ -200,11 +201,12 @@ export function addCount(a, day, n) {
     delete a.lo;
   }
 }
-// Only the last keep days stay.
+// Only the last keep days stay (d0 = the day of the first count, once days were left out).
 export function trimDays(a, keep) {
   const cut = a.i.length - keep;
   if (cut <= 0) return;
   a.i.splice(0, cut);
+  a.d0 ??= a.d;
   a.d += cut;
   a.q = a.q.filter(([i]) => i >= cut).map(([i, k]) => [i - cut, k]);
 }
@@ -288,12 +290,14 @@ export async function checkMarket({ net, gate, state, cfg, now = Date.now(), log
   const counted = [...found.values()].filter((x) => x.n != null).length;
   if (counted < all.length / 2) throw Object.assign(new Error(`install counts of only ${counted} of ${all.length} apps${why()}`), { status: gate.stop ? 429 : undefined });
 
-  // 3. save
+  // 3. save. A day checked again after it was done (by hand) keeps its counts: a later count has part of the next day's
+  // installs already.
+  const kept = doneDay(state, day);
   for (const cc of ok) state.lists[cc] = { d: day, ...lists[cc] };
   for (const [id, { n, ...x }] of found) {
     const a = (state.apps[id] ||= {});
     Object.assign(a, x);
-    if (n != null) {
+    if (n != null && !(kept && a.l === day)) {
       addCount(a, day, n);
       trimDays(a, cfg.keepDays);
     }
@@ -311,7 +315,9 @@ const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 // Numbers of an app for the page (today = the latest check's day): d = installs a day (e: 1 = estimate), w = 7-day
 // average, gr = that average against the 7 days before.
 export function numbersOf(a, today) {
-  const i = a.l != null && today - a.l <= 2 ? a.i : [];
+  let i = a.l != null && today - a.l <= 2 ? a.i : [];
+  // the first days: when an app was counted first shortly after Google's update of that day, its first value is 0
+  if (i.length < 4 && i[0] === 0 && i.some((x) => x > 0)) i = i.slice(1);
   const age = a.rel ? Math.max(0, today - Math.floor(Date.parse(a.rel) / DAY)) : null;
   const upd = a.upd ? Math.floor(Date.parse(a.upd) / DAY) : null;
   // a release date after the latest update, or a young app with very many ratings: not to be trusted (as in build.mjs)
@@ -454,20 +460,22 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
         ...(R.n.has(id) ? { N: ranksStr(R.n.get(id)) } : {}),
         ...(R.m.has(id) ? { M: ranksStr(R.m.get(id)) } : {}),
         ...(sh.length ? { S: sh.map(([c2, s2]) => c2 + s2).join(' ') } : {}),
-        since: dateOf(a.d),
+        since: dateOf(a.d0 ?? a.d),
         ...(a.i.length ? { d0: dateOf(a.d + 1), v: a.i, ...(a.q.length ? { q: a.q } : {}) } : {}),
       };
     }
   }
-  // ▲ ▼ against the lists of the day before
+  // ▲ ▼ against the lists of the day before; for Trending only when both are in the same order (by: daily installs, or
+  // the charts before there are daily installs)
+  const order = ready ? 'daily' : 'charts';
   if (state.top && state.top.d < today) state.prev = state.top;
-  state.top = { d: today, L: keys };
+  state.top = { d: today, by: order, L: keys };
   const prev = state.prev && state.prev.d < today ? state.prev.L : null;
   for (const [name, f] of files) {
     const base = name.slice(0, -5);
     for (const l of ['trend', 'free', 'new']) {
       const old = prev?.[`${base}-${l}`];
-      if (!old?.length || !f[l]) continue;
+      if (!old?.length || !f[l] || (l === 'trend' && (state.prev.by || 'charts') !== order)) continue;
       const pos = new Map(old.map((id, i) => [id, i]));
       f[l].m = keys[`${base}-${l}`].map((id, i) => (pos.has(id) ? pos.get(id) - i : null));
     }
@@ -478,7 +486,7 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
     at,
     d: dateOf(today),
     days: state.days.length,
-    by: ready ? 'daily' : 'charts',
+    by: order,
     cs: ccs.sort((a, b) => (G.M[b] || 0) - (G.M[a] || 0)),
     n: count,
   });

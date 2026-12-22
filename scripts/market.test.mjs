@@ -26,6 +26,9 @@ test('due: one check a day, none while Google updates the counts (12:00-18:00 UT
   assert.deepEqual([at(22, 3), at(22, 11), at(22, 12), at(22, 17), at(22, 18), at(23, 0)].map((t) => due(s, t)), [false, false, false, false, true, true]);
   s.days[0][3] = 60; // Google stopped it half-way: the next run tries again
   assert.equal(due(s, at(22, 3)), true);
+  // a check by hand at 14:30 UTC (some apps counted before their update of the day): the night run counts the day again
+  const h = { ...newState(), days: [[dayOf(at(22, 14)), at(22, 14), 100, 100]] };
+  assert.deepEqual([doneDay(h, dayOf(at(22, 14))), at(22, 15), at(22, 19), at(23, 0)].map((t) => (typeof t === 'boolean' ? t : due(h, t))), [false, false, true, true]);
 });
 
 // One details answer, as Google sends it: the first fields in place, the later ones in an object by number.
@@ -95,9 +98,11 @@ test('addCount: installs per day; a missed day is shared; a second check of the 
   assert.deepEqual([b.i, b.d], [[5], 100]);
   // only the last days stay, with their days and steps
   trimDays(a, 3);
-  assert.deepEqual([a.d, a.i, a.q], [103, [100, 0, 100], []]);
+  assert.deepEqual([a.d, a.d0, a.i, a.q], [103, 100, [100, 0, 100], []]);
   addCount(a, 107, 1850);
   assert.deepEqual([a.i, a.d + a.i.length], [[100, 0, 100, 100], 107]);
+  trimDays(a, 3);
+  assert.deepEqual([a.d, a.d0], [104, 100]); // followed since: the first count, whatever is left out later
   // lowered for good: the third check below the old count makes the lower one the new start (also when checked twice)
   const c = {};
   [[1, 1000], [2, 900], [3, 910], [4, 905], [4, 920], [5, 950]].forEach(([d, n]) => addCount(c, d, n));
@@ -111,6 +116,8 @@ test('numbersOf: average of the last 3 days; new apps get an estimate before the
   assert.equal(numbersOf(app({ i: [100] }), today).d, 100);
   assert.equal(numbersOf(app({ i: [0] }), today).d, null); // maybe not updated since the first check
   assert.equal(numbersOf(app({ i: [0, 0, 0] }), today).d, 0);
+  // counted first shortly after Google's update of that day: that 0 is no day without installs
+  assert.deepEqual([[0, 600], [0, 600, 500], [0, 0, 300], [5, 0, 1], [0, 600, 500, 400]].map((i) => numbersOf(app({ i }), today).d), [600, 550, 150, 2, 500]);
   assert.equal(numbersOf(app({ i: [100], l: today - 3 }), today).d, null); // not counted for 3 days
   const young = numbersOf(app({ rel: '2026-12-12', upd: '2026-12-20' }), today);
   assert.deepEqual([young.d, young.e, young.ro], [900, 1, true]);
@@ -193,6 +200,31 @@ test('a run of days: Trending by daily installs worldwide and by country, Top fr
   assert.match(big.S, /^in\d+ us\d+ jp\d+$/);
   // building again the same day keeps the moves
   assert.deepEqual(buildMarket(state, CFG, GEO).files.get('in-a.json').free.m, [1, null, -2]);
+  // Trending: no moves on the first day of daily numbers (the day before was in chart order), then day by day
+  assert.equal(f2.get('ww-a.json').trend.m, undefined);
+  w.t += DAY;
+  w.apps['us.app'].n += 9e5;
+  await run();
+  const f3 = buildMarket(state, CFG, GEO).files.get('ww-a.json');
+  assert.deepEqual(f3.trend.i.map((i, k) => [f3.apps[i].id, f3.trend.m[k]]).slice(0, 3), [['big.app', 0], ['us.app', 1], ['in.app', -1]]);
+});
+
+test('a check by hand: after the day was done its counts stay; while Google was updating, the night run counts again', async () => {
+  const w = world();
+  const state = newState();
+  const run = (t) => checkMarket({ net: w.net, gate: gate(), state, cfg: CFG, now: (w.t = t), log: quiet });
+  await run(T0);
+  await run(T0 + DAY);
+  const n = state.apps['big.app'].n;
+  // 9 hours later: the charts are new, the count of the day is not taken again
+  w.ch.in.af = ['late.app', 'big.app'];
+  await run(T0 + DAY + 9 * 36e5);
+  assert.deepEqual([state.apps['big.app'].i, state.apps['big.app'].n, state.lists.in.af[0], state.days.length], [[5e6], n, 'late.app', 2]);
+  // 14:37 UTC: the next day already, but only a part of its installs; the night run makes the day whole
+  await run(T0 + DAY + 14 * 36e5);
+  assert.ok(state.apps['big.app'].i[1] < 3e6 && !doneDay(state, D0 + 2));
+  await run(T0 + 2 * DAY);
+  assert.deepEqual([state.apps['big.app'].i, state.days.length, doneDay(state, D0 + 2)], [[5e6, 5e6], 3, true]);
 });
 
 test('apps that left every chart are counted followDays more, then forgotten', async () => {

@@ -27,7 +27,7 @@ vm.runInContext(
   [
     "let V='v1',D={chk:0,gen:0,rules:{stableMinAgeDays:30}},A=[],RT={t:'gallery',s:'',app:''},ONCE=false,FROZEN=false,TI={topics:[]},prevSeen=null,chartW=0;",
     'const $=id=>__el(id);',
-    ...['esc', 'fmt', 'trim', 'sh', 'lc', 'MON', 'p2', 'uT', 'plural', 'DAY', 'ls', 'trk', 'tinfo', 'waitDaily', 'PRE_TXT', 'preChip', 'MTH', 'noChg', 'getJson', 'found', 'steady', 'badges'].map(decl),
+    ...['esc', 'fmt', 'trim', 'sh', 'lc', 'MON', 'p2', 'uT', 'plural', 'DAY', 'ls', 'trk', 'tinfo', 'waitDaily', 'PRE_TXT', 'preChip', 'MTH', 'noChg', 'ask', 'loginOver', 'getJson', 'found', 'steady', 'badges'].map(decl),
     chart,
   ].join('\n'),
   ctx
@@ -178,7 +178,7 @@ vm.runInContext(
   [
     "let V='v1',A=[],RT={t:'gallery',s:'',app:''},cur='',ONCE=false,TI={topics:[]};",
     'const $=id=>__el(id);',
-    ...['esc', 'fmt', 'flag', 'own', 'CN', 'MON', 'getJson', 'cty', 'trk', 'tinfo', 'waitDaily'].map(decl),
+    ...['esc', 'fmt', 'flag', 'own', 'CN', 'MON', 'ask', 'loginOver', 'getJson', 'cty', 'trk', 'tinfo', 'waitDaily'].map(decl),
     lines.slice(lFrom, lines.indexOf('}', lines.findIndex((l) => l.startsWith('function lstMount('))) + 1).join('\n'),
   ].join('\n'),
   lctx
@@ -623,4 +623,42 @@ test('page: the country chip of a page without a country that is not available s
   assert.match(h, /data-lc="zz" aria-pressed="false" title="Not available without a country" disabled>/);
   assert.match(h, /data-lc="vn" aria-pressed="false" title="Not available in Vietnam" disabled>/);
   assert.doesNotMatch(h, /in No country/);
+});
+
+test('page: when the login has ended (401) the page is loaded again, at most once in 10 minutes, never over an open form', async () => {
+  const el = { dlg: { open: false }, main: { innerHTML: 'the list' } };
+  const kept = new Map();
+  let now = 1e12;
+  let loads = 0;
+  let status = 401;
+  const asked = [];
+  const c = vm.createContext({
+    $: (id) => el[id],
+    Date: { now: () => now },
+    sessionStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) },
+    location: { reload: () => loads++ },
+    fetch: async (url, o) => {
+      asked.push([url, o.headers['X-Requested-With'], o.cache]);
+      return new Response('{}', { status });
+    },
+  });
+  vm.runInContext(['ask', 'loginOver', 'getJson'].map(decl).join('\n'), c);
+  const ask = (u, o) => vm.runInContext('ask', c)(u, o);
+  status = 200;
+  assert.equal((await ask('status.json', { cache: 'no-store' })).status, 200);
+  assert.deepEqual([asked, loads], [[['status.json', 'XMLHttpRequest', 'no-store']], 0]);
+  status = 401;
+  el.dlg.open = true; // "New topic" is being filled in
+  await ask('status.json');
+  assert.deepEqual([loads, el.main.innerHTML], [0, 'the list']);
+  el.dlg.open = false;
+  await assert.rejects(vm.runInContext('getJson', c)('topics.json', 'v'), (e) => e.status === 401);
+  assert.equal(loads, 1);
+  now += 60e3; // still 401 after it: no second load, a link instead
+  await ask('status.json');
+  assert.equal(loads, 1);
+  assert.match(el.main.innerHTML, /Your login has ended\. <a href="\.\/">Log in again<\/a>/);
+  now += 86400e3; // the next day's end
+  await ask('status.json');
+  assert.equal(loads, 2);
 });

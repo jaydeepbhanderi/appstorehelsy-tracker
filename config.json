@@ -176,7 +176,7 @@
     "show": 200,
     "gapMs": 800,
     "followDays": 14,
-    "keepDays": 90
+    "keepDays": 365
   },
   "geo": {
     "version": 1,
