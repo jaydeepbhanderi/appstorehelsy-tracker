@@ -681,12 +681,13 @@ const appHref=id=>'#'+RT.t+'/app/'+encodeURIComponent(id);
 // LB = {t, s, y: scroll position, id}; fromList = the previous history entry is that list (Back = history.back()).
 let LB=null,fromList=false,listY=0,chartW=0;
 const backHash=()=>LB&&LB.t===RT.t?'#'+LB.t+(LB.s?'/'+LB.s:''):'#'+RT.t;
-// Default order: New apps = newest found first; Daily installs = daily installs, or total installs while no app has a real daily number yet.
-// With a country chosen: by that country's estimate (daily once real daily numbers exist, else total).
-// Most apps have a real daily number (of apps with 100K+ installs, at least 80%). Until then (first days of a topic, or
-// Google pausing its counts) a list sorted by daily installs would put big apps without a number at the bottom.
+// Default order: New apps = newest found first; Daily installs = daily installs in every topic (with a country chosen:
+// that country's estimate of them once real daily numbers exist, else worldwide daily). Apps without a daily number yet
+// (a topic's first days) come last there, by total installs (SORTS.d). Total installs only while no app has a daily number.
+// Most apps have a real daily number (of apps with 100K+ installs, at least 80%): the header's country sum and the
+// "filling in" note need that (first days of a topic, or Google pausing its counts).
 const dayOk=()=>{const b=A.filter(a=>a.inst>=1e5&&!a.gone);return !b.length||b.filter(a=>a.real).length>=.8*b.length};
-const defSort=()=>{const real=dayOk();return view()==='new'?'f':cty()&&D?.geo?(real?'cd':'ct'):real?'d':'i'};
+const defSort=()=>{if(view()==='new')return 'f';const real=A.some(a=>a.real),any=real||(ONCE&&A.some(a=>a.day!=null));return cty()&&D?.geo?(real?'cd':any?'d':'ct'):any?'d':'i'};
 
 // The data files are cached by the CDN. status.json (tiny, never cached: unique query) says when they were last
 // uploaded, so a new upload is seen at once and the same version stays cached. Without status.json (local use): null.
@@ -1873,7 +1874,7 @@ function draw(){
  const stableOk=a=>!a.gone&&a.age!=null&&a.age>=r.stableMinAgeDays;
  const newOk=a=>a.isNew||found(a,'7d',t0);
  ctabs(v==='new'?all.filter(newOk):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):s==='removed'?all.filter(a=>a.gone):all);
- const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a number so far${trk0<864e5?', most of the rest by tomorrow':''}. Until most do, the Daily installs list is sorted by total installs (tap Daily to change). A first number comes from one Google update and can be off for a few apps. "~" = estimate for apps up to ${EST_DAYS} days old.</span></div>`:'';
+ const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a number so far${trk0<864e5?', most of the rest by tomorrow':''}. Sorted by Daily, apps without a number yet come last (by total installs). A first number comes from one Google update and can be off for a few apps. "~" = estimate for apps up to ${EST_DAYS} days old.</span></div>`:'';
  // Empty list because of the search box: say so (not "no data").
  const none=q?`No app matches "${esc($('q').value.trim())}".`:!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
@@ -1887,12 +1888,13 @@ function draw(){
   const seg=`<nav class="sg seg" aria-label="Show">${[['','all','All apps'],['/hot','hot','Rising'],['/stable','stable','Stable'],...(KG.length||s==='removed'?[['/removed','removed',rl]]:[])].map(([k,id,l])=>`<a href="#${esc(RT.t)}${k}"${s===id?' aria-current="true"':''}>${l}</a>`).join('')}</nav>`;
   h+=`<h2 class="sr">${L0}: daily installs</h2>`;
   if(s==='all'){
-   if((sort==='k'&&!c)||((sort==='cd'||sort==='ct')&&!geoOn)||(sort==='cd'&&!realDay)||(geoOn&&(sort==='w'||sort==='i'))||(!dayAny&&sort==='d')||(sort==='w'&&!wkOk)||!SORTS[sort]||sort==='l'||sort==='f')sort=defSort();
+   if((sort==='k'&&!c)||((sort==='cd'||sort==='ct')&&!geoOn)||(sort==='cd'&&!realDay)||(geoOn&&(sort==='w'||sort==='i'))||(!dayAny&&sort==='d')||(sort==='w'&&!wkOk)||!SORTS[sort]||sort==='l'||sort==='f'||sort==='r')sort=defSort();
    const L=[...F].sort(SORTS[sort]);
    const W=c?'🌐 ':'';
-   const SL={d:ONCE?`by ${c?'worldwide ':''}installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}`:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,r:'newest release first',k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
+   const SL={d:ONCE?`by ${c?'worldwide ':''}installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}`:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
    const cB=geoOn?[...(realDay?[['cd',flag(c)+' Daily (est.)']]:[]),['ct',flag(c)+' Total (est.)']]:[];
-   h+=`${tools(geoOn?[...cB,...rankB,...(dayAny?[['d','🌐 '+dLab]]:[]),['r','Newest']]:[...rankB,...(dayAny?[['d',W+dLab]]:[]),...(wkOk?[['w',W+'7-day avg']]:[]),['i',W+'Total'],['r','Newest']],seg)}${cap(`${c?L0+' apps in '+esc(cin(c)):'All '+l0+' apps'}, ${SL[sort]}.`)}${firstDay}${grid(L,{empty:none})}`;
+   // No "Newest" here: the New apps section lists apps by release and by when the tracker found them.
+   h+=`${tools(geoOn?[...cB,...rankB,...(dayAny?[['d','🌐 '+dLab]]:[])]:[...rankB,...(dayAny?[['d',W+dLab]]:[]),...(wkOk?[['w',W+'7-day avg']]:[]),['i',W+'Total']],seg)}${cap(`${c?L0+' apps in '+esc(cin(c)):'All '+l0+' apps'}, ${SL[sort]}.`)}${firstDay}${grid(L,{empty:none})}`;
   }else if(s==='hot'){
    h+=`${tools(null,seg)}${cap(`${L0} apps under ${r.risingMaxAgeDays} days old with ${sh(r.risingMinDaily)}+ installs a day, fastest first. The top 3 are marked HOT.`)}${firstDay}${grid(hotList(F),{hotTop:true,empty:none||'No rising apps right now.'})}`;
   }else if(s==='removed'){

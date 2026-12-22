@@ -30,8 +30,9 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
   Page chhello joyelo topic yaad rakhe chhe. Card ni line baaju ma scroll thay chhe (phone par aangli thi, computer par
   mouse wheel thi).
 - Darek topic ma 2 vibhag:
-  - **Daily installs**: All apps · 🔥 Rising (navi app, roj 2,000+ install) · Stable (6 mahina thi juni). Sort: Daily,
-    7-day avg, Total, Newest.
+  - **Daily installs**: All apps · 🔥 Rising (navi app, roj 2,000+ install) · Stable (6 mahina thi juni). Sort: Daily
+    (pehla, darek topic ma; desh pasand karo to te desh nu Daily), 7-day avg, Total. Roj no aankdo haju na hoy te apps
+    Daily ma chhelle aave (total install pramane). Navi apps mate New apps vibhag chhe.
   - **New apps**: upar **"Found today N · Yesterday M · Last 7 days K"** (dabavo to khali te apps). Released: Any · ≤ 7 days ·
     ≤ 30 days. Sort: Newest found (pehla), Newest released, Daily installs. Darek tile par
     **"Found 19 Dec, 14:17 via 🇮🇳 New apps chart"** jevi line: tracker e app kyare ane kyathi shodhi.
