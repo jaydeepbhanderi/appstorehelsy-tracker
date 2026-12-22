@@ -39,6 +39,18 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .acm{position:absolute;right:0;top:calc(100% + 6px);z-index:40;box-sizing:border-box;width:264px;max-width:calc(100vw - 28px);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);font-size:12.5px;line-height:1.45;color:var(--mut)}
 .acm p{margin:0 0 8px}.acm p:last-child{margin:8px 0 0}
 .acm b{display:block;color:var(--ink);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.acb{display:flex;gap:8px}
+.acb [hidden]{display:none}
+/* Logins (the owner's list): people, then every login by day */
+.lg h4{font-size:13px;font-weight:600;margin:16px 0 4px}
+.lg .dt th,.lg .dt td{text-align:left}
+.lg .dt td{vertical-align:top}
+.lg .dt .n{text-align:right}
+.lg .dt .p{white-space:normal;overflow-wrap:anywhere}
+.lg .dt .d td{background:var(--zone);color:var(--mut);font-size:12px;font-weight:600}
+.lgx{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;background:#fee2e2;color:#991b1b;font-size:11.5px;font-weight:600;line-height:18px}
+.lgx.o{background:var(--zone2);color:var(--ink2)}
+@media(max-width:380px){.lg .dt th,.lg .dt td{padding:5px 3px;white-space:normal}}
 /* Main switch: the topics, or the Market (body.mk: its own bar, no topic cards, no topic buttons) */
 .mode{display:flex;gap:2px;padding:3px;background:var(--zone2);border:1px solid var(--line2);border-radius:10px;flex:none}
 .mode a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:30px;padding:0 14px;border-radius:7px;color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
@@ -749,11 +761,14 @@ async function account(){
  if(!m)return;
  const b=$('bAcc'),p=$('acm'),show=on=>{p.hidden=!on;b.setAttribute('aria-expanded',String(on))};
  b.textContent=m[0].toUpperCase();b.title=m;b.setAttribute('aria-label','Signed in as '+m);
- p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><a class="btn" href="/cdn-cgi/access/logout">Log out</a><p>This also ends your login on the other panels.</p>`;
+ p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><div class="acb"><button type="button" class="btn" id="bLog" title="Who logged in to this panel, and when" hidden>Logins</button><a class="btn" href="/cdn-cgi/access/logout">Log out</a></div><p>Log out also ends your login on the other panels.</p>`;
  $('acct').hidden=false;
  b.onclick=()=>show(p.hidden);
+ $('bLog').onclick=()=>{b.focus();show(false);dOpen({k:'log'});logLoad()};
  $('acct').addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();e.preventDefault();show(false);b.focus()}});
  document.addEventListener('pointerdown',e=>{if(!p.hidden&&!$('acct').contains(e.target))show(false)},{passive:true});
+ // "Logins": for the owner only (cloudflare/logins.mjs knows who that is)
+ try{const r=await ask('logins.json?me',{cache:'no-store'});if(r.ok&&(await r.json()).owner===true)$('bLog').hidden=false}catch{}
 }
 account();
 
@@ -2360,11 +2375,37 @@ function dRender(keep){
  const v=DV;if(!v)return;
  const a=document.activeElement,fid=keep&&a&&dlg.contains(a)?a.id||a.dataset?.dact+'|'+a.dataset?.t:'';
  dlg.classList.toggle('wide',v.k==='man');
- $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):doneHtml(v);
+ $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():doneHtml(v);
  if(keep){const f=fid&&(document.getElementById(fid)||dlg.querySelector(`[data-dact="${CSS.escape(fid.split('|')[0])}"][data-t="${CSS.escape(fid.split('|')[1]||'')}"]`));(f||$('dlgT'))?.focus();return}
  (v.k==='new'?$('nt-name'):$('dlgT'))?.focus();
 }
 const dHead=t=>`<div class="dlh"><h3 id="dlgT" tabindex="-1">${t}</h3><button type="button" class="x" data-dx aria-label="Close">${XI}</button></div>`;
+// Logins: who logged in to this panel, and when (cloudflare/logins.mjs, the owner only). LG: null while it loads, 'err', or
+// { at, old, since, n, rows: [[ms, email, 1 login | 0 refused | 2 logged out, country], …], by: [[email, last login, logins], …] }.
+let LG=null,LGall=false;
+async function logLoad(){
+ LG=null;LGall=false;
+ let x='err';
+ try{const r=await ask('logins.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j?.rows)&&Array.isArray(j.by))x=j}}catch{}
+ LG=x;if(DV?.k==='log')dRender(true);
+}
+function logHtml(){
+ const x=LG,box=h=>`${dHead('Logins')}<div class="dlb lg">${h}</div>`;
+ if(!x)return box('<p>Loading…</p>');
+ if(x==='err')return box('<p role="alert">Could not load the list. Close this and try again in a little while.</p>');
+ const now=Date.now(),mail=e=>esc(e).replace('@','@<wbr>'),L=LGall?x.rows:x.rows.slice(0,50);
+ const D=t=>{const d=new Date(t),k=y=>new Date(y).toDateString();return k(t)===k(now)?'Today':k(t)===k(now-DAY)?'Yesterday':`${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear()===new Date(now).getFullYear()?'':' '+d.getFullYear()}`};
+ let day='';
+ const all=L.map(([t,e,k,c])=>{
+  const d=D(t),h=d===day?'':`<tr class="d"><td colspan="3">${day=d}</td></tr>`,w=new Date(t);
+  return `${h}<tr><td>${p2(w.getHours())}:${p2(w.getMinutes())}</td><td class="p">${mail(e)}${k===0?'<span class="lgx">Refused</span>':k===2?'<span class="lgx o">Logged out</span>':''}</td><td>${flag(c)} ${esc(c?cname(c):'')}</td></tr>`;
+ }).join('');
+ return box(`<p>Who logged in to this panel, and when. Only you can see this list.</p>${x.old?`<p class="err" role="alert">Cloudflare's record could not be read just now: logins after ${esc(when(x.at))} may be missing here.</p>`:''}${!x.rows.length?'<p>No logins yet.</p>':`
+<h4>People</h4><table class="dt"><thead><tr><th scope="col">Person</th><th scope="col">Last login</th><th scope="col">Ends</th><th scope="col" class="n">Logins</th></tr></thead><tbody>${x.by.map(([e,t,n])=>`<tr><td class="p">${mail(e)}</td><td>${esc(hm(t))}</td><td>${x.rows.some(r=>r[2]===2&&r[1]===e&&r[0]>=t)?'<span class="mut">logged out</span>':t+DAY>now?esc(hm(t+DAY)):'<span class="mut">ended</span>'}</td><td class="n">${esc(fmt(n))}</td></tr>`).join('')}</tbody></table>
+<h4>All logins</h4><table class="dt"><thead><tr><th scope="col">Time</th><th scope="col">Person</th><th scope="col">Country</th></tr></thead><tbody>${all}</tbody></table>
+${L.length<x.rows.length?`<p style="margin-top:10px"><button type="button" class="btn" data-lgall>Show all ${esc(fmt(x.rows.length))}</button></p>`:''}
+<p class="hint" style="margin-top:12px">A login lasts 24 hours. Kept since ${esc(when(x.since))}${x.n>x.rows.length?`; the newest ${esc(fmt(x.rows.length))} of ${esc(fmt(x.n))} are shown`:''}.</p>`}`);
+}
 const noRepo=()=>repo()?'':'<p class="err" role="alert">The tracker\'s GitHub repository is not set (config.json "repo"), so requests can\'t be sent from this page.</p>';
 function ntHtml(){
  const f=(id,k,label,opt,hint,ph)=>`<div class="fld"><label for="${id}">${label}${opt?'<span class="opt">optional</span>':''}</label>${hint?`<p class="hint" id="${id}-h">${hint}</p>`:''}<input id="${id}" data-k="${k}" value="${esc(NT[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" aria-describedby="${hint?id+'-h ':''}${id}-e"><p class="err" id="${id}-e"></p></div>`;
@@ -2507,6 +2548,7 @@ function bindPanels(){
   if(e.target===dlg&&downOut){dlg.close();return}
   const t=e.target;
   if(t.closest('[data-dx]')){dlg.close();return}
+  if(t.closest('[data-lgall]')){LGall=true;dRender(true);return}
   if(t.closest('[data-dnew]')){ntTried=false;dOpen({k:'new'});return}
   const m=t.closest('[data-dact]');if(m){dOpen({k:'act',a:m.dataset.dact,id:m.dataset.t,from:'man'});return}
   const g=t.closest('[data-again]');if(g){dOpen({k:'act',a:g.dataset.again,id:g.dataset.t,from:'man',again:pendAll().find(p=>p.a===g.dataset.again&&p.id===g.dataset.t)?.at});return}

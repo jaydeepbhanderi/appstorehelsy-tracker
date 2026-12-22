@@ -461,8 +461,14 @@ hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu
 - Page khullu rakhyu hoy ane login puro thay to page pote login page par jaay chhe (10 minute ni andar, ke page par
   paachha aavo tyare). Page potani darek request `X-Requested-With` header sathe mokle chhe, etle Cloudflare login
   puro thaya pachhi 401 aape chhe (`ask()` ane `loginOver()`, `site/index.html`).
-- **Kone login karyu**: Cloudflare → Zero Trust → Insights → Logs → **Access authentication logs** (email, samay, desh).
-  Free plan ma khali chhella 24 kalak rahe chhe.
+- **Kone login karyu**: gol button → **Logins** (khali malik ne dekhay): darek manas nu chhellu login, kyare puro thay,
+  ketli vaar, ane badha login divas pramane (email, samay, desh; na paadel = "Refused").
+  Cloudflare potano record khali 24 kalak rakhe chhe (Free plan), etle ek nano program (Cloudflare Worker
+  **playstorespy-logins**, code `cloudflare/logins.mjs`) dar adadha kalake aa panel na login potani yaadi (D1
+  **playstorespy-logins**) ma lakhe chhe ane `/logins.json` par aape chhe. Te Cloudflare na login ni sahi pote tapase chhe
+  ane yaadi khali malik na email ne aape chhe. Eni key khali login no record vanchi shake chhe (API token "PlayStoreSPY
+  Logins list: read login record"). Email ke key aa repo ma nathi: program na settings ma chhe.
+  Navo code mukva: `cloudflare/deploy.py` (fari chalavvu salamat chhe). Kadhi nakhva: te Worker, D1 ane token delete karo.
 
 **Juno address bandh.** (Aa be niyam juna naam "Play Tracker" thi j chhe.) Cloudflare na request header niyam
 "Play Tracker: mark requests ..." darek request ma
