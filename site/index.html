@@ -681,13 +681,13 @@ const appHref=id=>'#'+RT.t+'/app/'+encodeURIComponent(id);
 // LB = {t, s, y: scroll position, id}; fromList = the previous history entry is that list (Back = history.back()).
 let LB=null,fromList=false,listY=0,chartW=0;
 const backHash=()=>LB&&LB.t===RT.t?'#'+LB.t+(LB.s?'/'+LB.s:''):'#'+RT.t;
-// Default order: New apps = newest found first; Daily installs = daily installs in every topic (with a country chosen:
-// that country's estimate of them once real daily numbers exist, else worldwide daily). Apps without a daily number yet
-// (a topic's first days) come last there, by total installs (SORTS.d). Total installs only while no app has a daily number.
+// Default order: daily installs, in both sections and every topic. With a country chosen: that country's estimate of
+// them (Daily installs: once real daily numbers exist, else worldwide daily). Apps without a daily number yet (a topic's
+// first days) come last, by total installs (SORTS.d). Daily installs by total installs only while no app has a daily number.
 // Most apps have a real daily number (of apps with 100K+ installs, at least 80%): the header's country sum and the
 // "filling in" note need that (first days of a topic, or Google pausing its counts).
 const dayOk=()=>{const b=A.filter(a=>a.inst>=1e5&&!a.gone);return !b.length||b.filter(a=>a.real).length>=.8*b.length};
-const defSort=()=>{if(view()==='new')return 'f';const real=A.some(a=>a.real),any=real||(ONCE&&A.some(a=>a.day!=null));return cty()&&D?.geo?(real?'cd':any?'d':'ct'):any?'d':'i'};
+const defSort=()=>{const geo=cty()&&D?.geo;if(view()==='new')return geo?'cd':'d';const real=A.some(a=>a.real),any=real||(ONCE&&A.some(a=>a.day!=null));return geo?(real?'cd':any?'d':'ct'):any?'d':'i'};
 
 // The data files are cached by the CDN. status.json (tiny, never cached: unique query) says when they were last
 // uploaded, so a new upload is seen at once and the same version stays cached. Without status.json (local use): null.
@@ -855,7 +855,7 @@ function bind(){
   const vb=e.target.closest('button[data-vw]');if(vb){VW=vb.dataset.vw;ls.set('pt-view',VW);draw();$('main').querySelector(`button[data-vw="${VW}"]`)?.focus();return}
   if(e.target.closest('#agesw')){AGEC=!AGEC;ls.set('pt-agec',AGEC?'1':'0');ageCls();$('agesw').setAttribute('aria-checked',String(AGEC));return}
   // Found today / yesterday / last 7 days: tap again to show all new apps.
-  const f=e.target.closest('button[data-f]');if(f){fnd=fnd===f.dataset.f?'':f.dataset.f;if(fnd)sort='f';limit=PAGE;draw();$('main').querySelector(`button[data-f="${f.dataset.f}"]`)?.focus();return}
+  const f=e.target.closest('button[data-f]');if(f){fnd=fnd===f.dataset.f?'':f.dataset.f;limit=PAGE;draw();$('main').querySelector(`button[data-f="${f.dataset.f}"]`)?.focus();return}
   const g=e.target.closest('button[data-g]');if(g){ageF=g.dataset.g;limit=PAGE;draw();$('main').querySelector(`button[data-g="${ageF}"]`)?.focus();return}
   // Show more: keep the place on the page; keyboard focus goes to the first new app.
   if(e.target.closest('#more')){limit+=PAGE;draw();$('main').querySelectorAll('a[data-id]')[limit-PAGE]?.focus({preventScroll:true});return}
@@ -1907,7 +1907,7 @@ function draw(){
    h+=`${tools(null,seg)}${cap(`Long-term ${l0} apps (older than ${Math.round(r.stableMinAgeDays/30)} months), ${ONCE?`by installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}.`:`by 30-day average daily installs. "Steady" badge = daily installs vary little.${D.snaps>=14?'':' Needs more days of data; until then sorted by what is available.'}`}`)}${grid(L,{stable:true,empty:none})}`;
   }
  }else{
-  if(!['f','r','d','cd','k'].includes(sort)||(sort==='k'&&!c)||(sort==='cd'&&!geoOn))sort='f';
+  if(!['f','r','d','cd','k'].includes(sort)||(sort==='k'&&!c)||(sort==='cd'&&!geoOn))sort=defSort();
   // Found today / yesterday / last 7 days (any release date), else apps released in the last newDays days plus apps found this week.
   const FL={today:'Found today',yday:'Yesterday',['7d']:'Last 7 days'};
   const cnt=Object.fromEntries(Object.keys(FL).map(k=>[k,F.filter(a=>found(a,k,t0)).length]));
@@ -1920,7 +1920,8 @@ function draw(){
   h+=`<h2 class="sr">${L0}: new apps</h2>`;
   const pre=`<div class="sg strip" role="group" aria-label="Found by the tracker (India time)">${Object.entries(FL).map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${fnd===k}">${l} <b>${cnt[k]}</b></button>`).join('')}</div>`
    +`<div class="grp rel" role="group" aria-label="Released"><span class="l" aria-hidden="true">Released</span><span class="sg">${AG.map(([k,l])=>`<button type="button" data-g="${k}" aria-pressed="${ageF===k}">${l}</button>`).join('')}</span></div>`;
-  h+=`${tools([['f','Newest found'],['r','Newest released'],...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),['d',(c?'🌐 ':'')+(L.some(a=>!a.real&&a.day!=null)?'Daily (some est.)':'Daily')],...rankB],pre)}`;
+  // Daily first (the default), in the same order as in Daily installs: the country's buttons, then worldwide.
+  h+=`${tools([...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),...rankB,['d',(c?'🌐 ':'')+(L.some(a=>!a.real&&a.day!=null)?'Daily (some est.)':'Daily')],['f','Newest found'],['r','Newest released']],pre)}`;
   h+=`${cap(`${what}${ageF?` (only apps released in the last ${ageF} days)`:''}, ${SL[sort]}.`)}${firstDay}`;
   h+=grid(L,{found:true,empty:none||(fnd?`No ${l0} apps found ${fnd==='today'?'today':fnd==='yday'?'yesterday':'in the last 7 days'}${c?' in '+esc(cin(c)):''}.`:`No new ${l0} apps${c?' in '+esc(cin(c)):''} in the last ${r.newDays} days.`)});
  }

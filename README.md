@@ -34,7 +34,8 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
     (pehla, darek topic ma; desh pasand karo to te desh nu Daily), 7-day avg, Total. Roj no aankdo haju na hoy te apps
     Daily ma chhelle aave (total install pramane). Navi apps mate New apps vibhag chhe.
   - **New apps**: upar **"Found today N · Yesterday M · Last 7 days K"** (dabavo to khali te apps). Released: Any · ≤ 7 days ·
-    ≤ 30 days. Sort: Newest found (pehla), Newest released, Daily installs. Darek tile par
+    ≤ 30 days. Sort: Daily (pehla, ahi pan; desh pasand karo to te desh nu Daily), Newest found, Newest released.
+    "Found today" dabavo to pan sort badlatu nathi. Darek tile par
     **"Found 19 Dec, 14:17 via 🇮🇳 New apps chart"** jevi line: tracker e app kyare ane kyathi shodhi.
 - **Grid (tile)**: #kram, icon (navi app par NEW APP), naam, developer, genre + tag, patli line = roj na install (log scale,
   list ni top app sathe sarkhamani), "1.9B installs | 2.7K/day", "29 d release | upd 4 d", Top Free chart na 4 saara kram
