@@ -1,0 +1,78 @@
+{
+  "id": "video-player",
+  "label": "video player",
+  "on": true,
+  "track": "daily",
+  "order": 6,
+  "about": "Apps with \"player\" in their name (Google Play search: video player, media player, xx video player, mp4 player). Apps older than 30 days only from 100,000 installs.",
+  "find": {
+    "seedTerms": [
+      "video player",
+      "media player",
+      "xx video player",
+      "mp4 player",
+      "video player apps",
+      "video player for android",
+      "video player samsung",
+      "video player downloader"
+    ],
+    "suggestFrom": [
+      "video player",
+      "media player"
+    ],
+    "modifiers": false,
+    "local": [],
+    "rankTerm": "video player",
+    "coreTerms": [
+      "video player",
+      "media player"
+    ],
+    "quickTerms": [
+      "video player",
+      "media player",
+      "xx video player"
+    ],
+    "chartCategories": [
+      "VIDEO_PLAYERS",
+      "MUSIC_AND_AUDIO"
+    ],
+    "suggestMax": 30
+  },
+  "rules": {
+    "genres": [
+      "Video Players & Editors",
+      "Music & Audio"
+    ],
+    "is": "\\bplayer",
+    "lead": {
+      "chars": 400,
+      "yes": "\\bplayer",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "not": {},
+    "allow": [],
+    "block": []
+  },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 100000,
+    "risingMinDaily": 2000
+  },
+  "preinstalled": [],
+  "made": {
+    "by": "request",
+    "issue": 9,
+    "at": 1797915343945,
+    "search": [
+      "video player",
+      "media player",
+      "xx video player",
+      "mp4 player"
+    ],
+    "must": [
+      "player"
+    ],
+    "exclude": []
+  }
+}
