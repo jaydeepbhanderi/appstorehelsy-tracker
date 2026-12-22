@@ -98,10 +98,31 @@
   "ci": true,
   "event": "push",
   "listing": {
-    "snaps": 765,
+    "snaps": 1264,
     "miss": 0,
-    "changed": 5,
-    "apps": 1619,
+    "changed": 7,
+    "sweep": {
+      "due": 842,
+      "apps": 14,
+      "req": 200,
+      "ok": 199,
+      "fail": 0,
+      "na": 1,
+      "dropped": 0,
+      "changed": 0,
+      "stop": "request limit (200)",
+      "zz": 19,
+      "zzMain": 19,
+      "late": 0,
+      "min": 0.8
+    },
+    "icons": {
+      "pairs": 3,
+      "same": 1,
+      "diff": 2,
+      "fail": 0
+    },
+    "apps": 1646,
     "wrote": true
   },
   "base": [
@@ -113,83 +134,151 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1797951540447,
+    "at": 1797974824107,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 132,
         "ok": 132,
         "fail": 0,
-        "rows": 18671
+        "rows": 18692
       },
       "movers": {
         "req": 60,
         "ok": 60,
         "fail": 0,
-        "rows": 10734
+        "rows": 10676
       },
       "search": {
         "req": 125,
         "ok": 125,
         "fail": 0,
-        "rows": 3392
+        "rows": 3419
       },
       "rot": {
-        "req": 6,
-        "ok": 6,
+        "req": 168,
+        "ok": 168,
         "fail": 0,
-        "rows": 125
+        "rows": 4096
       },
       "similar": {
-        "req": 2,
-        "ok": 2,
-        "fail": 0,
-        "rows": 13
+        "req": 5,
+        "ok": 3,
+        "fail": 2,
+        "rows": 20
       },
       "dev": {
-        "req": 2,
-        "ok": 2,
+        "req": 5,
+        "ok": 5,
         "fail": 0,
-        "rows": 15
+        "rows": 23
       }
     },
-    "rows": 12040,
-    "cands": 4,
-    "pages": 4,
+    "rows": 12751,
+    "cands": 39,
+    "pages": 39,
     "pageFail": 0,
     "added": {
-      "video-player": 2,
-      "short-drama": 2
+      "video-player": 7,
+      "message": 2,
+      "gallery": 2,
+      "short-drama": 4,
+      "calendar": 3,
+      "alarm": 1
     },
     "found": [
       [
-        "com.creatixhub.vxplayer",
+        "com.videodownloader.downloadvideoapp.descargarvideo",
         "video-player"
       ],
       [
-        "com.dramyza.app",
+        "com.ayman.messagepro",
+        "message"
+      ],
+      [
+        "com.awesomegallery",
+        "gallery"
+      ],
+      [
+        "grant.standard.vob.player",
+        "video-player"
+      ],
+      [
+        "com.peaksshh.ort",
         "short-drama"
       ],
       [
-        "com.melot.sktv",
+        "com.tunglam.dramaloom.drama.reelshort",
         "short-drama"
       ],
       [
-        "com.leaf.videoplex",
+        "com.seriesmovies.minireels.view",
+        "short-drama"
+      ],
+      [
+        "com.pulsedrama.dramashorts.app",
+        "short-drama"
+      ],
+      [
+        "com.tecrosoft.calendar",
+        "calendar"
+      ],
+      [
+        "asyncbyte.mexico.calendario",
+        "calendar"
+      ],
+      [
+        "com.verso.sms",
+        "message"
+      ],
+      [
+        "com.cloudgalley.privatevaultgallery",
+        "gallery"
+      ],
+      [
+        "pl.netigen.alarmclock.unicorn",
+        "alarm"
+      ],
+      [
+        "videoplayer.mediaplayer.hdplayer",
+        "video-player"
+      ],
+      [
+        "com.daybunny.app",
+        "calendar"
+      ],
+      [
+        "com.svpteam.svp",
+        "video-player"
+      ],
+      [
+        "com.zgz.supervideo",
+        "video-player"
+      ],
+      [
+        "cv.video.player",
+        "video-player"
+      ],
+      [
+        "video.player.videoplayer.mediaplayer",
         "video-player"
       ]
     ],
     "stop": null,
-    "cut": "lists",
-    "ms": 545876,
-    "req": 331,
+    "cut": null,
+    "ms": 491003,
+    "req": 536,
     "slots": {
       "groups": [
-        4
+        4,
+        5
       ],
-      "done": [],
-      "searches": 89,
-      "asked": 9
+      "done": [
+        4,
+        5
+      ],
+      "searches": 172,
+      "asked": 172
     }
   },
   "suggest": 34,
@@ -229,14 +318,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1797951540434,
-    "apps": 1646,
-    "due": 1622,
-    "later": 24,
-    "ok": 766,
-    "fail": 1,
-    "stop": "time limit (17 min)",
+    "at": 1797974824096,
+    "apps": 1665,
+    "due": 1280,
+    "later": 385,
+    "ok": 1268,
+    "fail": 12,
+    "stop": null,
+    "missing": 3,
     "pauses": 0,
-    "series": 53
+    "series": 355
   }
 }
