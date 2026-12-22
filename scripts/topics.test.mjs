@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { classify, compile, followOf, followOk, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, topicKeys } from './topics.mjs';
+import { classify, compile, followOf, followOk, isFirst, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -210,6 +210,52 @@ test('classify: an app kept by its core-search rank stays in up to twice softRes
   assert.equal(classify(app, T.gallery, { coreRank: 21, member: true }).keep, false);
   assert.equal(classify(app, T.gallery, { coreRank: null, member: true }).keep, false);
   assert.equal(prefilter('Ente Photos', 'Photography', T.gallery, { coreRank: 12 }), false);
+});
+
+// Optional parts of a topic file (video-player): rules.all (a word every title must have), rules.soft (a title with only
+// a soft word, judged by its genre, title and description) and "first" (the order in the list; not a rule).
+test('rules.all, rules.soft and "first": video players, also without "video" in the name; extras after them', () => {
+  const extra = 'music|\\bmp3|audio|download|iptv';
+  const topic = {
+    id: 'video-player',
+    rules: {
+      genres: ['Video Players & Editors', 'Music & Audio'],
+      is: 'video|(?<!\\bmp3 )\\bmedia player\\b',
+      all: ['player'],
+      soft: { title: 'player', genres: ['Video Players & Editors'], not: extra, yes: 'video|movies?|subtitles?', other: 'iptv|channels?|\\bshows?\\b', min: 2 },
+      allow: ['org.videolan.vlc'],
+    },
+    first: { label: 'Also with a video player', not: extra },
+  };
+  const V = compile(topic);
+  const VPE = 'Video Players & Editors';
+  const keep = (title, genre = VPE, description = '', appId = 'a.b') => classify({ appId, title, genre, description }, V).keep;
+  // the topic word and "player" in the title, wherever they are
+  for (const t of ['HD Video Player All Format', 'Video Downloader & Player', 'KMPlayer - All Video Player', 'Media Player']) assert.equal(keep(t), true, t);
+  assert.equal(keep('Music Player - Video Player', 'Music & Audio'), true);
+  for (const t of ['Video Downloader', 'Video Editor & Maker']) assert.equal(keep(t), false, `${t} (no player)`);
+  for (const t of ['Offline MP3 Music Player', 'Music Player', 'Mp3 Media Player']) assert.equal(keep(t, 'Music & Audio'), false, `${t} (no video player)`);
+  // a soft word only: the right genre, a clean title and a description about the topic
+  const about = 'Play every movie and video format. Subtitles are loaded with the video.';
+  assert.equal(keep('MX Player', VPE, about), true);
+  assert.equal(keep('MX Player', 'Music & Audio', about), false);
+  assert.equal(keep('M4 IPTV Player', VPE, about), false);
+  assert.equal(keep('RT Player', VPE, 'Watch live TV channels, shows and video clips.'), false);
+  assert.equal(keep('Box Player', VPE, 'A player for your files. One video.'), false); // named once: under soft.min
+  // a chart or search row has no description yet: kept, so its app page is fetched and judged
+  assert.deepEqual(classify({ title: 'MX Player', genre: VPE }, V).fl, ['unchecked']);
+  assert.equal(prefilter('MX Player', VPE, V), true);
+  assert.equal(prefilter('Offline MP3 Music Player', 'Music & Audio', V), false);
+  assert.equal(keep('VLC for Android', VPE, '', 'org.videolan.vlc'), true);
+  // the order in the list
+  for (const t of ['MX Player', 'HD Video Player All Format', 'VLC for Android']) assert.equal(isFirst(V, t), true, t);
+  for (const t of ['Video Downloader & Player', 'Music Player - Video Player', 'V Player: IPTV & 4K Video']) assert.equal(isFirst(V, t), false, t);
+  // a topic without "first" has no extras, and "first" is not part of the rules' fingerprint (nothing is judged again)
+  assert.equal(isFirst(T.gallery, 'Video Downloader & Player'), true);
+  const { first, ...plain } = topic;
+  assert.ok(first);
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
+  assert.deepEqual(topicKeys(topic, cfg), topicKeys(plain, cfg));
 });
 
 test('memberStep: joins on one keep, leaves after 3 drops in a row, at once when blocked', () => {

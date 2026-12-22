@@ -64,6 +64,7 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 | Gallery | Gallery ane album apps, phone company ni gallery, Google Photos jevi photo library | Vault/lock/hide apps, calculator vault, editor, cleaner, slideshow, FamilyAlbum jevi photo-sharing apps | Badhi size |
 | Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar | "Calendar" shabd vagar na planner/agenda/to-do, period tracker, birthday, countdown | 100,000+ install vali |
 | PDF reader | PDF reader/viewer, all-document reader (editor/scanner vala reader "+ editor" / "+ scanner" tag sathe) | Mukhya kaam editor, sign, scanner, converter hoy evi apps, office suite, ebook reader | 100,000+ install vali |
+| Video player | Video player apps **pehla** (naam ma "video" na hoy to pan: MX Player, VLC). Pachhi, ek line ni niche, evi apps jena naam ma video player pan hoy (video downloader, music player) | Khali music player, khali downloader, IPTV, TV channel ni apps, video editor | 100,000+ install vali |
 
 - **Navi app** (30 divas ni andar release thayeli) koi pan size ni hoy to pan aave chhe. 30 divas pachhi Calendar/PDF ni
   nani app (100,000 thi ochha install) yaadi mathi nikli jaay chhe; 100,000 par pahonche to fari aave chhe (pehli vaar kyare
@@ -71,6 +72,8 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 - Darek niyam badli shakay chhe (Claude ne kaho, te file badlashe):
   - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe; 18 Dec 2026 e tame "rakhvi" pasand karyu) ke `"drop"` (kadhi nakho).
   - Family/event album apps (FamilyAlbum, PhotoCircle, MyAlbum): atyare **bahar** (`rules.not.sharing`).
+  - Video player ma kai apps pehla aave ane kai line ni niche: `topics/video-player.json` → `"first"` (`not` = aa shabd
+    naam ma hoy to app line ni niche jaay). Biji koi topic ma pan aa j rite umeri shakay.
   - PDF reader jema editor/scanner pan hoy ("PDF Reader - PDF Editor"): atyare "+ editor" / "+ scanner" tag sathe.
     Kadhi nakhva: `topics/pdf-reader.json` → `"hybrids": "drop"` (naam ma khali editor/scanner hoy evi apps to atyare pan bahar chhe).
   - Juni apps ni size: `follow.minInstallsOld` (gallery 0, calendar ane PDF 100,000).

@@ -4,7 +4,7 @@
   "on": true,
   "track": "daily",
   "order": 6,
-  "about": "Apps with \"player\" in their name (Google Play search: video player, media player, xx video player, mp4 player). Apps older than 30 days only from 100,000 installs.",
+  "about": "Video player apps, first in the list (also ones without \"video\" in the name, like MX Player, when they are about playing videos). After them: apps whose name also has a video player (video downloaders, music players). Apps older than 30 days only from 100,000 installs.",
   "find": {
     "seedTerms": [
       "video player",
@@ -43,7 +43,7 @@
       "Video Players & Editors",
       "Music & Audio"
     ],
-    "is": "\\bplayer",
+    "is": "video|\\bmovies?\\b|\\bmp4|\\bmkv|\\bfilms?\\b|(?<!\\bmp3 )\\bmedia player\\b",
     "lead": {
       "chars": 400,
       "yes": "\\bplayer",
@@ -51,8 +51,27 @@
       "vetoRatio": 2
     },
     "not": {},
-    "allow": [],
-    "block": []
+    "allow": [
+      "org.videolan.vlc"
+    ],
+    "block": [],
+    "all": [
+      "player"
+    ],
+    "soft": {
+      "title": "player",
+      "genres": [
+        "Video Players & Editors"
+      ],
+      "not": "music|\\bmp3|audio|podcast|radio|\\bsongs?\\b|\\bdj\\b|download|saver|tube|iptv|\\bm3u|xtream|(?<!\\b(?:android|for|on) )tv\\b|\\blive\\b|editor|convert|record|\\bstatus\\b|equali[sz]er|tiktok|telegram|\\bseries\\b|smarters?\\b|\\bcast to\\b|\\bcast\\b",
+      "yes": "video|\\bmovies?\\b|\\bfilms?\\b|\\bmp4\\b|\\bmkv\\b|\\bavi\\b|subtitles?",
+      "other": "iptv|\\bm3u|xtream|\\bepg\\b|live tv|tv channels?|\\bchannels?\\b|\\bmusic\\b|\\bsongs?\\b|podcast|\\bradio\\b|\\bepisodes?\\b|\\bseries\\b|broadcast|\\bshows?\\b",
+      "min": 2
+    }
+  },
+  "first": {
+    "label": "Also with a video player in the name: video downloaders, music players and more",
+    "not": "music|\\bmp3|audio|podcast|radio|\\bsongs?\\b|\\bdj\\b|download|saver|tube|iptv|\\bm3u|xtream|(?<!\\b(?:android|for|on) )tv\\b|\\blive\\b|editor|convert|record|\\bstatus\\b|equali[sz]er|tiktok|telegram|\\bseries\\b|smarters?\\b|\\bcast to\\b"
   },
   "follow": {
     "newDays": 30,

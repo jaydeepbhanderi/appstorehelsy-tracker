@@ -17,6 +17,12 @@
 //  * A title with no topic word ("Google Photos") is kept only when Google ranks it near the top of the topic's
 //    core searches (ctx.coreRank) and the description does not say otherwise.
 //  * A clean title is still dropped by a very one-sided description (a vault disguised as "Gallery").
+// Optional (video-player): rules.all = patterns the whole title must match, all of them ("player"); rules.soft = a title
+// without a topic word but with a soft word ("MX Player") is kept when its genre is one of soft.genres, its title
+// names nothing of soft.not (IPTV, music, ...) and its description names the topic (soft.yes) at least soft.min times
+// and more often than other things (soft.other); a chart or search row (no description yet) is kept, so its app page
+// is fetched and judged. A topic file's "first" (not a rule: changing it judges nothing again) sets the order in the
+// topic's list: apps whose title names nothing of first.not come first, the others after them (isFirst).
 // Play descriptions are untrusted text: they are only counted with these patterns, never saved in data/ or shown
 // on the page, and a verdict's "why" never quotes them (scripts/fixtures keeps the first 400 characters of the
 // hand-labelled apps as test data only).
@@ -119,8 +125,17 @@ export function compile(topic) {
     hybridGroups: new Set(r.hybridGroups || ['vault']),
     allow: new Set(r.allow || []),
     block: new Set(r.block || []),
+    all: (r.all || []).map((x) => RX(x)),
+    soft: r.soft
+      ? { title: RX(r.soft.title), genres: r.soft.genres ? new Set(r.soft.genres) : null, not: RX(r.soft.not), yes: RX(r.soft.yes), other: RX(r.soft.other), min: r.soft.min ?? 2 }
+      : null,
+    first: topic.first?.not ? { not: RX(topic.first.not) } : null,
   };
 }
+
+// Order in the topic's list (topic file "first", see the top): true = one of the topic's main apps (always, for a topic
+// without "first"), false = an app that only has the topic as an extra ("Video Downloader & Player").
+export const isFirst = (T, title) => !T.first || !T.first.not.test(norm(title));
 
 // app: { appId, title, genre, genreId, summary, description } (Play app page), or an apps.json row ({ t, genre }).
 // ctx.coreRank: best position of the app in the topic's core searches (any country), or null.
@@ -137,6 +152,7 @@ export function classify(app, T, ctx = {}) {
   const title = norm(app.title ?? app.t).trim();
   // 1. hard words anywhere in the title (calculator vault, app lock, wallpaper, period tracker, ...)
   for (const n of T.not) if (n.title && n.title.test(title)) return out(false, `DROP-${n.g}`, `title: "${title.match(n.title)[0]}"`);
+  for (const a of T.all) if (!a.test(title)) return out(false, 'DROP-other', `title without "${a.source}"`);
   const segs = title.split(T.split).map((s) => (s || '').trim()).filter(Boolean);
   let idx = segs.findIndex((s) => T.is.test(s));
   if (idx > 0 && T.isName && T.isName.test(segs[0])) idx = 0;
@@ -156,6 +172,7 @@ export function classify(app, T, ctx = {}) {
   const score = Object.fromEntries(T.not.map((n) => [n.g, count(n.lead, lead)]));
   const [topG, topS] = Object.entries(score).sort((a, b) => b[1] - a[1])[0] || ['', 0];
   const oneSided = hasLead && topS >= T.vetoMin && topS >= T.vetoRatio * Math.max(1, yes);
+  if (idx < 0 && T.soft && T.soft.title.test(title)) return softVerdict(app, title, lead, hasLead, T.soft, out);
   if (idx < 0) {
     if (!T.isSoft || !T.isSoft.test(title)) return out(false, 'DROP-other', 'no topic word in the title');
     const r = ctx.coreRank;
@@ -182,6 +199,17 @@ export function classify(app, T, ctx = {}) {
   }
   const g = oneSided ? topG : tagHits.find((x) => score[x] === s);
   return out(false, `DROP-${g}`, `tagline mentions ${tagHits}; description leads with ${g} (${Math.max(s, topS)} vs ${yes})`);
+}
+
+// rules.soft (see the top): a title with a soft word only.
+function softVerdict(app, title, lead, hasLead, S, out) {
+  if (S.genres && app.genre && !S.genres.has(app.genre)) return out(false, 'DROP-other', `no topic word; genre ${app.genre}`);
+  if (S.not && S.not.test(title)) return out(false, 'DROP-other', `no topic word; title: "${title.match(S.not)[0]}"`);
+  if (!hasLead) return out(true, 'KEEP', 'soft title word (description not checked)', ['unchecked']);
+  const y = count(S.yes, lead);
+  const o = count(S.other, lead);
+  if (y >= S.min && y > o) return out(true, 'KEEP', `soft title word; description is about the topic (${y} vs ${o})`);
+  return out(false, 'DROP-other', `soft title word; description is about something else (${y} vs ${o})`);
 }
 
 // Cheap first check of a chart or search row (title and genre only, no app page): false = surely not this topic,

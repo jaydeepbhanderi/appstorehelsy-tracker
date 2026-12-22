@@ -205,6 +205,10 @@ body.agec .tl[data-b="3"]{background:var(--a3);border-color:color-mix(in oklab,v
 svg.sp{width:100%;height:28px;display:block}
 .sr{position:absolute;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .more{display:flex;margin:18px auto 0}
+.also{grid-column:1/-1}
+.grid>li.also{display:block;margin:14px 0 0;padding:12px 0 2px;border-top:1px solid var(--line)}
+.also h3{margin:0;font-size:13.5px;font-weight:600;color:var(--ink2);white-space:normal}
+.also h3 b{color:var(--mut);font-weight:500;margin-left:4px}
 .empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--mut);background:var(--zone);border:1px dashed var(--line);border-radius:8px;font-size:13.5px}
 .q{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;white-space:nowrap}
 .q-h{background:#dcfce7;color:var(--up)}.q-m{background:#fef3c7;color:#92400e}.q-l{background:var(--zone2);color:var(--ink2)}
@@ -220,6 +224,7 @@ svg.sp{width:100%;height:28px;display:block}
 .lt td.n{color:var(--mut);font-weight:600;font-size:12px;padding-left:10px}
 .lt tbody tr{cursor:pointer}
 .lt tbody tr:hover{background:var(--zone)}
+.lt tbody tr.also{cursor:default}.lt tr.also td{padding:12px 10px 8px;background:var(--zone)}
 .al{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink)}
 .al:hover b{text-decoration:underline}
 .al .ic img,.al .ic .ph{width:34px;height:34px;border-radius:9px;font-size:14px;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
@@ -253,6 +258,7 @@ svg.sp{width:100%;height:28px;display:block}
  .lt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .lt,.lt tbody{display:block}
  .lt tr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+ .lt tbody tr.also{background:none;border:0;border-top:1px solid var(--line);border-radius:0;margin-top:14px;padding:10px 2px 2px}.lt tr.also td{padding:0;background:none}
  .lt td{display:block;padding:0;border:0;font-size:12px;order:3}
  .lt td.n{order:0}.lt td.ap{order:1}.lt td.dy{order:2}
  .lt small.nd{display:inline}
@@ -1070,7 +1076,9 @@ ${eb?`<span class="cl mu" title="${esc(eb.tip)}">${eb.h}</span>`:''}${fb?`<span 
 // ---- Details view: one table row per app (a one-time look has no 7-day average or growth: those columns are left out)
 function table(list,o){
  const c=cty(),cols=[['n','#'],['c-n','App'],['c-t r','Total installs'],['c-d r',(c?'Daily 🌐':'Daily')+(DLAB==='Daily'?'':' <small>(est.)</small>')],...(ONCE?[]:[['c-a r',o.stable?'30-day avg':'7-day avg'],['c-g r','Growth']]),['c-s',ONCE?'Per look':'Last 30 days'],['c-rl','Released'],['c-u','Updated'],['c-r r','Rating'],['c-k',c?flag(c)+' '+esc(cname(c)):'Best chart ranks'],...(o.found?[['c-f','Found']]:[])];
- return `<div class="tw"><table class="lt${o.found?' lf':''}"><thead><tr>${cols.map(([k,l])=>`<th scope="col" class="${k}">${l}</th>`).join('')}</tr></thead><tbody>${list.map((a,i)=>row(a,i,o)).join('')}</tbody></table></div>`;
+ // (columns that are hidden at 700-1239 px: the extras' line has cells of its own for them, else it would widen the table)
+ const nh=cols.filter(([k])=>/^c-[sag]\b/.test(k)).length;
+ return `<div class="tw"><table class="lt${o.found?' lf':''}"><thead><tr>${cols.map(([k,l])=>`<th scope="col" class="${k}">${l}</th>`).join('')}</tr></thead><tbody>${list.map((a,i)=>(i===o.at?`<tr class="also"><td colspan="${cols.length-nh}">${o.al}</td>${'<td class="sp"></td>'.repeat(nh)}</tr>`:'')+row(a,i,o)).join('')}</tbody></table></div>`;
 }
 function row(a,i,o){
  const c=cty(),h=appHref(a.id),avg=o.stable?a.d30:a.d7;
@@ -1091,12 +1099,18 @@ ${ONCE?'':`<td class="r" data-l="${o.stable?'30-day':'7-day'}">${avg!=null?sh(av
 ${o.found?`<td class="fd" data-l="Found" title="${esc(fb?.tip||'')}">${fb?esc(a.base?(ONCE&&!FROZEN?'First look':'Topic start'):when(a.fd))+`<small>${esc(a.base?dday(a.fd):fb.s)}</small>`:'—'}</td>`:''}</tr>`;
 }
 // Grid or Details view of a list, with "Show more".
+// A topic file can name its main apps ("first", as video players): they come first in every list, in the chosen order; the
+// apps that only have the topic as an extra (x: 1 in the data, as "Video downloader & player") follow under a line with the
+// file's label (topic.also).
+const extras=L=>D.topic?.also?L.filter(a=>a.x):[];
 function grid(list,o={}){
  if(!list.length)return `<div class="grid"><p class="empty">${o.empty||'No apps here yet.'}</p></div>`;
+ const ex=extras(list);if(ex.length)list=[...list.filter(a=>!a.x),...ex];
+ const at=ex.length?list.length-ex.length:-1,al=ex.length?`<h3>${esc(D.topic.also)} <b>${fmt(ex.length)}</b></h3>`:'';
  const vmax=Math.max(0,...list.map(a=>a.day||0)),page=list.slice(0,limit);
  const more=list.length>limit?`<button type="button" class="more" id="more">Show more (${list.length-limit} left)</button>`:'';
- if(VW==='list')return table(page,{...o,rv:o.hotTop})+more;
- return `<ul class="grid" aria-label="Apps">${page.map((a,i)=>tile(a,i,{...o,vmax,hot:o.hotTop&&i<3,rv:o.hotTop})).join('')}</ul>${more}`;
+ if(VW==='list')return table(page,{...o,rv:o.hotTop,at,al})+more;
+ return `<ul class="grid" aria-label="Apps">${page.map((a,i)=>(i===at?`<li class="also">${al}</li>`:'')+tile(a,i,{...o,vmax,hot:o.hotTop&&i<3,rv:o.hotTop})).join('')}</ul>${more}`;
 }
 // One row of controls: the section's own filters (pre), sort buttons (when the section has any), and Grid / Details
 // view with the age-colour switch.
@@ -1836,7 +1850,7 @@ function onceBar(){
 function draw(){
  // D still holds the previous topic while the chosen one loads
  if(!D||(D.topic&&D.topic.id!==RT.t))return;
- const v=view(),s=sub(),r=D.rules,c=cty(),q=$('q').value.trim().toLowerCase(),T=D.topic||{},L0=esc(T.label||''),l0=esc(lc(T.label||''));
+ const v=view(),s=sub(),r=D.rules,c=cty(),q=$('q').value.trim().toLowerCase(),T=D.topic||{},l0=esc(lc(T.label||'')),L0=esc((T.label||'').replace(/^./u,x=>x.toUpperCase()));
  const F=filtered(),all=filtered(true),t0=istDay(Date.now());
  topicRow();notice();
  document.querySelectorAll('#tabs a').forEach(a=>{const k=a.dataset.v;a.href='#'+RT.t+(k==='new'?'/new':'');if(k===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1878,6 +1892,8 @@ function draw(){
  // Empty list because of the search box: say so (not "no data").
  const none=q?`No app matches "${esc($('q').value.trim())}".`:!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
+ // " Video player apps first, then 31 that only have it as an extra." (topics with extras, see grid)
+ const exT=L=>{const n=extras(L).length;return n&&n<L.length?` ${L0} apps first, then ${n} that only have it as an extra.`:''};
  const geoOn=!!(c&&D.geo),cSL={cd:'by estimated daily installs there',ct:'by estimated total installs there'};
  let h='';
  if(c)h+=cbar(c);
@@ -1894,7 +1910,7 @@ function draw(){
    const SL={d:ONCE?`by ${c?'worldwide ':''}installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}`:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
    const cB=geoOn?[...(realDay?[['cd',flag(c)+' Daily (est.)']]:[]),['ct',flag(c)+' Total (est.)']]:[];
    // No "Newest" here: the New apps section lists apps by release and by when the tracker found them.
-   h+=`${tools(geoOn?[...cB,...rankB,...(dayAny?[['d','🌐 '+dLab]]:[])]:[...rankB,...(dayAny?[['d',W+dLab]]:[]),...(wkOk?[['w',W+'7-day avg']]:[]),['i',W+'Total']],seg)}${cap(`${c?L0+' apps in '+esc(cin(c)):'All '+l0+' apps'}, ${SL[sort]}.`)}${firstDay}${grid(L,{empty:none})}`;
+   h+=`${tools(geoOn?[...cB,...rankB,...(dayAny?[['d','🌐 '+dLab]]:[])]:[...rankB,...(dayAny?[['d',W+dLab]]:[]),...(wkOk?[['w',W+'7-day avg']]:[]),['i',W+'Total']],seg)}${cap(`${c?L0+' apps in '+esc(cin(c)):'All '+l0+' apps'}, ${SL[sort]}.${exT(L)}`)}${firstDay}${grid(L,{empty:none})}`;
   }else if(s==='hot'){
    h+=`${tools(null,seg)}${cap(`${L0} apps under ${r.risingMaxAgeDays} days old with ${sh(r.risingMinDaily)}+ installs a day, fastest first. The top 3 are marked HOT.`)}${firstDay}${grid(hotList(F),{hotTop:true,empty:none||'No rising apps right now.'})}`;
   }else if(s==='removed'){
@@ -1922,7 +1938,7 @@ function draw(){
    +`<div class="grp rel" role="group" aria-label="Released"><span class="l" aria-hidden="true">Released</span><span class="sg">${AG.map(([k,l])=>`<button type="button" data-g="${k}" aria-pressed="${ageF===k}">${l}</button>`).join('')}</span></div>`;
   // Daily first (the default), in the same order as in Daily installs: the country's buttons, then worldwide.
   h+=`${tools([...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),...rankB,['d',(c?'🌐 ':'')+(L.some(a=>!a.real&&a.day!=null)?'Daily (some est.)':'Daily')],['f','Newest found'],['r','Newest released']],pre)}`;
-  h+=`${cap(`${what}${ageF?` (only apps released in the last ${ageF} days)`:''}, ${SL[sort]}.`)}${firstDay}`;
+  h+=`${cap(`${what}${ageF?` (only apps released in the last ${ageF} days)`:''}, ${SL[sort]}.${exT(L)}`)}${firstDay}`;
   h+=grid(L,{found:true,empty:none||(fnd?`No ${l0} apps found ${fnd==='today'?'today':fnd==='yday'?'yesterday':'in the last 7 days'}${c?' in '+esc(cin(c)):''}.`:`No new ${l0} apps${c?' in '+esc(cin(c)):''} in the last ${r.newDays} days.`)});
  }
  const charts=(T.charts||[]).map(k=>catL(k)).join(', ');

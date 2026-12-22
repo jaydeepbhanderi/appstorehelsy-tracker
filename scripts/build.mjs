@@ -61,7 +61,7 @@ import { listingCfg, pageFile, readListings } from './listing.mjs';
 import { minutesOf } from './requests.mjs';
 import { awayMap, hFileOf, latestDay, readSeries, recordAll } from './series.mjs';
 import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
-import { followOf, isDaily, loadTopics, oldData, preinstalledTest, trackOf } from './topics.mjs';
+import { classify, compile, followOf, isDaily, isFirst, loadTopics, oldData, preinstalledTest, trackOf } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => {
@@ -484,6 +484,12 @@ function geoOfLook(rows) {
 }
 for (const T of allTopics) {
   const F = followOf(T, cfg);
+  const C = compile(T);
+  // Topic file "first" (video-player: video players first, apps that only also play video after them): the extras get
+  // x: 1, and the page lists them after the main apps, under the topic file's first.label (topic.also).
+  const markExtras = (rows) => {
+    if (C.first) for (const x of rows) if (!isFirst(C, x.t)) x.x = 1;
+  };
   const rules = {
     newDays: F.newDays,
     risingMaxAgeDays: F.risingMaxAgeDays,
@@ -524,15 +530,19 @@ for (const T of allTopics) {
       via: Array.isArray(rec.via) ? rec.via : [],
       base: !!rec.base,
       fl: Array.isArray(rec.fl) ? rec.fl : [],
-    }));
+    }))
+      // the topic's rules may have changed since the look: judged again by title and genre (its apps kept by a core
+      // search rank stay; the descriptions are not saved)
+      .filter((x) => classify({ appId: x.id, title: x.t, genre: x.genre }, C, { coreRank: 1, member: true }).keep);
     const start = Number.isFinite(L.first) ? L.first : L.lookAt;
+    markExtras(rows);
     const found = rows.filter((x) => !x.base && x.fd != null && !x.gone);
     files[T.id] = {
       gen: L.lookAt,
       chk: L.lookAt,
       snaps: L.looks || 1,
       first: start,
-      topic: { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [] },
+      topic: { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [], ...(T.first?.label ? { also: T.first.label } : {}) },
       rules,
       countries: countriesOf(rows),
       rankTerm: T.find?.rankTerm || T.id,
@@ -575,10 +585,11 @@ for (const T of allTopics) {
   for (const x of rows) hIds.add(x.id);
   // Found by the tracker (the topic's first run excluded; apps gone from Google Play too): today / yesterday in India
   // time.
+  markExtras(rows);
   const found = rows.filter((x) => !x.base && x.fd != null && !x.gone);
   // (the snapshot of the run that switched the topic on is taken at the start of that run, a little before)
   const snaps = start != null ? hist.snaps.filter((t) => t >= start - 3600e3) : rows.length ? hist.snaps : [];
-  const topic = { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [] };
+  const topic = { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [], ...(T.first?.label ? { also: T.first.label } : {}) };
   files[T.id] = {
     gen: latest,
     // latest count check (daily run or quick check)

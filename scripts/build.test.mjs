@@ -86,6 +86,43 @@ test('build: the card shows the latest bar of the chart (d1), "first" only for t
   }
 });
 
+test('build: a topic file with "first": the extras are marked (x: 1) for the page, in a daily topic and in a one-time look; a look is judged by the rules of today', () => {
+  const dir = mkRoot();
+  try {
+    const edit = (f, fn) => {
+      const p = path.join(dir, f);
+      const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+      fn(d);
+      fs.writeFileSync(p, JSON.stringify(d));
+    };
+    edit('topics/gallery.json', (t) => { t.first = { label: 'Also a gallery', not: 'galleryvault' }; });
+    fs.writeFileSync(path.join(dir, 'topics/players.json'), JSON.stringify({
+      id: 'players', on: true, track: 'once', label: 'Players', order: 9,
+      rules: { is: 'video', all: ['player'] }, first: { label: 'Also a video player', not: 'download' }, find: { coreTerms: ['video player'], chartCategories: [] },
+    }));
+    fs.mkdirSync(path.join(dir, 'data/once'), { recursive: true });
+    const app = (t) => ({ t, dev: 'D', genre: 'Tools', rel: '2024-01-01', upd: SNAP, ratings: 0, fd: SNAP, via: [], base: true, fl: [], ranks: {}, pr: {}, sr: {}, c: [[SNAP, 1000]], sp: [], spAt: null });
+    fs.writeFileSync(path.join(dir, 'data/once/players.json'), JSON.stringify({
+      v: 1, id: 'players', looks: 1, lookAt: SNAP, prevLookAt: null, first: SNAP, from: 'look', stat: {},
+      apps: { 'p.one': app('HD Video Player'), 'p.two': app('Video Downloader & Player'), 'p.three': app('Music Player') },
+    }));
+    const { topics } = build(dir);
+    const gal = readJ(dir, 'site/t/gallery.json');
+    assert.equal(gal.topic.also, 'Also a gallery');
+    assert.deepEqual(gal.apps.filter((a) => a.x).map((a) => a.id), ['photo.album.galleryvault.photogallery']);
+    const pl = readJ(dir, 'site/t/players.json');
+    assert.equal(pl.topic.also, 'Also a video player');
+    // (the music player was found under older rules: the page leaves it out)
+    assert.deepEqual(pl.apps.map((a) => [a.id, a.x]).sort(), [['p.one', undefined], ['p.two', 1]]);
+    assert.equal(topics.topics.find((t) => t.id === 'players').n, 2);
+    // a topic without "first" has neither
+    const cal = readJ(dir, 'site/t/calendar.json');
+    assert.equal('also' in cal.topic, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('build: hFiles counts the site/h files left after the cleanup; a damaged data/series.json: null (site/h left as it is), cards from the count updates', () => {
   const dir = mkRoot();
   try {
