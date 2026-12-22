@@ -13,8 +13,9 @@
 //                         times opened], ...] }. type: what was on the screen, a topic ("gallery") or a Market category
 //                         ("market/a" all apps, "market/g" all games, "market/a-photography"). Whose clicks they are comes
 //                         from the login, never from the page; the day (India) and the time from this program's clock.
-//   GET /logins/use.json  the owner: { today, since: the first day kept, rows: [[day, email, type, its name, clicks, apps
-//                         opened, ms of the first one that day, of the last], ...] }, the last VIEW days, newest first.
+//   GET /logins/use.json  the owner: { today, since: the first day kept, me: the owner's email, logins: [[email, ms of the
+//                         last login], ...], rows: [[day, email, type, its name, clicks, apps opened, ms of the first one
+//                         that day, of the last], ...] }, the last VIEW days, newest first.
 //   GET /logins/use.json?day=2026-12-31   the owner: { apps: [[email, type, app id, app name, times opened], ...] }
 //
 // Set when it is deployed (deploy.py), never written in this public repository: TEAM (the login's address), AUD (the
@@ -140,17 +141,20 @@ export async function addUse(request, env, email, now = Date.now()) {
   return answer({ ok: true });
 }
 
-async function useList(env, now = Date.now()) {
+async function useList(env, me, now = Date.now()) {
   const from = india(now - (VIEW - 1) * DAY);
-  const [rows, apps, first] = await env.DB.batch([
+  const [rows, apps, first, seen] = await env.DB.batch([
     env.DB.prepare('SELECT day, email, type, name, clicks, t0, t1 FROM used WHERE day >= ? ORDER BY day DESC, email, clicks DESC, t1 DESC').bind(from),
     env.DB.prepare('SELECT day, email, type, SUM(n) AS n FROM opened WHERE day >= ? GROUP BY day, email, type').bind(from),
     env.DB.prepare('SELECT MIN(day) AS d FROM used'),
+    env.DB.prepare('SELECT email, MAX(t) AS t FROM logins WHERE kind = 1 AND t >= ? GROUP BY email').bind(now - VIEW * DAY),
   ]);
   const n = new Map(apps.results.map((r) => [`${r.day} ${r.email} ${r.type}`, r.n]));
   return {
     today: india(now),
     since: first.results[0]?.d ?? null,
+    me,
+    logins: seen.results.map((r) => [r.email, r.t]),
     rows: rows.results.map((r) => [r.day, r.email, r.type, r.name, r.clicks, n.get(`${r.day} ${r.email} ${r.type}`) || 0, r.t0, r.t1]),
   };
 }
@@ -173,7 +177,7 @@ export default {
     if (!owner) return answer({ error: 'only the owner sees this list' }, 403);
     if (u.pathname === '/logins.json') return answer(await list(env));
     const day = u.searchParams.get('day');
-    if (day == null) return answer(await useList(env));
+    if (day == null) return answer(await useList(env, email));
     return /^\d{4}-\d\d-\d\d$/.test(day) ? answer(await dayApps(env, day)) : answer({ error: 'day: 2026-12-31' }, 400);
   },
   async scheduled(event, env, ctx, now = Date.now()) {

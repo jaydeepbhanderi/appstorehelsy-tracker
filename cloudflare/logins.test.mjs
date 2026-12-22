@@ -119,7 +119,7 @@ test('when the record cannot be read: the list as it was, marked; the timer fail
 });
 
 test('activity: clicks and opened apps add up per day, person and type, under the email of the login; the owner reads it, nobody else', { skip: !DatabaseSync }, async () => {
-  const { get, use } = setup();
+  const { w, env, get, use } = setup();
   const owner = { 'cf-access-jwt-assertion': await token() };
   const friend = { 'cf-access-jwt-assertion': await token({ email: 'Friend@example.com' }) };
   const X = { t: [['gallery', 'Gallery', 5], ['market/a-photography', 'Photography', 0]], a: [['gallery', 'com.a.photos', 'Photos', 2]], email: 'owner@example.com' };
@@ -142,6 +142,11 @@ test('activity: clicks and opened apps add up per day, person and type, under th
     [day, 'owner@example.com', 'market/a-photography', 'Photography', 0, 0],
   ]);
   assert.ok(x.rows.every((r) => r[6] >= NOW && r[7] >= r[6] && r[7] <= Date.now()));
+  // who the owner is, and the last login of everybody (also without a click); refused ones, log outs and old ones are none
+  assert.deepEqual([x.me, x.logins], ['owner@example.com', []]);
+  w.record = [login(1, 50, 'quiet@example.com'), login(2, 90, 'quiet@example.com'), login(3, 9, 'no@example.com', { allowed: false }), login(4, 5, 'quiet@example.com', { action: 'logout' }), login(5, 91 * 1440, 'old@example.com')];
+  await copyLogins(env);
+  assert.deepEqual((await get('/logins/use.json', owner))[1].logins, [['quiet@example.com', Date.parse(w.record[0].created_at)]]);
   const [, d] = await get('/logins/use.json?day=' + day, owner);
   assert.deepEqual(d.apps.filter((r) => r[0] === 'friend@example.com'), [['friend@example.com', 'gallery', 'com.a.photos', 'Photos: Albums', 3], ['friend@example.com', 'gallery', 'com.b.album', 'Album', 1]]);
   assert.deepEqual((await get('/logins/use.json?day=2020-01-01', owner)).slice(0, 2), [200, { apps: [] }]);
