@@ -172,6 +172,12 @@
     "storageZone": "appstorehelsy-tracker",
     "siteUrl": "https://appstore.helsyreports.com/"
   },
+  "market": {
+    "show": 200,
+    "gapMs": 800,
+    "followDays": 14,
+    "keepDays": 90
+  },
   "geo": {
     "version": 1,
     "M": {

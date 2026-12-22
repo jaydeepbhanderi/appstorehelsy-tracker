@@ -57,6 +57,31 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 - Link: `#gallery`, `#gallery/new`, `#calendar/hot`, `#pdf-reader/stable`, ek app: `#gallery/app/<appId>`. Juna link (`#top`,
   `#new`, `#mine`) Gallery khole chhe.
 
+## Market (Trending, Top Free, Top New Release)
+
+Page ni upar **Topics | Market** switch chhe. Market = aakhu Google Play (topic nahi): atyare kai apps ane games sauthi
+vadhu install thay chhe, worldwide ane 22 desh pramane.
+
+- **Trending**: roj na sauthi vadhu install vali apps (ke games). Worldwide: Google na saacha install aankda no roj no
+  vadharo (chhella 3 divas ni sarerash). Desh pasand karo to: te desh na chart ni apps, te desh na andaaj install pramane
+  ("est.": worldwide roj na install × desh no bhag; Google desh pramane aankdo aaptu nathi).
+- **Top Free**: Google Play no potano Top Free chart, Google na kram ma (200 sudhi). Worldwide = 22 desh na chart bhega.
+- **Top New Release**: Google Play no navi free apps no chart, Google na kram ma (lagbhag badhi chhella 30 divas ni).
+- **Apps | Games**, desh na tab, search, Grid / Details, umar na rang: topic jevu j. ▲3 / ▼2 = aagla divas karta kram,
+  "entered" = aagla divase aa list ma na hati.
+- Tile dabavo to app nu page: total ane roj na install, chart (90 divas sudhi yaad), desh pramane andaaj, ane darek desh ma
+  Top Free / Top New / Movers no kram.
+- **24 kalak ma khali ek vaar** update thay chhe (India 06:07, GitHub thodu modu kare to 07:00 aaspaas): lagbhag 150 request,
+  ~3 minute. Aa alag kaam chhe (`.github/workflows/market.yml`): topic na run, data ke page ne aadtu nathi, ane page
+  Market no data tyare j vanche chhe jyare Market kholo (ek list ~50 KB), etle panel dhimi padti nathi.
+- Pehla divase roj na install nathi (be tapas joie): tyare Trending = Top Free chart pramane. Biji tapas thi saacha aankda.
+  "~" = navi app no andaaj (kul install ÷ release pachhi na divas).
+- Kai apps gane chhe: 22 desh na Top Free, Top New ane Movers chart (200-200) ni badhi apps ane games, ~10,000; chart
+  mathi nikli jaay to 14 divas sudhi vadhu.
+- Data git ma nathi: Bunny par `m/` folder ma (`m/state.json.gz` = yaad, 7 divas ni copy `m/bak/`).
+- Hathe fari tapas: GitHub → Actions → **PlayStoreSPY market** → Run workflow ("force" tick karo).
+- Link: `#market`, `#market/free/in`, `#market/new/games/us`, ek app: `#market/app/<appId>`.
+
 ## Topics (`topics/<id>.json`)
 
 | Topic | Shu aave chhe | Shu nathi aavtu | Juni apps (30 divas thi juni) |
@@ -271,6 +296,7 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 |---|---|---|
 | 03:47 | 22:17 | Roj no moto run: badhi apps, chart, search, review ane install aankda |
 | 09:47 | 04:17 | Navi apps + install aankda. Jo aagla divas na 16:17 UTC pachhi moto run na thayo hoy (04:17 pehla na 12 kalak) to aa moto run kare chhe (backup) |
+| 06:07 | 00:37 | Market (alag kaam, ~3 minute). 09:07 ane 12:07 (03:37, 06:37 UTC) = backup: aaj ni tapas thai gai hoy to turant puru |
 | 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda. Jo chhella 24 kalak ma moto run na thayo hoy to aa moto run kare chhe |
 
 - GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–6 kalak modu ke run j chhodi de chhe (19 Dec 2026 e
@@ -387,6 +413,8 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/build.mjs` | Page no data: `site/topics.json` (topic list), `site/t/<topic>.json` (darek topic ni apps), `site/h/<appId>.json` (ek app no roj na install no itihas) ane `site/l/<appId>.json` (ek app nu store listing ane taaran) |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe, khali badleli file (Bunny no SHA-256 checksum); `index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`. `scripts/upload.test.mjs` |
 | `scripts/geo.mjs` | Desh pramane install no andaaj; `scripts/geo.test.mjs` tena test (`npm test`) |
+| `scripts/market.mjs` | Market: roj ek vaar 22 desh na chart ane ~10,000 apps na aankda, tena list ane page file (`m/` Bunny par); `scripts/market.test.mjs` |
+| `scripts/bunny.mjs` | Market no data Bunny par vanche ane lakhe |
 | `site/index.html` | Tool nu page |
 | `data/apps.json` | Followed apps (darek app na topic, kyare ane kyathi mali) |
 | `data/listings.json` | Store listing: darek app (ek line) na desh, listing na version (image link, naam, short description, bhasha) ane badlav no itihas |
@@ -395,6 +423,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `data/` (baaki) | Itihas: install aankda, chart kram, desh no andaaj. Roj GitHub pote save kare chhe. |
 | `data/archive/` | Topic niyam pachhi bahar kadheli gallery apps no juno data (jarur pade to paachhu laavi shakay) |
 | `.github/workflows/daily.yml` | Roj nu ane dar 3 kalak nu automatic kaam (page na data file `site/t` git ma roj ek vaar save thay chhe) |
+| `.github/workflows/market.yml` | Market nu roj nu kaam (24 kalak ma ek vaar) |
 | `.github/workflows/topic.yml` | Page parthi aavela topic request (issue): navo topic, Refresh, Track daily, Stop daily, Remove; jawab issue par |
 | `scripts/request.mjs` | Ek topic request chalave (issue vanche, tapase, files lakhe); `scripts/requests.mjs` request na niyam ane navo topic file banave |
 | `scripts/look.mjs` | Ek topic par ek vaar ni look (search, chart, app page), vadhu ma vadhu 20 minute |

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>PlayStoreSPY</title>
-<meta name="claude:search" content="A personal Google Play market tracker with topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, store listing with icon, screenshots and custom listings per country, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with country tabs and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
+<meta name="claude:search" content="A personal Google Play market tracker with a Market section (Trending, Top Free and Top New Release apps and games, worldwide and per country, updated once a day) and topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, store listing with icon, screenshots and custom listings per country, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with country tabs and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,6 +32,14 @@ header{background:var(--card);border-bottom:1px solid var(--line)}
 h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 #sub{margin:0;font-size:12.5px;color:var(--mut);padding-left:14px;border-left:1px solid var(--line);line-height:18px}
 .hact{margin-left:auto;display:flex;gap:6px}
+/* Main switch: the topics, or the Market (body.mk: its own bar, no topic cards, no topic buttons) */
+.mode{display:flex;gap:2px;padding:3px;background:var(--zone2);border:1px solid var(--line2);border-radius:10px;flex:none}
+.mode a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:30px;padding:0 14px;border-radius:7px;color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.mode a:hover{background:rgba(255,255,255,.75)}
+.mode a[aria-current]{background:var(--acc);color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.35)}
+@media(forced-colors:active){.mode a[aria-current]{border:2px solid}}
+body.mk .tprow,body.mk .hact,body.mk #tabs,body:not(.mk) #mtabs,body:not(.mk) #mkind{display:none}
+body.mk .hd{padding-block:12px}
 .tprow{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding-block:6px 12px}
 /* Topic tabs are small cards (name; apps and apps found today); the open topic is a blue card. The padding, offset by the
    negative margin, gives the focus ring and the cards' shadows room inside the scroll box without moving the cards. */
@@ -151,6 +159,7 @@ body.agec .tl[data-b="3"]{background:var(--a3);border-color:color-mix(in oklab,v
 .tl:hover{border-color:#94a3b8;box-shadow:var(--sh2)}
 .tl i{font-style:normal;color:var(--tmut)}
 .tl .rk{position:absolute;top:6px;left:8px;font-size:10.5px;font-weight:600;color:var(--tmut)}
+.tl .rk b{margin-left:3px;font-weight:650}
 .ic{position:relative;flex:none}
 .ic img,.ic .ph{display:grid;place-items:center;background:var(--zone2);font-weight:700;color:var(--mut);object-fit:cover}
 .tl .ic{width:52px;height:52px;margin:4px auto 9px}
@@ -505,6 +514,9 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
  .tprow{padding-block:6px 12px}
  #sub{order:3;flex-basis:100%;padding:0;border:0;font-size:12px}
  .hact .btn{padding:0 9px}
+ .mode{order:2;flex:1 1 100%}.mode a{flex:1}
+ #mtabs{flex:1 1 100%}#mtabs a{flex:1 0 auto;justify-content:center}
+ #mkind{flex:1 1 100%}#mkind a{flex:1;justify-content:center}
  .topics{gap:8px}
  .topics a{min-width:112px;padding:7px 11px}
  #pend{margin-left:0;padding:6px 0 0}
@@ -546,6 +558,7 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 <header>
 <div class="w hd">
 <div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h1>PlayStoreSPY</h1></div>
+<nav class="mode" id="mode" aria-label="Main"><a href="#" data-m="t"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Topics</a><a href="#market" data-m="m"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11.5l4-4 2.7 2.7L14 5"/><path d="M10.2 5H14v3.8"/></svg>Market</a></nav>
 <p id="sub">Google Play · loading…</p>
 <div class="hact"><button type="button" class="btn nt0" id="bNew"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>New topic</button><button type="button" class="btn" id="bMan"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>Manage</button></div>
 </div>
@@ -554,6 +567,8 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 <div class="bar" id="bar"><div class="w">
 <div class="r1">
 <nav class="sg" id="tabs" aria-label="Sections"><a href="#" data-v="top">Daily installs</a><a href="#" data-v="new">New apps</a></nav>
+<nav class="sg" id="mtabs" aria-label="Market lists"><a href="#market" data-l="trend">Trending</a><a href="#market/free" data-l="free">Top Free</a><a href="#market/new" data-l="new">Top New Release</a></nav>
+<nav class="sg" id="mkind" aria-label="Apps or games"><a href="#market" data-k="a">Apps</a><a href="#market/games" data-k="g">Games</a></nav>
 <input id="q" type="search" placeholder="Search app or developer" aria-label="Search app or developer">
 </div>
 <div class="ctabs" id="ctabs" role="group" aria-label="Country"></div>
@@ -660,7 +675,7 @@ const trk=t=>t?.track==='once'?'once':'daily';
 const onceTip=t=>`One-time look${t?.lookAt?' · '+lk(t.lookAt):''} · not tracked daily`;
 // Address: #<topic> Daily installs (#<topic>/hot Rising, #<topic>/stable Stable, #<topic>/removed apps no longer on
 // Google Play), #<topic>/new New apps,
-// #<topic>/app/<appId> the details page of one app. Older addresses (#top, #new, #hot, #stable, #mine) open the same
+// #<topic>/app/<appId> the details page of one app; #market… the Market (see MK). Older addresses (#top, #new, #hot, #stable, #mine) open the same
 // section of the default topic.
 let RT={t:'',s:'',app:''};
 const OLD={top:'',mine:'',new:'new',hot:'hot',stable:'stable'};
@@ -670,6 +685,12 @@ function route(){
  const p=h.split('/');
  let t=p[0]||'',s=p[1]||'',app='';
  if(s==='app'){app=p.slice(2).join('/');s=''}
+ if(t==='market'){
+  if(!app)s=mAddr(mParse(p.slice(1).join('/')));
+  const want='#market'+(app?'/app/'+encodeURIComponent(app):s?'/'+s:'');
+  if(location.hash!==want)history.replaceState(null,'',want);
+  return {t,s,app};
+ }
  const def=ids.includes(TI.def)?TI.def:ids[0];
  if(!ids.includes(t)&&Object.hasOwn(OLD,t)){s=OLD[t];t=def;app=''}
  // No topic in the address: the topic used last time.
@@ -721,7 +742,10 @@ start().catch(()=>{$('main').innerHTML='<p class="empty">Could not load the data
 // Opens a topic: its file once per page version, then the list. keep = same topic after a data refresh (keeps place).
 // While a topic loads (or after it failed), nothing of the previous topic is shown or drawn (draw() checks RT.t).
 async function openTopic(id,keep){
- const tok=++loadTok;
+ const tok=++loadTok,mk=id==='market';
+ document.body.classList.toggle('mk',mk);
+ document.querySelectorAll('#mode a').forEach(a=>{const m=a.dataset.m==='m',l=ls.get(m?'mk-last':'pt-topic');a.href=m?'#market'+(l?'/'+l:''):'#'+(l&&tinfo(l)?l:tinfo(TI.def)?TI.def:TI.topics[0].id);if(m===mk)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(mk)return mOpen(keep);
  if(!cache.has(id)){
   if(!keep){
    $('main').innerHTML='<p class="empty">Loading…</p>';$('kpi').innerHTML='';$('ob').innerHTML='';$('ctabs').hidden=true;
@@ -818,6 +842,8 @@ function bind(){
   // The Show filter links are re-drawn: keep keyboard focus on the chosen one.
   const seg=!!document.activeElement?.closest?.('.seg');
   const prev=RT;RT=route();
+  // the search box is for one section: empty in the other
+  if((RT.t==='market')!==(prev.t==='market')){$('q').value='';lastCt=''}
   if(RT.app){
    // List -> details: remember the list's place for Back.
    // (details -> details: the entry before is not the list any more)
@@ -844,6 +870,7 @@ function bind(){
  // Country tabs. draw() may rebuild them, so focus goes back to the same tab (keyboard and screen-reader users).
  $('ctabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-c]');if(!b)return;
+  if(RT.t==='market'){mGo({c:b.dataset.c});return}
   const wasDef=sort===defSort();
   cur=b.dataset.c;limit=PAGE;ls.set('gt-cty',cur);
   if(wasDef)sort=defSort();
@@ -1357,8 +1384,9 @@ function sparkPart(a,W,noHist){
 // The history file for the chosen range: summary line (days shown, installs added, average, best day), bars, notes
 // (data shorter than the range, lighter bars, days off Google Play, no count update for a while, a bar beyond the
 // scale, the first measurement, removal) and the numbers, newest first.
-function hPart(a,h,W,stale){
- const now=D.chk||D.gen,N0=h.v.length;
+// o: { now, mk: true } for an app of the Market (one check a day: its first value is a whole day, not a "first measurement").
+function hPart(a,h,W,stale,o={}){
+ const now=o.now??(D.chk||D.gen),N0=h.v.length;
  // A live app whose count Google has not changed for over 2.5 days (its card: "No change … since"): the chart goes on
  // to the day of the latest check, those days marked; no bar is "the latest".
  const stl=!a.gone&&h.upd!=null&&now-h.upd>2.5*DAY;
@@ -1367,7 +1395,7 @@ function hPart(a,h,W,stale){
  // days before the first value: before tracking began ('pre'), or tracked and waiting for Google's first count update
  const sD=h.since!=null?Math.floor(h.since/DAY)*DAY:h.t0,off=t=>h.away.some(([x,y])=>t>=x&&t<=y);
  // the app's first measurement: its first value (every day of that step when it was spread)
- const nf=h.av.has(0)?h.run.get(0)||1:1;
+ const nf=o.mk?0:h.av.has(0)?h.run.get(0)||1:1;
  for(let j=0;j<n;j++){
   const i=s+j,t=tS+j*DAY,d=uDW(t);
   if(i<0)pts.push({v:null,k:t<sD?'pre':'wait',d,t});
@@ -1408,6 +1436,7 @@ function hPart(a,h,W,stale){
 // new range or a new width): "Show the numbers" stays open (tv: it was open before the whole page was redrawn), keyboard
 // focus stays on the chart or the range.
 function dayMount(tv){
+ if(RT.t==='market')return mDay(tv);
  const sec=$('dsec'),a=RT.app&&A.find(x=>x.id===RT.app);
  if(!sec||!a)return;
  const cs=getComputedStyle(sec),W=Math.max(240,Math.floor(sec.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)));
@@ -1764,6 +1793,221 @@ function detail(id){
 <section class="sec" aria-labelledby="h-why"><h3 id="h-why">Why in this topic</h3>${whyList(a)}</section>
 </article>`;
 }
+// ---- Market (#market): what Google Play installs most, apps and games, worldwide or in one country. Its data is made
+// once a day by a job of its own (scripts/market.mjs) and read only while this section is open:
+//   m/index.json: { v: version of the other files, at: ms of the latest check, d: its day, days: daily checks so far, by:
+//     'daily' (Trending by daily installs) | 'charts' (before the second check), cs: [countries], n: { a, g } }; never
+//     cached (unique query).
+//   m/<ww|cc>-<a|g>.json, one list file per country, for apps or games: { trend | free | new: { i: [index in apps], m:
+//     [places up since the day before | null = not in the list then] }, apps: [{ id, t, dev, g, ic, n: exact installs, d:
+//     installs a day, e: 1 = estimate, w: 7-day average, gr: growth, rel, ro: 0 = doubtful release date, upd, s, r, f: 1
+//     in-app purchases + 2 ads, c: the country's share (basis points), rk: 'in1 us3' Top Free places, nk: its Top New
+//     place }], old: 'YYYY-MM-DD' = these charts are from that day }.
+//   m/h/<shard>.json, an app's details: { <appId>: { …the same, k, F / N / M: its places in Top Free / Top New / Movers,
+//     S: shares per country, since, d0 + v: installs added per day, q: [[index, days]] steps shared over several days } }.
+// The address after #market is the list: [/free | /new][/games][/<country>] (MK holds it), or /app/<appId>.
+const MT=[['trend','Trending',''],['free','Top Free','free'],['new','Top New Release','new']];
+const MC=new Map(),ML=new Set();
+let MI=null,MIat=0,MIerr=false,MK={l:'trend',k:'a',c:''};
+const mAddr=o=>[MT.find(x=>x[0]===o.l)?.[2],o.k==='g'?'games':'',o.c].filter(Boolean).join('/');
+const mParse=s=>{const p=String(s||'').split('/');return{l:MT.find(x=>x[2]&&p.includes(x[2]))?.[0]||'trend',k:p.includes('games')?'g':'a',c:p.find(x=>/^[a-z]{2}$/.test(x))||''}};
+const mHref=o=>{const s=mAddr({...MK,...o});return '#market'+(s?'/'+s:'')};
+// (the same as shardOf in scripts/market.mjs)
+const mShard=id=>{let h=0x811c9dc5;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),0x01000193)>>>0;return(h%256).toString(16).padStart(2,'0')};
+const mRk=s=>String(s||'').split(' ').map(t=>/^([a-z]{2})(\d+)$/.exec(t)).filter(Boolean).map(m=>[m[1],+m[2]]);
+const mWord=()=>MK.k==='g'?'games':'apps';
+// The latest version of the Market files (asked again when the section is opened or the page comes back, at most every 10 minutes).
+async function mIndex(){
+ try{
+  const r=await fetch('m/index.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw Object.assign(new Error('m/index.json'),{status:r.status});
+  const j=await r.json();
+  if(!j||!j.v||!Array.isArray(j.cs))throw new Error('m/index.json');
+  const nw=MI?.v!==j.v;if(nw)MC.clear();
+  MI=j;MIat=Date.now();MIerr=false;
+  return nw;
+ }catch(e){MIerr=e.status===404?'none':'err';return false}
+}
+async function mOpen(keep){
+ const tok=loadTok;
+ A=[];
+ if(!keep){limit=PAGE;prevSeen=null}
+ let nw=false;
+ if(!MI||Date.now()-MIat>6e5){if(!MI)draw();nw=await mIndex()}
+ // (keep: only the topics have newer data; the Market is drawn again when it has some too)
+ if(tok===loadTok&&(nw||!keep||!MI))draw();
+}
+// The page came back into view: newer Market files are shown at once.
+async function mFresh(){if(Date.now()-MIat>6e5&&await mIndex()&&RT.t==='market')draw()}
+// A file of the version MI.v: its data, 'err', or null while it loads (then the page is drawn again).
+function mFile(f){
+ const x=MC.get(f);
+ if(x)return x;
+ const v=MI.v,key=f+'|'+v;
+ if(!ML.has(key)){
+  ML.add(key);
+  getJson('m/'+f+'.json',v).then(j=>j,()=>'err').then(j=>{
+   ML.delete(key);if(MI.v!==v)return;
+   MC.set(f,j&&typeof j==='object'?j:'err');
+   if(RT.t!=='market')return;
+   draw();if(RT.app)focusDetails();
+   // a file that did not load is asked for again the next time it is opened
+   if(j==='err')MC.delete(f);
+  });
+ }
+ return null;
+}
+// An app of a list or details file, with the numbers the page shows (ages counted to the day of the latest check).
+function mA(x,pos,m){
+ const t0=Date.parse(MI.d)+DAY,ago=s=>LRE.day.test(s||'')?Math.max(0,Math.floor((t0-Date.parse(s))/DAY)):null;
+ const a={...x,id:String(x.id||''),t:String(x.t||''),dev:String(x.dev||''),pos,m,rel:ago(x.rel)==null?null:x.rel,age:ago(x.rel),relOk:x.ro!==0,ud:ago(x.upd)==null?null:x.upd,upa:ago(x.upd),day:Number.isFinite(x.d)?x.d:null,rk:mRk(x.rk)};
+ a.isNew=a.relOk&&a.age!=null&&a.age<=30;
+ return a;
+}
+const mIcon=(a,n,extra='')=>`<span class="ic">${LRE.path.test(a.ic||'')?`<img src="${IMG}${esc(a.ic)}=s${n*2}-rw" alt="" width="${n}" height="${n}" ${LIA}>`:`<span class="ph">${esc((a.t||'?')[0])}</span>`}${extra}</span>`;
+const mMv=a=>a.m===undefined?'':a.m===null?' <b class="up" title="Not in this list the day before">entered</b>':a.m>0?` <b class="up" title="Up ${a.m} since the day before">▲${a.m}</b>`:a.m<0?` <b class="dn" title="Down ${-a.m} since the day before">▼${-a.m}</b>`:'';
+// The daily number: worldwide, from Google's exact counts (days = daily checks behind it).
+const mDays=()=>Math.min(3,Math.max(1,(MI.days||1)-1));
+const mDayT=a=>a.day==null?'No daily number yet: it needs two daily checks with a changed count.':a.e?'Estimate: total installs ÷ days since release (a daily number comes from the second daily check on).':`Worldwide installs a day: how much Google Play's exact install count grew, ${mDays()>1?`average of the last ${mDays()} days`:'last day'}.`;
+const mDayV=a=>a.day==null?'—':(a.e?'~':'')+sh(a.day);
+// Estimate for the chosen country: worldwide daily installs × the country's share.
+const mEst=(a,c)=>c&&a.c>0?{f:a.c/1e4,day:a.day!=null?a.day*a.c/1e4:null}:null;
+// Top Free places: in the chosen country first, then the best others ("IN:3 PK:1 BD:2").
+function mRanks(a,c,n){
+ const own1=a.rk.filter(x=>x[0]===c),o=a.rk.filter(x=>x[0]!==c).sort((x,y)=>x[1]-y[1]).slice(0,n-own1.length),L=[...own1,...o];
+ if(!L.length)return a.nk?{h:`<i>Top New</i> ${esc(c.toUpperCase())}:${esc(a.nk)}`,tip:`Not in a Top Free chart (top 200). Top New Release chart of ${cname(c)}: #${a.nk}`}:{h:'',tip:'Not in the Top Free chart (top 200) of any of the countries'};
+ return{h:L.map(([k,p])=>`${esc(k.toUpperCase())}:${p}`).join(' '),tip:'Top Free chart: '+L.map(([k,p])=>`${cname(k)} #${p}`).join(', ')};
+}
+const mRelT=a=>a.rel?`Released ${dstr(a.rel)} (${agoL(a.age)})${a.relOk?'':'. '+relDoubt}`:'Release date unknown';
+function mTile(a,vmax){
+ const c=MK.c,rk=mRanks(a,c,4),e=mEst(a,c),w=a.day>0&&vmax>0?Math.max(3,Math.round(Math.log10(a.day+1)/Math.log10(vmax+1)*100)):0;
+ return `<li><a class="tl" href="${esc(appHref(a.id))}" data-id="${esc(a.id)}" data-b="${band(a)}"><span class="rk"><span title="Position in this list">#${a.pos}</span>${mMv(a)}</span>
+${mIcon(a,52,a.isNew?'<span class="newtag">NEW APP</span>':'')}
+<span class="t">${esc(a.t)}</span><span class="d">${esc(a.dev)}</span><span class="gn"><span class="gt">${esc(a.g||'')}</span></span>
+<span class="vb" aria-hidden="true" title="Daily installs (log scale) compared with the top one in this list"><i style="width:${w}%"></i></span>
+<span class="ln"><span title="${esc(fmt(a.n)+" installs (Google Play's exact count)")}"><b>${sh(a.n)}</b> <i>installs</i></span><span title="${esc(mDayT(a))}"><b class="dy${a.day==null?' na':''}">${mDayV(a)}</b><i>/day</i></span></span>
+${e?`<span class="ln"><span title="${esc(mEstT(c,e))}"><i>${flag(c)} est.</i></span><span title="${esc(mEstT(c,e))}">${e.day!=null?`<b class="dy">${esc(ap(e.day,a.e))}</b><i>/day</i> `:''}<i>${pct(e.f)}</i></span></span>`:''}
+<span class="ln"><span title="${esc(mRelT(a))}">${a.rel?(a.age<=0?'released today':age(a.age)+' release')+(a.relOk?'':'?'):'— release'}</span><span title="${esc(a.ud?'Last update on Google Play: '+dstr(a.ud):'Last update unknown')}">${a.upa==null?'upd —':a.upa<=0?'upd today':'upd '+age(a.upa)}</span></span>
+<span class="cl${rk.h?'':' mu'}" title="${esc(rk.tip)}">${rk.h||'No Top Free rank'}</span>
+<span class="ft"><span>${a.s?`<b>${Number(a.s).toFixed(1)}</b> ★ <i title="${esc(fmt(a.r)+' ratings')}">${sh(a.r)}</i>`:'<i>No rating</i>'}</span><span>${a.f&1?'<span class="fl" title="Offers in-app purchases">iap</span>':''}${a.f&2?'<span class="fl" title="Contains ads">ads</span>':''}</span></span></a></li>`;
+}
+const mEstT=(c,e)=>`Estimate for ${cname(c)}: about ${pct(e.f)} of the worldwide daily installs${e.day!=null?` (${ap(e.day)} a day)`:''}, from its chart places in ${MI.cs.length} countries. Not Google data: Google Play gives no numbers per country.`;
+const mGr=a=>Number.isFinite(a.gr)?`<span class="${a.gr>0?'up':a.gr<0?'dn':''}" title="7-day average vs the week before">${a.gr>0?'↑':a.gr<0?'↓':''}${Math.round(Math.abs(a.gr)*100)}%</span>`:'—';
+function mTable(L){
+ const c=MK.c,cols=[['n','#'],['c-n',MK.k==='g'?'Game':'App'],['c-t r','Total installs'],['c-d r',(c?'Daily 🌐':'Daily')],...(c?[['c-t r',flag(c)+' est.']]:[]),['c-a r','7-day avg'],['c-g r','Growth'],['c-rl','Released'],['c-u','Updated'],['c-r r','Rating'],['c-k','Top Free ranks']];
+ return `<div class="tw"><table class="lt"><thead><tr>${cols.map(([k,l])=>`<th scope="col" class="${k}">${l}</th>`).join('')}</tr></thead><tbody>${L.map(a=>{
+  const h=appHref(a.id),rk=mRanks(a,c,3),e=mEst(a,c);
+  return `<tr data-b="${band(a)}" data-h="${esc(h)}"><td class="n">${a.pos}</td>
+<td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${mIcon(a,34)}<span><b>${esc(a.t)}</b><small>${esc(a.dev)}</small><small>${esc(a.g||'')}${mMv(a)}</small></span></a></td>
+<td class="r" data-l="Total"><span title="${esc(fmt(a.n))}">${sh(a.n)}</span></td>
+<td class="r dy"><b class="${a.day==null?'na':''}" title="${esc(mDayT(a))}">${mDayV(a)}</b></td>
+${c?`<td class="r" data-l="${flag(c)} est.">${e?`<span title="${esc(mEstT(c,e))}">${e.day!=null?esc(ap(e.day,a.e)):'—'}</span><small>${pct(e.f)}</small>`:'—'}</td>`:''}
+<td class="r" data-l="7-day">${a.w!=null?sh(a.w):'<span class="na" title="Needs a week of daily checks">—</span>'}</td>
+<td class="r" data-l="Growth">${mGr(a)}</td>
+<td data-l="Released" title="${esc(mRelT(a))}"><span class="lg">${a.rel?dstr(a.rel):'—'}${a.rel&&!a.relOk?' ?':''}</span>${a.rel?`<small>${esc(age(a.age))+(a.age>0?' ago':'')}</small>`:'<small class="nd">—</small>'}</td>
+<td data-l="Updated" title="Last update of the app on Google Play"><span class="lg">${a.ud?dstr(a.ud):'—'}</span>${a.ud?`<small>${esc(age(a.upa))+(a.upa>0?' ago':'')}</small>`:'<small class="nd">—</small>'}</td>
+<td class="r" data-l="Rating">${a.s?`${Number(a.s).toFixed(1)} ★<small title="${esc(fmt(a.r)+' ratings')}">${sh(a.r)}</small>`:'—'}</td>
+<td class="k" data-l="Top Free"><span title="${esc(rk.tip)}">${rk.h||'—'}</span></td></tr>`}).join('')}</tbody></table></div>`;
+}
+// Country tabs of the Market: worldwide, then the countries with charts, the biggest first.
+function mTabs(){
+ const html=`<button type="button" data-c="" aria-pressed="${!MK.c}">🌐 Worldwide</button>`+MI.cs.map(k=>`<button type="button" data-c="${esc(k)}" aria-pressed="${k===MK.c}">${flag(k)} ${esc(cname(k))}</button>`).join(''),el=$('ctabs');
+ el.hidden=false;
+ if(html!==lastCt){el.innerHTML=html;lastCt=html;const p=el.querySelector('[aria-pressed=true]');if(p&&el.scrollWidth>el.clientWidth)el.scrollLeft+=p.getBoundingClientRect().left-el.getBoundingClientRect().left-(el.clientWidth-p.offsetWidth)/2}
+}
+// Another country: a new entry in the browser's history, the list's top, focus on the chosen tab.
+function mGo(o){
+ const h=mHref(o);if(h===location.hash)return;
+ history.pushState(null,'',h);RT=route();fromList=false;limit=PAGE;draw();toList();
+ $('ctabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+}
+// The next daily check: 00:37 UTC two days after the day of the latest one (06:07 in India; GitHub can start it late).
+const mNext=()=>{const d=new Date(Math.max(Date.parse(MI.d)+2*DAY,Date.now()));return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`};
+function mDraw(){
+ const main=$('main');
+ notice();
+ $('ob').innerHTML='';$('kpi').hidden=!!RT.app;$('bar').hidden=!!RT.app;
+ $('sub').textContent=MI?`Google Play · updated once a day · checked ${when(MI.at)}`:'Google Play · Market';
+ document.title='Market · PlayStoreSPY';
+ if(!MI){
+  $('kpi').innerHTML='';$('ctabs').hidden=true;
+  main.innerHTML=`<p class="empty">${MIerr==='none'?'The Market has no data yet: it starts with its first daily check.':MIerr?'Could not load the Market. Please reopen the page in a little while.':'Loading…'}</p>`;
+  return;
+ }
+ if(RT.app)return mApp();
+ MK=mParse(RT.s);
+ if(MK.c&&!MI.cs.includes(MK.c)){MK.c='';RT={...RT,s:mAddr(MK)};history.replaceState(null,'',mHref())}
+ ls.set('mk-last',RT.s);
+ const c=MK.c,cn=esc(cin(c)),W=mWord(),n=MI.n||{};
+ document.querySelectorAll('#mtabs a').forEach(a=>{const l=a.dataset.l;a.href=mHref({l});if(l===MK.l)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.querySelectorAll('#mkind a').forEach(a=>{const k=a.dataset.k;a.href=mHref({k});if(k===MK.k)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+ mTabs();
+ $('kpi').innerHTML=[[fmt(n.a||0),'apps followed'],[fmt(n.g||0),'games followed'],[MI.cs.length,'countries'],[MI.days,MI.days===1?'day of data':'days of data'],['Next update',mNext()]].map(([b,t])=>`<span><b>${b}</b>${t}</span>`).join('');
+ const d=mFile(`${c||'ww'}-${MK.k}`);
+ if(!d||d==='err'){main.innerHTML=`<p class="empty">${d?'Could not load this list. Please try again in a little while.':'Loading…'}</p>`;return}
+ const o=d[MK.l]||{},q=$('q').value.trim().toLowerCase();
+ let L=(Array.isArray(o.i)?o.i:[]).map((x,i)=>d.apps?.[x]&&mA(d.apps[x],i+1,Array.isArray(o.m)?o.m[i]??null:undefined)).filter(Boolean);
+ const all=L.length,vmax=Math.max(0,...L.map(a=>a.day||0));
+ if(q)L=L.filter(a=>(a.t+' '+a.dev+' '+(a.g||'')).toLowerCase().includes(q));
+ const daily=MI.by==='daily',T=MT.find(x=>x[0]===MK.l)[1],where=c?'in '+cn:'worldwide';
+ const lead=MK.l==='trend'?(daily?(c?`${W==='apps'?'Apps':'Games'} of the Google Play charts in ${cn}, by estimated installs a day there.`:`The ${W} installed most right now, worldwide: by installs a day (${mDays()>1?`average of the last ${mDays()} days`:'last day'}).`):`${W==='apps'?'Apps':'Games'} at the top of Google Play's Top Free charts ${where}.`)
+  :MK.l==='free'?(c?`Google Play's Top Free ${W} chart in ${cn}, in Google's order.`:`Google Play's Top Free ${W} charts of ${MI.cs.length} countries in one list.`)
+  :(c?`Google Play's Top New ${W} chart in ${cn}, in Google's order: mostly released in the last 30 days.`:`Google Play's Top New ${W} charts of ${MI.cs.length} countries in one list: mostly released in the last 30 days.`);
+ const info=[!daily?`Daily installs need two daily checks: from ${esc(mNext())} on, Trending is sorted by installs a day. Until then it follows the Top Free charts; "~" = estimate for new ${W}.`:'',d.old?`The latest check could not read the charts ${where}: this list is from ${esc(dstr(d.old))}.`:'',c&&daily?`${flag(c)} "est." = our <b>estimate</b> for ${cn}, not Google data: Google Play gives one worldwide number per app. Installs and /day are worldwide.`:''].filter(Boolean).map(x=>`<div class="info"><span>${x}</span></div>`).join('');
+ const page=L.slice(0,limit),more=L.length>limit?`<button type="button" class="more" id="more">Show more (${L.length-limit} left)</button>`:'';
+ const list=!L.length?`<div class="grid"><p class="empty">${q?`Nothing in this list matches "${esc($('q').value.trim())}" (${all} ${W}).`:`No ${W} in this list yet.`}</p></div>`:VW==='list'?mTable(page):`<ul class="grid" aria-label="${esc(T)}">${page.map(a=>mTile(a,vmax)).join('')}</ul>`;
+ main.innerHTML=`<h2 class="sr">Market: ${esc(T)}, ${W} ${where}</h2>${tools(null)}${cap(lead)}${info}${list}${more}<p class="note">Updated once a day (about 06:00–07:00 India time). Total installs = Google Play's exact count. Installs a day = how much that count grew between two daily checks. The Market follows the ${W} of the charts of ${MI.cs.length} countries (Top Free, Top New and Movers &amp; shakers, 200 places each).</p>`;
+}
+// Details of an app of the Market (#market/app/<appId>).
+function mApp(){
+ const id=RT.app,main=$('main'),d=mFile('h/'+mShard(id)),c=LB&&LB.t==='market'?mParse(LB.s).c:'',bk=`<a class="bk" href="${esc(backHash())}" data-back>← Back to the Market</a>`;
+ if(!d||d==='err'){main.innerHTML=`<div class="dp">${bk}<p class="empty">${d?'Could not load this app. Please try again in a little while.':'Loading…'}</p></div>`;return}
+ const x=own(d,id);
+ if(!x){main.innerHTML=`<div class="dp">${bk}<div class="empty"><h2 id="dh" tabindex="-1">Not in the Market now</h2><p>"${esc(id)}" was not in any of the charts of the last two weeks.</p></div></div>`;return}
+ const pv=main.querySelector('article.dp'),tv=pv?.dataset.id===id&&!!pv.querySelector('#dsec .tv')?.open;
+ const a=mA({...x,id}),b=band(a),F=mRk(x.F),N=mRk(x.N),M=mRk(x.M),S=mRk(x.S);
+ const sts=[stat('Total installs',sh(a.n),esc(fmt(a.n))+" · Google Play's exact count"),
+  stat(a.e?'Daily installs (estimate)':'Daily installs',`<span class="${a.day==null?'':'up'}">${mDayV(a)}</span>`,a.day==null?'Needs two daily checks with a changed count':a.e?'Total installs ÷ days since release, until the second daily check':mDays()>1?`Worldwide, average of the last ${mDays()} days`:'Worldwide, last day'),
+  stat('7-day avg',sh(a.w),a.w==null?'Needs a week of daily checks':'Installs a day over the last 7 days'),
+  stat('Growth',mGr(a),Number.isFinite(a.gr)?'Last 7 days vs the 7 days before':'Needs two weeks of daily checks'),
+  stat('Rating',a.s?Number(a.s).toFixed(1)+' ★':'—',a.r?esc(fmt(a.r))+' ratings':'No ratings yet'),
+  stat('Released',a.rel?dstr(a.rel)+(a.relOk?'':' ?'):'—',a.rel?esc(agoL(a.age)+(a.relOk?'':'. '+relDoubt)):''),
+  stat('Updated',a.ud?dstr(a.ud):'—',a.ud?esc(agoL(a.upa)):''),
+  stat('Followed since',dstr(x.since),'In the Market lists'),
+  a.f&1?stat('In-app purchases','Yes','The Play page says it offers in-app purchases'):'',a.f&2?stat('Ads','Yes','The Play page says it contains ads'):''].join('');
+ const cr=k=>`${flag(k)} ${esc(cname(k))}`,rest=1e4-S.reduce((s,y)=>s+y[1],0),em=v=>a.day==null?'—':esc(ap(a.day*v/1e4,a.e));
+ const est=S.length?`<p class="mut">Estimate: worldwide installs a day split by its chart places in ${MI.cs.length} countries and each country's Google Play size. Not Google data.</p><div class="tx"><table class="dt"><thead><tr><th scope="col">Country</th><th scope="col" title="Share of the worldwide daily installs">Share</th><th scope="col">Installs a day (est.)</th></tr></thead><tbody>${S.slice(0,12).map(([k,v])=>`<tr${k===c?' class="hl"':''}><td>${cr(k)}</td><td>${pct(v/1e4)}</td><td>${em(v)}</td></tr>`).join('')}${(y=>y>0?`<tr><td>Other countries</td><td>${pct(y/1e4)}</td><td>${em(y)}</td></tr>`:'')(rest+S.slice(12).reduce((s,y)=>s+y[1],0))}</tbody></table></div>`:'<p class="mut">No estimate: it is in no chart now.</p>';
+ const P=new Map();[F,N,M].forEach((Z,i)=>Z.forEach(([k,p])=>{(P.get(k)||P.set(k,[]).get(k))[i]=p}));
+ const pr=[...P].sort((y,z)=>Math.min(...y[1].filter(Boolean))-Math.min(...z[1].filter(Boolean)));
+ const pl=pr.length?`<div class="tx"><table class="dt"><thead><tr><th scope="col">Country</th><th scope="col">Top Free</th><th scope="col">Top New</th><th scope="col" title="Google Play's Movers &amp; shakers chart: apps rising fast">Movers</th></tr></thead><tbody>${pr.map(([k,v])=>`<tr${k===c?' class="hl"':''}><td>${cr(k)}</td>${[0,1,2].map(i=>`<td>${v[i]?'#'+v[i]:'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="mut">In no chart in the latest check (followed two weeks more).</p>';
+ main.innerHTML=`<article class="dp" data-id="${esc(id)}">${bk}
+<div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${esc(a.dev)}</p><p>${esc(a.g||'')}</p>
+<p class="lk"><span class="ab b${b}" title="${esc('Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span></p>
+<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open on Google Play ↗</a><code>${esc(id)}</code></p></div></div>
+<div class="stats">${sts}</div>
+<section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
+<section class="sec" aria-labelledby="h-cty"><h3 id="h-cty">Countries</h3><div class="cg"><div><h4>Country estimate</h4>${est}</div><div><h4>Places in Google Play's charts</h4>${pl}</div></div></section>
+</article>`;
+ document.title=a.t+' · Market · PlayStoreSPY';
+ mDay(tv);
+}
+// Its daily installs chart: the same chart as in the topics (hPart), from the history in the details file.
+function mDay(tv){
+ const sec=$('dsec'),x=MI&&RT.app?own(MC.get('h/'+mShard(RT.app))||{},RT.app):null;
+ if(!sec||!x)return;
+ const cs=getComputedStyle(sec),W=Math.max(240,Math.floor(sec.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)));
+ chartW=W;
+ const q=(Array.isArray(x.q)?x.q:[]).filter(y=>Array.isArray(y)&&Number.isInteger(y[0])&&Number.isInteger(y[1])&&y[1]<=400);
+ const h=hParse({d0:x.d0,v:x.v,r:q,a:q.flatMap(([i,k])=>Array.from({length:k},(_,j)=>i+j))},RT.app);
+ const open=tv===true||!!sec.querySelector('.tv')?.open,f=document.activeElement;
+ const fk=sec.contains(f)?(f.id==='hc'?'#hc':f.dataset?.hr!=null?`button[data-hr="${CSS.escape(HRG)}"]`:''):'';
+ const why="Each bar = how much Google Play's exact install count grew from one daily check to the next (one check a day, about 06:00 India time).";
+ const S=h?hPart({gone:null},h,W,false,{now:MI.at,mk:true}):null;
+ sec.innerHTML=`<div class="shd"><h3 id="h-day">Daily installs</h3>${S?rangeCtl():''}</div><p class="mut">${why}</p>${S?S.h:`<p class="hnote">The first bar comes with the second daily check${MI.days<2?` (${esc(mNext())})`:''}.</p>`}`;
+ if(open){const t=sec.querySelector('.tv');if(t)t.open=true}
+ const hc=$('hc');if(hc&&S?.c)hcBind(hc,S.c);
+ if(fk)sec.querySelector(fk)?.focus({preventScroll:true});
+}
 // ---- Page parts
 // k = position in the chosen country: chart first (the topic's main chart before other charts), then the topic's search.
 const ck=(a,c)=>own(a.ranks,c)?(a.ranks[c].c===(D.topic?.charts||[])[0]?0:1000)+a.ranks[c].p:own(a.sr,c)?5000+a.sr[c]:9999;
@@ -1820,6 +2064,7 @@ function topicRow(){
 }
 // One-line notes: the new-apps chart not answering (last daily run), newer data on the server, requests the tracker finished.
 function notice(){
+ if(RT.t==='market'){$('notice').innerHTML='';return} // (these notes are about the topics)
  const d=ONCE?null:D?.run?.disc,nc=d?.lists?.newchart,h=[];
  if(d&&((nc&&nc.req&&!nc.rows)||/new-app chart/i.test(d.warn||'')))h.push('<div class="nt warn"><span>Google\'s new-apps chart is not answering right now: new apps are found by searches only, so they can show up later than usual.</span></div>');
  if(newer)h.push('<div class="nt"><span>Newer data is ready.</span><button type="button" data-n="upd">Show it</button></div>');
@@ -1848,6 +2093,7 @@ function onceBar(){
  return `<div class="ob" role="note">${'<span>'+CLK.replace('width="13" height="13"','width="15" height="15"')}<span>${msg}${prev}${pd}</span></span>${btn}</div>`;
 }
 function draw(){
+ if(RT.t==='market')return mDraw();
  // D still holds the previous topic while the chosen one loads
  if(!D||(D.topic&&D.topic.id!==RT.t))return;
  const v=view(),s=sub(),r=D.rules,c=cty(),q=$('q').value.trim().toLowerCase(),T=D.topic||{},l0=esc(lc(T.label||'')),L0=esc((T.label||'').replace(/^./u,x=>x.toUpperCase()));
@@ -1998,7 +2244,7 @@ function reqText(a,f){
 }
 // Topic id for a new topic, as scripts/requests.mjs slug(): "File manager" -> "file-manager" (the tracker may change
 // it); never one in use.
-const RESERVED=['top','new','mine','hot','stable','app','all','once','daily'];
+const RESERVED=['top','new','mine','hot','stable','app','all','once','daily','market'];
 function propId(name){
  const again=pendAll().find(p=>p.a==='add'&&p.name.toLowerCase()===clean(name).toLowerCase());
  if(again)return again.id;
@@ -2244,7 +2490,7 @@ function bindPanels(){
   if(Date.now()-lastPoll>=(P?2:10)*6e4){lastPoll=Date.now();if(P)reqLog();refresh(P>0)}
  },6e4);
  // New data (every 3 hours): taken in when the page comes back into view, offered with a button while it is open.
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TI?.topics?.length&&Date.now()-checkedAt>5*6e4){lastPoll=Date.now();refresh(true)}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&RT.t==='market')mFresh();if(!document.hidden&&TI?.topics?.length&&Date.now()-checkedAt>5*6e4){lastPoll=Date.now();refresh(true)}});
 }
 }
 </script>

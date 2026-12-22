@@ -7,3 +7,6 @@ site/h/
 site/l/
 # the store listings' temporary file while data/listings.json is written (scripts/listing.mjs writeListings)
 data/.listings.json.tmp
+
+# Market page files (scripts/market.mjs; kept on Bunny, not in git)
+site/m/
