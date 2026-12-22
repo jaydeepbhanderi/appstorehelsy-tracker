@@ -98,32 +98,31 @@
   "ci": true,
   "event": "push",
   "listing": {
-    "snaps": 1614,
+    "snaps": 993,
     "miss": 0,
-    "changed": 2,
+    "changed": 4,
     "sweep": {
-      "due": 1266,
-      "apps": 67,
-      "req": 960,
-      "ok": 956,
+      "due": 592,
+      "apps": 14,
+      "req": 200,
+      "ok": 198,
       "fail": 0,
-      "na": 4,
+      "na": 2,
       "dropped": 0,
       "changed": 0,
-      "stop": "time limit",
-      "zz": 81,
-      "zzMain": 66,
+      "stop": "request limit (200)",
+      "zz": 22,
+      "zzMain": 22,
       "late": 0,
-      "min": 8
+      "min": 0.8
     },
     "icons": {
-      "pairs": 0,
+      "pairs": 15,
       "same": 0,
-      "diff": 0,
+      "diff": 15,
       "fail": 0
     },
-    "dropped": 0,
-    "apps": 1615,
+    "apps": 1619,
     "wrote": true
   },
   "base": [
@@ -135,32 +134,184 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1797916520483,
-    "mode": "daily",
+    "at": 1797939342939,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 132,
         "ok": 132,
         "fail": 0,
-        "rows": 18789
+        "rows": 18848
       },
       "movers": {
-        "req": 42,
-        "ok": 42,
+        "req": 60,
+        "ok": 60,
         "fail": 0,
-        "rows": 7578
+        "rows": 10733
+      },
+      "search": {
+        "req": 125,
+        "ok": 125,
+        "fail": 0,
+        "rows": 3406
+      },
+      "rot": {
+        "req": 177,
+        "ok": 177,
+        "fail": 0,
+        "rows": 4429
+      },
+      "similar": {
+        "req": 14,
+        "ok": 11,
+        "fail": 3,
+        "rows": 120
+      },
+      "dev": {
+        "req": 14,
+        "ok": 14,
+        "fail": 0,
+        "rows": 110
       }
     },
-    "rows": 10153,
-    "cands": 112,
-    "pages": 0,
+    "rows": 13024,
+    "cands": 64,
+    "pages": 64,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "message": 4,
+      "short-drama": 2,
+      "video-player": 5,
+      "gallery": 6,
+      "calendar": 5,
+      "alarm": 5
+    },
+    "found": [
+      [
+        "com.khodal.smsapp",
+        "message"
+      ],
+      [
+        "com.loktbdgts.traillerapps",
+        "short-drama"
+      ],
+      [
+        "com.shortdrama.mini.series.video.player",
+        "short-drama"
+      ],
+      [
+        "com.appex.live.vr.sbs.popular.movies",
+        "video-player"
+      ],
+      [
+        "com.textmessage.sms.messages.chat",
+        "message"
+      ],
+      [
+        "gallery.ai.photo.album.aurora",
+        "gallery"
+      ],
+      [
+        "com.dialer.callapp.sms.caller.phone.contacts",
+        "message"
+      ],
+      [
+        "br.jjunior.galeria.loja",
+        "gallery"
+      ],
+      [
+        "galet.photo.gallery.ai.cleaner",
+        "gallery"
+      ],
+      [
+        "com.lotus.lichammanhinhkhoa",
+        "calendar"
+      ],
+      [
+        "com.grice.photos",
+        "gallery"
+      ],
+      [
+        "com.kalapanchang.app",
+        "calendar"
+      ],
+      [
+        "com.aiapps.shiftsky",
+        "calendar"
+      ],
+      [
+        "com.mimsoft.banglacalendar",
+        "calendar"
+      ],
+      [
+        "com.fimi.wakemeapp",
+        "alarm"
+      ],
+      [
+        "me.jlabs.loudalarmclock",
+        "alarm"
+      ],
+      [
+        "xyz.devnerd.anmediaplayer",
+        "video-player"
+      ],
+      [
+        "com.tnpixel.playvideo",
+        "video-player"
+      ],
+      [
+        "com.gallerylock.hidepictures.photovault",
+        "gallery"
+      ],
+      [
+        "com.colorsms.messages.chat",
+        "message"
+      ],
+      [
+        "com.sneyderangulo.clock",
+        "alarm"
+      ],
+      [
+        "com.jago.alarm",
+        "alarm"
+      ],
+      [
+        "com.wroclawstudio.puzzlealarmclock",
+        "alarm"
+      ],
+      [
+        "my.neue.flick",
+        "video-player"
+      ],
+      [
+        "hd.video.mediaplayer.online.videoplayer",
+        "video-player"
+      ],
+      [
+        "yuyi.ai.gallery.photos",
+        "gallery"
+      ],
+      [
+        "com.jobkito",
+        "calendar"
+      ]
+    ],
     "stop": null,
-    "cut": "lists",
-    "ms": 216296,
-    "req": 174
+    "cut": null,
+    "ms": 513212,
+    "req": 589,
+    "slots": {
+      "groups": [
+        2,
+        3
+      ],
+      "done": [
+        2,
+        3
+      ],
+      "searches": 181,
+      "asked": 181
+    }
   },
   "suggest": 34,
   "listStop": null,
@@ -197,5 +348,17 @@
   "series": {
     "added": 67,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1797939342928,
+    "apps": 1642,
+    "due": 1005,
+    "later": 637,
+    "ok": 995,
+    "fail": 10,
+    "stop": null,
+    "missing": 3,
+    "pauses": 0,
+    "series": 148
   }
 }
