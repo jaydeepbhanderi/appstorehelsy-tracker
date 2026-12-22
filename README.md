@@ -482,8 +482,9 @@ hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu
   Logins list: read login record"). Email ke key aa repo ma nathi: program na settings ma chhe.
   Navo code mukva: `cloudflare/deploy.py` (fari chalavvu salamat chhe). Kadhi nakhva: te Worker, D1 ane token delete karo.
 - **Kone shu joyu (Activity)**: gol button → **Activity** (khali malik ne dekhay): darek manas ni clicks, kai type ni apps
-  joi (topic athva Market ni category) ane kai apps kholi, divas pramane (Today, 7, 30 ke 90 divas; ek manas pan pasand
-  kari shakay). Page button, link ane app par na clicks gane chhe ane darek 20 second ni aaspas `/logins/use` par mokle
+  joi (topic athva Market ni category) ane kai apps kholi, divas pramane (Today, 7, 30 ke 90 divas). Pehla bija loko j
+  dekhay ("Everyone but me"); malik ni potani clicks "Me" ma. Naam par dabavo etle khali te manas nu analysis. Jene login
+  karyu hoy pan click na kari hoy te pan yaadi ma aave ("last seen"). Page button, link ane app par na clicks gane chhe ane darek 20 second ni aaspas `/logins/use` par mokle
   chhe; program tene te j D1 ma (`used`, `opened`) divas, email ane type pramane sarvala kare chhe. Email page nathi
   moklatu: Cloudflare na login ni sahi mathi levay chhe. Search ma lakhela shabdo nondhata nathi. Divas = India no divas.
   Data ek varsh rahe chhe. Badha ne gol button ni pate ma ek line dekhay chhe ke aa nondh thay chhe.

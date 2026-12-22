@@ -61,8 +61,9 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .uh>span,.uq p>span{color:var(--mut);font-size:12.5px}.uh i{font-style:normal;white-space:nowrap}
 .uh>span b,.uq span b,.ut b{color:var(--ink);font-weight:600}
 .uq{display:grid;grid-template-columns:minmax(0,1fr) 38%;align-items:end;gap:14px;padding:5px 0}
-.uq.n{display:block}
-.uq p{margin:0}.uq p>*{display:block}
+.uq.n{display:block}.uo.n{grid-template-columns:minmax(0,1fr)}
+.uq p{margin:0}.uq p>*{display:block}.uq p>.like{color:var(--ink2)}
+.un,.un:hover{height:auto;margin:-2px 0;padding:3px 0;border:0;background:none;box-shadow:none;color:var(--acc);font-size:inherit;font-weight:600;line-height:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere}.un:hover{text-decoration:underline}
 .uc{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:34px;border-bottom:1px solid var(--line)}
 .uc>span{display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
 .uc i{display:block;width:100%;max-width:24px;min-height:2px;background:var(--acc);border-radius:4px 4px 0 0}
@@ -2583,12 +2584,14 @@ ${L.length<x.rows.length?`<p style="margin-top:10px"><button type="button" class
 <p class="hint" style="margin-top:12px">A login lasts 24 hours. Kept since ${esc(when(x.since))}${x.n>x.rows.length?`; the newest ${esc(fmt(x.rows.length))} of ${esc(fmt(x.n))} are shown`:''}.</p>`}`);
 }
 // Activity: who clicked how much here, day by day, and which types of apps they looked at (cloudflare/logins.mjs, the owner only).
-// US: null while it loads, 'err', or { today, since, rows: [[day, email, type, its name, clicks, apps opened, ms of the first one that
-// day, of the last], …] }, the last 90 days, newest first. UR = days shown, UW = one person ('' = everyone), UN = days listed, UTA = all
-// types shown.
+// US: null while it loads, 'err', or { today, since, me: the owner's email, logins: [[email, ms of the last login], …], rows: [[day,
+// email, type, its name, clicks, apps opened, ms of the first one that day, of the last], …] }, the last 90 days, newest first.
+// UR = days shown, UW = one person's email ('' = everybody but the owner, '*' = the owner too), UB = the '' or '*' to go back to,
+// UN = days listed, UTA = all types shown.
 // UA: day -> its opened apps: null while they load, 'err', or [[email, type, app id, app name, times], …]; UAO = lists that are open.
-let US=null,UR=7,UW='',UN=7,UTA=false;
+let US=null,UR=7,UW='',UB='',UN=7,UTA=false;
 const UA=new Map(),UAO=new Set(),UTY=r=>(r[2].startsWith('market/')?'Market: ':'')+r[3];
+const useWho=v=>{if(!UW||UW==='*')UB=UW;UW=v;UN=7;dRender(true)};
 async function useLoad(){
  US=null;UN=7;UTA=false;UA.clear();UAO.clear();
  let x='err';
@@ -2599,22 +2602,28 @@ function useHtml(){
  const x=US,box=h=>`${dHead('Activity')}<div class="dlb lg ug">${h}</div>`;
  if(!x)return box('<p>Loading…</p>');
  if(x==='err')return box('<p role="alert">Could not load the list. Close this and try again in a little while.</p>');
- const lead='<p>Who clicked how much in this panel, and which types of apps they looked at. Only you can see this.</p>';
+ const lead='<p>Who clicks how much in this panel, and which types of apps they look at. Only you can see this.</p>';
  if(!x.rows.length)return box(lead+'<p>Nothing is counted yet: it starts with the next click in the panel.</p>');
  const mail=e=>esc(e).replace('@','@<wbr>'),add=(d,k)=>new Date(Date.parse(d)+k*DAY).toISOString().slice(0,10),from=add(x.today,1-UR);
  const dn=d=>{const t=new Date(d);return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`},rel=d=>d===x.today?'Today':d===add(x.today,-1)?'Yesterday':'';
- const all=[...new Set(x.rows.map(r=>r[1]))].sort();if(!all.includes(UW))UW='';
+ // everybody who logged in or clicked here in these 90 days -> when that was last; me = the owner, who is reading this
+ const me=x.me||'',seen=new Map(x.logins||[]);x.rows.forEach(r=>{if(!(seen.get(r[1])>=r[7]))seen.set(r[1],r[7])});
+ const all=[...seen.keys()].filter(e=>e!==me).sort();if(UW&&UW!=='*'&&UW!==me&&!all.includes(UW))UW='';
+ const solo=UW&&UW!=='*',in_=e=>UW==='*'||(UW?e===UW:e!==me);
  // groups of rows by day (0), person (1) or type (2), with their clicks c and opened apps o; top = most clicks first
  const by=(L,i)=>{const m=new Map();for(const r of L){const g=m.get(r[i])||m.set(r[i],{k:r[i],l:[],c:0,o:0}).get(r[i]);g.l.push(r);g.c+=r[4];g.o+=r[5]}return[...m.values()]},top=L=>L.sort((a,b)=>b.c-a.c||b.o-a.o);
  const pl=(n,w)=>`${fmt(n)} ${w}${n===1?'':'s'}`,nm=(n,w)=>`<b>${fmt(n)}</b> ${w}${n===1?'':'s'}`,num=g=>`${nm(g.c,'click')} · ${nm(g.o,'app')} opened`;
- const R=x.rows.filter(r=>r[0]>=from&&(!UW||r[1]===UW)),P=top(by(R,1)),T=top(by(R,2)),L=by(R,0);
- const ctl=`<div class="uf"><div class="sg" role="group" aria-label="Days">${[[1,'Today'],[7,'7 days'],[30,'30 days'],[90,'90 days']].map(([n,l])=>`<button type="button" id="ur${n}" data-ur="${n}" aria-pressed="${n===UR}">${l}</button>`).join('')}</div>${all.length>1?`<select id="uw" aria-label="Person"><option value="">Everyone</option>${all.map(e=>`<option value="${esc(e)}"${e===UW?' selected':''}>${esc(e)}</option>`).join('')}</select>`:''}</div>`;
+ const R=x.rows.filter(r=>r[0]>=from&&in_(r[1])),P=top(by(R,1)),T=top(by(R,2)),L=by(R,0);
+ const ctl=`<div class="uf"><div class="sg" role="group" aria-label="Days">${[[1,'Today'],[7,'7 days'],[30,'30 days'],[90,'90 days']].map(([n,l])=>`<button type="button" id="ur${n}" data-ur="${n}" aria-pressed="${n===UR}">${l}</button>`).join('')}</div><select id="uw" aria-label="Person">${[...(me?[['','Everyone but me'],['*','Everyone']]:[['','Everyone']]),...all.map(e=>[e,e]),...(me?[[me,'Me']]:[])].map(([v,l])=>`<option value="${esc(v)}"${v===UW?' selected':''}>${esc(l)}</option>`).join('')}</select>${solo?'<button type="button" class="btn lnk" id="uall">← Back</button>':''}</div>`;
  // people: their clicks per day (over 90 days: per week), all on one scale
  const st=UR>30?7:1,cols=Array.from({length:Math.ceil(UR/st)},(_,i,n=Math.ceil(UR/st)-1-i)=>[add(x.today,1-Math.min(UR,(n+1)*st)),add(x.today,-n*st)]);
  P.forEach(p=>{p.d=cols.map(([u,v])=>p.l.reduce((s,r)=>r[0]>=u&&r[0]<=v?[s[0]+r[4],s[1]+r[5]]:s,[0,0]))});
  const mx=Math.max(1,...P.flatMap(p=>p.d.map(y=>y[0])));
  const col=p=>`<div class="uc" aria-hidden="true">${cols.map(([u,v],i)=>{const[c,o]=p.d[i];return `<span data-d="${esc(u===v?rel(u)||dn(u):dn(u)+' – '+(rel(v)||dn(v)))}" data-v="${v<x.since?'Not counted yet':pl(c,'click')}" data-o="${o?pl(o,'app')+' opened':''}">${c?`<i style="height:${(c/mx*100).toFixed(1)}%"></i>`:''}</span>`}).join('')}</div>`;
- const people=`<div><h4>People</h4>${UR>1?`<p class="hint">Columns: clicks per ${st>1?'week':'day'}, ${esc(dn(from))} – today.</p>`:''}${P.map(p=>`<div class="uq${UR>1?'':' n'}"><p><b>${mail(p.k)}</b><span>${num(p)}</span></p>${UR>1?col(p):''}</div>`).join('')}</div>`;
+ const nam=e=>solo?`<b>${mail(e)}</b>`:`<button type="button" class="un" data-up="${esc(e)}" title="Only this person">${e===me?'Me':mail(e)}</button>`;
+ const like=p=>{const t=solo?[]:top(by(p.l,2)).filter(t=>t.c);return t.length?`<span class="like">${t.length>1?'Mostly':'Only'} ${t.slice(0,2).map(t=>esc(UTY(t.l[0]))).join(', ')}</span>`:''};
+ const quiet=[...seen.keys()].filter(e=>in_(e)&&!P.some(p=>p.k===e)).sort((a,b)=>seen.get(b)-seen.get(a));
+ const people=P.length+quiet.length?`<div><h4>People</h4>${P.length&&UR>1?`<p class="hint">Columns: clicks per ${st>1?'week':'day'}, ${esc(dn(from))} – today.</p>`:''}${P.map(p=>`<div class="uq${UR>1?'':' n'}"><p>${nam(p.k)}<span>${num(p)}</span>${like(p)}</p>${UR>1?col(p):''}</div>`).join('')}${quiet.map(e=>`<div class="uq n"><p>${nam(e)}<span>No clicks ${UR===1?'today':'in these days'} · last seen ${esc(hm(seen.get(e)))}</span></p></div>`).join('')}</div>`:'';
  // types of apps: the first 6, the rest in one row until all are asked for
  const m=T.filter(t=>t.c),tl=m.slice(0,UTA||m.length<8?m.length:6).map(t=>({...t,n:UTY(t.l[0])})),re=m.slice(tl.length),sum=(L,k)=>L.reduce((s,t)=>s+t[k],0);
  if(re.length)tl.push({x:1,n:`Other (${re.length} types)`,c:sum(re,'c'),o:sum(re,'o')});
@@ -2623,7 +2632,7 @@ function useHtml(){
  const one=(d,p)=>{const k=d+' '+p.k,h=i=>{const t=new Date(i);return p2(t.getHours())+':'+p2(t.getMinutes())},t0=h(Math.min(...p.l.map(r=>r[6]))),t1=h(Math.max(...p.l.map(r=>r[7])));
   return `<div class="ud"><p class="uh"><b>${mail(p.k)}</b><span>${num(p)} · <i>${t0===t1?t0:t0+'–'+t1}</i></span></p><ul class="ut">${top(by(p.l,2)).map(t=>`<li>${esc(UTY(t.l[0]))} <b>${fmt(t.c)}</b></li>`).join('')}</ul>${p.o?`<details data-ud="${esc(k)}"${UAO.has(k)?' open':''}><summary>App names</summary><div>${useApps(k)}</div></details>`:''}</div>`};
  const list=`<h4>Day by day</h4>${L.slice(0,UN).map(g=>`<section tabindex="-1"><h5>${rel(g.k)?rel(g.k)+` <span>${dn(g.k)}</span>`:dn(g.k)}<span>${pl(g.c,'click')}</span></h5>${top(by(g.l,1)).map(p=>one(g.k,p)).join('')}</section>`).join('')}${L.length>UN?`<p style="margin-top:12px"><button type="button" class="btn" id="umore">Show more days (${L.length-UN} left)</button></p>`:''}`;
- return box(`${lead}${ctl}${R.length?`<div class="uo">${people}${types}</div>`+list:`<p style="margin-top:14px">${UW?mail(UW):'Nobody'} ${UW?'did not use':'used'} the panel ${UR===1?'today':'in these days'}.</p>`}
+ return box(`${lead}${ctl}${R.length?`<div class="uo${types?'':' n'}">${people}${types}</div>`+list:`<div class="uo n">${people}</div>${solo?'':`<p style="margin-top:14px">${all.length?'Their clicks show up here as soon as they use the panel.':'Nobody else has logged in to this panel yet.'}</p>`}`}
 <p class="hint" style="margin-top:14px">A click = a tap on a button, link or app in this panel. It counts for the topic or Market category it opened or was in. Search words are not recorded. Counted since ${esc(dstr(x.since))}, kept for a year.</p>`);
 }
 // The apps a person opened on a day, by type (k = 'day email'): loaded when their list is opened.
@@ -2797,6 +2806,7 @@ function bindPanels(){
   if(t.closest('[data-dx]')){dlg.close();return}
   if(t.closest('[data-lgall]')){LGall=true;dRender(true);return}
   const ur=t.closest('[data-ur]');if(ur){UR=+ur.dataset.ur;UN=7;dRender(true);return}
+  const up=t.closest('[data-up]');if(up||t.closest('#uall')){useWho(up?up.dataset.up:UB);dlg.querySelector('.dlb').scrollTop=0;return}
   if(t.closest('#umore')){const n=UN;UN+=14;dRender(true);dlg.querySelectorAll('.ug section')[n]?.focus({preventScroll:true});return}
   if(t.closest('#utall')){UTA=true;dRender(true);dlg.querySelector('.ub')?.focus({preventScroll:true});return}
   if(t.closest('.ua a')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){dlg.close();return}
@@ -2813,7 +2823,7 @@ function bindPanels(){
   if(e.target.name==='track')NT.track=e.target.value;
   if(ntTried&&k){const c=ntCheck();ntShow(c.e,c.w)}
  });
- dlg.addEventListener('change',e=>{if(e.target.name==='track')NT.track=e.target.value==='daily'?'daily':'once';if(e.target.id==='uw'){UW=e.target.value;UN=7;dRender(true)}});
+ dlg.addEventListener('change',e=>{if(e.target.name==='track')NT.track=e.target.value==='daily'?'daily':'once';if(e.target.id==='uw')useWho(e.target.value)});
  dlg.addEventListener('toggle',e=>{const k=e.target.dataset?.ud;if(!k)return;if(e.target.open){UAO.add(k);useDay(k.split(' ')[0])}else UAO.delete(k)},true);
  dlg.addEventListener('pointermove',useTip,{passive:true});dlg.addEventListener('pointerdown',useTip,{passive:true});dlg.addEventListener('pointerleave',useTip,{passive:true});
  dlg.addEventListener('submit',e=>{
