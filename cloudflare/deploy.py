@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Puts cloudflare/logins.mjs (the panel's "Logins" list) into the Cloudflare account. Safe to run again.
+"""Puts cloudflare/logins.mjs (the panel's "Logins" and "Activity" lists) into the Cloudflare account. Safe to run again.
 
-  CF_EMAIL=... CF_KEY=... OWNER=<email that sees the list> python3 -I cloudflare/deploy.py cloudflare/logins.mjs
+  CF_EMAIL=... CF_KEY=... OWNER=<email that sees the lists> python3 -I cloudflare/deploy.py cloudflare/logins.mjs
 
-Makes, when they are not there: the table (D1 "playstorespy-logins"), a key that can only read the login record (kept as
+Makes, when they are not there: the tables (D1 "playstorespy-logins"), a key that can only read the login record (kept as
 the program's secret, never shown), the program (Worker "playstorespy-logins"), its half-hourly timer, and its address
 (/logins* of the panel). It has no address of its own (workers.dev off). Changes nothing else; prints names, never keys.
-To take the list away: delete the Worker, the D1 database and the API token "PlayStoreSPY Logins list: read login record".
+To take the lists away: delete the Worker, the D1 database and the API token "PlayStoreSPY Logins list: read login record".
 """
 import json
 import os
@@ -20,7 +20,9 @@ KEY_NAME = 'PlayStoreSPY Logins list: read login record'
 CRON = '11,41 * * * *'
 TABLES = """CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, t INTEGER NOT NULL, email TEXT NOT NULL, kind INTEGER NOT NULL, country TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS logins_t ON logins (t);
-CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER);"""
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER);
+CREATE TABLE IF NOT EXISTS used (day TEXT NOT NULL, email TEXT NOT NULL, type TEXT NOT NULL, name TEXT NOT NULL, clicks INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, PRIMARY KEY (day, email, type)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS opened (day TEXT NOT NULL, email TEXT NOT NULL, type TEXT NOT NULL, app TEXT NOT NULL, title TEXT NOT NULL, n INTEGER NOT NULL, t1 INTEGER NOT NULL, PRIMARY KEY (day, email, type, app)) WITHOUT ROWID;"""
 
 
 def cf(method, path, body=None, form=None, missing_ok=False):
@@ -61,7 +63,7 @@ db = [d for d in cf('GET', acc + '/d1/database?name=' + NAME) if d['name'] == NA
 db = db[0] if db else cf('POST', acc + '/d1/database', {'name': NAME, 'primary_location_hint': 'apac'})
 for sql in TABLES.split('\n'):
     cf('POST', acc + '/d1/database/' + db['uuid'] + '/query', {'sql': sql})
-print('table: ' + NAME)
+print('tables: ' + NAME)
 
 bindings = [
     {'type': 'd1', 'name': 'DB', 'id': db['uuid']},

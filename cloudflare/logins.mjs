@@ -1,17 +1,28 @@
-// The panel's "Logins" list: a Cloudflare Worker on the panel's own address (/logins*), behind the panel's login
-// (Cloudflare Access). Cloudflare keeps its login record for 24 hours only (Free plan): this program copies the panel's
-// logins into a table of its own (D1) twice an hour, and shows them to the owner, nobody else.
+// The panel's "Logins" and "Activity" lists: a Cloudflare Worker on the panel's own address (/logins*), behind the
+// panel's login (Cloudflare Access). Cloudflare keeps its login record for 24 hours only (Free plan): this program copies
+// the panel's logins into a table of its own (D1) twice an hour, and adds up what each person clicks and looks at in the
+// panel, per day. It shows both to the owner, nobody else.
 //
 //   GET /logins.json?me   { owner: true | false }: does the signed-in person see the list (the page's "Logins" button)?
 //   GET /logins.json      the owner: { at: ms of the last copy, old: 1 when copying did not work just now, since: ms of
 //                         the first login kept, n: logins kept, rows: [[ms, email, kind, country], ...] newest first
 //                         (at most ROWS), by: [[email, ms of the last login, logins], ...] }; others: 403.
 //                         kind: 1 = login, 0 = refused, 2 = logged out.
+//   POST /logins/use      anyone signed in, from the panel's page, about every 20 seconds while it is used: what the page
+//                         counted since the last time, { t: [[type, its name, clicks], ...], a: [[type, app id, app name,
+//                         times opened], ...] }. type: what was on the screen, a topic ("gallery") or a Market category
+//                         ("market/a" all apps, "market/g" all games, "market/a-photography"). Whose clicks they are comes
+//                         from the login, never from the page; the day (India) and the time from this program's clock.
+//   GET /logins/use.json  the owner: { today, since: the first day kept, rows: [[day, email, type, its name, clicks, apps
+//                         opened, ms of the first one that day, of the last], ...] }, the last VIEW days, newest first.
+//   GET /logins/use.json?day=2026-12-31   the owner: { apps: [[email, type, app id, app name, times opened], ...] }
 //
 // Set when it is deployed (deploy.py), never written in this public repository: TEAM (the login's address), AUD (the
 // Access application), OWNER (email), ACCOUNT and HOST; TOKEN, a secret that can read the login record and nothing else;
-// DB, the table.
+// DB, the tables.
 const ROWS = 1000;
+const VIEW = 90;
+const KEEP = 366; // days of Activity kept
 const API = 'https://api.cloudflare.com/client/v4';
 
 const answer = (o, status = 200) =>
@@ -97,18 +108,77 @@ async function list(env) {
   };
 }
 
+// ---- Activity. Only what the owner's list needs: how many clicks, on which type of apps, which apps were opened.
+const DAY = 864e5;
+const india = (t) => new Date(t + 5.5 * 36e5).toISOString().slice(0, 10);
+const TYPE = /^(market\/[ag](-[a-z][a-z-]{1,60})?|[a-z0-9][a-z0-9-]{0,60})$/;
+const APP = /^(?=.{3,150}$)[A-Za-z]\w*(\.\w+)+$/;
+// Text of the page: one line, no control or direction marks, at most n characters. (The page that shows it escapes it.)
+const text = (s, n) => (typeof s === 'string' ? [...s.replace(/[\s\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()].slice(0, n).join('') : '');
+const num = (n, max) => (Number.isInteger(n) && n > 0 ? Math.min(n, max) : 0);
+const is = (re, s) => typeof s === 'string' && re.test(s);
+
+export async function addUse(request, env, email, now = Date.now()) {
+  // only the panel's own page (another site could make a signed-in browser send something here)
+  if (request.headers.get('origin') !== `https://${env.HOST}`) return answer({ error: 'not from the panel' }, 403);
+  let x = null;
+  try {
+    const s = +request.headers.get('content-length') > 3e4 ? '' : await request.text();
+    if (s.length <= 3e4) x = JSON.parse(s);
+  } catch {}
+  if (!Array.isArray(x?.t) || !Array.isArray(x.a)) return answer({ error: 'not readable' }, 400);
+  const day = india(now);
+  const types = x.t.slice(0, 40).filter((r) => Array.isArray(r) && is(TYPE, r[0])).map(([type, name, n]) => [day, email, type, text(name, 60) || type, num(n, 2000), now, now]);
+  const apps = x.a.slice(0, 60).filter((r) => Array.isArray(r) && is(TYPE, r[0]) && is(APP, r[1]) && num(r[3], 200)).map(([type, app, title, n]) => [day, email, type, app, text(title, 120) || app, num(n, 200), now]);
+  if (!types.length && !apps.length) return answer({ ok: true });
+  // a page that went wrong cannot fill the tables
+  const had = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM used WHERE day = ? AND email = ?) + (SELECT COUNT(*) FROM opened WHERE day = ? AND email = ?) AS n').bind(day, email, day, email).first('n');
+  if (had > 3000) return answer({ ok: true });
+  const addType = env.DB.prepare('INSERT INTO used (day, email, type, name, clicks, t0, t1) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (day, email, type) DO UPDATE SET name = excluded.name, clicks = clicks + excluded.clicks, t1 = excluded.t1');
+  const addApp = env.DB.prepare('INSERT INTO opened (day, email, type, app, title, n, t1) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (day, email, type, app) DO UPDATE SET title = excluded.title, n = n + excluded.n, t1 = excluded.t1');
+  await env.DB.batch([...types.map((r) => addType.bind(...r)), ...apps.map((r) => addApp.bind(...r))]);
+  return answer({ ok: true });
+}
+
+async function useList(env, now = Date.now()) {
+  const from = india(now - (VIEW - 1) * DAY);
+  const [rows, apps, first] = await env.DB.batch([
+    env.DB.prepare('SELECT day, email, type, name, clicks, t0, t1 FROM used WHERE day >= ? ORDER BY day DESC, email, clicks DESC, t1 DESC').bind(from),
+    env.DB.prepare('SELECT day, email, type, SUM(n) AS n FROM opened WHERE day >= ? GROUP BY day, email, type').bind(from),
+    env.DB.prepare('SELECT MIN(day) AS d FROM used'),
+  ]);
+  const n = new Map(apps.results.map((r) => [`${r.day} ${r.email} ${r.type}`, r.n]));
+  return {
+    today: india(now),
+    since: first.results[0]?.d ?? null,
+    rows: rows.results.map((r) => [r.day, r.email, r.type, r.name, r.clicks, n.get(`${r.day} ${r.email} ${r.type}`) || 0, r.t0, r.t1]),
+  };
+}
+
+async function dayApps(env, day) {
+  const r = await env.DB.prepare('SELECT email, type, app, title, n FROM opened WHERE day = ? ORDER BY n DESC, t1 DESC').bind(day).all();
+  return { apps: r.results.map((x) => [x.email, x.type, x.app, x.title, x.n]) };
+}
+
 export default {
   async fetch(request, env) {
     const u = new URL(request.url);
-    if (u.pathname !== '/logins.json') return answer({ error: 'not found' }, 404);
-    if (request.method !== 'GET') return answer({ error: 'GET only' }, 405);
+    const add = u.pathname === '/logins/use';
+    if (!add && u.pathname !== '/logins.json' && u.pathname !== '/logins/use.json') return answer({ error: 'not found' }, 404);
+    if (request.method !== (add ? 'POST' : 'GET')) return answer({ error: `${add ? 'POST' : 'GET'} only` }, 405);
     const email = await signedIn(request, env);
+    if (add) return email ? addUse(request, env, email) : answer({ error: 'not signed in' }, 403);
     const owner = !!email && email === String(env.OWNER).trim().toLowerCase();
-    if (u.searchParams.has('me')) return answer({ owner });
+    if (u.pathname === '/logins.json' && u.searchParams.has('me')) return answer({ owner });
     if (!owner) return answer({ error: 'only the owner sees this list' }, 403);
-    return answer(await list(env));
+    if (u.pathname === '/logins.json') return answer(await list(env));
+    const day = u.searchParams.get('day');
+    if (day == null) return answer(await useList(env));
+    return /^\d{4}-\d\d-\d\d$/.test(day) ? answer(await dayApps(env, day)) : answer({ error: 'day: 2026-12-31' }, 400);
   },
-  async scheduled(event, env) {
+  async scheduled(event, env, ctx, now = Date.now()) {
+    const old = india(now - KEEP * DAY);
+    await env.DB.batch(['used', 'opened'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(old)));
     console.log(`logins: ${await copyLogins(env)} in Cloudflare's record`);
   },
 };
