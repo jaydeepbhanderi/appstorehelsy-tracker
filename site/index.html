@@ -37,7 +37,7 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .av{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--zone2);color:var(--ink2);font:650 13px/1 inherit;font-family:inherit;cursor:pointer}
 .av:hover,.av[aria-expanded=true]{border-color:var(--hov);background:#fff;color:var(--ink)}
 .acm{position:absolute;right:0;top:calc(100% + 6px);z-index:40;box-sizing:border-box;width:264px;max-width:calc(100vw - 28px);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);font-size:12.5px;line-height:1.45;color:var(--mut)}
-.acm p{margin:0 0 8px}.acm p:last-child{margin:8px 0 0}
+.acm p{margin:0 0 8px}.acb+p{margin-top:8px}.acm p:last-child{margin-bottom:0}
 .acm b{display:block;color:var(--ink);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
 .acb{display:flex;gap:8px}
 .acb [hidden]{display:none}
@@ -51,6 +51,45 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .lgx{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;background:#fee2e2;color:#991b1b;font-size:11.5px;font-weight:600;line-height:18px}
 .lgx.o{background:var(--zone2);color:var(--ink2)}
 @media(max-width:380px){.lg .dt th,.lg .dt td{padding:5px 3px;white-space:normal}}
+/* Activity (the owner's list): people with their clicks per day, types of apps, then day by day */
+.uf{display:flex;flex-wrap:wrap;gap:8px}
+.uf select{font:500 13px/1 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r);height:var(--h);padding:0 6px;box-shadow:var(--sh);max-width:min(100%,270px);flex:0 1 auto}
+.uf select:hover{border-color:var(--hov)}
+.uo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+.uh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;margin:0}
+.uh>b,.uq p>b{font-weight:600;overflow-wrap:anywhere}
+.uh>span,.uq p>span{color:var(--mut);font-size:12.5px}.uh i{font-style:normal;white-space:nowrap}
+.uh>span b,.uq span b,.ut b{color:var(--ink);font-weight:600}
+.uq{display:grid;grid-template-columns:minmax(0,1fr) 38%;align-items:end;gap:14px;padding:5px 0}
+.uq.n{display:block}
+.uq p{margin:0}.uq p>*{display:block}
+.uc{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:34px;border-bottom:1px solid var(--line)}
+.uc>span{display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
+.uc i{display:block;width:100%;max-width:24px;min-height:2px;background:var(--acc);border-radius:4px 4px 0 0}
+.uc>span:hover{background:var(--zone2)}.uc>span:hover i{background:var(--acc2)}
+.uc .htip{top:auto;bottom:calc(100% + 2px);left:auto;max-width:none;white-space:nowrap}
+.ub{list-style:none;margin:0;padding:0}.ub:focus{outline:none}
+.ub li{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr) auto;align-items:center;gap:10px;padding:3px 0}
+.ub span{overflow-wrap:anywhere}
+.ub i{display:block;height:12px;min-width:2px;background:var(--acc);border-radius:0 4px 4px 0}
+.ub b{min-width:28px;text-align:right;font-weight:600}
+.ub .o i{background:var(--hov)}.ub+.btn{margin-left:-4px}
+.ug section:focus{outline:none}
+.ug h5{display:flex;flex-wrap:wrap;gap:0 8px;margin:14px 0 0;padding:5px 8px;background:var(--zone);border-radius:6px;font-size:12.5px;font-weight:600}
+.ug h4+section h5{margin-top:6px}
+.ug h5 span{color:var(--mut);font-weight:500}.ug h5 span:last-child{margin-left:auto}
+.ud{padding:9px 8px;border-bottom:1px solid var(--line2)}
+.ut{display:flex;flex-wrap:wrap;gap:4px 6px;list-style:none;margin:5px 0 0;padding:0}
+.ut li{padding:0 7px;border-radius:5px;background:var(--zone2);color:var(--ink2);font-size:12.5px;line-height:20px}
+.ud details{margin-top:6px;font-size:12.5px}
+.ud summary{width:max-content;max-width:100%;color:var(--acc);font-weight:500;cursor:pointer}
+.ud details p{margin:6px 0 0}
+.ua{margin:6px 0 0}.ua>b{font-weight:600}
+.ua ul{display:flex;flex-wrap:wrap;gap:2px 14px;list-style:none;margin:1px 0 0;padding:0;color:var(--mut)}
+.ua li{overflow-wrap:anywhere}
+.ua a{text-decoration:none}.ua a:hover{text-decoration:underline}
+@media(max-width:600px){.uo{grid-template-columns:minmax(0,1fr)}.ug h5,.ud{padding-inline:6px}}
+@media(max-width:380px){.uf .sg>button{padding:0 8px}}
 /* Main switch: the topics, or the Market (body.mk: its own bar, no topic cards, no topic buttons) */
 .mode{display:flex;gap:2px;padding:3px;background:var(--zone2);border:1px solid var(--line2);border-radius:10px;flex:none}
 .mode a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:30px;padding:0 14px;border-radius:7px;color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
@@ -784,18 +823,76 @@ async function account(){
  let u=null;
  try{const r=await fetch('/cdn-cgi/access/get-identity',{cache:'no-store'});if(r.ok)u=await r.json()}catch{}
  const m=typeof u?.email==='string'?u.email.trim():'';
- if(!m)return;
+ UON=!!m;
+ if(!m){UC.clear();UO.clear();return}
  const b=$('bAcc'),p=$('acm'),show=on=>{p.hidden=!on;b.setAttribute('aria-expanded',String(on))};
  b.textContent=m[0].toUpperCase();b.title=m;b.setAttribute('aria-label','Signed in as '+m);
- p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><div class="acb"><button type="button" class="btn" id="bLog" title="Who logged in to this panel, and when" hidden>Logins</button><a class="btn" href="/cdn-cgi/access/logout">Log out</a></div><p>Log out also ends your login on the other panels.</p>`;
+ p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><div class="acb"><button type="button" class="btn" id="bLog" title="Who logged in to this panel, and when" hidden>Logins</button><button type="button" class="btn" id="bUse" title="Who clicked how much here, and which types of apps they looked at" hidden>Activity</button><a class="btn" href="/cdn-cgi/access/logout">Log out</a></div><p>Log out also ends your login on the other panels.</p><p>Logins, clicks and opened apps are recorded for the owner of this panel.</p>`;
  $('acct').hidden=false;
  b.onclick=()=>show(p.hidden);
  $('bLog').onclick=()=>{b.focus();show(false);dOpen({k:'log'});logLoad()};
+ $('bUse').onclick=()=>{b.focus();show(false);dOpen({k:'use'});useLoad()};
  $('acct').addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();e.preventDefault();show(false);b.focus()}});
  document.addEventListener('pointerdown',e=>{if(!p.hidden&&!$('acct').contains(e.target))show(false)},{passive:true});
- // "Logins": for the owner only (cloudflare/logins.mjs knows who that is)
- try{const r=await ask('logins.json?me',{cache:'no-store'});if(r.ok&&(await r.json()).owner===true)$('bLog').hidden=false}catch{}
+ // "Logins" and "Activity": for the owner only (cloudflare/logins.mjs knows who that is)
+ try{const r=await ask('logins.json?me',{cache:'no-store'});if(r.ok&&(await r.json()).owner===true)$('bLog').hidden=$('bUse').hidden=false}catch{}
 }
+// ---- What this person clicks and looks at here, for the owner's "Activity" (cloudflare/logins.mjs adds it up per day).
+// Counted: clicks on links, buttons and apps, for the type of apps that was then on the screen (a topic or a Market category),
+// and the apps opened. Never what is typed. Sent about every 20 seconds while there is something new, and when the page is left.
+// Not sent yet: UC = type -> [its name, clicks], UO = 'type app' -> [the app's name, times opened], UP = clicks whose screen is
+// still loading. UON: null = not known yet who is signed in, false = nobody (local use), or the program is not there.
+const UC=new Map(),UO=new Map();
+let UON=null,UP=0,UT=0,useen='',utype=null;
+// What is on the screen: [type, its name, app id, app name], or null while that is loading.
+function unow(){
+ if(RT.t!=='market'){
+  const t=tinfo(RT.t);if(!t)return null;
+  if(!RT.app)return[RT.t,t.label,'',''];
+  if(!D||D.topic&&D.topic.id!==RT.t)return null;
+  const a=A.find(x=>x.id===RT.app);return[RT.t,t.label,a?a.id:'',a?a.t:''];
+ }
+ if(!MI)return null;
+ const ty=(k,g)=>['market/'+k+(g?'-'+g[0]:''),g?mOf(k,g):'All '+mOf(k)];
+ if(!RT.app)return[...ty(MK.k,mCat(MK.k,MK.g)),'',''];
+ // an app of the Market counts for its own category
+ const x=own(MC.get('h/'+mShard(RT.app))||{},RT.app),k=x?.k==='g'?'g':'a';
+ return x?[...ty(k,mCats(k).find(y=>y[1]===x.g)),RT.app,String(x.t||'')]:null;
+}
+function usee(){
+ if(UON===false)return;
+ const v=unow();if(!v)return;
+ const[t,n,id,ti]=v,k=t+' '+id;
+ if(k===useen&&!UP)return;
+ if(k!==useen&&id)UO.set(k,[ti,(UO.get(k)?.[1]||0)+1]);
+ useen=k;utype=[t,n];uadd(t,n,UP);UP=0;
+}
+function uadd(t,n,c){
+ UC.set(t,[n,(UC.get(t)?.[1]||0)+c]);
+ if(!UT)UT=setTimeout(usend,2e4);
+}
+async function usend(){
+ usee();clearTimeout(UT);UT=0;
+ if(UP&&utype){UC.set(utype[0],[utype[1],(UC.get(utype[0])?.[1]||0)+UP]);UP=0}
+ if(!UON||!UC.size&&!UO.size)return;
+ const t=[...UC].slice(0,40),a=[...UO].slice(0,60);
+ t.forEach(([k])=>UC.delete(k));a.forEach(([k])=>UO.delete(k));
+ let s=0;
+ try{s=(await fetch('logins/use',{method:'POST',keepalive:true,headers:{'X-Requested-With':'XMLHttpRequest','Content-Type':'application/json'},body:JSON.stringify({t:t.map(([k,x])=>[k,...x]),a:a.map(([k,x])=>[...k.split(' '),...x])})})).status}catch{}
+ if(s===200)return;
+ if(s>=400&&s<500&&s!==401){UON=false;UC.clear();UO.clear();return}
+ // no network, the login is over or the server is busy: sent with the next ones
+ t.forEach(([k,[n,c]])=>UC.set(k,[n,(UC.get(k)?.[1]||0)+c]));a.forEach(([k,[ti,n]])=>UO.set(k,[ti,(UO.get(k)?.[1]||0)+n]));
+}
+document.addEventListener('click',e=>{
+ // (not in the owner's lists themselves; a click on a label comes a second time, from its box)
+ const x=e.target,l=x.closest?.('label');
+ if(!e.isTrusted||UON===false||DV?.k==='log'||DV?.k==='use'||l?.control&&x!==l.control||!x.closest?.('a,button,input,select,summary,tr[data-h]'))return;
+ if(UP)usee(); // the click before this one: for the screen it opened
+ UP++;setTimeout(usee,80);
+},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)usend()});
+addEventListener('pagehide',usend);
 account();
 
 // The data files are cached by the CDN. status.json (tiny, never cached: unique query) says when they were last
@@ -1917,7 +2014,8 @@ const mShard=id=>{let h=0x811c9dc5;for(let i=0;i<id.length;i++)h=Math.imul(h^id.
 const mRk=s=>String(s||'').split(' ').map(t=>/^([a-z]{2})(\d+)$/.exec(t)).filter(Boolean).map(m=>[m[1],+m[2]]);
 const mWord=()=>MK.k==='g'?'games':'apps';
 // "apps", "Photography apps", "Puzzle games", "Watch faces"
-const mWhat=()=>{const x=mCat(MK.k,MK.g);return!x?mWord():/^Watch /.test(x[1])?x[1]:x[1]+' '+mWord()};
+const mOf=(k,x)=>{const w=k==='g'?'games':'apps';return!x?w:/^Watch /.test(x[1])?x[1]:x[1]+' '+w};
+const mWhat=()=>mOf(MK.k,mCat(MK.k,MK.g));
 const up1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 // The latest version of the Market files (asked again when the section is opened or the page comes back, at most every 10 minutes).
 async function mIndex(){
@@ -2232,6 +2330,7 @@ function onceBar(){
  return `<div class="ob" role="note">${'<span>'+CLK.replace('width="13" height="13"','width="15" height="15"')}<span>${msg}${prev}${pd}</span></span>${btn}</div>`;
 }
 function draw(){
+ setTimeout(usee);
  if(RT.t==='market')return mDraw();
  // D still holds the previous topic while the chosen one loads
  if(!D||(D.topic&&D.topic.id!==RT.t))return;
@@ -2449,9 +2548,11 @@ function dOpen(v){
 function dRender(keep){
  const v=DV;if(!v)return;
  const a=document.activeElement,fid=keep&&a&&dlg.contains(a)?a.id||a.dataset?.dact+'|'+a.dataset?.t:'';
- dlg.classList.toggle('wide',v.k==='man');
- $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():doneHtml(v);
- if(keep){const f=fid&&(document.getElementById(fid)||dlg.querySelector(`[data-dact="${CSS.escape(fid.split('|')[0])}"][data-t="${CSS.escape(fid.split('|')[1]||'')}"]`));(f||$('dlgT'))?.focus();return}
+ dlg.classList.toggle('wide',v.k==='man'||v.k==='use');
+ const y=keep?dlg.querySelector('.dlb')?.scrollTop:0;
+ $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():v.k==='use'?useHtml():doneHtml(v);
+ if(y)dlg.querySelector('.dlb').scrollTop=y;
+ if(keep){const f=fid&&(document.getElementById(fid)||dlg.querySelector(`[data-dact="${CSS.escape(fid.split('|')[0])}"][data-t="${CSS.escape(fid.split('|')[1]||'')}"]`));(f||$('dlgT'))?.focus({preventScroll:true});return}
  (v.k==='new'?$('nt-name'):$('dlgT'))?.focus();
 }
 const dHead=t=>`<div class="dlh"><h3 id="dlgT" tabindex="-1">${t}</h3><button type="button" class="x" data-dx aria-label="Close">${XI}</button></div>`;
@@ -2480,6 +2581,77 @@ function logHtml(){
 <h4>All logins</h4><table class="dt"><thead><tr><th scope="col">Time</th><th scope="col">Person</th><th scope="col">Country</th></tr></thead><tbody>${all}</tbody></table>
 ${L.length<x.rows.length?`<p style="margin-top:10px"><button type="button" class="btn" data-lgall>Show all ${esc(fmt(x.rows.length))}</button></p>`:''}
 <p class="hint" style="margin-top:12px">A login lasts 24 hours. Kept since ${esc(when(x.since))}${x.n>x.rows.length?`; the newest ${esc(fmt(x.rows.length))} of ${esc(fmt(x.n))} are shown`:''}.</p>`}`);
+}
+// Activity: who clicked how much here, day by day, and which types of apps they looked at (cloudflare/logins.mjs, the owner only).
+// US: null while it loads, 'err', or { today, since, rows: [[day, email, type, its name, clicks, apps opened, ms of the first one that
+// day, of the last], …] }, the last 90 days, newest first. UR = days shown, UW = one person ('' = everyone), UN = days listed, UTA = all
+// types shown.
+// UA: day -> its opened apps: null while they load, 'err', or [[email, type, app id, app name, times], …]; UAO = lists that are open.
+let US=null,UR=7,UW='',UN=7,UTA=false;
+const UA=new Map(),UAO=new Set(),UTY=r=>(r[2].startsWith('market/')?'Market: ':'')+r[3];
+async function useLoad(){
+ US=null;UN=7;UTA=false;UA.clear();UAO.clear();
+ let x='err';
+ try{await usend();const r=await ask('logins/use.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j?.rows)&&j.today)x=j}}catch{}
+ US=x;if(DV?.k==='use')dRender(true);
+}
+function useHtml(){
+ const x=US,box=h=>`${dHead('Activity')}<div class="dlb lg ug">${h}</div>`;
+ if(!x)return box('<p>Loading…</p>');
+ if(x==='err')return box('<p role="alert">Could not load the list. Close this and try again in a little while.</p>');
+ const lead='<p>Who clicked how much in this panel, and which types of apps they looked at. Only you can see this.</p>';
+ if(!x.rows.length)return box(lead+'<p>Nothing is counted yet: it starts with the next click in the panel.</p>');
+ const mail=e=>esc(e).replace('@','@<wbr>'),add=(d,k)=>new Date(Date.parse(d)+k*DAY).toISOString().slice(0,10),from=add(x.today,1-UR);
+ const dn=d=>{const t=new Date(d);return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`},rel=d=>d===x.today?'Today':d===add(x.today,-1)?'Yesterday':'';
+ const all=[...new Set(x.rows.map(r=>r[1]))].sort();if(!all.includes(UW))UW='';
+ // groups of rows by day (0), person (1) or type (2), with their clicks c and opened apps o; top = most clicks first
+ const by=(L,i)=>{const m=new Map();for(const r of L){const g=m.get(r[i])||m.set(r[i],{k:r[i],l:[],c:0,o:0}).get(r[i]);g.l.push(r);g.c+=r[4];g.o+=r[5]}return[...m.values()]},top=L=>L.sort((a,b)=>b.c-a.c||b.o-a.o);
+ const pl=(n,w)=>`${fmt(n)} ${w}${n===1?'':'s'}`,nm=(n,w)=>`<b>${fmt(n)}</b> ${w}${n===1?'':'s'}`,num=g=>`${nm(g.c,'click')} · ${nm(g.o,'app')} opened`;
+ const R=x.rows.filter(r=>r[0]>=from&&(!UW||r[1]===UW)),P=top(by(R,1)),T=top(by(R,2)),L=by(R,0);
+ const ctl=`<div class="uf"><div class="sg" role="group" aria-label="Days">${[[1,'Today'],[7,'7 days'],[30,'30 days'],[90,'90 days']].map(([n,l])=>`<button type="button" id="ur${n}" data-ur="${n}" aria-pressed="${n===UR}">${l}</button>`).join('')}</div>${all.length>1?`<select id="uw" aria-label="Person"><option value="">Everyone</option>${all.map(e=>`<option value="${esc(e)}"${e===UW?' selected':''}>${esc(e)}</option>`).join('')}</select>`:''}</div>`;
+ // people: their clicks per day (over 90 days: per week), all on one scale
+ const st=UR>30?7:1,cols=Array.from({length:Math.ceil(UR/st)},(_,i,n=Math.ceil(UR/st)-1-i)=>[add(x.today,1-Math.min(UR,(n+1)*st)),add(x.today,-n*st)]);
+ P.forEach(p=>{p.d=cols.map(([u,v])=>p.l.reduce((s,r)=>r[0]>=u&&r[0]<=v?[s[0]+r[4],s[1]+r[5]]:s,[0,0]))});
+ const mx=Math.max(1,...P.flatMap(p=>p.d.map(y=>y[0])));
+ const col=p=>`<div class="uc" aria-hidden="true">${cols.map(([u,v],i)=>{const[c,o]=p.d[i];return `<span data-d="${esc(u===v?rel(u)||dn(u):dn(u)+' – '+(rel(v)||dn(v)))}" data-v="${v<x.since?'Not counted yet':pl(c,'click')}" data-o="${o?pl(o,'app')+' opened':''}">${c?`<i style="height:${(c/mx*100).toFixed(1)}%"></i>`:''}</span>`}).join('')}</div>`;
+ const people=`<div><h4>People</h4>${UR>1?`<p class="hint">Columns: clicks per ${st>1?'week':'day'}, ${esc(dn(from))} – today.</p>`:''}${P.map(p=>`<div class="uq${UR>1?'':' n'}"><p><b>${mail(p.k)}</b><span>${num(p)}</span></p>${UR>1?col(p):''}</div>`).join('')}</div>`;
+ // types of apps: the first 6, the rest in one row until all are asked for
+ const m=T.filter(t=>t.c),tl=m.slice(0,UTA||m.length<8?m.length:6).map(t=>({...t,n:UTY(t.l[0])})),re=m.slice(tl.length),sum=(L,k)=>L.reduce((s,t)=>s+t[k],0);
+ if(re.length)tl.push({x:1,n:`Other (${re.length} types)`,c:sum(re,'c'),o:sum(re,'o')});
+ const tm=Math.max(1,...tl.map(t=>t.c)),tc=sum(m,'c');
+ const types=m.length?`<div><h4>Types of apps</h4><p class="hint">Clicks in each topic or Market category.</p><ul class="ub" tabindex="-1">${tl.map(t=>`<li${t.x?' class="o"':''} title="${esc(`${pl(t.c,'click')} (${pct(t.c/tc)}), ${pl(t.o,'app')} opened`)}"><span>${esc(t.n)}</span><i style="width:${(t.c/tm*100).toFixed(1)}%"></i><b>${fmt(t.c)}</b></li>`).join('')}</ul>${re.length?`<button type="button" class="btn lnk" id="utall">Show all ${m.length} types</button>`:''}</div>`:'';
+ const one=(d,p)=>{const k=d+' '+p.k,h=i=>{const t=new Date(i);return p2(t.getHours())+':'+p2(t.getMinutes())},t0=h(Math.min(...p.l.map(r=>r[6]))),t1=h(Math.max(...p.l.map(r=>r[7])));
+  return `<div class="ud"><p class="uh"><b>${mail(p.k)}</b><span>${num(p)} · <i>${t0===t1?t0:t0+'–'+t1}</i></span></p><ul class="ut">${top(by(p.l,2)).map(t=>`<li>${esc(UTY(t.l[0]))} <b>${fmt(t.c)}</b></li>`).join('')}</ul>${p.o?`<details data-ud="${esc(k)}"${UAO.has(k)?' open':''}><summary>App names</summary><div>${useApps(k)}</div></details>`:''}</div>`};
+ const list=`<h4>Day by day</h4>${L.slice(0,UN).map(g=>`<section tabindex="-1"><h5>${rel(g.k)?rel(g.k)+` <span>${dn(g.k)}</span>`:dn(g.k)}<span>${pl(g.c,'click')}</span></h5>${top(by(g.l,1)).map(p=>one(g.k,p)).join('')}</section>`).join('')}${L.length>UN?`<p style="margin-top:12px"><button type="button" class="btn" id="umore">Show more days (${L.length-UN} left)</button></p>`:''}`;
+ return box(`${lead}${ctl}${R.length?`<div class="uo">${people}${types}</div>`+list:`<p style="margin-top:14px">${UW?mail(UW):'Nobody'} ${UW?'did not use':'used'} the panel ${UR===1?'today':'in these days'}.</p>`}
+<p class="hint" style="margin-top:14px">A click = a tap on a button, link or app in this panel. It counts for the topic or Market category it opened or was in. Search words are not recorded. Counted since ${esc(dstr(x.since))}, kept for a year.</p>`);
+}
+// The apps a person opened on a day, by type (k = 'day email'): loaded when their list is opened.
+function useApps(k){
+ const[d,e]=k.split(' '),a=UA.get(d);
+ if(!a)return'<p class="mut">Loading…</p>';
+ if(a==='err')return'<p class="err" role="alert">Could not load the names. Close this and open it again.</p>';
+ const m=new Map();a.filter(r=>r[0]===e).forEach(r=>{(m.get(r[1])||m.set(r[1],[]).get(r[1])).push(r)});
+ return US.rows.filter(r=>r[0]===d&&r[1]===e&&m.has(r[2])).map(r=>`<div class="ua"><b>${esc(UTY(r))}</b><ul>${m.get(r[2]).map(([,t,id,n,c])=>`<li><a href="#${esc(t.split('/')[0])}/app/${esc(encodeURIComponent(id))}">${esc(n)}</a>${c>1?' ×'+fmt(c):''}</li>`).join('')}</ul></div>`).join('');
+}
+async function useDay(d){
+ if(UA.has(d)&&UA.get(d)!=='err')return;
+ const show=()=>dlg.querySelectorAll('details[data-ud]').forEach(x=>{if(x.dataset.ud.startsWith(d+' '))x.lastElementChild.innerHTML=useApps(x.dataset.ud)}),of=US;
+ UA.set(d,null);show();
+ let a='err';
+ try{const r=await ask('logins/use.json?day='+d+'&t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j?.apps))a=j.apps}}catch{}
+ if(US===of){UA.set(d,a);show()}
+}
+// The day under the pointer (or tapped: it stays until the next tap) in the columns of a person.
+function useTip(e){
+ if(e.type==='pointerleave'&&e.pointerType!=='mouse')return;
+ const s=e.target.closest?.('.uc>span'),c=s?.parentNode;
+ dlg.querySelectorAll('.uc>.htip').forEach(t=>{if(t.parentNode!==c)t.remove()});
+ if(!s)return;
+ let t=c.querySelector('.htip');if(!t){t=document.createElement('div');t.className='htip';c.append(t)}
+ t.innerHTML=`${esc(s.dataset.d)}<b>${esc(s.dataset.v)}</b>${esc(s.dataset.o)}`;
+ const w=c.clientWidth-t.offsetWidth;
+ t.style.left=Math.round(Math.min(w,Math.max(0,s.offsetLeft+(s.offsetWidth-t.offsetWidth)/2)))+'px';
 }
 const noRepo=()=>repo()?'':'<p class="err" role="alert">The tracker\'s GitHub repository is not set (config.json "repo"), so requests can\'t be sent from this page.</p>';
 function ntHtml(){
@@ -2624,6 +2796,10 @@ function bindPanels(){
   const t=e.target;
   if(t.closest('[data-dx]')){dlg.close();return}
   if(t.closest('[data-lgall]')){LGall=true;dRender(true);return}
+  const ur=t.closest('[data-ur]');if(ur){UR=+ur.dataset.ur;UN=7;dRender(true);return}
+  if(t.closest('#umore')){const n=UN;UN+=14;dRender(true);dlg.querySelectorAll('.ug section')[n]?.focus({preventScroll:true});return}
+  if(t.closest('#utall')){UTA=true;dRender(true);dlg.querySelector('.ub')?.focus({preventScroll:true});return}
+  if(t.closest('.ua a')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){dlg.close();return}
   if(t.closest('[data-dnew]')){ntTried=false;dOpen({k:'new'});return}
   const m=t.closest('[data-dact]');if(m){dOpen({k:'act',a:m.dataset.dact,id:m.dataset.t,from:'man'});return}
   const g=t.closest('[data-again]');if(g){dOpen({k:'act',a:g.dataset.again,id:g.dataset.t,from:'man',again:pendAll().find(p=>p.a===g.dataset.again&&p.id===g.dataset.t)?.at});return}
@@ -2637,7 +2813,9 @@ function bindPanels(){
   if(e.target.name==='track')NT.track=e.target.value;
   if(ntTried&&k){const c=ntCheck();ntShow(c.e,c.w)}
  });
- dlg.addEventListener('change',e=>{if(e.target.name==='track')NT.track=e.target.value==='daily'?'daily':'once'});
+ dlg.addEventListener('change',e=>{if(e.target.name==='track')NT.track=e.target.value==='daily'?'daily':'once';if(e.target.id==='uw'){UW=e.target.value;UN=7;dRender(true)}});
+ dlg.addEventListener('toggle',e=>{const k=e.target.dataset?.ud;if(!k)return;if(e.target.open){UAO.add(k);useDay(k.split(' ')[0])}else UAO.delete(k)},true);
+ dlg.addEventListener('pointermove',useTip,{passive:true});dlg.addEventListener('pointerdown',useTip,{passive:true});dlg.addEventListener('pointerleave',useTip,{passive:true});
  dlg.addEventListener('submit',e=>{
   e.preventDefault();if(DV?.k!=='new')return;
   ntTried=true;const{e:er,w,name,S,M,X}=ntCheck();ntShow(er,w);
