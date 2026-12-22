@@ -1,9 +1,10 @@
 // Market (scripts/market.mjs) with made-up Google answers and stores: reading the answers, counting, the lists, the state
 // and its copies, and a whole run of several days without the network.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import { bunnyStore } from './bunny.mjs';
-import { addCount, answersOf, buildMarket, checkMarket, dateOf, dayOf, DAY, detailsOf, doneDay, due, LISTS, loadState, marketCfg, marketNet, newState, numbersOf, packState, saveAll, shardOf, trimDays } from './market.mjs';
+import { CATS, DAY, LISTS, addCount, answersOf, buildMarket, checkCategories, checkMarket, countryShares, dateOf, dayOf, detailsOf, doneDay, due, loadState, marketCfg, marketNet, newState, numbersOf, packState, placeFactors, saveAll, shardOf, trimDays } from './market.mjs';
 
 const T0 = Date.UTC(2026, 11, 22, 0, 37);
 const D0 = dayOf(T0);
@@ -43,7 +44,7 @@ test('answersOf / detailsOf: several answers in one, in any order; missing apps 
   assert.deepEqual([...got.keys()].sort(), [1, 2, 3]);
   assert.equal(got.get(2), null);
   const a = detailsOf(got.get(1));
-  assert.deepEqual(a, { t: 'My <b>App</b>', n: 1234567, dev: 'Dev & Co', g: 'Tools', gm: 0, ic: 'abc_-1', rel: '2026-12-01', upd: '2026-12-20', s: 4.3, r: 1500, f: 3 });
+  assert.deepEqual(a, { t: 'My <b>App</b>', n: 1234567, dev: 'Dev & Co', g: 'Tools', c: 'TOOLS', gm: 0, ic: 'abc_-1', rel: '2026-12-01', upd: '2026-12-20', s: 4.3, r: 1500, f: 3 });
   assert.equal(detailsOf(got.get(2)), null);
   assert.equal(detailsOf(row({ gid: 'GAME_PUZZLE' })).gm, 1);
   assert.equal(detailsOf(row({ ic: 'https://evil.example/x.png' })).ic, '');
@@ -71,6 +72,9 @@ test('marketNet: the 6 charts of a country, and up to 100 apps, are one request 
   assert.deepEqual([...d].map(([id, x]) => [id, x.t]), [['a.b', 'a.b'], ['c.d', 'c.d']]);
   await assert.rejects(net.charts('jp'), (e) => e.status === 429);
   assert.deepEqual(seen, [['vyAe2', 'in', 6], ['Ws7gDc', 'us', 2], ['vyAe2', 'jp', 6]]);
+  // the category charts of a country: two for each category in one request; no answer (the 6th call) is not an empty chart
+  assert.deepEqual(await net.catCharts('in', ['TOOLS', 'GAME_WORD', 'FAMILY'], 100), { TOOLS: [['x.0', 'y'], ['x.1', 'y']], GAME_WORD: [['x.2', 'y'], ['x.3', 'y']], FAMILY: [['x.4', 'y'], null] });
+  assert.deepEqual(seen.at(-1), ['vyAe2', 'in', 6]);
 });
 
 test('addCount: installs per day; a missed day is shared; a second check of the day replaces the first; lowered counts', () => {
@@ -195,7 +199,7 @@ test('a run of days: Trending by daily installs worldwide and by country, Top fr
   assert.ok(inT.apps.find((x) => x.id === 'new.app').c > 2000);
   assert.ok(f2.get('us-a.json').apps.find((x) => x.id === 'us.app').c > 5000);
   // details file
-  const big = f2.get(`h/${shardOf('big.app')}.json`)['big.app'];
+  const big = f2.get(`h/${shardOf('big.app', CFG.shards)}.json`)['big.app'];
   assert.deepEqual([big.k, big.F, big.v, big.d0, big.since, big.n], ['a', 'us1 in1 jp2', [5e6], dateOf(D0 + 1), dateOf(D0), 5005000000]);
   assert.match(big.S, /^in\d+ us\d+ jp\d+$/);
   // building again the same day keeps the moves
@@ -207,6 +211,242 @@ test('a run of days: Trending by daily installs worldwide and by country, Top fr
   await run();
   const f3 = buildMarket(state, CFG, GEO).files.get('ww-a.json');
   assert.deepEqual(f3.trend.i.map((i, k) => [f3.apps[i].id, f3.trend.m[k]]).slice(0, 3), [['big.app', 0], ['us.app', 1], ['in.app', -1]]);
+});
+
+// The category charts of the made-up Google: Tools and Puzzle games have more apps than the charts of all categories.
+function catWorld() {
+  const w = world();
+  Object.assign(w.apps, {
+    'cat.in': { n: 5000, day: 400 },
+    'cat.new': { n: 100, day: 90, only: 'in' },
+    'cat.game': { n: 7000, day: 700, gid: 'GAME_PUZZLE' },
+  });
+  w.cat = {
+    us: { TOOLS: [['big.app', 'us.app'], []], GAME_PUZZLE: [['a.game', 'cat.game'], ['b.game']] },
+    in: { TOOLS: [['in.app', 'big.app', 'cat.in'], ['cat.new']], GAME_PUZZLE: [['a.game'], ['b.game']] },
+    jp: { TOOLS: [['big.app', 'jp.only'], []], GAME_PUZZLE: [['cat.game'], []] },
+  };
+  w.catFail = [];
+  w.net.catCharts = async (cc, cats) => {
+    w.log.push(`cats ${cc} ${cats.length}`);
+    if (w.catFail.includes(cc)) throw new Error('HTTP 500');
+    return Object.fromEntries(cats.map((c) => [c, w.cat[cc][c] || [[], []]]));
+  };
+  return w;
+}
+const CATN = new Set([...CATS.a, ...CATS.g].map(([id]) => id)).size;
+
+test('categories: their own part of the check; apps counted by part one are not asked again; then a daily number for all', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const one = () => checkMarket({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  const two = () => checkCategories({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  assert.equal(CATN, 52);
+  assert.deepEqual([CATS.a.length, CATS.g.length], [35, 18]);
+  await one();
+  assert.deepEqual([doneDay(state, D0), due(state, w.t, 'cdays')], [true, true]);
+  w.log.length = 0;
+  const r = await two();
+  assert.deepEqual([r.asked, r.got, r.failed, r.why], [9, 9, [], '']);
+  // only the three apps that part one did not have
+  assert.deepEqual(w.log, ['cats us 52', 'cats in 52', 'cats jp 52', 'details us 3', 'details in 1']);
+  assert.deepEqual([state.apps['cat.in'].ci, state.apps['cat.in'].in, state.apps['big.app'].ci, state.apps['big.app'].in], [D0, undefined, D0, D0]);
+  assert.deepEqual([state.cats.in.L.TOOLS, state.cats.in.d, state.cdays], [[['in.app', 'big.app', 'cat.in'], ['cat.new']], D0, [[D0, w.t, 9, 9]]]);
+  assert.deepEqual([due(state, w.t, 'cdays'), due(state, w.t)], [false, false]);
+  // the next day: every app has its installs of one day
+  w.t += DAY;
+  await one();
+  assert.deepEqual(state.apps['cat.in'].i, []); // part one does not count (or forget) the apps of the categories
+  await two();
+  assert.deepEqual(['cat.in', 'cat.new', 'cat.game', 'big.app'].map((id) => state.apps[id].i), [[400], [90], [700], [5e6]]);
+  // again on the same day (by hand): the charts are new, nothing is counted twice
+  w.t += 36e5;
+  w.apps['cat.in'].n += 50;
+  w.log.length = 0;
+  await two();
+  assert.deepEqual([w.log.filter((x) => x.startsWith('details')), state.apps['cat.in'].i, state.cdays.length], [[], [400], 2]);
+});
+
+test('categories: a country that fails keeps its charts; an unanswered chart its places; most failing changes nothing', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const two = () => checkCategories({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  await two(); // also without part one
+  assert.equal(state.days.length, 0);
+  w.t += DAY;
+  w.catFail = ['us'];
+  w.cat.in = { TOOLS: [null, []], GAME_PUZZLE: [['b.game'], []] };
+  assert.deepEqual((await two()).failed, ['us']);
+  assert.deepEqual([state.cats.us.d, state.cats.in.d], [D0, D0 + 1]);
+  assert.deepEqual(state.cats.in.L.TOOLS, [['in.app', 'big.app', 'cat.in'], []]); // no answer: as before; an empty chart: empty
+  assert.deepEqual(state.apps['us.app'].i.length, 1); // still followed
+  const before = JSON.stringify(state);
+  w.t += DAY;
+  w.catFail = ['us', 'in'];
+  await assert.rejects(two(), /category charts of only 1 of 3 countries/);
+  assert.equal(JSON.stringify(state), before);
+});
+
+test('categories: cut short, the counted apps stay and the next run of the day asks only for the rest', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60, perRequest: 2 };
+  const g = gate();
+  let n = 0;
+  const net = { ...w.net, details: async (ids, cc) => { if (++n > 2) { g.stop = 'HTTP 429'; throw Object.assign(new Error('HTTP 429'), { status: 429 }); } return w.net.details(ids, cc); } };
+  const r = await checkCategories({ net, gate: g, state, cfg, now: w.t, log: quiet });
+  assert.deepEqual([r.asked, r.got, r.why], [9, 4, ' (HTTP 429)']);
+  const first = new Set(Object.values(w.cat).flatMap((l) => Object.values(l).flatMap((x) => x.map((ids) => ids[0]))));
+  assert.ok(Object.keys(state.apps).length === 4 && Object.keys(state.apps).every((id) => first.has(id))); // the best places are asked for first
+  assert.deepEqual([doneDay(state, D0, 'cdays'), due(state, w.t + 3 * 36e5, 'cdays')], [false, true]);
+  w.log.length = 0;
+  const r2 = await checkCategories({ net: w.net, gate: gate(), state, cfg, now: w.t + 3 * 36e5, log: quiet });
+  assert.deepEqual([r2.got, w.log.filter((x) => x.startsWith('details us')).map((x) => +x.split(' ')[2]).reduce((a, b) => a + b)], [9, 5]);
+  assert.deepEqual([doneDay(state, D0, 'cdays'), Object.values(state.apps).every((a) => a.i.length === 0)], [true, true]);
+});
+
+test('categories: an app is followed 7 days after its last category chart; apps of all categories 14 days, as before', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const both = async () => { await checkMarket({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet }); await checkCategories({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet }); };
+  await both();
+  w.cat.in.TOOLS = [['in.app'], []];
+  w.ch.in.am = ['big.app']; // late.app was only here
+  for (let d = 1; d <= 7; d++) { w.t += DAY; await both(); }
+  assert.deepEqual([state.apps['cat.in'].i.length, state.apps['late.app'].i.length], [7, 7]);
+  w.t += DAY;
+  await both();
+  assert.deepEqual([state.apps['cat.in'], state.apps['late.app'].i.length], [undefined, 8]);
+  for (let d = 9; d <= 15; d++) { w.t += DAY; await both(); }
+  assert.equal(state.apps['late.app'], undefined);
+});
+
+test('categories counted while Google was updating (by hand) are counted again by the night run', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const both = async (t) => { w.t = t; await checkMarket({ net: w.net, gate: gate(), state, cfg, now: t, log: quiet }); await checkCategories({ net: w.net, gate: gate(), state, cfg, now: t, log: quiet }); };
+  await both(T0);
+  await both(T0 + 14 * 36e5); // 14:37 UTC: only a part of the next day's installs
+  assert.ok(state.apps['cat.in'].i[0] < 400 && !doneDay(state, D0 + 1, 'cdays'));
+  await both(T0 + DAY);
+  assert.deepEqual([state.apps['cat.in'].i, state.apps['big.app'].i, doneDay(state, D0 + 1, 'cdays')], [[400], [5e6], true]);
+});
+
+test('category files: Trending, Top free and Top new of each category, worldwide and by country, with places, shares and moves', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const day2 = { net: w.net, state, cfg, log: quiet };
+  const both = async () => { await checkMarket({ ...day2, gate: gate(), now: w.t }); buildMarket(state, cfg, GEO); await checkCategories({ ...day2, gate: gate(), now: w.t }); return buildMarket(state, cfg, GEO).files; };
+  w.cat.us.FAMILY = [['cat.game', 'us.app', 'a.game'], []];
+  const list = (f, r, l) => f.L[r][l].i.map((i) => f.apps[i].id);
+  const f1 = await both();
+  const ix = f1.get('index.json');
+  // only categories with a chart are offered: [address, name, apps followed, their installs a day]
+  assert.deepEqual(ix.cats, { a: [['tools', 'Tools', 8, 0], ['kids', 'Kids', 1, 0]], g: [['puzzle', 'Puzzle', 3, 0], ['kids', 'Kids', 2, 0]] });
+  assert.deepEqual([ix.cat, ix.cd, ix.cdays, ix.cby, ix.sh], [w.t, dateOf(D0), 1, 'charts', 512]);
+  const t1 = f1.get('c/a-tools.json');
+  // before the second check: by chart places (India counts most here)
+  assert.deepEqual(list(t1, 'ww', 'trend').slice(0, 2), ['big.app', 'in.app']);
+  assert.deepEqual([list(t1, 'in', 'free'), list(t1, 'in', 'new'), list(t1, 'us', 'free')], [['in.app', 'big.app', 'cat.in'], ['cat.new'], ['big.app', 'us.app']]);
+  assert.deepEqual([t1.L.in.free.m, t1.L.in.free.c.length, t1.L.ww.free.c], [undefined, 3, undefined]);
+  assert.equal(t1.apps.find((x) => x.id === 'cat.in').g, undefined); // the category's name is not repeated for each app
+  // Kids: one chart of Google with apps and games: each kind has its own
+  assert.deepEqual([list(f1.get('c/a-kids.json'), 'us', 'free'), list(f1.get('c/g-kids.json'), 'us', 'free')], [['us.app'], ['cat.game', 'a.game']]);
+  assert.equal(f1.get('c/g-kids.json').apps[0].g, 'Tools'); // (every made-up app has this name)
+
+  w.t += DAY;
+  w.cat.in.TOOLS = [['cat.in', 'in.app', 'big.app'], ['cat.new']];
+  const f2 = await both();
+  assert.deepEqual([f2.get('index.json').cby, f2.get('index.json').cats.a[0]], ['daily', ['tools', 'Tools', 8, 5e6 + 40000 + 30000 + 700 + 900 + 5000 + 400 + 90]]);
+  const t2 = f2.get('c/a-tools.json');
+  assert.deepEqual(list(t2, 'ww', 'trend'), ['big.app', 'in.app', 'us.app', 'late.app', 'jp.only', 'new.app', 'cat.in', 'cat.new']); // also the ones that are in the charts of all apps only
+  assert.deepEqual([list(t2, 'in', 'free'), t2.L.in.free.m, t2.L.ww.trend.m], [['cat.in', 'in.app', 'big.app'], [2, -1, -1], undefined]);
+  // Trending in India: its charts' apps, by worldwide installs x India's share
+  const est = t2.L.in.trend.i.map((i, j) => t2.apps[i].d * t2.L.in.trend.c[j]);
+  assert.ok(est.length === 6 && est.every((x, i) => !i || est[i - 1] >= x));
+  assert.ok(!list(t2, 'in', 'trend').includes('us.app'));
+  // the details: places in its categories' charts, its own category first
+  const det = (f, id) => f.get(`h/${shardOf(id, 512)}.json`)[id];
+  assert.deepEqual([det(f2, 'us.app').G, det(f2, 'us.app').F], [[['a-tools', 'us2', ''], ['a-kids', 'us1', '']], 'us2']);
+  assert.deepEqual([det(f2, 'cat.in').G, det(f2, 'cat.in').F, det(f2, 'cat.in').v], [[['a-tools', 'in1', '']], undefined, [400]]);
+  assert.match(det(f2, 'cat.in').S, /^in\d+ us\d+ jp\d+$/);
+  // moves: against the day before, also after a part one alone, and when the files are made again
+  w.t += DAY;
+  w.apps['cat.in'].n += 1e6;
+  const f3 = await both();
+  const t3 = f3.get('c/a-tools.json');
+  assert.deepEqual([list(t3, 'ww', 'trend').slice(0, 3), t3.L.ww.trend.m.slice(0, 3)], [['big.app', 'cat.in', 'in.app'], [0, 5, -1]]);
+  assert.deepEqual(buildMarket(state, cfg, GEO).files.get('c/a-tools.json').L.ww.trend.m, t3.L.ww.trend.m);
+  // a country whose category charts fail: its lists of the day before, marked
+  w.t += DAY;
+  w.catFail = ['us'];
+  const f4 = await both();
+  assert.deepEqual([f4.get('c/a-tools.json').L.us.old, f4.get('c/a-tools.json').L.in.old], [dateOf(D0 + 2), undefined]);
+  // the page and the state stay whole through a save
+  assert.deepEqual(JSON.parse(JSON.stringify(state)).ctop.F['a-tools'].ids.length, 8);
+});
+
+test('categories counted for the first time later than the rest: all categories keep their daily order', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  await checkMarket({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  w.t += DAY;
+  await checkMarket({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  for (let i = 0; i < 40; i++) { w.apps[`more.${i}`] = { n: 1000, day: 10 }; w.cat.in.TOOLS[0].push(`more.${i}`); }
+  await checkCategories({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  const ix = buildMarket(state, cfg, GEO).files.get('index.json');
+  assert.deepEqual([ix.by, ix.cby, ix.days, ix.cdays], ['daily', 'charts', 2, 1]);
+});
+
+test('placeFactors: place among all apps / place in the category, by the apps in both charts', () => {
+  const tops = { in: new Map([['a', 1], ['b', 10], ['c', 21]]), us: new Map([['a', 30]]), jp: new Map() };
+  const cats = { in: { X: ['a', 'b', 'c', 'd'], Y: ['e'] }, us: { X: ['a'] }, jp: { X: ['d'] } };
+  const f = placeFactors(tops, cats);
+  assert.ok(Math.abs(f('in', 'X') - 5) < 1e-9); // median of 1, 5, 7
+  assert.ok(f('us', 'X') > 5 && f('us', 'X') < 30); // one app in both: drawn to the usual factor
+  assert.equal(f('jp', 'X'), 201); // none in the first 200: its #1 is below them
+  assert.equal(Math.round(f('in', 'Y')), 300); // nothing known about the category
+});
+
+test('country shares: a place below the 200 of all apps counts by the category chart; in no chart: least', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  await checkMarket({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  const share = (id, cc) => Number(new RegExp(`${cc}(\\d+)`).exec(buildMarket(state, cfg, GEO).files.get(`h/${shardOf(id, 512)}.json`)[id].S || '')?.[1] || 0);
+  const before = share('in.app', 'us');
+  w.cat.us.TOOLS = [['big.app', 'us.app', 'in.app'], []];
+  await checkCategories({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  assert.ok(share('in.app', 'us') > before && share('in.app', 'in') > share('in.app', 'us')); // #1 of all in India; in the US only #3 of Tools
+  assert.ok(share('us.app', 'us') > 5 * share('us.app', 'in'));
+});
+
+test('country shares: an app of one country is small elsewhere; the countries not followed count by their language', () => {
+  const geo = JSON.parse(fs.readFileSync(new URL('../config.json', import.meta.url))).geo;
+  const C = Object.keys(geo.M);
+  const of = (pos, k = 'a', end = Object.fromEntries(C.map((c) => [c, 1500]))) => {
+    const s = countryShares({ pos, end }, k, geo);
+    return { s, all: Object.values(s).reduce((x, y) => x + y, 0) };
+  };
+  const everywhere = of(Object.fromEntries(C.map((c) => [c, 5])));
+  assert.ok(Math.abs(everywhere.all - 0.7) < 0.005); // the same place everywhere: the country sizes, 30% for the others
+  assert.ok(Math.abs(everywhere.s.in / everywhere.s.us - geo.M.in / geo.M.us) < 1e-9);
+  assert.ok(of({ in: 10 }).s.in > 0.85); // PhonePe
+  assert.ok(of({ br: 40 }).s.br > 0.75 && of({ br: 40 }).s.br > 10 * of({ br: 40 }).s.in);
+  // charted in Mexico: the other countries (many speak Spanish) count more than for an app charted in Japan
+  const rest = (x) => 1 - x.all;
+  assert.ok(rest(of({ mx: 10 })) > 1.5 * rest(of({ jp: 10 })));
+  // more countries with a place: the ones without are worth more, never more than their chart's end
+  const inUs = (n) => of(Object.fromEntries(C.filter((c) => c !== 'us').slice(0, n).map((c) => [c, 50])));
+  const part = (n) => (inUs(n).s.us / geo.M.us) / (inUs(n).s.in / geo.M.in);
+  assert.ok(part(2) > part(1) && part(8) > part(2) && part(20) > part(8) && part(20) < (1500 / 50) ** -0.7);
+  assert.deepEqual(of({}).s, countryShares({ pos: {} }, 'g', geo)); // no place at all: the country sizes
 });
 
 test('a check by hand: after the day was done its counts stay; while Google was updating, the night run counts again', async () => {
@@ -321,7 +561,9 @@ test('bunnyStore: only Bunny storage hosts, the key in a header, no redirects, 4
   assert.equal(calls.length, 5);
 });
 
-test('shardOf: 256 names of two hex digits, the same for the page', () => {
+test('shardOf: names in hex digits, the same for the page (index.json has their number)', () => {
+  const many = new Set(Array.from({ length: 9000 }, (_, i) => shardOf(`com.example.app${i}`, 512)));
+  assert.ok(many.size > 500 && [...many].every((x) => /^[01]?[0-9a-f]{2}$/.test(x)));
   assert.equal(shardOf('com.whatsapp'), shardOf('com.whatsapp'));
   const s = new Set(Array.from({ length: 5000 }, (_, i) => shardOf(`com.example.app${i}`)));
   assert.ok(s.size > 240 && [...s].every((x) => /^[0-9a-f]{2}$/.test(x)));

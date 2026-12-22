@@ -67,22 +67,34 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   ("est.": worldwide roj na install × desh no bhag; Google desh pramane aankdo aaptu nathi).
 - **Top Free**: Google Play no potano Top Free chart, Google na kram ma (200 sudhi). Worldwide = 22 desh na chart bhega.
 - **Top New Release**: Google Play no navi free apps no chart, Google na kram ma (lagbhag badhi chhella 30 divas ni).
+- **Category** ("All categories" button, Apps | Games ni baju ma): Google Play ni badhi category, apps ni 35 (Tools, Finance,
+  Photography ... ane Kids, Watch apps, Watch faces) ane games ni 18 (Action, Puzzle, Racing ... ane Kids). Ek category
+  pasand karo to Trending, Top Free ane Top New Release te category na dekhay, worldwide ane darek desh ma; × thi pachhu
+  overall. Yaadi ma aankdo = te category ni apps na roj na install (kul). Top Free / Top New = Google no te category no
+  potano chart (100 sudhi).
 - **Apps | Games**, desh na tab, search, Grid / Details, umar na rang: topic jevu j. ▲3 / ▼2 = aagla divas karta kram,
   "entered" = aagla divase aa list ma na hati.
 - Tile dabavo to app nu page: total ane roj na install, chart (1 varas sudhi yaad), desh pramane andaaj, ane darek desh ma
-  Top Free / Top New / Movers no kram.
-- **24 kalak ma khali ek vaar** update thay chhe (India 06:07, GitHub thodu modu kare to 07:00 aaspaas): lagbhag 150 request,
-  ~3 minute. Aa alag kaam chhe (`.github/workflows/market.yml`): topic na run, data ke page ne aadtu nathi, ane page
-  Market no data tyare j vanche chhe jyare Market kholo (ek list ~50 KB), etle panel dhimi padti nathi.
+  Top Free / Top New / Movers no kram (badhi apps ma) ane teni category ma kram.
+- **24 kalak ma khali ek vaar** update thay chhe (India 06:07, GitHub thodu modu kare to 07:00 aaspaas), be bhaag ma:
+  pehla "All categories" (~150 request, ~3 minute), pachhi badhi category (~550 request, ~10-15 minute). Darek bhaag puro
+  thay etle page par aave. Aa alag kaam chhe (`.github/workflows/market.yml`): topic na run, data ke page ne aadtu nathi,
+  ane page Market no data tyare j vanche chhe jyare Market kholo (ek list ~50 KB, ek category badha desh sathe ~130 KB),
+  etle panel dhimi padti nathi.
 - Pehla divase roj na install nathi (be tapas joie): tyare Trending = Top Free chart pramane. Biji tapas thi saacha aankda.
   "~" = navi app no andaaj (kul install ÷ release pachhi na divas).
-- Kai apps gane chhe: 22 desh na Top Free, Top New ane Movers chart (200-200) ni badhi apps ane games, ~10,000; chart
-  mathi nikli jaay to 14 divas sudhi vadhu.
+- Kai apps gane chhe: 22 desh na Top Free, Top New ane Movers chart (200-200) ni badhi apps ane games, ~10,000 (chart
+  mathi nikli jaay to 14 divas sudhi vadhu), ane darek category na Top Free ane Top New (100-100), kul ~54,000 (nikli jaay
+  to 7 divas sudhi vadhu).
+- Desh no andaaj (Market ma): desh nu maap × kram^-0.7. Badhi apps na chart ma (200) na hoy to category na chart mathi kram
+  ganay chhe; kyay chart ma na hoy te desh ma ghanu ochhu (ek j desh ma chalti app no 90% jetlo bhag te j desh ma). 22 Dec
+  2026 e topic ni 160 apps na saacha roj na aankda sathe tapasyu: saamanya rite 1.8 gana ni andar.
 - Data git ma nathi: Bunny par `m/` folder ma (`m/state.json.gz` = yaad, 7 divas ni copy `m/bak/`).
 - Hathe fari tapas: GitHub → Actions → **PlayStoreSPY market** → Run workflow ("force" tick karo). Tema chart, rating vagere
   navu thay; roj na install divas ma ek j vaar ganay chhe. Sanje 17:30–23:30 (India) Google aankda badalto hoy chhe: tyare
   chalavyu hoy to te divas rat no run fari gane chhe.
-- Link: `#market`, `#market/free/in`, `#market/new/games/us`, ek app: `#market/app/<appId>`.
+- Link: `#market`, `#market/free/in`, `#market/new/games/us`, category: `#market/photography/in`,
+  `#market/new/games/puzzle`, ek app: `#market/app/<appId>`.
 
 ## Topics (`topics/<id>.json`)
 
@@ -298,7 +310,7 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 |---|---|---|
 | 03:47 | 22:17 | Roj no moto run: badhi apps, chart, search, review ane install aankda |
 | 09:47 | 04:17 | Navi apps + install aankda. Jo aagla divas na 16:17 UTC pachhi moto run na thayo hoy (04:17 pehla na 12 kalak) to aa moto run kare chhe (backup) |
-| 06:07 | 00:37 | Market (alag kaam, ~3 minute). 09:07 ane 12:07 (03:37, 06:37 UTC) = backup: aaj ni tapas thai gai hoy to turant puru |
+| 06:07 | 00:37 | Market (alag kaam: ~3 minute overall, pachhi ~10-15 minute badhi category). 09:07 ane 12:07 (03:37, 06:37 UTC) = backup: aaj ni tapas thai gai hoy to turant puru |
 | 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda. Jo chhella 24 kalak ma moto run na thayo hoy to aa moto run kare chhe |
 
 - GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–6 kalak modu ke run j chhodi de chhe (19 Dec 2026 e
@@ -415,7 +427,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/build.mjs` | Page no data: `site/topics.json` (topic list), `site/t/<topic>.json` (darek topic ni apps), `site/h/<appId>.json` (ek app no roj na install no itihas) ane `site/l/<appId>.json` (ek app nu store listing ane taaran) |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe, khali badleli file (Bunny no SHA-256 checksum); `index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`. `scripts/upload.test.mjs` |
 | `scripts/geo.mjs` | Desh pramane install no andaaj; `scripts/geo.test.mjs` tena test (`npm test`) |
-| `scripts/market.mjs` | Market: roj ek vaar 22 desh na chart ane ~10,000 apps na aankda, tena list ane page file (`m/` Bunny par); `scripts/market.test.mjs` |
+| `scripts/market.mjs` | Market: roj ek vaar 22 desh na chart (overall ane 52 category) ane ~54,000 apps na aankda, tena list ane page file (`m/` Bunny par, category ni `m/c/`); `scripts/market.test.mjs` |
 | `scripts/bunny.mjs` | Market no data Bunny par vanche ane lakhe |
 | `site/index.html` | Tool nu page |
 | `data/apps.json` | Followed apps (darek app na topic, kyare ane kyathi mali) |
