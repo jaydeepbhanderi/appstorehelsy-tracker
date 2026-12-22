@@ -86,10 +86,31 @@
   "ci": true,
   "event": "push",
   "listing": {
-    "snaps": 792,
+    "snaps": 1358,
     "miss": 0,
-    "changed": 4,
-    "apps": 1356,
+    "changed": 13,
+    "sweep": {
+      "due": 1082,
+      "apps": 14,
+      "req": 200,
+      "ok": 200,
+      "fail": 0,
+      "na": 0,
+      "dropped": 0,
+      "changed": 0,
+      "stop": "request limit (200)",
+      "zz": 17,
+      "zzMain": 17,
+      "late": 0,
+      "min": 0.9
+    },
+    "icons": {
+      "pairs": 4,
+      "same": 1,
+      "diff": 3,
+      "fail": 0
+    },
+    "apps": 1358,
     "wrote": true
   },
   "base": [
@@ -99,55 +120,234 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1797872079483,
+    "at": 1797902594604,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 120,
         "ok": 120,
         "fail": 0,
-        "rows": 16892
+        "rows": 17068
       },
       "movers": {
         "req": 54,
         "ok": 54,
         "fail": 0,
-        "rows": 9723
+        "rows": 9510
       },
       "search": {
         "req": 113,
         "ok": 113,
         "fail": 0,
-        "rows": 3078
+        "rows": 3049
       },
       "rot": {
-        "req": 92,
-        "ok": 91,
-        "fail": 1,
-        "rows": 2204
+        "req": 138,
+        "ok": 138,
+        "fail": 0,
+        "rows": 3401
+      },
+      "similar": {
+        "req": 16,
+        "ok": 13,
+        "fail": 3,
+        "rows": 239
+      },
+      "dev": {
+        "req": 16,
+        "ok": 16,
+        "fail": 0,
+        "rows": 236
       }
     },
-    "rows": 11775,
-    "cands": 38,
-    "pages": 0,
+    "rows": 11992,
+    "cands": 96,
+    "pages": 96,
     "pageFail": 0,
-    "added": {},
-    "found": [],
-    "stop": "HTTP 429",
+    "added": {
+      "calendar": 11,
+      "message": 1,
+      "short-drama": 26,
+      "gallery": 3,
+      "alarm": 9
+    },
+    "found": [
+      [
+        "com.rudvex.nepalipatro.calendar",
+        "calendar"
+      ],
+      [
+        "com.cyberflux.sidera.sms",
+        "message"
+      ],
+      [
+        "com.freelance.calendar",
+        "calendar"
+      ],
+      [
+        "com.skybound.dramaflow.reelshort.miniseries",
+        "short-drama"
+      ],
+      [
+        "com.dramatv.movie.watch.reels.short.drama",
+        "short-drama"
+      ],
+      [
+        "com.dramovie.short.drama.reel.movies.streaming",
+        "short-drama"
+      ],
+      [
+        "com.vionyx.dramabinge.shortfilms",
+        "short-drama"
+      ],
+      [
+        "com.vionyx.dramarush.reelstv",
+        "short-drama"
+      ],
+      [
+        "com.vanhao.tvstories.shortdrama.dramaseries",
+        "short-drama"
+      ],
+      [
+        "com.drama.spot.home",
+        "short-drama"
+      ],
+      [
+        "com.vibereel.shortdrama.app",
+        "short-drama"
+      ],
+      [
+        "com.reelshorts.minidrama.tool",
+        "short-drama"
+      ],
+      [
+        "com.mokatv.dramashorts.reelshort",
+        "short-drama"
+      ],
+      [
+        "com.drama.video.entertainment.player",
+        "short-drama"
+      ],
+      [
+        "com.sgft.reeldream.drama.series",
+        "short-drama"
+      ],
+      [
+        "com.auralix.drama.reels.movie",
+        "short-drama"
+      ],
+      [
+        "com.bytejourney.and.fantasy.shorts",
+        "short-drama"
+      ],
+      [
+        "com.agus.turki.calendar",
+        "calendar"
+      ],
+      [
+        "video.vshorts.play",
+        "short-drama"
+      ],
+      [
+        "com.lovereel.drama",
+        "short-drama"
+      ],
+      [
+        "com.photogallery.picturegalleryapp.gallery",
+        "gallery"
+      ],
+      [
+        "com.kitebay.shiftcalendar",
+        "calendar"
+      ],
+      [
+        "com.miniframe.hippo",
+        "short-drama"
+      ],
+      [
+        "com.newreading.shortoo",
+        "short-drama"
+      ],
+      [
+        "com.novadrama.shorts",
+        "short-drama"
+      ],
+      [
+        "de.stsapps.taglino",
+        "calendar"
+      ],
+      [
+        "in.flicktv",
+        "short-drama"
+      ],
+      [
+        "com.minute.minishort.drama",
+        "short-drama"
+      ],
+      [
+        "com.turbo.alarm",
+        "alarm"
+      ],
+      [
+        "com.amdroidalarmclock.amdroid",
+        "alarm"
+      ],
+      [
+        "com.studionap.arcadealarm",
+        "alarm"
+      ],
+      [
+        "com.alarmclock.wakeup.alarm",
+        "alarm"
+      ],
+      [
+        "com.bytesong.missionalarm",
+        "alarm"
+      ],
+      [
+        "ru.androidtools.alarmclock",
+        "alarm"
+      ],
+      [
+        "com.clock.alarm.sleep.simplealarm",
+        "alarm"
+      ],
+      [
+        "com.nexusplayengine.gallerypro",
+        "gallery"
+      ],
+      [
+        "greenbro.gallery",
+        "gallery"
+      ],
+      [
+        "com.shiftcal.shiftcalendar",
+        "calendar"
+      ],
+      [
+        "com.india.hindicalender",
+        "calendar"
+      ],
+      [
+        "com.rajju.bengalicalendar",
+        "calendar"
+      ]
+    ],
+    "stop": null,
     "cut": null,
-    "ms": 443713,
-    "req": 380,
-    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
+    "ms": 487846,
+    "req": 556,
     "slots": {
       "groups": [
-        4,
-        5
+        5,
+        6
       ],
       "done": [
-        4
+        5,
+        6
       ],
-      "searches": 150,
-      "asked": 97
+      "searches": 143,
+      "asked": 143
     }
   },
   "suggest": 68,
@@ -182,14 +382,14 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1797872079477,
-    "apps": 1356,
-    "due": 792,
-    "later": 564,
-    "ok": 788,
-    "fail": 4,
+    "at": 1797902594597,
+    "apps": 1406,
+    "due": 1392,
+    "later": 14,
+    "ok": 1386,
+    "fail": 6,
     "stop": null,
     "pauses": 0,
-    "series": 353
+    "series": 253
   }
 }
