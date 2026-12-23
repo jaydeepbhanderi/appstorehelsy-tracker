@@ -112,6 +112,14 @@ jobs:
           if git cat-file -e FETCH_HEAD:data/once 2>/dev/null; then git restore --source=FETCH_HEAD --worktree -- data/once; else rm -rf data/once; fi
           echo "rev=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
 
+      # Where each developer's Play Console account is from (scripts/country.mjs, data/dev-country.json): about 20 requests once
+      # a day, else only for new apps. A problem is only a warning: the page then shows the countries known so far.
+      - name: Developers' countries
+        if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node scripts/country.mjs
+
       - name: Build page data
         id: build
         if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
@@ -164,6 +172,7 @@ jobs:
             git restore --source=FETCH_HEAD --worktree -- topics
             if git cat-file -e FETCH_HEAD:data/once 2>/dev/null; then git restore --source=FETCH_HEAD --worktree -- data/once; else rm -rf data/once; fi
             rev=$(git rev-parse FETCH_HEAD)
+            node scripts/country.mjs || true
             node scripts/build.mjs || exit 1
           }
           sync || true

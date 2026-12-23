@@ -44,6 +44,7 @@ function play({ apps = {}, searches = {}, suggest = [], names = true } = {}) {
     if (a.rel) d[10] = [null, [Date.parse(a.rel) / 1000]]; // 11
     d[13] = [null, null, a.n]; // 14
     const rest = { 52: [[null, a.s ?? 4.25], null, [null, a.r ?? 10]], 69: [a.dev || 'Dev', [], String(a.acc || 1)], 80: [[[a.g || 'Tools', null, a.c || 'TOOLS']]], 96: [[null, null, null, [null, null, 'https://play-lh.googleusercontent.com/ic-' + id]]], 146: [[null, [Date.parse(a.upd || '2026-12-01') / 1000]]] };
+    if (a.home) rest[70] = [['https://dev.example'], ['mail@dev.example'], null, null, ['Legal Name', ['mail@dev.example'], [a.home], '+10 000 000']];
     if (a.ls) Object.assign(rest, { 73: [[null, a.ls.d]], 74: [[null, a.ls.s]], 79: [[[null, 2, [1920, 1080], [null, null, 'https://play-lh.googleusercontent.com/shot1']], [null, 2, [10, 10], [null, null, 'https://evil.example/x.png']]]], 97: [[null, 2, [500, 1024], [null, null, 'https://play-lh.googleusercontent.com/banner']]], 141: [[['1.2.3']]], 145: a.ls.w ? [null, [null, a.ls.w]] : null });
     d[60] = rest;
     return [null, [null, null, d]];
@@ -475,6 +476,24 @@ test('one app: its listing without contact data, HTML as plain text, only Google
   assert.equal(q("SELECT k FROM lists WHERE k = 'i|x.y'").length, 1);
 });
 
+test("the country of a developer's Play Console account: only the country, nothing else of the address", need, async () => {
+  const { w, get, q, clock, timer } = setup({ apps: { 'a.sg': { t: 'A', n: 10, acc: 7, home: '1 Example Road\n#01-01\nSingapore 068896' }, 'b.none': { t: 'B', n: 9, acc: 8 } }, searches: { word: ['a.sg', 'b.none'] } });
+  const [, l] = await get('/search/q.json?q=word');
+  assert.deepEqual(l.apps.map((x) => [x.id, x.dc]), [['a.sg', 'sg'], ['b.none', '']]);
+  assert.equal((await get('/search/app.json?id=a.sg'))[1].app.dc, 'sg');
+  assert.deepEqual((await get('/search/dev.json?id=7'))[1].apps.map((x) => x.dc), ['sg']);
+  const kept = JSON.stringify([q('SELECT * FROM apps'), q('SELECT * FROM lists')]);
+  assert.doesNotMatch(kept, /Example Road|068896|Legal Name|dev\.example|000 000/);
+  // an answer without the address changes nothing of what is known; a move to another country does
+  delete w.apps['a.sg'].home;
+  clock(24);
+  await timer();
+  assert.equal(JSON.parse(q("SELECT v FROM apps WHERE id = 'a.sg'")[0].v).dc, 'sg');
+  w.apps['a.sg'].home = 'Example Street 5\n1010 Wien\nAustria';
+  clock(24);
+  await timer();
+  assert.equal(JSON.parse(q("SELECT v FROM apps WHERE id = 'a.sg'")[0].v).dc, 'at');
+});
 test('text of Google\'s HTML; a listing with nothing in it', () => {
   assert.equal(plain('a<br/>b&lt;i&gt; &unknown; &#x1F600; &#0;'), 'a\nb<i> &unknown; 😀');
   assert.deepEqual(listingOf([null, [null, null, [['X']]]]), { s: '', d: '', sh: [], fg: '', vd: '', ver: '', nw: '', age: '' });

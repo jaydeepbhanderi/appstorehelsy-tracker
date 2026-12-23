@@ -89,7 +89,7 @@ test('upload: the first upload sends everything, status.json last; then only cha
     assert.equal(r1.uploaded.h, 5);
     assert.equal(r1.uploaded.icons, 1);
     assert.deepEqual(B.calls.put.slice(-6), ['data.json', 'x.json', 'topics.json', 'app.js', 'index.html', 'status.json']);
-    assert.equal(B.calls.list.length, 5); // root, t/, h/, l/, icons/: one list request each
+    assert.equal(B.calls.list.length, 6); // root, t/, h/, l/, icons/, flags/: one list request each
     // nothing changed: only status.json (the page's version stamp)
     B.calls.put.length = 0;
     const r2 = await uploadSite(opts(root, B));
@@ -105,6 +105,27 @@ test('upload: the first upload sends everything, status.json last; then only cha
     const status = JSON.parse(fs.readFileSync(path.join(root, 'site/status.json'), 'utf8'));
     assert.equal(status.sent, 2);
     assert.equal(typeof status.app, 'string');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("upload: the countries' flags: only the pictures, once; one that fails is only a warning and is sent again next time", async () => {
+  const { root, S } = site(1);
+  try {
+    for (const f of ['in.webp', 'sg.webp', 'us.webp', 'LICENSE']) S(`flags/${f}`, 'RIFF' + f);
+    const failPut = ['flags/sg.webp'];
+    const B = bunny({ failPut });
+    const r = await uploadSite(opts(root, B, { retryMs: 1 }));
+    assert.deepEqual([...B.store.keys()].filter((k) => k.startsWith('flags/')).sort(), ['flags/in.webp', 'flags/us.webp']);
+    assert.deepEqual([r.failed.icons, B.store.has('status.json')], [1, true]);
+    failPut.length = 0;
+    B.calls.put.length = 0;
+    await uploadSite(opts(root, B));
+    assert.deepEqual(B.calls.put, ['flags/sg.webp', 'status.json']);
+    B.calls.put.length = 0;
+    await uploadSite(opts(root, B));
+    assert.deepEqual(B.calls.put, ['status.json']);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -366,7 +387,7 @@ test('upload: 2,000 history files cost one list request; a pass with 300 changed
     const r = await uploadSite(opts(root, B));
     assert.equal(r.uploaded.h, 300);
     assert.equal(B.calls.put.length, 301); // + status.json
-    assert.equal(B.calls.list.length, 5);
+    assert.equal(B.calls.list.length, 6);
     assert.ok(Date.now() - t1 < first, `${Date.now() - t1} ms vs ${first} ms`);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
@@ -437,7 +458,7 @@ test('upload: no request follows a redirect, so the password never goes to anoth
     const o = opts(root, R, { retryMs: 1, log: (x) => logs.push(x) });
     // every folder list answers 302: each folder is uploaded in full, nothing is deleted
     const r1 = await uploadSite(o);
-    assert.deepEqual(r1.lists, { root: null, t: null, h: null, l: null, icons: null });
+    assert.deepEqual(r1.lists, { root: null, t: null, h: null, l: null, icons: null, flags: null });
     assert.equal(r1.uploaded.h, 3);
     assert.equal(r1.deleted, 0);
     // DELETE answers 307: nothing deleted (and not counted)

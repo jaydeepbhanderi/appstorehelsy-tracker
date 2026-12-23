@@ -2,7 +2,8 @@
 // Needs: GitHub secret BUNNY_STORAGE_PASSWORD (the storage zone password, never the account API key)
 //        config.json -> bunny.storageHost (for example sg.storage.bunnycdn.com) and bunny.storageZone.
 // Only changed files are sent: Bunny's file list of each folder (one request per folder) gives every file's SHA-256
-// checksum, and a local file with the same checksum is skipped (icons: by name, an app's icon file never changes).
+// checksum, and a local file with the same checksum is skipped (icons and flags: by name, such a file never
+// changes).
 // So the per-app files, daily installs history (site/h) and store listing (site/l), one small file per app each
 // (~1,000-5,000), cost one list request per folder, and only the files whose content changed (new days, a listing
 // change) are uploaded, 8 at a time. When a list cannot be read, every file of that folder is uploaded (as before).
@@ -87,16 +88,17 @@ export async function uploadSite(o) {
     );
   }
   const files = (dir, ext) => (fs.existsSync(path.join(site, dir)) ? fs.readdirSync(path.join(site, dir)).filter((f) => !ext || f.endsWith(ext)).sort() : []);
-  const [rootL, tL, hL, lL, iconL] = await Promise.all(['', 't/', 'h/', 'l/', 'icons/'].map(list));
-  for (const [k, m] of Object.entries({ root: rootL, t: tL, h: hL, l: lL, icons: iconL })) st.lists[k] = m ? m.size : null;
+  const [rootL, tL, hL, lL, iconL, flagL] = await Promise.all(['', 't/', 'h/', 'l/', 'icons/', 'flags/'].map(list));
+  for (const [k, m] of Object.entries({ root: rootL, t: tL, h: hL, l: lL, icons: iconL, flags: flagL })) st.lists[k] = m ? m.size : null;
   // changed = not on Bunny with this exact content
   const changed = (m, name, buf) => !(m && m.get(name)?.sum === sha256(buf));
 
-  // ---- Icons missing on Bunny (a failed icon is only a warning: it is tried again next time)
-  const icons = files('icons').filter((f) => !iconL?.has(f));
-  await pool(icons, 5, async (f) => {
+  // ---- Pictures missing on Bunny, the apps' icons and the countries' flags (a failed one is only a warning: it is tried again
+  // next time)
+  const pics = [...files('icons').filter((f) => !iconL?.has(f)).map((f) => `icons/${f}`), ...files('flags', '.webp').filter((f) => !flagL?.has(f)).map((f) => `flags/${f}`)];
+  await pool(pics, 5, async (f) => {
     try {
-      await put(`icons/${f}`, fs.readFileSync(path.join(site, 'icons', f)));
+      await put(f, fs.readFileSync(path.join(site, f)));
       st.uploaded.icons++;
     } catch (e) {
       if (e.fatal) throw e;
@@ -226,7 +228,7 @@ if (isMain) {
   const st = await uploadSite({ root: ROOT, storageHost, storageZone, password, run: process.env.GITHUB_RUN_ID || 'local' });
   const lists = Object.entries(st.lists).filter(([, n]) => n == null).map(([k]) => k);
   console.log(
-    `Uploaded to Bunny in ${Math.round((Date.now() - t0) / 1000)} s: ${st.uploaded.icons} new icons, ${st.uploaded.h} of ${st.hFiles} history files, ` +
+    `Uploaded to Bunny in ${Math.round((Date.now() - t0) / 1000)} s: ${st.uploaded.icons} new icons and flags, ${st.uploaded.h} of ${st.hFiles} history files, ` +
       `${st.uploaded.l} of ${st.lFiles} listing files, ${st.uploaded.data} data and page files (${st.topicFiles} topic files), ${st.skipped} unchanged files skipped, ` +
       `${st.deleted} old history and listing files deleted` +
       (st.failed.icons || st.failed.h || st.failed.l ? `, failed: ${st.failed.icons} icons, ${st.failed.h} history files, ${st.failed.l} listing files` : '') +

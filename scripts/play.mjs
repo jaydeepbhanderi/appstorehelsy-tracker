@@ -396,3 +396,56 @@ export function historyOf(a) {
   const { v, from, steps } = evenDays(a.i, a.q);
   return { since, d0: dateOf(a.d + 1 + from), v, ...(steps.length ? { q: steps } : {}) };
 }
+
+// ---- The country of the developer's Play Console account. Google Play shows the account's address to everybody ("App
+// support" on the app's page): asked for as field 70, and only its country is ever used, nothing else of it is kept.
+
+export const ADDRESS = 70;
+let names = null; // country name in lower case -> two-letter code
+function nameMap() {
+  names = new Map();
+  const put = (n, c) => names.set(n.normalize('NFC').toLowerCase(), c);
+  const kinds = ['long', 'short'].map((style) => new Intl.DisplayNames('en', { type: 'region', style, fallback: 'none' }));
+  for (let i = 0; i < 676; i++) {
+    const c = String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26));
+    // (old and other codes of a country, UK, SU and FX, have its name too: only the code in use counts; and what is no country:
+    // the EU, the UN, a few islands of another country)
+    if (Intl.getCanonicalLocales(`und-${c}`)[0] !== `und-${c}` || /^(AC|CQ|EA|EU|EZ|QO|TA|UN|XA|XB|ZZ)$/.test(c)) continue;
+    for (const k of kinds) if (k.of(c)) put(k.of(c), c.toLowerCase());
+  }
+  // names Google writes in another way
+  const more = { Turkey: 'tr', Palestine: 'ps', Macau: 'mo', Macao: 'mo', 'Hong Kong': 'hk', Myanmar: 'mm', Polska: 'pl', 'Ivory Coast': 'ci', Swaziland: 'sz', Macedonia: 'mk', 'Czech Republic': 'cz' };
+  for (const [n, c] of Object.entries(more)) put(n, c);
+}
+// All names with their codes (Map), for the check that each has a flag picture (scripts/page.test.mjs).
+export function countryNames() {
+  if (!names) nameMap();
+  return names;
+}
+// The two-letter code of an address's country ('' = not clear: never a guess). Google writes the country as the last line.
+export function countryOf(address) {
+  const lines = String(address ?? '')
+    .normalize('NFC')
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (!lines.length) return '';
+  if (!names) nameMap();
+  const last = lines.at(-1);
+  const byName = names.get(last.toLowerCase());
+  if (byName) return byName;
+  if (/^Singapore \d{6}$/.test(last)) return 'sg';
+  if (/(^|, )Taiwan \d{3,6}$/.test(last)) return 'tw';
+  // Russia, Ukraine, China: the postcode comes after the country
+  const before = names.get((lines.at(-2) || '').toLowerCase());
+  if (before && /\d/.test(last)) return before;
+  // China and South Korea in their own way: the country comes first
+  if (/^中国/.test(lines[0])) return 'cn';
+  if (/^대한민국/.test(lines[0])) return 'kr';
+  return '';
+}
+// Of a details answer asked with ADDRESS too.
+export const devCountryOf = (d) => {
+  const a = d?.[1]?.[2];
+  return Array.isArray(a) ? countryOf(field(a, ADDRESS)?.[4]?.[2]?.[0]) : '';
+};

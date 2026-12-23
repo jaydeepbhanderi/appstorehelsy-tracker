@@ -35,7 +35,7 @@
 //         without it, miss: checks in a row without it (one a day), mt: ms of the latest of them }
 //   meta  { k, v: JSON }
 import { signedIn } from './logins.mjs';
-import { APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
+import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
 const FRESH = DAY; // a list is asked for again after 24 hours
@@ -109,7 +109,8 @@ async function free(env, now) {
   if (+busy.results[0]?.v > now) throw fail('busy');
   if (n.results[0].n >= PER_HOUR) throw fail('many');
 }
-// Details of apps: Map id -> { ...detailsOf(), acc: its account, cc: the country that showed it }. want: [[id, [countries to
+// Details of apps: Map id -> { ...detailsOf(), acc: its account, dc: the country that account is from ('' = Google gives none;
+// play.mjs countryOf: nothing else of its address is kept), cc: the country that showed the app }. want: [[id, [countries to
 // ask, the first one that shows it counts]], ...]
 async function details(ask, want, fields = FIELDS, each = null) {
   const out = new Map();
@@ -120,14 +121,14 @@ async function details(ask, want, fields = FIELDS, each = null) {
     const jobs = Object.entries(by).flatMap(([cc, l]) => Array.from({ length: Math.ceil(l.length / 100) }, (_, i) => [cc, l.slice(i * 100, i * 100 + 100)]));
     await Promise.all(
       jobs.map(async ([cc, l]) => {
-        const got = await ask('Ws7gDc', '/store/apps/details', cc, l.map((id) => detailsCall(id, fields)));
+        const got = await ask('Ws7gDc', '/store/apps/details', cc, l.map((id) => detailsCall(id, [...fields, ADDRESS])));
         // (an answer about no app at all is trouble at Google, not the news that all of them are gone)
         if (!got.size) throw fail('google', 'empty answer');
         l.forEach((id, i) => {
           const d = got.get(i + 1);
           const x = d && detailsOf(d);
           if (!x) return;
-          out.set(id, { ...x, acc: accountOf(d), cc });
+          out.set(id, { ...x, acc: accountOf(d), dc: devCountryOf(d), cc });
           each?.(id, d);
         });
       }),
@@ -166,7 +167,10 @@ const putList = (env, k, t, v) => env.DB.prepare('INSERT INTO lists (k, t, v) VA
 // count is taken: others would have a part of the day. A count of the evening is made again by the night's (ct: ms of the
 // latest count); after that one only a late app's count changes the day.
 export function countApp(a, { n, ...x }, now) {
+  // (an answer without the address says nothing new about the account's country)
+  const dc = x.dc || a.dc;
   Object.assign(a, x);
+  if (dc) a.dc = dc;
   for (const k of ['miss', 'gone', 'mt']) delete a[k];
   if (n == null) return a;
   a.m = n;
@@ -181,7 +185,8 @@ export function countApp(a, { n, ...x }, now) {
 }
 // A known app that Google Play did not show now -> the app with it (one check a day counts).
 const missed = (a, now) => (now - (a.mt ?? 0) < 20 * HOUR ? a : { ...a, miss: (a.miss || 0) + 1, gone: a.gone ?? now, mt: now });
-// An app for the page: n = total installs, d / e / w / gr = its daily numbers (numbersOf in play.mjs; e: 1 = estimate), ro: 0 =
+// An app for the page: dc = the country of its developer's Play Console account ('' = Google Play gives none, left out = not
+// read yet), n = total installs, d / e / w / gr = its daily numbers (numbersOf in play.mjs; e: 1 = estimate), ro: 0 =
 // doubtful release date, f: 1 = in-app purchases, 2 = ads, gone: { at: ms of the first check without it, sure: 1 = removed },
 // then the numbers are its last ones.
 export function row(id, a, today) {
@@ -191,6 +196,7 @@ export function row(id, a, today) {
     t: a.t,
     dev: a.dev,
     ...(a.acc ? { acc: a.acc } : {}),
+    ...(a.dc != null ? { dc: a.dc } : {}),
     g: a.g,
     ...(a.gm ? { gm: 1 } : {}),
     ic: a.ic,

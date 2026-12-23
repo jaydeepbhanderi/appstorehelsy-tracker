@@ -33,6 +33,8 @@
 //   ld  = a gone app's last known installs a day: the average of its last 7 days with a value in its daily history
 //         (data/series.json, the same numbers as its chart). Left out for other apps.
 //   ldn = the number of those days when it had fewer than 7 (left out at 7).
+//   dc  = the country of the developer's Play Console account, two letters (data/dev-country.json, scripts/country.mjs); ''
+//         when Google Play gives none. Left out while it has not been read yet.
 // Per app and topic: fd = when the tracker found it in the topic (ms), via = how, base = found by the topic's first
 // run (not counted as "found today"), fl = rule flags (also-vault, ...), sr = search ranks of the topic's rank term.
 import fs from 'node:fs';
@@ -638,6 +640,15 @@ for (const T of allTopics) {
     track,
   });
 }
+
+// ---- The country of each app's developer (a damaged or missing file: the page shows no countries, everything else as usual)
+let devCountry = null;
+try {
+  devCountry = read('data/dev-country.json', null)?.a;
+} catch (e) {
+  console.log(`::warning::data/dev-country.json is damaged (${e.message.split('\n')[0]}): the page shows no countries until the next run reads them again.`);
+}
+if (devCountry && typeof devCountry === 'object') for (const f of Object.values(files)) for (const x of f.apps) if (typeof devCountry[x.id] === 'string') x.dc = devCountry[x.id];
 
 const site = path.join(ROOT, 'site');
 fs.mkdirSync(path.join(site, 't'), { recursive: true });

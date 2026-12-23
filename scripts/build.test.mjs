@@ -97,6 +97,23 @@ test('build: the card shows the average of the last 3 bars of the chart (d1), "f
   }
 });
 
+test("build: the country of each app's developer (dc): '' when Google Play gives none, left out while it is not read; no file or a damaged one changes nothing else", () => {
+  const dir = mkRoot();
+  try {
+    const dc = () => ['com.ai.gallery.android', 'x.first', 'x.stall'].map((id) => build(dir).card(id).dc);
+    const file = path.join(dir, 'data/dev-country.json');
+    assert.deepEqual(dc(), [undefined, undefined, undefined]);
+    fs.writeFileSync(file, JSON.stringify({ v: 1, day: '2026-12-19', a: { 'com.ai.gallery.android': 'in', 'x.first': '' } }));
+    assert.deepEqual(dc(), ['in', '', undefined]);
+    for (const bad of ['{"v":1,', '{"a":"in"}', 'null']) {
+      fs.writeFileSync(file, bad);
+      assert.deepEqual(dc(), [undefined, undefined, undefined]);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('build: a topic file with "first": the extras are marked (x: 1) for the page, in a daily topic and in a one-time look; a look is judged by the rules of today', () => {
   const dir = mkRoot();
   try {
