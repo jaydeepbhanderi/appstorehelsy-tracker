@@ -994,3 +994,93 @@ test("page: the analysis writes every name as text; a topic's and all topics' ta
   assert.deepEqual(['United States', 'Singapore', 'India'].map(row), ['United States 70% 2', 'Singapore 24% 3', 'India 2.3% 12']);
   assert.match(text(c('aiAll()[0]')), /^United States leads 1 of your 1 topics By daily installs\. India has the most apps: 12 of 21\.$/);
 });
+
+// ---- Topic requests: the other people of the panel ask the owner for a new topic (cloudflare/logins.mjs keeps them).
+const q = vm.createContext({ body: new Set(), kept: new Map(), localStorage: null });
+q.document = { body: { classList: { contains: (x) => q.body.has(x) } } };
+q.localStorage = { getItem: (k) => q.kept.get(k) ?? null, setItem: (k, v) => q.kept.set(k, v) };
+vm.runInContext(
+  [
+    "let RT={t:'gallery',s:'',app:''},TI={topics:[]},QAL=false,QE='',AQ=null,AF={name:'',note:''};",
+    ...['esc', 'MON', 'p2', 'when', 'plural', 'DAY', 'ls', 'store', 'XI', 'OKI', 'dHead', 'clean', 'cpl', 'OKT', 'OKS', 'isOwn', 'askK', 'askN', 'askT', 'askSt', 'askW', 'ASKC', 'askChip', 'askList', 'RQI', 'listed', 'askNotes', 'askSeen', 'askHtml', 'askMine', 'askCheck', 'rqHtml'].map(decl),
+    lines.slice(lines.findIndex((l) => l.startsWith('const chMsg=')), lines.indexOf('};', lines.findIndex((l) => l.startsWith('const chMsg='))) + 1).join('\n'),
+  ].join('\n'),
+  q
+);
+const Q = (code) => vm.runInContext(code, q);
+// a request: [id, asked, email, name, note, 0 waits | 1 being added | 2 not added, answered, topic]
+const wish = (id, name, st = 0, o = {}) => [id, o.t ?? Date.now() - 36e5, o.by ?? '', name, o.note ?? '', st, o.t1 ?? (st ? Date.now() - 6e4 : 0), o.topic ?? ''];
+const asked = (rows, owner = false) => { q.rows = rows; q.body = new Set([owner ? 'own' : 'mem']); q.kept = new Map(); Q("AQ=rows;QAL=false;QE='';RT={t:'gallery',s:'',app:''};TI={topics:[{id:'gallery',label:'Gallery'},{id:'video-player',label:'video player'}]}"); };
+
+test('page: a request of a topic: waits, is being added, is in the panel (also under a like name), or was not added', () => {
+  const at = (r) => { q.r = r; return [Q('askSt(r)'), text(Q('askChip(r)')), Q('askW(r)')]; };
+  asked([]);
+  assert.deepEqual(at(wish('a', 'PDF reader')), ['wait', 'Waiting', true]);
+  assert.deepEqual(at(wish('a', 'PDF reader', 1, { topic: 'pdf-reader' })), ['on', 'Being added', false]);
+  assert.deepEqual(at(wish('a', 'PDF reader', 2)), ['no', 'Not added', false]);
+  // there by the topic's id (the owner gave it another name), by its name, or by one that is written a little differently
+  for (const r of [wish('a', 'Movies', 1, { topic: 'video-player' }), wish('a', 'GALLERY'), wish('a', 'Video Players app'), wish('a', 'video-player', 2)]) assert.deepEqual(at(r), ['in', 'Added', false], r[3]);
+  assert.deepEqual([at(wish('a', 'Galleria'))[0], at(wish('a', 'app'))[0], at(wish('a', 'Player'))[0]], ['wait', 'wait', 'wait']);
+  // not there after 3 hours: the owner has to look again; the person who asked still reads "Being added"
+  const late = wish('a', 'PDF reader', 1, { t1: Date.now() - 4 * 36e5, topic: 'pdf-reader' });
+  assert.deepEqual(at(late), ['on', 'Being added', false]);
+  asked([], true);
+  assert.deepEqual(at(late), ['late', 'Not in the panel yet', true]);
+});
+
+test('page: what can be asked for: a name as the tracker takes it, not what is there or waits already', () => {
+  asked([wish('a', 'PDF reader'), wish('b', 'Compass', 2)]);
+  const m = (name) => { q.name = name; return Q('AF.name=name,askCheck()'); };
+  for (const x of ['', ' x ', 'n'.repeat(41)]) assert.equal(m(x), 'Use 2–40 characters.');
+  assert.match(m('a, b'), /not allowed/);
+  assert.match(m('<b>x</b>'), /not allowed/);
+  assert.equal(m('?!'), 'Use at least one letter or number.');
+  assert.equal(m('video  players'), 'This topic is in the panel already: “video player”.');
+  assert.equal(m('pdf Readers'), 'You asked for this one already. It is waiting for the admin.');
+  for (const x of ['Compass', 'QR & barcode scanner', 'કેલેન્ડર', 'n'.repeat(40)]) assert.equal(m(x), '', x);
+});
+
+test('page: the owner is told what waits; the others get the answers, once', () => {
+  const notes = () => J(Q('askNotes()')).map(text);
+  asked([wish('a', 'PDF reader', 0, { by: 'friend@example.com', t: new Date(2026, 11, 23, 9, 5).getTime() })], true);
+  assert.deepEqual(notes(), ['Topic request: PDF reader friend@example.com · 23 Dec, 09:05 See the request']);
+  asked(['A1', 'B2', 'C3', 'D4', 'E5'].map((n) => wish(n, n, 0, { by: 'x@example.com' })), true);
+  assert.deepEqual(notes(), ['5 topic requests A1, B2, C3 and 2 more See the requests']);
+  asked([wish('a', 'PDF reader', 1, { topic: 'pdf-reader' }), wish('b', 'Compass', 2), wish('c', 'Gallery')], true);
+  assert.deepEqual(notes(), []);
+  // the others: nothing while it waits or is being added
+  asked([wish('a', 'PDF reader'), wish('b', 'Compass', 1)]);
+  assert.deepEqual(notes(), []);
+  asked([wish('a', 'Video player', 1, { topic: 'video-player' }), wish('b', 'Compass', 2), wish('c', 'Old one', 2, { t: Date.now() - 40 * DAY, t1: Date.now() - 15 * DAY })]);
+  assert.deepEqual(notes(), ['The topic you asked for is here: video player . Open it', 'Compass : the admin did not add this topic for now.']);
+  // closed, or its topic opened: not shown again; a new answer is
+  Q("askSeen('b no')");
+  Q("RT.t='video-player'");
+  assert.deepEqual(notes(), []);
+  Q("RT.t='gallery'");
+  assert.deepEqual(notes(), []);
+  Q("TI.topics.push({id:'compass',label:'Compass'})");
+  assert.deepEqual(notes(), ['The topic you asked for is here: Compass . Open it']);
+});
+
+test("page: the requests' dialogs write every name, note and email as text", () => {
+  const X = '"><img src=x onerror=1>';
+  asked([wish(X, X, 0, { by: X, note: X }), wish('b' + X, X, 2, { by: X, note: X }), wish('c', X, 1, { by: X, note: X })], true);
+  const own = Q('rqHtml()');
+  assert.match(text(own), /Topic requests Waiting for you \(1\) .+ Add topic .+ Not now .+ Answered .+ Not added .+ Undo .+ Being added .+ Undo/);
+  asked([wish(X, X, 0, { note: X }), wish('v', 'Video player', 2)]);
+  Q(`AF={name:'${X}',note:'</textarea>${X}'}`);
+  const mine = Q("askHtml({k:'ask'})"), sent = Q(`askHtml({k:'ask',sent:'${X}'})`);
+  for (const h of [own, Q('askNotes().join("")'), mine, sent]) assert.doesNotMatch(h, /<img|"">|<\/textarea>"/);
+  assert.match(text(mine), /Request a topic .+ Send request Your requests .+ Waiting Sent .+ Video player Added Sent .+ Open video player$/);
+  assert.doesNotMatch(sent, /<form/);
+  // the owner's empty list, and one that could not be loaded
+  asked([], true);
+  assert.match(text(Q('rqHtml()')), /No requests yet/);
+  Q("AQ='err'");
+  assert.match(text(Q('rqHtml()')), /Could not load/);
+  assert.match(text(Q('askMine()')), /could not be loaded/);
+  Q('AQ=null');
+  assert.match(text(Q('rqHtml()')), /Loading/);
+  assert.equal(Q('askMine()'), '');
+});

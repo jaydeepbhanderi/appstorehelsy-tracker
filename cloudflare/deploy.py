@@ -4,7 +4,7 @@
   CF_EMAIL=... CF_KEY=... OWNER=<email that sees the lists> python3 -I cloudflare/deploy.py logins
   CF_EMAIL=... CF_KEY=...                                    python3 -I cloudflare/deploy.py search
 
-logins  the owner's "Logins" and "Activity" lists (cloudflare/logins.mjs), at /logins* of the panel
+logins  the owner's "Logins" and "Activity" lists and the topic requests (cloudflare/logins.mjs), at /logins* of the panel
 search  the panel's Search and the account pages (cloudflare/search.mjs), at /search* of the panel
 
 It reads the program's files from the folder above its own. Makes, when they are not there: the program's tables (a D1
@@ -26,7 +26,9 @@ TABLES = """CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, t INTEGER NO
 CREATE INDEX IF NOT EXISTS logins_t ON logins (t);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER);
 CREATE TABLE IF NOT EXISTS used (day TEXT NOT NULL, email TEXT NOT NULL, type TEXT NOT NULL, name TEXT NOT NULL, clicks INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, PRIMARY KEY (day, email, type)) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS opened (day TEXT NOT NULL, email TEXT NOT NULL, type TEXT NOT NULL, app TEXT NOT NULL, title TEXT NOT NULL, n INTEGER NOT NULL, t1 INTEGER NOT NULL, PRIMARY KEY (day, email, type, app)) WITHOUT ROWID;"""
+CREATE TABLE IF NOT EXISTS opened (day TEXT NOT NULL, email TEXT NOT NULL, type TEXT NOT NULL, app TEXT NOT NULL, title TEXT NOT NULL, n INTEGER NOT NULL, t1 INTEGER NOT NULL, PRIMARY KEY (day, email, type, app)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS asks (id TEXT PRIMARY KEY, t INTEGER NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, note TEXT NOT NULL, st INTEGER NOT NULL, t1 INTEGER NOT NULL, topic TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS asks_email ON asks (email, t);"""
 SEARCH_TABLES = """CREATE TABLE IF NOT EXISTS lists (k TEXT PRIMARY KEY, t INTEGER NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS lists_t ON lists (t);
 CREATE TABLE IF NOT EXISTS apps (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;

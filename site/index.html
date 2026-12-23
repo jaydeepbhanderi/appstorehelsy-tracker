@@ -36,10 +36,15 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .acct{position:relative;flex:none}
 .av{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--zone2);color:var(--ink2);font:650 13px/1 inherit;font-family:inherit;cursor:pointer}
 .av:hover,.av[aria-expanded=true]{border-color:var(--hov);background:#fff;color:var(--ink)}
+/* the owner's: how many topic requests wait */
+.av{position:relative}
+.av i,.acb i{display:inline-block;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#dc2626;color:#fff;font:600 10.5px/16px Inter,system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center}
+.av i{position:absolute;top:-6px;right:-6px;box-shadow:0 0 0 2px #fff}
 .acm{position:absolute;right:0;top:calc(100% + 6px);z-index:40;box-sizing:border-box;width:264px;max-width:calc(100vw - 28px);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);font-size:12.5px;line-height:1.45;color:var(--mut)}
 .acm p{margin:0 0 8px}.acb+p{margin-top:8px}.acm p:last-child{margin-bottom:0}
 .acm b{display:block;color:var(--ink);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
-.acb{display:flex;flex-wrap:wrap;gap:8px}
+.acb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acb .btn{justify-content:center;padding:0 6px}#bRq{grid-column:1/-1}
 .acb [hidden]{display:none}
 /* Logins (the owner's list): people, then every login by day */
 .lg h4{font-size:13px;font-weight:600;margin:16px 0 4px}
@@ -106,10 +111,11 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .mode a:hover{background:rgba(255,255,255,.75)}
 .mode a[aria-current]{background:var(--acc);color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.35)}
 @media(forced-colors:active){.mode a[aria-current]{border:2px solid}}
-body:is(.mk,.sx) :is(.tprow,#bNew,#bMan),body.mk #tabs,body:not(.mk) :is(#mtabs,#mkrow),body.sx #q,body:not(.sx) #srow{display:none}
+body:is(.mk,.sx) :is(.tprow,#bNew,#bMan,#bAsk),body.mk #tabs,body:not(.mk) :is(#mtabs,#mkrow),body.sx #q,body:not(.sx) #srow{display:none}
 body.mk .hd{padding-block:12px 6px}
-/* New topic, Manage and the requests are the owner's (body.own: see account()) */
-body:not(.own) :is(#bNew,#bMan,#pend,.oba){display:none}
+/* New topic, Manage and the requests to the tracker are the owner's (body.own: see account()); everybody else can ask the owner for a topic
+   (body.mem) */
+body:not(.own) :is(#bNew,#bMan,#pend,.oba),body:not(.mem) #bAsk{display:none}
 /* Colours of the Market's cards and of the list tabs: --k the colour, --kt its light tint, --kd text on that tint */
 .k-blue{--k:#2563eb;--kt:#e5edfe;--kd:#1d4ed8}.k-violet{--k:#7c3aed;--kt:#efe9fe;--kd:#6d28d9}.k-teal{--k:#0d9488;--kt:#d9f5f0;--kd:#0f766e}
 .k-orange{--k:#ea580c;--kt:#ffeddc;--kd:#b93c0a}.k-green{--k:#12913f;--kt:#dff7e7;--kd:#0f7033}.k-pink{--k:#db2777;--kt:#fde8f2;--kd:#be185d}
@@ -671,6 +677,10 @@ a.lfg:hover .lply{background:rgba(15,23,42,.85)}
 .nt.warn{border-left-color:var(--dn)}
 .nt.ok{border-left-color:var(--up);padding-block:4px}
 .nt>span{flex:1 1 240px}
+/* a topic request waits for the owner */
+.nt.rqn{gap:8px 12px;padding:9px 10px 9px 12px;border-color:#fde68a;border-left-color:#d97706;background:#fffbeb}
+.nt.rqn>svg{flex:none;color:#b45309}
+.nt.rqn b{font-weight:600}.nt.rqn small{display:block;color:var(--tmut);font-size:12.5px;margin-top:1px}
 .nt [data-n=dx]{width:26px;height:26px;padding:0;border-color:transparent;box-shadow:none;color:var(--mut)}
 .nt [data-n=dx]:hover{color:var(--ink)}
 #notice:has(.ok+.ok){gap:4px}
@@ -692,7 +702,8 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 .dlf .sp0{margin-right:auto}
 .fld{margin:0 0 16px;padding:0;border:0}
 .fld>label,.fld>legend{display:block;font-size:13px;font-weight:600;margin:0 0 3px;padding:0;color:var(--ink)}
-.fld input{width:100%}
+.fld input,.fld textarea{width:100%}
+.fld textarea{display:block;height:auto;min-height:74px;padding:7px 10px;line-height:1.45;resize:vertical}
 .opt{font-weight:400;color:var(--mut);margin-left:4px;font-size:12px}
 .hint{font-size:12px;color:var(--mut);margin:0 0 6px;line-height:1.4}
 .err{font-size:12px;color:var(--bad);margin:4px 0 0}
@@ -718,6 +729,15 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 .tb{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;line-height:16px}
 .tb.d{background:#dcfce7;color:#166534}
 .tb.o{background:var(--zone2);color:var(--ink2)}
+.tb.q{background:#fef3c7;color:#92400e}
+.tb.b{background:#dbeafe;color:#1e40af}
+/* Topic requests: what was asked for, in the person's words */
+.qs h4{font-size:13px;font-weight:600;margin:20px 0 6px}.qs h4:first-of-type{margin-top:0}.qs>.btn{margin-top:10px}
+.qs .mi p{margin:5px 0 0;color:var(--ink2);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.qs .mi b,.qs .mi small{overflow-wrap:anywhere}
+.qs .err{margin:0 0 12px}
+#akf .btn.pri{height:34px;padding:0 16px}#akl:not(:empty){margin-top:20px;padding-top:16px;border-top:1px solid var(--line2)}
+.rqf{margin:0 0 16px;padding:10px 12px;border:1px solid #fde68a;border-radius:8px;background:#fffbeb;font-size:13px;line-height:1.45;color:var(--ink2);overflow-wrap:anywhere}.rqf b{color:var(--ink);font-weight:600}
 .done{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px}
 .done svg{flex:none;color:var(--up);margin-top:1px}
 .done p{margin:0;color:var(--ink2)}
@@ -775,7 +795,7 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 }
 @media(max-width:519px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:900px){#sub{order:3;flex-basis:100%;padding:0;border:0}}
-@media(max-width:380px){#bNew .nw{display:none}.lt2 a{padding:0 6px 0 4px;gap:4px;font-size:12.5px}.lt2 svg{width:16px;height:16px}.mkind .ic{width:30px;height:30px}}
+@media(max-width:380px){:is(#bNew,#bAsk) .nw{display:none}.lt2 a{padding:0 6px 0 4px;gap:4px;font-size:12.5px}.lt2 svg{width:16px;height:16px}.mkind .ic{width:30px;height:30px}}
 @media(max-width:350px){.lt2 svg{display:none}.lt2 a{padding:0 6px}.mcs .mc{padding:0 9px 0 4px}.mcg a{column-gap:6px;font-size:12px}.mcg .ic{width:28px;height:28px}}
 @media(max-width:400px){.hact .btn{padding:0 8px;gap:5px}#bMan svg{display:none}.brand{gap:8px}.dlf .cl2,.nlo{display:none}}
 @media(min-width:401px){.nso{display:none}}
@@ -896,7 +916,7 @@ body.aio main{padding-bottom:96px}
 <div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h1>PlayStoreSPY</h1></div>
 <nav class="mode" id="mode" aria-label="Main"><a href="#" data-m="t"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Topics</a><a href="#market" data-m="m"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11.5l4-4 2.7 2.7L14 5"/><path d="M10.2 5H14v3.8"/></svg>Market</a><a href="#search" data-m="s"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg>Search</a></nav>
 <p id="sub">Google Play · loading…</p>
-<div class="hact"><button type="button" class="btn nt0" id="bNew" aria-label="New topic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span>New<span class="nw"> topic</span></span></button><button type="button" class="btn" id="bMan"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>Manage</button><div class="acct" id="acct" hidden><button type="button" class="av" id="bAcc" aria-expanded="false" aria-controls="acm"></button><div class="acm" id="acm" hidden></div></div></div>
+<div class="hact"><button type="button" class="btn nt0" id="bNew" aria-label="New topic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span>New<span class="nw"> topic</span></span></button><button type="button" class="btn" id="bMan"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>Manage</button><button type="button" class="btn nt0" id="bAsk" aria-label="Request topic" title="Ask the admin of this panel for a new topic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span>Request<span class="nw"> topic</span></span></button><div class="acct" id="acct" hidden><button type="button" class="av" id="bAcc" aria-expanded="false" aria-controls="acm"></button><div class="acm" id="acm" hidden></div></div></div>
 </div>
 <div class="w tprow"><nav class="topics" id="topics" aria-label="Topics"></nav><div id="pend" aria-live="polite"></div></div>
 <div class="w mkrow" id="mkrow">
@@ -1106,19 +1126,27 @@ async function account(){
  if(!m){UC.clear();UO.clear();return}
  const b=$('bAcc'),p=$('acm'),show=on=>{p.hidden=!on;b.setAttribute('aria-expanded',String(on))};
  b.textContent=m[0].toUpperCase();b.title=m;b.setAttribute('aria-label','Signed in as '+m);
- p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><div class="acb"><button type="button" class="btn" id="bLog" title="Who logged in to this panel, and when" hidden>Logins</button><button type="button" class="btn" id="bUse" title="Who clicked how much here, and which types of apps they looked at" hidden>Activity</button><button type="button" class="btn" id="bCdn" title="What this panel uses on BunnyCDN, and what it costs" hidden>Storage &amp; cost</button><a class="btn" href="/cdn-cgi/access/logout">Log out</a></div><p>Log out also ends your login on the other panels.</p><p>Logins, clicks and opened apps are recorded for the owner of this panel.</p>`;
+ p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><div class="acb"><button type="button" class="btn" id="bRq" title="New topics that the other people of this panel asked for" hidden>Topic requests</button><button type="button" class="btn" id="bLog" title="Who logged in to this panel, and when" hidden>Logins</button><button type="button" class="btn" id="bUse" title="Who clicked how much here, and which types of apps they looked at" hidden>Activity</button><button type="button" class="btn" id="bCdn" title="What this panel uses on BunnyCDN, and what it costs" hidden>Storage &amp; cost</button><a class="btn" href="/cdn-cgi/access/logout">Log out</a></div><p>Log out also ends your login on the other panels.</p><p>Logins, clicks and opened apps are recorded for the owner of this panel.</p>`;
  $('acct').hidden=false;
  b.onclick=()=>show(p.hidden);
+ $('bRq').onclick=()=>{b.focus();show(false);dOpen({k:'rq'});asksLoad()};
  $('bLog').onclick=()=>{b.focus();show(false);dOpen({k:'log'});logLoad()};
  $('bUse').onclick=()=>{b.focus();show(false);dOpen({k:'use'});useLoad()};
  $('bCdn').onclick=()=>{b.focus();show(false);dOpen({k:'cdn'});cdnLoad()};
  $('acct').addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();e.preventDefault();show(false);b.focus()}});
  document.addEventListener('pointerdown',e=>{if(!p.hidden&&!$('acct').contains(e.target))show(false)},{passive:true});
- // "Logins", "Activity", "Storage & cost", New topic and Manage: for the owner only (cloudflare/logins.mjs knows who that is). Remembered in this
- // browser, so that the buttons are there at once the next time.
- try{const r=await ask('logins.json?me',{cache:'no-store'});if(r.ok){const o=(await r.json()).owner===true;$('bLog').hidden=$('bUse').hidden=$('bCdn').hidden=!o;document.body.classList.toggle('own',o);ls.set('pt-own',o?'1':'')}}catch{}
+ // "Logins", "Activity", "Storage & cost", "Topic requests", New topic and Manage: for the owner only (cloudflare/logins.mjs knows who that is).
+ // "Request topic": for everybody else. Remembered in this browser, so that the buttons are there at once the next time.
+ // asks: the requests that wait for the owner, or how many this person made; not there: that program does not keep requests.
+ try{
+  const r=await ask('logins.json?me',{cache:'no-store'});if(!r.ok)return;
+  const j=await r.json(),o=j.owner===true,q=Number.isInteger(j.asks);
+  $('bLog').hidden=$('bUse').hidden=$('bCdn').hidden=!o;$('bRq').hidden=!o||!q;
+  document.body.classList.toggle('own',o);document.body.classList.toggle('mem',!o&&q);ls.set('pt-own',o?'1':'');ls.set('pt-mem',!o&&q?'1':'');
+  if(q){QON=true;if(j.asks)asksLoad()}
+ }catch{}
 }
-document.body.classList.toggle('own',ls.get('pt-own')==='1');
+document.body.classList.toggle('own',ls.get('pt-own')==='1');document.body.classList.toggle('mem',ls.get('pt-mem')==='1');
 // ---- What this person clicks and looks at here, for the owner's "Activity" (cloudflare/logins.mjs adds it up per day).
 // Counted: clicks on links, buttons and apps, for the type of apps that was then on the screen (a topic, a Market category or Search),
 // and the apps opened. Never what is typed. Sent about every 20 seconds while there is something new, and when the page is left.
@@ -1170,7 +1198,7 @@ async function usend(){
 document.addEventListener('click',e=>{
  // (not in the owner's lists themselves; a click on a label comes a second time, from its box)
  const x=e.target,l=x.closest?.('label');
- if(!e.isTrusted||UON===false||['log','use','cdn'].includes(DV?.k)||l?.control&&x!==l.control||!x.closest?.('a,button,input,select,summary,tr[data-h]'))return;
+ if(!e.isTrusted||UON===false||['log','use','cdn','rq'].includes(DV?.k)||l?.control&&x!==l.control||!x.closest?.('a,button,input,select,summary,tr[data-h]'))return;
  if(UP)usee(); // the click before this one: for the screen it opened
  UP++;setTimeout(usee,80);
 },true);
@@ -3256,6 +3284,7 @@ function notice(){
   if(p.res)return h.push(`<div class="nt warn"><span><b>${esc(p.name)}</b> (${esc(ACT[p.a])}) was not done: ${esc(p.why)}${p.issue!=null&&repo()?` <a href="${esc(issueUrl(p.issue))}" target="_blank" rel="noopener">The request on GitHub ↗</a>`:''}</span>${x}</div>`);
   h.push(`<div class="nt ok"><span>${esc(DW[p.a](p.name))}${p.a==='add'&&tinfo(p.id)&&p.id!==RT.t?` <a href="#${esc(p.id)}">Open it</a>`:''}</span>${x}</div>`);
  });
+ h.unshift(...askNotes());
  const html=h.join('');
  if($('notice').innerHTML!==html)$('notice').innerHTML=html;
 }
@@ -3608,7 +3637,9 @@ function pendRow(){
 
 // ---- Panels: New topic, Manage, an action's confirmation, and the GitHub hand-off. One modal dialog (Esc closes it).
 const dlg=$('dlg');
-let DV=null,opener=null,openerSel=null,NT={name:'',search:'',must:'',exclude:'',track:'once'},ntTried=false,ntWarned='',downOut=false;
+// (NT.ask: the topic request that is being added, its id)
+const NT0=()=>({name:'',search:'',must:'',exclude:'',track:'once',ask:''});
+let DV=null,opener=null,openerSel=null,NT=NT0(),ntTried=false,ntWarned='',downOut=false;
 function dOpen(v){
  // The opener can be redrawn while the panel is open (the one-time banner after a request): focus then goes to the
  // banner's first button, the open topic's tab or Manage.
@@ -3618,13 +3649,13 @@ function dOpen(v){
 // keep = redraw with new data (focus stays where it is).
 function dRender(keep){
  const v=DV;if(!v)return;
- const a=document.activeElement,fid=keep&&a&&dlg.contains(a)?a.id||a.dataset?.dact+'|'+a.dataset?.t:'';
- dlg.classList.toggle('wide',v.k==='man'||v.k==='use');
+ const a=document.activeElement,at=(k,v)=>`[data-${k}="${CSS.escape(v??'')}"]`,fs=!keep||!a||!dlg.contains(a)?'':a.id?'#'+CSS.escape(a.id):a.dataset?.dact?at('dact',a.dataset.dact)+at('t',a.dataset.t):a.dataset?.rq?at('rq',a.dataset.rq)+(a.dataset.id?at('id',a.dataset.id):''):'';
+ dlg.classList.toggle('wide',['man','use','rq'].includes(v.k));
  const y=keep?dlg.querySelector('.dlb')?.scrollTop:0;
- $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():v.k==='use'?useHtml():v.k==='cdn'?cdnHtml():doneHtml(v);
+ $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():v.k==='use'?useHtml():v.k==='cdn'?cdnHtml():v.k==='ask'?askHtml(v):v.k==='rq'?rqHtml():doneHtml(v);
  if(y)dlg.querySelector('.dlb').scrollTop=y;
- if(keep){const f=fid&&(document.getElementById(fid)||dlg.querySelector(`[data-dact="${CSS.escape(fid.split('|')[0])}"][data-t="${CSS.escape(fid.split('|')[1]||'')}"]`));(f||$('dlgT'))?.focus({preventScroll:true});return}
- (v.k==='new'?$('nt-name'):$('dlgT'))?.focus();
+ if(keep){(fs&&dlg.querySelector(fs)||$('dlgT'))?.focus({preventScroll:true});return}
+ (v.k==='new'?$('nt-name'):v.k==='ask'?$('akm')||(AQ?.length?$('dlgT'):$('ak-name')):$('dlgT'))?.focus();
 }
 const dHead=t=>`<div class="dlh"><h3 id="dlgT" tabindex="-1">${t}</h3><button type="button" class="x" data-dx aria-label="Close">${XI}</button></div>`;
 // Logins: who logged in to this panel, and when (cloudflare/logins.mjs, the owner only). LG: null while it loads, 'err', or
@@ -3772,11 +3803,122 @@ ${gb?`<li>Bunny's price: ${usd(gb)} per GB a month (Standard storage, one region
 ${tr?`<li>Traffic is billed apart from storage, by the GB. ${esc(bsz(tr.b))} is what Bunny counted for this panel (${esc(span)}); this number does not update by itself. Cloudflare keeps copies of the app icons and of the page's code, so Bunny has less to send.</li>`:''}
 <li>This is this panel's part only, not the bill of your whole Bunny account.</li></ul>`);
 }
+// Topic requests: everybody who is not the owner can ask for a new topic; the owner sees who asked for what, adds it or not, and the person
+// sees the answer (cloudflare/logins.mjs keeps them, never the public repository). QON: that program is there. AQ: null while it loads, 'err', or
+// [[id, ms, email ('' for the person's own), name, note, 0 waits | 1 is being added | 2 not added, ms of the answer, topic id], …].
+// AF: what is being written, QAL: all answered ones are shown, QE: what did not work just now, QAT: when the list was last asked for, QW: how
+// many answers are being saved, QB: changes with everything that was saved.
+let QON=false,AQ=null,AF={name:'',note:''},QAL=false,QE='',QAT=0,QW=0,QB=0;
+const isOwn=()=>document.body.classList.contains('own');
+// The topic of a request once it is in the panel: by its id, else by the name that was asked for ("PDF Readers app" is "PDF reader").
+const askK=n=>String(n??'').toLowerCase().replace(/\bapps?\b/g,'').replace(/[^\p{L}\p{M}\p{N}]+/gu,'').replace(/s$/,'');
+const askN=n=>{const k=askK(n);return k?(TI?.topics||[]).find(t=>askK(t.label)===k):null};
+const askT=r=>(TI?.topics||[]).find(t=>t.id===r[7])||askN(r[3]);
+// 'in' = in the panel, 'no' = not added, 'on' = being added; 'wait': the owner has to answer. Also when it was being added more than 3
+// hours ago and is not there ('late': the request on GitHub was not sent, or refused).
+const askSt=r=>askT(r)?'in':r[5]===2?'no':r[5]===1?(isOwn()&&Date.now()-r[6]>3*36e5?'late':'on'):'wait';
+const askW=r=>['wait','late'].includes(askSt(r));
+const ASKC={wait:['q','Waiting'],late:['q','Not in the panel yet'],on:['b','Being added'],in:['d','Added'],no:['o','Not added']};
+const askChip=r=>{const[c,t]=ASKC[askSt(r)];return `<span class="tb ${c}">${t}</span>`};
+const askList=()=>Array.isArray(AQ)?AQ:[];
+async function asksLoad(){
+ const k=QB;let x='err';QAT=Date.now();
+ try{const r=await ask('logins/asks.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j?.rows))x=j.rows.filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&typeof r[3]==='string'&&Number.isFinite(r[1]))}}catch{}
+ if(QW||k!==QB)return; // (from before something that was saved meanwhile: the list is asked for again after that)
+ if(x!=='err'||!Array.isArray(AQ))AQ=x;
+ askShow();
+}
+// Drawn again where they show: the number on the owner's round button, the notes on the topics' pages, the open dialog (never over what is
+// being written).
+function askShow(){
+ const b=$('bAcc'),n=isOwn()?askList().filter(askW).length:0;
+ for(const e of[b,$('bRq')]){if(!e)continue;e.querySelector('i')?.remove();if(n)e.insertAdjacentHTML('beforeend',`<i>${n>9?'9+':n}</i>`)}
+ b.setAttribute('aria-label',`Signed in as ${b.title}${n?`. ${plural(n,'topic request')} waiting`:''}`);
+ if(TI)notice();
+ if(DV?.k==='rq')dRender(true);else if(DV?.k==='ask'&&$('akl'))$('akl').innerHTML=askMine();
+}
+// Looked at again while the page stays open: the owner for new ones, the others for the answer to theirs.
+function askPoll(ms){if(QON&&Date.now()-QAT>=ms&&(isOwn()||askList().some(r=>['wait','on'].includes(askSt(r)))))asksLoad()}
+const askSend=(url,x)=>ask(url,{method:'POST',body:JSON.stringify(x)});
+const RQI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-6.5L8 20.2v-3.7H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5Z"/><path d="M12 7.6v5.8M9.1 10.5h5.8"/></svg>';
+const listed=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L.at(-1);
+// Notes on the topics' pages. The owner: what waits. The others: the answers of the last two weeks, each until it is closed or its topic opened.
+function askNotes(){
+ if(isOwn()){
+  const W=askList().filter(askW);if(!W.length)return[];
+  const one=W.length===1,N=W.slice(0,3).map(r=>esc(r[3]));
+  return[`<div class="nt rqn">${RQI}<span><b>${one?'Topic request: '+N[0]:W.length+' topic requests'}</b><small>${one?`${esc(W[0][2])} · ${esc(when(W[0][1]))}`:listed(W.length>3?[...N,W.length-3+' more']:N)}</small></span><button type="button" class="btn pri" data-n="rq">${one?'See the request':'See the requests'}</button></div>`];
+ }
+ const seen=store.get('pt-asks',[]),o=[];
+ for(const r of askList()){
+  const s=askSt(r),t=askT(r),k=r[0]+' '+s;
+  if(s!=='in'&&s!=='no'||Date.now()-Math.max(r[1],r[6]||0)>14*DAY||(Array.isArray(seen)&&seen.includes(k)))continue;
+  if(t&&t.id===RT.t){askSeen(k);continue}
+  o.push(`<div class="nt${t?' ok':''}"><span>${t?`The topic you asked for is here: <b>${esc(t.label)}</b>. <a href="#${esc(t.id)}">Open it</a>`:`<b>${esc(r[3])}</b>: the admin did not add this topic for now.`}</span><button type="button" data-n="dx" data-q="${esc(k)}" aria-label="Dismiss this note">${XI}</button></div>`);
+ }
+ return o.slice(0,3);
+}
+const askSeen=k=>{const l=store.get('pt-asks',[]);store.set('pt-asks',[...(Array.isArray(l)?l:[]).filter(x=>x!==k),k].slice(-100))};
+// The others' dialog: ask for a topic, and what became of the earlier requests. v.sent: the name that was sent just now.
+function askHtml(v){
+ return `${dHead('Request a topic')}<div class="dlb qs">${v.sent?`<div class="done" id="akm" tabindex="-1">${OKI}<p><b>Sent: ${esc(v.sent)}</b><br>The admin sees your request in this panel. The answer shows here.</p></div><button type="button" class="btn" data-rq="more">Request another topic</button>`:
+`<p>Is there a type of apps that you want to follow in this panel? Send it to the admin, who can add it as a new topic.</p>
+<form id="akf" novalidate><div class="fld"><label for="ak-name">Topic name</label><input id="ak-name" data-ak="name" value="${esc(AF.name)}" placeholder="e.g. PDF reader" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" aria-describedby="ak-name-e"><p class="err" id="ak-name-e"></p></div>
+<div class="fld"><label for="ak-note">Which apps should it show?<span class="opt">optional</span></label><p class="hint" id="ak-note-h">What these apps do, or the names or Play Store links of a few of them.</p><textarea id="ak-note" data-ak="note" rows="3" maxlength="300" placeholder="e.g. apps that open, read and sign PDF files" aria-describedby="ak-note-h">${esc(AF.note)}</textarea></div>
+<button type="submit" class="btn pri" id="ak-go">Send request</button><p class="err" id="ak-e" role="alert" style="margin:8px 0 0"></p></form>`}<div id="akl">${askMine()}</div></div>`;
+}
+const askMine=()=>AQ==='err'?'<p class="hint">Your earlier requests could not be loaded.</p>':askList().length?`<h4>Your requests</h4><ul class="ml">${AQ.map(r=>{const t=askT(r);return `<li><div class="mi"><b>${esc(r[3])}</b>${askChip(r)}<small>Sent ${esc(when(r[1]))}</small>${r[4]?`<p>${esc(r[4])}</p>`:''}</div>${t?`<div class="ma"><a class="btn" href="#${esc(t.id)}" data-rq="go">Open<span class="sr"> ${esc(t.label)}</span></a></div>`:''}</li>`}).join('')}</ul>`:'';
+// The name as the tracker takes it (the same rules as New topic), and nothing that is there or waits already.
+function askCheck(){
+ const n=clean(AF.name);
+ return cpl(n)<2||cpl(n)>40?'Use 2–40 characters.':!OKT.test(n)?chMsg(n):!/[\p{L}\p{N}]/u.test(n)?'Use at least one letter or number.':askN(n)?`This topic is in the panel already: “${askN(n).label}”.`:askList().some(r=>askSt(r)==='wait'&&askK(r[3])===askK(n))?'You asked for this one already. It is waiting for the admin.':'';
+}
+const askErr=m=>{$('ak-name-e').textContent=m;$('ak-name').setAttribute('aria-invalid',String(!!m))};
+async function askGo(){
+ const m=askCheck(),b=$('ak-go');$('ak-e').textContent='';askErr(m);if(m){$('ak-name').focus();return}if(b.disabled)return;
+ const name=clean(AF.name);b.disabled=true;
+ let s=0;
+ try{s=(await askSend('logins/ask',{name,note:clean(AF.note)})).status}catch{}
+ if(s===200||s===409){QB++;AF={name:'',note:''};if(DV?.k==='ask')dOpen({k:'ask',sent:name});asksLoad();return}
+ if(DV?.k!=='ask'||!$('ak-go'))return;
+ b.disabled=false;$('ak-e').textContent=s===429?'You have many requests waiting. Please wait for the admin\'s answers first.':s===401?'Your login has ended. Copy your text, open the panel again and send it once more.':'That did not work. Please try again in a little while.';
+}
+// The owner's dialog: what waits, then what was answered.
+function rqHtml(){
+ const box=h=>`${dHead('Topic requests')}<div class="dlb qs">${h}</div>`;
+ if(!AQ)return box('<p>Loading…</p>');
+ if(AQ==='err')return box('<p role="alert">Could not load the requests. Close this and try again in a little while.</p>');
+ if(!AQ.length)return box('<p>No requests yet. The other people of this panel have a “Request topic” button at the top right of Topics.</p>');
+ const W=AQ.filter(askW),O=AQ.filter(r=>!askW(r)),b=(k,r,t,c='')=>`<button type="button" class="btn${c}" data-rq="${k}" data-id="${esc(r[0])}">${t}<span class="sr">: ${esc(r[3])}</span></button>`;
+ const row=r=>{const s=askSt(r),t=askT(r);return `<li><div class="mi"><b>${esc(r[3])}</b>${s==='wait'?'':askChip(r)}<small>${esc(r[2])} · ${esc(when(r[1]))}</small>${r[4]?`<p>${esc(r[4])}</p>`:''}</div><div class="ma">${s==='wait'?b('add',r,'Add topic',' pri')+b('no',r,'Not now'):s==='late'?b('add',r,'Add again',' pri')+b('no',r,'Not now'):s==='no'||s==='on'?b('undo',r,'Undo'):t?`<a class="btn" href="#${esc(t.id)}" data-rq="go">Open<span class="sr"> ${esc(t.label)}</span></a>`:''}</div></li>`},ul=L=>`<ul class="ml">${L.map(row).join('')}</ul>`;
+ return box(`${QE?`<p class="err" role="alert">${esc(QE)}</p>`:''}${W.length?`<h4>Waiting for you (${W.length})</h4>${ul(W)}<p class="hint" style="margin-top:8px">“Add topic” opens the New topic form with the name filled in. The person sees your answer in their own login.</p>`:'<p>Nothing is waiting for you.</p>'}
+${O.length?`<h4>Answered</h4>${ul(QAL?O:O.slice(0,8))}${!QAL&&O.length>8?`<button type="button" class="btn" data-rq="all">Show all ${O.length}</button>`:''}`:''}`);
+}
+// The owner's answer (st 0: taken back): shown at once, as it was when it could not be saved.
+async function askAnswer(id,st,topic=''){
+ const r=askList().find(x=>x[0]===id);if(!r)return;
+ const had=r.slice(5);QE='';r.splice(5,3,st,st?Date.now():0,topic);QW++;askShow();
+ let ok=false;try{ok=(await askSend('logins/answer',{id,st,topic})).ok}catch{}
+ QW--;QB++;
+ if(!ok){r.splice(5,3,...had);QE='That could not be saved. Please try again in a little while.';askShow()}
+ if(!QW)asksLoad();
+}
+function askDo(k,id){
+ if(k==='go'){dlg.close();return}
+ if(k==='more'){dOpen({k:'ask'});return}
+ if(k==='all'){QAL=true;dRender(true);return}
+ const r=askList().find(x=>x[0]===id);if(!r)return;
+ if(k==='add'){if(NT.ask!==id)NT={...NT0(),name:r[3],search:r[3].toLowerCase(),ask:id};ntTried=false;dOpen({k:'new'});return}
+ askAnswer(id,k==='no'?2:0);
+ dlg.querySelector(`[data-rq="${k==='no'?'undo':'add'}"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+}
 const noRepo=()=>repo()?'':'<p class="err" role="alert">The tracker\'s GitHub repository is not set (config.json "repo"), so requests can\'t be sent from this page.</p>';
 function ntHtml(){
  const f=(id,k,label,opt,hint,ph)=>`<div class="fld"><label for="${id}">${label}${opt?'<span class="opt">optional</span>':''}</label>${hint?`<p class="hint" id="${id}-h">${hint}</p>`:''}<input id="${id}" data-k="${k}" value="${esc(NT[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" aria-describedby="${hint?id+'-h ':''}${id}-e"><p class="err" id="${id}-e"></p></div>`;
  const ch=(v,t,s)=>`<label class="choice"><input type="radio" name="track" value="${v}"${NT.track===v?' checked':''}><span><b>${t}</b><small>${s}</small></span></label>`;
+ const q=NT.ask&&askList().find(r=>r[0]===NT.ask);
  return `<form id="ntf" novalidate>${dHead('New topic')}<div class="dlb">
+${q?`<p class="rqf"><b>Asked for by ${esc(q[2])}</b>${q[4]?`: ${esc(q[4])}`:''}</p>`:''}
 <p>The tracker searches Google Play for your words, keeps the apps that match and shows them as a new tab: new apps (last 30 days) of any size, older apps from 100,000 installs.</p>
 ${f('nt-name','name','Topic name',false,'','e.g. File manager')}
 ${f('nt-search','search','Search words',false,'What you would type in the Play Store, separated by commas (1–8).','e.g. file manager, file explorer')}
@@ -3885,7 +4027,9 @@ async function copyTxt(s){
 // Forget a waiting request (it was never sent on GitHub, or the owner does not want to wait for it).
 function forget(at){store.set(PK,pendAll().filter(p=>String(p.at)!==String(at)));pendRow();if(D&&TI?.topics?.length)draw()}
 function bindPanels(){
- $('bNew').addEventListener('click',()=>{ntTried=false;dOpen({k:'new'})});
+ const fresh=()=>{if(NT.ask)NT=NT0();ntTried=false;dOpen({k:'new'})}; // (not with what a topic request filled in)
+ $('bNew').addEventListener('click',fresh);
+ $('bAsk').addEventListener('click',()=>{dOpen({k:'ask'});if(QON)asksLoad()});
  $('bMan').addEventListener('click',()=>dOpen({k:'man'}));
  // One-time banner buttons (Refresh, Track daily): the action's confirmation.
  $('ob').addEventListener('click',e=>{
@@ -3900,7 +4044,8 @@ function bindPanels(){
  });
  $('notice').addEventListener('click',e=>{
   if(e.target.closest('[data-n=upd]'))refresh(true);
-  const x=e.target.closest('[data-n=dx]');if(x){DONE.splice(+x.dataset.i,1);notice();($('notice').querySelector('[data-n=dx]')||$('main')).focus?.()}
+  if(e.target.closest('[data-n=rq]')){dOpen({k:'rq'});asksLoad();return}
+  const x=e.target.closest('[data-n=dx]');if(x){if(x.dataset.q)askSeen(x.dataset.q);else DONE.splice(+x.dataset.i,1);notice();($('notice').querySelector('[data-n=dx]')||$('main')).focus?.()}
   if(e.target.closest('a[href^="#"]'))DONE=DONE.filter(p=>p.a!=='add');
  });
  dlg.addEventListener('close',()=>{
@@ -3920,7 +4065,8 @@ function bindPanels(){
   if(t.closest('#umore')){const n=UN;UN+=14;dRender(true);dlg.querySelectorAll('.ug section')[n]?.focus({preventScroll:true});return}
   if(t.closest('#utall')){UTA=true;dRender(true);dlg.querySelector('.ub')?.focus({preventScroll:true});return}
   if(t.closest('.ua a')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){dlg.close();return}
-  if(t.closest('[data-dnew]')){ntTried=false;dOpen({k:'new'});return}
+  if(t.closest('[data-dnew]')){fresh();return}
+  const q=t.closest('[data-rq]');if(q){askDo(q.dataset.rq,q.dataset.id);return}
   const m=t.closest('[data-dact]');if(m){dOpen({k:'act',a:m.dataset.dact,id:m.dataset.t,from:'man'});return}
   const g=t.closest('[data-again]');if(g){dOpen({k:'act',a:g.dataset.again,id:g.dataset.t,from:'man',again:pendAll().find(p=>p.a===g.dataset.again&&p.id===g.dataset.t)?.at});return}
   const fg=t.closest('[data-forget]');if(fg){forget(fg.dataset.forget);if(DV?.k==='man')dRender(true);return}
@@ -3930,6 +4076,7 @@ function bindPanels(){
  });
  dlg.addEventListener('input',e=>{
   const k=e.target.dataset?.k;if(k&&Object.hasOwn(NT,k))NT[k]=e.target.value;
+  const q=e.target.dataset?.ak;if(q&&Object.hasOwn(AF,q)){AF[q]=e.target.value;if(q==='name'&&$('ak-name-e').textContent)askErr(askCheck())}
   if(e.target.name==='track')NT.track=e.target.value;
   if(ntTried&&k){const c=ntCheck();ntShow(c.e,c.w)}
  });
@@ -3937,24 +4084,25 @@ function bindPanels(){
  dlg.addEventListener('toggle',e=>{const k=e.target.dataset?.ud;if(!k)return;if(e.target.open){UAO.add(k);useDay(k.split(' ')[0])}else UAO.delete(k)},true);
  dlg.addEventListener('pointermove',useTip,{passive:true});dlg.addEventListener('pointerdown',useTip,{passive:true});dlg.addEventListener('pointerleave',useTip,{passive:true});
  dlg.addEventListener('submit',e=>{
-  e.preventDefault();if(DV?.k!=='new')return;
+  e.preventDefault();if(DV?.k==='ask')return askGo();if(DV?.k!=='new')return;
   ntTried=true;const{e:er,w,name,S,M,X}=ntCheck();ntShow(er,w);
   const bad=Object.keys(NTF).find(k=>er[k]);if(bad){$(NTF[bad]).focus();return}
   // asked for already: the first Continue shows the note, the second sends it again
   if(w.name&&ntWarned!==name.toLowerCase()){ntWarned=name.toLowerCase();$('nt-name').focus();return}
   const f={topic:propId(name),name,search:S,must:M,exclude:X,track:NT.track==='daily'?'daily':'once'};
-  NT={name:'',search:'',must:'',exclude:'',track:'once'};ntTried=false;ntWarned='';
-  send('add',f);
+  const q=NT.ask;
+  NT=NT0();ntTried=false;ntWarned='';
+  send('add',f);if(q)askAnswer(q,1,f.topic);
  });
  // Waiting requests: new data is looked for every 2 minutes (else every 10) and taken in at once; chips age to "Not ready?".
  let lastPoll=Date.now();
  setInterval(()=>{
-  pendRow();if(document.hidden||!TI?.topics?.length)return;
+  pendRow();if(document.hidden)return;askPoll(10*6e4);if(!TI?.topics?.length)return;
   const P=pendAll().length;
   if(Date.now()-lastPoll>=(P?2:10)*6e4){lastPoll=Date.now();if(P)reqLog();refresh(P>0)}
  },6e4);
  // New data (every 3 hours): taken in when the page comes back into view, offered with a button while it is open.
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&RT.t==='market')mFresh();if(!document.hidden&&TI?.topics?.length&&Date.now()-checkedAt>5*6e4){lastPoll=Date.now();refresh(true)}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)askPoll(6e4);if(!document.hidden&&RT.t==='market')mFresh();if(!document.hidden&&TI?.topics?.length&&Date.now()-checkedAt>5*6e4){lastPoll=Date.now();refresh(true)}});
 }
 }
 </script>

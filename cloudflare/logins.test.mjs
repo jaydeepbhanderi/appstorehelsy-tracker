@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import worker, { addUse, copyLogins, signedIn } from './logins.mjs';
+import worker, { addAsk, addUse, copyLogins, signedIn } from './logins.mjs';
 
 const { DatabaseSync } = (await import('node:sqlite').catch(() => ({}))) ?? {};
 const NOW = Date.now();
@@ -40,8 +40,8 @@ const setup = () => {
     const r = await worker.fetch(new Request('https://panel.example' + path, { headers, method, body }), env);
     return [r.status, await r.json(), r];
   };
-  const use = (who, x, o = {}) => get('/logins/use', { ...who, origin: 'https://panel.example', ...o }, 'POST', typeof x === 'string' ? x : JSON.stringify(x));
-  return { w, env, get, use };
+  const post = (path) => (who, x, o = {}) => get(path, { ...who, origin: 'https://panel.example', ...o }, 'POST', typeof x === 'string' ? x : JSON.stringify(x));
+  return { w, env, get, use: post('/logins/use'), want: post('/logins/ask'), reply: post('/logins/answer') };
 };
 const login = (n, min, email, o = {}) => ({ ray_id: 'ray' + n, created_at: new Date(NOW - min * 60e3).toISOString().slice(0, 19) + 'Z', user_email: email, action: 'login', allowed: true, app_domain: 'panel.example', country: 'in', ip_address: '203.0.113.9', ...o });
 console.log = console.error = () => {};
@@ -70,8 +70,8 @@ test('the list: the owner only; others are told no more than that; nothing witho
   w.record = [login(1, 5, 'someone@example.com')];
   const owner = { 'cf-access-jwt-assertion': await token() };
   const friend = { 'cf-access-jwt-assertion': await token({ email: 'friend@example.com' }) };
-  assert.deepEqual((await get('/logins.json?me', owner)).slice(0, 2), [200, { owner: true }]);
-  assert.deepEqual((await get('/logins.json?me=1', friend)).slice(0, 2), [200, { owner: false }]);
+  assert.deepEqual((await get('/logins.json?me', owner)).slice(0, 2), [200, { owner: true, asks: 0 }]);
+  assert.deepEqual((await get('/logins.json?me=1', friend)).slice(0, 2), [200, { owner: false, asks: 0 }]);
   assert.deepEqual((await get('/logins.json?me')).slice(0, 2), [200, { owner: false }]);
   for (const h of [friend, {}]) {
     const [status, body] = await get('/logins.json', h);
@@ -162,7 +162,7 @@ test('activity: clicks and opened apps add up per day, person and type, under th
 test('activity: India days; what cannot be a count of the page is left out; kept for a year', { skip: !DatabaseSync }, async () => {
   const { env, get, use } = setup();
   const owner = { 'cf-access-jwt-assertion': await token() };
-  const at = (iso, x) => addUse(new Request('https://panel.example/logins/use', { method: 'POST', headers: { origin: 'https://panel.example' }, body: JSON.stringify(x) }), env, 'a@example.com', Date.parse(iso));
+  const at = (iso, x) => addUse(JSON.parse(JSON.stringify(x)), env, 'a@example.com', Date.parse(iso));
   const rows = (t) => env.DB.prepare(`SELECT * FROM ${t}`).all().results.map((r) => ({ ...r }));
   await at('2026-12-22T18:29:59Z', { t: [['gallery', 'Gallery', 1]], a: [] });
   await at('2026-12-22T18:30:00Z', { t: [['gallery', 'Gallery', 1]], a: [] }); // midnight in India
@@ -186,4 +186,82 @@ test('activity: India days; what cannot be a count of the page is left out; kept
   await worker.scheduled({}, env, null, Date.parse('2027-12-24T06:00:00Z'));
   assert.deepEqual([...new Set(rows('used').map((r) => r.day))], ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
   assert.equal((await get('/logins/use.json?day=2026-12-24', owner))[1].apps.length, 2);
+});
+
+test('topic requests: anyone signed in asks; the owner sees who asked for what, others see only their own, without an email', { skip: !DatabaseSync }, async () => {
+  const { get, want, reply } = setup();
+  const owner = { 'cf-access-jwt-assertion': await token() };
+  const [a, b] = await Promise.all(['Friend@example.com', 'other@example.com'].map(async (email) => ({ 'cf-access-jwt-assertion': await token({ email }) })));
+  const [s1, r1] = await want(a, { name: ' PDF   reader ', note: 'open and\nsign PDF files', email: 'owner@example.com', st: 1 });
+  assert.deepEqual([s1, r1.ok, /^[0-9a-f-]{36}$/.test(r1.id)], [200, true, true]);
+  await want(b, { name: 'Compass' });
+  const [status, x, res] = await get('/logins/asks.json', owner);
+  assert.deepEqual([status, res.headers.get('cache-control')], [200, 'no-store']);
+  assert.deepEqual(x.rows.map((r) => r.slice(2)).sort(), [['friend@example.com', 'PDF reader', 'open and sign PDF files', 0, 0, ''], ['other@example.com', 'Compass', '', 0, 0, '']]);
+  assert.ok(x.rows.every((r) => r[1] >= NOW && r[1] <= Date.now()));
+  // the others: their own, and no address at all
+  assert.deepEqual((await get('/logins/asks.json', a))[1].rows.map((r) => r.slice(2)), [['', 'PDF reader', 'open and sign PDF files', 0, 0, '']]);
+  assert.doesNotMatch(JSON.stringify((await get('/logins/asks.json', b))[1]), /@|PDF/);
+  assert.equal((await get('/logins/asks.json'))[0], 403);
+  // how many wait for the owner; how many somebody made
+  const me = async (h) => (await get('/logins.json?me', h))[1];
+  assert.deepEqual([await me(owner), await me(a), await me({})], [{ owner: true, asks: 2 }, { owner: false, asks: 1 }, { owner: false }]);
+  // the answer: seen by the person who asked; it can be taken back
+  assert.deepEqual((await reply(owner, { id: r1.id, st: 1, topic: 'pdf-reader' })).slice(0, 2), [200, { ok: true }]);
+  const mine = async () => (await get('/logins/asks.json', a))[1].rows[0].slice(5);
+  const [st, t1, topic] = await mine();
+  assert.deepEqual([st, t1 >= NOW, topic, (await me(owner)).asks], [1, true, 'pdf-reader', 2]); // (being added: still counted)
+  assert.equal((await get('/logins/asks.json', owner))[1].rows[0][3], 'Compass'); // the ones that wait come first
+  await reply(owner, { id: r1.id, st: 2, topic: 'pdf-reader' });
+  assert.deepEqual([(await mine()).filter((v, i) => i !== 1), (await me(owner)).asks], [[2, ''], 1]);
+  await reply(owner, { id: r1.id, st: 0 });
+  assert.deepEqual([await mine(), (await me(owner)).asks], [[0, 0, ''], 2]);
+  // only the owner answers
+  for (const h of [a, b, {}]) assert.equal((await reply(h, { id: r1.id, st: 2 }))[0], 403);
+  assert.equal((await reply(owner, { id: 'x', st: 2 }))[0], 404);
+  for (const bad of ['', 'null', '[]', { id: r1.id }, { id: r1.id, st: 3 }, { id: r1.id, st: '1' }, { id: [r1.id], st: 1 }]) assert.equal((await reply(owner, bad))[0], 400);
+  await reply(owner, { id: r1.id, st: 1, topic: '"><b>' });
+  assert.deepEqual((await mine()).filter((v, i) => i !== 1), [1, '']);
+});
+
+test('topic requests: only from the panel\'s page; a real name; each one waits once; one person cannot fill the table; kept for a year', { skip: !DatabaseSync }, async () => {
+  const { env, get, want, reply } = setup();
+  const owner = { 'cf-access-jwt-assertion': await token() };
+  const a = { 'cf-access-jwt-assertion': await token({ email: 'a@example.com' }) };
+  const rows = () => env.DB.prepare('SELECT * FROM asks ORDER BY t, name').all().results.map((r) => ({ ...r }));
+  assert.equal((await want({}, { name: 'Compass' }))[0], 403);
+  for (const origin of ['https://evil.example', 'null', '']) assert.deepEqual([(await want(a, { name: 'Compass' }, { origin }))[0], (await reply(owner, { id: 'x', st: 1 }, { origin }))[0]], [403, 403]);
+  assert.deepEqual([(await get('/logins/ask', a))[0], (await get('/logins/answer', owner))[0], (await get('/logins/asks.json', a, 'POST'))[0], (await get('/logins/asks', a))[0]], [405, 405, 405, 404]);
+  for (const x of ['', 'not json', 'null', '[]', {}, { name: 7 }, { name: ['Compass'] }, { name: 'x' }, { name: '  ' }, { name: '?!' }, { name: 'a, b' }, { name: '<b>Compass</b>' }, { name: 'n'.repeat(41) }, { name: 'n'.repeat(4e4) }]) {
+    const [no, r] = await want(a, x);
+    assert.deepEqual([no, r.why], [400, 'name'], JSON.stringify(x).slice(0, 30));
+  }
+  assert.equal(rows().length, 0);
+  // any language; the note is one line of at most 300 characters, without control and direction marks
+  assert.equal((await want(a, { name: 'ગેલેરી (Gallery)', note: '\u202e<i>x</i>\u0000 ' + 'n'.repeat(900) }))[0], 200);
+  assert.deepEqual([rows()[0].name, rows()[0].note.length, rows()[0].note.slice(0, 11)], ['ગેલેરી (Gallery)', 300, '<i>x</i> nn']);
+  assert.equal((await want(a, { name: 'Compass', note: { x: 1 } }))[0], 200);
+  assert.deepEqual((await want(a, { name: 'compass' })).slice(0, 2), [409, { error: 'this one is waiting already', why: 'again' }]);
+  for (let i = 0; i < 8; i++) assert.equal((await want(a, { name: 'Topic ' + i }))[0], 200);
+  assert.deepEqual((await want(a, { name: 'One more' })).slice(0, 2), [429, { error: 'too many requests', why: 'many' }]); // 10 wait
+  assert.equal((await want({ 'cf-access-jwt-assertion': await token({ email: 'b@example.com' }) }, { name: 'Compass' }))[0], 200); // somebody else can
+  // answered: the same one can be asked for again, up to 20 a day
+  for (const r of rows()) await reply(owner, { id: r.id, st: 2 });
+  for (let i = 0; i < 10; i++) assert.equal((await want(a, { name: 'Topic ' + i }))[0], 200);
+  for (const r of rows()) await reply(owner, { id: r.id, st: 2 });
+  assert.equal((await want(a, { name: 'One more' }))[0], 429);
+  assert.equal((await addAsk({ name: 'One more' }, env, 'a@example.com', Date.now() + 864e5)).status, 200); // the next day
+  // the timer takes away what is older than a year
+  const n = rows().length;
+  await worker.scheduled({}, env, null, Date.now() + 300 * 864e5);
+  assert.equal(rows().length, n);
+  await worker.scheduled({}, env, null, Date.now() + 366.5 * 864e5);
+  assert.deepEqual(rows().map((r) => r.name), ['One more']);
+});
+
+test('who the owner is does not depend on the topic requests: without their table the answer has no number', { skip: !DatabaseSync }, async () => {
+  const { env, get } = setup();
+  await env.DB.batch([env.DB.prepare('DROP TABLE asks')]);
+  assert.deepEqual((await get('/logins.json?me', { 'cf-access-jwt-assertion': await token() })).slice(0, 2), [200, { owner: true }]);
+  assert.deepEqual((await get('/logins.json?me', { 'cf-access-jwt-assertion': await token({ email: 'a@example.com' }) })).slice(0, 2), [200, { owner: false }]);
 });

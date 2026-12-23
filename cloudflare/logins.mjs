@@ -1,9 +1,12 @@
-// The panel's "Logins" and "Activity" lists: a Cloudflare Worker on the panel's own address (/logins*), behind the
-// panel's login (Cloudflare Access). Cloudflare keeps its login record for 24 hours only (Free plan): this program copies
-// the panel's logins into a table of its own (D1) twice an hour, and adds up what each person clicks and looks at in the
-// panel, per day. It shows both to the owner, nobody else.
+// The panel's "Logins" and "Activity" lists, and its topic requests: a Cloudflare Worker on the panel's own address
+// (/logins*), behind the panel's login (Cloudflare Access). Cloudflare keeps its login record for 24 hours only (Free
+// plan): this program copies the panel's logins into a table of its own (D1) twice an hour, and adds up what each person
+// clicks and looks at in the panel, per day. It shows both to the owner, nobody else. It also keeps the new topics that
+// the other people of the panel ask the owner for, and the owner's answers.
 //
-//   GET /logins.json?me   { owner: true | false }: does the signed-in person see the list (the page's "Logins" button)?
+//   GET /logins.json?me   { owner: true | false, asks }: does the signed-in person see the list (the page's "Logins"
+//                         button)? asks: for the owner the topic requests that wait or are being added (of the last 30
+//                         days), for others how many they made.
 //   GET /logins.json      the owner: { at: ms of the last copy, old: 1 when copying did not work just now, since: ms of
 //                         the first login kept, n: logins kept, rows: [[ms, email, kind, country], ...] newest first
 //                         (at most ROWS), by: [[email, ms of the last login, logins], ...] }; others: 403.
@@ -17,13 +20,20 @@
 //                         last login], ...], rows: [[day, email, type, its name, clicks, apps opened, ms of the first one
 //                         that day, of the last], ...] }, the last VIEW days, newest first.
 //   GET /logins/use.json?day=2026-12-31   the owner: { apps: [[email, type, app id, app name, times opened], ...] }
+//   POST /logins/ask      anyone signed in, from the panel's page: a new topic is wanted, { name, note }. 409: the same one
+//                         of this person waits already; 429: too many.
+//   GET /logins/asks.json { rows: [[id, ms, email, name, note, 0 waits | 1 is being added | 2 not added, ms of the answer,
+//                         topic id], ...] }. The owner: everybody's, waiting ones first. Others: their own only, without
+//                         an email.
+//   POST /logins/answer   the owner: { id, st: 0 | 1 | 2, topic: the id of the topic that is being added }
 //
 // Set when it is deployed (deploy.py), never written in this public repository: TEAM (the login's address), AUD (the
 // Access application), OWNER (email), ACCOUNT and HOST; TOKEN, a secret that can read the login record and nothing else;
 // DB, the tables.
 const ROWS = 1000;
 const VIEW = 90;
-const KEEP = 366; // days of Activity kept
+const KEEP = 366; // days of Activity and of topic requests kept
+const ASK = { waiting: 10, day: 20, rows: 300 }; // topic requests: one person's that wait, one person's a day, rows in a list
 const API = 'https://api.cloudflare.com/client/v4';
 
 const answer = (o, status = 200) =>
@@ -119,14 +129,17 @@ const text = (s, n) => (typeof s === 'string' ? [...s.replace(/[\s\p{Cc}\p{Cs}\p
 const num = (n, max) => (Number.isInteger(n) && n > 0 ? Math.min(n, max) : 0);
 const is = (re, s) => typeof s === 'string' && re.test(s);
 
-export async function addUse(request, env, email, now = Date.now()) {
-  // only the panel's own page (another site could make a signed-in browser send something here)
-  if (request.headers.get('origin') !== `https://${env.HOST}`) return answer({ error: 'not from the panel' }, 403);
-  let x = null;
+// What the page sent, or null. Only the panel's own page may send something here (see fetch).
+async function sent(request) {
   try {
     const s = +request.headers.get('content-length') > 3e4 ? '' : await request.text();
-    if (s.length <= 3e4) x = JSON.parse(s);
-  } catch {}
+    return s.length <= 3e4 ? JSON.parse(s) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function addUse(x, env, email, now = Date.now()) {
   if (!Array.isArray(x?.t) || !Array.isArray(x.a)) return answer({ error: 'not readable' }, 400);
   const day = india(now);
   const types = x.t.slice(0, 40).filter((r) => Array.isArray(r) && is(TYPE, r[0])).map(([type, name, n]) => [day, email, type, text(name, 60) || type, num(n, 2000), now, now]);
@@ -164,25 +177,76 @@ async function dayApps(env, day) {
   return { apps: r.results.map((x) => [x.email, x.type, x.app, x.title, x.n]) };
 }
 
+// ---- Topic requests. A name as the tracker takes it for a topic (scripts/requests.mjs), and a note in the person's words.
+const NAME = /^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N} &'’.+\-/:!?()]{2,40}$/u;
+const TOPIC = /^[a-z0-9][a-z0-9-]{0,60}$/;
+
+export async function addAsk(x, env, email, now = Date.now()) {
+  const name = text(x?.name, 60).normalize('NFC');
+  if (!NAME.test(name)) return answer({ error: 'not a name for a topic', why: 'name' }, 400);
+  const { results: had } = await env.DB.prepare('SELECT t, name, st FROM asks WHERE email = ? AND (st = 0 OR t > ?)').bind(email, now - DAY).all();
+  const waiting = had.filter((r) => r.st === 0);
+  if (waiting.some((r) => r.name.toLowerCase() === name.toLowerCase())) return answer({ error: 'this one is waiting already', why: 'again' }, 409);
+  if (waiting.length >= ASK.waiting || had.filter((r) => r.t > now - DAY).length >= ASK.day) return answer({ error: 'too many requests', why: 'many' }, 429);
+  const id = crypto.randomUUID();
+  await env.DB.batch([env.DB.prepare("INSERT INTO asks (id, t, email, name, note, st, t1, topic) VALUES (?, ?, ?, ?, ?, 0, 0, '')").bind(id, now, email, name, text(x.note, 300))]);
+  return answer({ ok: true, id });
+}
+
+// For the owner everybody's, for others their own.
+async function asks(env, email, owner) {
+  const st = owner
+    ? env.DB.prepare('SELECT * FROM asks ORDER BY st = 0 DESC, t DESC LIMIT ?').bind(ASK.rows)
+    : env.DB.prepare('SELECT * FROM asks WHERE email = ? ORDER BY t DESC LIMIT ?').bind(email, ASK.rows);
+  return { rows: (await st.all()).results.map((r) => [r.id, r.t, owner ? r.email : '', r.name, r.note, r.st, r.t1, r.topic]) };
+}
+
+const askCount = (env, email, owner) =>
+  (owner ? env.DB.prepare('SELECT COUNT(*) AS n FROM asks WHERE st = 0 OR (st = 1 AND t1 > ?)').bind(Date.now() - 30 * DAY) : env.DB.prepare('SELECT COUNT(*) AS n FROM asks WHERE email = ?').bind(email)).first('n');
+
+async function answerAsk(x, env, now = Date.now()) {
+  if (typeof x?.id !== 'string' || ![0, 1, 2].includes(x.st)) return answer({ error: 'not readable' }, 400);
+  if (!(await env.DB.prepare('SELECT id FROM asks WHERE id = ?').bind(x.id).first('id'))) return answer({ error: 'no such request' }, 404);
+  await env.DB.batch([env.DB.prepare('UPDATE asks SET st = ?, t1 = ?, topic = ? WHERE id = ?').bind(x.st, x.st ? now : 0, x.st === 1 && is(TOPIC, x.topic) ? x.topic : '', x.id)]);
+  return answer({ ok: true });
+}
+
+// ---- The addresses
+const GET = ['/logins.json', '/logins/use.json', '/logins/asks.json'];
+const POST = ['/logins/use', '/logins/ask', '/logins/answer'];
+
 export default {
   async fetch(request, env) {
     const u = new URL(request.url);
-    const add = u.pathname === '/logins/use';
-    if (!add && u.pathname !== '/logins.json' && u.pathname !== '/logins/use.json') return answer({ error: 'not found' }, 404);
+    const p = u.pathname;
+    const add = POST.includes(p);
+    if (!add && !GET.includes(p)) return answer({ error: 'not found' }, 404);
     if (request.method !== (add ? 'POST' : 'GET')) return answer({ error: `${add ? 'POST' : 'GET'} only` }, 405);
     const email = await signedIn(request, env);
-    if (add) return email ? addUse(request, env, email) : answer({ error: 'not signed in' }, 403);
     const owner = !!email && email === String(env.OWNER).trim().toLowerCase();
-    if (u.pathname === '/logins.json' && u.searchParams.has('me')) return answer({ owner });
+    if (add) {
+      if (!email) return answer({ error: 'not signed in' }, 403);
+      // only the panel's own page (another site could make a signed-in browser send something here)
+      if (request.headers.get('origin') !== `https://${env.HOST}`) return answer({ error: 'not from the panel' }, 403);
+      if (p === '/logins/answer' && !owner) return answer({ error: 'only the owner answers' }, 403);
+      const x = await sent(request);
+      return p === '/logins/use' ? addUse(x, env, email) : p === '/logins/ask' ? addAsk(x, env, email) : answerAsk(x, env);
+    }
+    if (p === '/logins.json' && u.searchParams.has('me')) {
+      // (who the owner is must be answered also when the requests cannot be counted)
+      const n = email ? await askCount(env, email, owner).catch((e) => console.error(`logins: topic requests: ${e.message}`)) : null;
+      return answer({ owner, ...(Number.isInteger(n) ? { asks: n } : {}) });
+    }
+    if (p === '/logins/asks.json') return email ? answer(await asks(env, email, owner)) : answer({ error: 'not signed in' }, 403);
     if (!owner) return answer({ error: 'only the owner sees this list' }, 403);
-    if (u.pathname === '/logins.json') return answer(await list(env));
+    if (p === '/logins.json') return answer(await list(env));
     const day = u.searchParams.get('day');
     if (day == null) return answer(await useList(env, email));
     return /^\d{4}-\d\d-\d\d$/.test(day) ? answer(await dayApps(env, day)) : answer({ error: 'day: 2026-12-31' }, 400);
   },
   async scheduled(event, env, ctx, now = Date.now()) {
     const old = india(now - KEEP * DAY);
-    await env.DB.batch(['used', 'opened'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(old)));
+    await env.DB.batch([...['used', 'opened'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(old)), env.DB.prepare('DELETE FROM asks WHERE t < ?').bind(now - KEEP * DAY)]);
     console.log(`logins: ${await copyLogins(env)} in Cloudflare's record`);
   },
 };

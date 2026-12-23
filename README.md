@@ -403,7 +403,8 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 ## Page parthi navo topic (ek vaar ke roj)
 
 **New topic** ane **Manage** button khali malik na login ma dekhay chhe (bija badha ne nahi). GitHub pan khali repo na owner nu
-issue sweekare chhe.
+issue sweekare chhe. Bija badha ne te jagya e **Request topic** dekhay chhe: te topic nu naam (ane joie to be line) lakhi ne malik ne
+request mokle chhe (niche "Topic requests" juo).
 
 1. Page par upar jamni baju **+ New topic** dabavo ane bharo: naam, Google Play search na shabd (1–8, `,` ke `;` thi
    alag), app na naam ma hova j joie evo shabd (jem ke "file"), ane bahar rakhva na shabd (jem ke "vault, hide"). Pachhi
@@ -502,7 +503,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/country.mjs` | Developer na Play Console account no desh, topics ni badhi apps mate (`data/dev-country.json`), divas ma ek vaar; `scripts/country.test.mjs` |
 | `scripts/play.mjs` | Google Play ne puchhvani rit: app na aankda ane listing, search, account (Market ane Search banne vapre chhe) |
 | `cloudflare/search.mjs` | Search no program (Cloudflare Worker): live search, account, ek app, 24 kalak sachavvu, roj rate install ganva, removed apps ni nondh; `cloudflare/search.test.mjs` |
-| `cloudflare/logins.mjs` | Logins ane Activity no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
+| `cloudflare/logins.mjs` | Logins, Activity ane Topic requests no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
 | `cloudflare/deploy.py` | Aa be program Cloudflare ma muke chhe (`logins` ke `search`); key repo ma nathi |
 | `site/index.html` | Tool nu page |
 | `site/flags/` | Desh na dhvaj na nana chitro ([flag-icons](https://github.com/lipis/flag-icons), MIT licence; Windows ma dhvaj na akshar nathi) |
@@ -565,6 +566,14 @@ hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu
   chhe; program tene te j D1 ma (`used`, `opened`) divas, email ane type pramane sarvala kare chhe. Email page nathi
   moklatu: Cloudflare na login ni sahi mathi levay chhe. Search ma lakhela shabdo nondhata nathi. Divas = India no divas.
   Data ek varsh rahe chhe. Badha ne gol button ni pate ma ek line dekhay chhe ke aa nondh thay chhe.
+- **Topic requests**: bija loko **Request topic** thi navo topic mange, te malik ne panel ma dekhay chhe: gol button par lal ank,
+  Topics ma pili patti, ane gol button → **Topic requests** (kone, kyare, shu lakhyu). Malik **Add topic** dabave etle New topic form
+  naam sathe bharelu khule chhe (tya thi roj ni jem GitHub par "Submit new issue"); **Not now** = hamna nahi; **Undo** thi jawab
+  paachho levay. Topic panel ma aavi jay etle request pote "Added" thay chhe. 3 kalak ma na aave (GitHub par issue mokalyu j na hoy) to
+  malik ne fari dekhay chhe. Jene mangyu tene potana login ma jawab dekhay chhe (Waiting, Being added, Added, Not added); bija ni
+  request koi ne dekhati nathi. Email nathi jato: panel kholo tyare dekhay (khullu hoy to 10 minute ni andar). Request te j Worker ni
+  D1 ma (`asks`) ek varsh rahe chhe; GitHub na public issue ma khali topic nu naam ane shabd jaay chhe, manas no email ke note nahi.
+  Ek manas ni vadhu ma vadhu 10 request rah joti hoy, ane divas ni 20.
 - **Ketlo storage ane kharch (Storage & cost)**: gol button → **Storage & cost** (khali malik na login ma dekhay): aa panel
   BunnyCDN par ketli jagya vapre chhe, tena mahine ketla dollar thay (GB × $0.01: Bunny na Standard storage no bhav, ek
   region Singapore), shema ketli jagya jaay chhe ane divas pramane ketlu vadhyu. Darek data run pachhi `scripts/usage.mjs`
