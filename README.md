@@ -67,12 +67,16 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   ("est.": worldwide roj na install × desh no bhag; Google desh pramane aankdo aaptu nathi).
 - **Top Free**: Google Play no potano Top Free chart, Google na kram ma (200 sudhi). Worldwide = 22 desh na chart bhega.
 - **Top New Release**: Google Play no navi free apps no chart, Google na kram ma (lagbhag badhi chhella 30 divas ni).
-- **Category** ("All categories" button, Apps | Games ni baju ma): Google Play ni badhi category, apps ni 35 (Tools, Finance,
+- **Apps | Games | All categories**: upar rangin card, darek ma icon ane aankdo (Apps vadali, Games jambli). Ena pachhi
+  darek category nu card, sauthi vadhu install vali pehla. Google Play ni badhi category chhe, apps ni 35 (Tools, Finance,
   Photography ... ane Kids, Watch apps, Watch faces) ane games ni 18 (Action, Puzzle, Racing ... ane Kids). Ek category
-  pasand karo to Trending, Top Free ane Top New Release te category na dekhay, worldwide ane darek desh ma; × thi pachhu
-  overall. Yaadi ma aankdo = te category ni apps na roj na install (kul). Top Free / Top New = Google no te category no
-  potano chart (100 sudhi).
-- **Apps | Games**, desh na tab, search, Grid / Details, umar na rang: topic jevu j. ▲3 / ▼2 = aagla divas karta kram,
+  pasand karo to Trending, Top Free ane Top New Release te category na dekhay, worldwide ane darek desh ma; "All
+  categories" thi pachhu overall. Card ma ane yaadi ma aankdo = te category ni apps na roj na install (kul). Top Free /
+  Top New = Google no te category no potano chart (100 sudhi).
+- **Category shodhvi**: "All categories" kholo (tir par dabavo), upar search chhe: naam lakho ("photo") ke app no prakar
+  ("gallery", "calendar", "ludo"), Apps ane Games banne ni malti category dekhay. Shabdo ni yaadi (`MCW`, page ma) sacha app na
+  naam parthi banavi chhe.
+- Desh na tab, search, Grid / Details, umar na rang: topic jevu j. ▲3 / ▼2 = aagla divas karta kram,
   "entered" = aagla divase aa list ma na hati.
 - Tile dabavo to app nu page: total ane roj na install, chart (1 varas sudhi yaad), desh pramane andaaj, ane darek desh ma
   Top Free / Top New / Movers no kram (badhi apps ma) ane teni category ma kram.
