@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { shardOf } from './market.mjs';
+import { countryNames } from './play.mjs';
 
 process.env.TZ = 'Asia/Kolkata'; // a viewer in India: the chart's days and notes are UTC
 
@@ -749,7 +750,7 @@ test('page: New apps open with the apps released in the last 30 days, and every 
     [
       "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
-      'const $=id=>__el(id),usee=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
+      'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
       'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
       // (PAGE: with it AGE0, what the filter opens with; DAY: with it istDay)
       ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges'].map(decl),
@@ -895,4 +896,101 @@ test('page: Storage & cost: loading, never counted, trouble, and data that canno
   assert.doesNotMatch(bad, /<img|onerror/);
   assert.equal(bad.match(/<li title=/g).length, 1);
   assert.match(text(bad), /\+1 MB since 22 Dec/);
+});
+
+// ---- The country of a developer's Play Console account (dc), and the AI analysis of a topic by these countries.
+const C = vm.createContext({});
+vm.runInContext(
+  [
+    "let RT={t:'gallery',s:'',app:''},D={topic:{id:'gallery',label:'Gallery'}},TI={topics:[]};const EST_DAYS=60,XI='',icon=a=>'<i class=\"ic\"></i>',cache=new Map(),ICO={rocket_launch:'M1',trophy:'M2'};",
+    ...['esc', 'own', 'fmt', 'trim', 'sh', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'AI', 'aiApps', 'aiSum', 'aPct', 'cF', 'aiL', 'aiNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll'].map(decl),
+    lines.slice(lines.findIndex((l) => l.startsWith('const AIC=')), lines.findIndex((l) => l.startsWith('rocket:ICO.rocket_launch')) + 1).join('\n'),
+  ].join('\n'),
+  C
+);
+const c = (code) => vm.runInContext(code, C);
+
+test("page: the card of a developer's Play Console account: its country and flag; none: Not available, never a guess", () => {
+  const card = (dc, more) => c(`dcCard(${JSON.stringify(dc)}${more ? ',' + JSON.stringify(more) : ''})`);
+  assert.equal(text(card('sg')), "Play Console account Singapore The country of the developer's address on Google Play");
+  assert.match(card('sg'), /<img class="fg" src="flags\/sg\.webp" alt=""/);
+  assert.equal(text(card('sg', '38 of 411')), 'Play Console account Singapore 38 of 411');
+  assert.equal(text(card('')), '– Play Console account Not available Google Play shows no address of this developer');
+  assert.equal(text(card(null)), 'Play Console account Loading… &nbsp;');
+  // what is no country code is never put into the page
+  for (const x of ['"><img src=x onerror=1>', 'SG', 'usa', '1a', '../']) assert.equal(text(card(x)), text(card('')), x);
+});
+
+test('page: every country that an address can give has a name and a flag picture', () => {
+  const codes = [...new Set(countryNames().values())];
+  assert.ok(codes.length > 240, String(codes.length));
+  const none = codes.filter((x) => !fs.existsSync(new URL(`../site/flags/${x}.webp`, import.meta.url)));
+  assert.deepEqual(none, []);
+  assert.deepEqual(codes.filter((x) => c(`ccN(${JSON.stringify(x)})`) === x.toUpperCase()), []);
+  assert.deepEqual(['us', 'gb', 'hk', 'mm', 'tr', 'cd'].map((x) => c(`ccN('${x}')`)), ['United States', 'United Kingdom', 'Hong Kong', 'Myanmar', 'Turkey', 'DR Congo']);
+});
+
+const one = (id, dc, d1, o = {}) => ({ id, t: 'App ' + id, dev: 'Dev ' + id, icon: '', dc, inst: d1 * 100, d1, relOk: true, age: 400, ...o });
+const TOPIC = {
+  topic: { id: 'gallery', label: 'Gallery' },
+  apps: [
+    one('g.photos', 'us', 7000, { pre: true, dev: 'Google' }), one('g.tiny', 'us', 100, { dev: 'Google' }), one('b.one', 'sg', 1100), one('b.two', 'sg', 900), one('b.three', 'sg', 400),
+    ...Array.from({ length: 8 }, (_, i) => one('i.n' + i, 'in', 25)),
+    one('n.one', 'vn', 200, { age: 3 }), one('n.two', 'vn', 60, { age: 30 }), one('n.three', 'in', 20, { age: 0 }), one('n.four', 'in', 10, { age: 12 }), one('n.doubt', 'in', 5, { age: 1, relOk: false }),
+    one('n.est', 'vn', null, { d1: undefined, est: 40, age: 10 }), one('no.count', 'in', null, { d1: undefined, est: 70, age: 300 }), one('no.home', '', 65), one('gone.one', 'us', 9e6, { gone: { at: 1 } }),
+  ],
+};
+
+test('page: the analysis counts what is on Google Play: apps, developers and installs of each country', () => {
+  C.T = TOPIC;
+  // (removed apps are not counted; an app without a count yet: its estimate while it is new, else 0)
+  const S = J(c('aiSum(aiApps(T))'));
+  assert.deepEqual([S.N, S.V], [21, 10100]);
+  assert.deepEqual(S.rows.map((r) => [r.c, r.a, r.s, r.v, +r.p.toFixed(4)]), [['us', 2, 1, 7100, 0.703], ['sg', 3, 3, 2400, 0.2376], ['vn', 3, 3, 300, 0.0297], ['in', 12, 12, 235, 0.0233], ['', 1, 1, 65, 0.0064]]);
+  assert.deepEqual(S.rows[1].top.map((a) => a.id), ['b.one', 'b.two', 'b.three']);
+  assert.equal(S.rows.reduce((s, r) => s + r.v, 0), S.V);
+  // total installs instead; only new apps (30 days or younger, a doubtful date is not new); without preinstalled ones
+  assert.equal(J(c("aiSum(aiApps(T),'n')")).V, 1006000);
+  const pick = (set) => J(c(`Object.assign(AI,{w:'all',np:0,m:'d'},${set}),aiSum(aiL(aiApps(T)))`));
+  const nw = pick("{w:'new'}");
+  assert.deepEqual([nw.N, nw.V, nw.rows.map((r) => [r.c, r.a, r.v])], [5, 330, [['vn', 3, 300], ['in', 2, 30]]]);
+  assert.deepEqual(pick('{np:1}').rows.map((r) => [r.c, r.v])[0], ['sg', 2400]);
+  c("Object.assign(AI,{w:'all',np:0,m:'d'})");
+  assert.deepEqual(['1', '.9951', '.31', '.0951', '.0899', '.01', '.0049', '.0005', '.0001', '0'].map((x) => c(`aPct(${x})`)), ['100%', '100%', '31%', '9.5%', '9%', '1%', '0.5%', '0.1%', '<0.1%', '0%']);
+});
+
+test('page: what stands out in a topic: each sentence is a number of the topic, at most five; nothing counted: nothing said', () => {
+  const notes = (t, set = '{}') => { C.T = t; return J(c(`Object.assign(AI,{w:'all',np:0,m:'d'},${set}),aiNotes(aiApps(T),'Gallery')`)).map((n) => [n[2], text(n[3])]); };
+  const N = notes(TOPIC);
+  assert.deepEqual(N.map((n) => n[0]), ['Without preinstalled apps: Singapore leads', 'India has the most apps', 'Singapore gets the most per app', 'New apps: Vietnam leads', 'Some room for new apps']);
+  assert.match(N[0][1], /^App g\.photos comes with new phones\. Without it Singapore has 77% of the daily installs, with 3 apps\.$/);
+  assert.match(N[1][1], /^12 of 21 apps \(57%\), but 2\.3% of the daily installs: about 20 a day per app\.$/);
+  assert.match(N[2][1], /^About 800 a day for each of its 3 apps; the average here is 481\.$/);
+  assert.match(N[3][1], /^91% of the installs of new apps \(30 days or younger\) with 3 of 5 new apps\.$/);
+  assert.match(N[4][1], /^New apps get 3\.3% of all daily installs here\. The best one: App n\.one \( Vietnam \), 200 a day, 3 days after its release\.$/);
+  // chosen "without preinstalled": not said again
+  assert.doesNotMatch(notes(TOPIC, '{np:1}').map((n) => n[0]).join(), /preinstalled/);
+  assert.deepEqual(notes({ ...TOPIC, apps: [] }), []);
+  assert.deepEqual(notes({ ...TOPIC, apps: TOPIC.apps.map((a) => ({ ...a, dc: undefined })) }), []);
+  assert.deepEqual(notes({ ...TOPIC, apps: [one('a', 'in', 0), one('b', 'us', 0)] }), []);
+  c("Object.assign(AI,{w:'all',np:0,m:'d'})");
+});
+
+test("page: the analysis writes every name as text; a topic's and all topics' tables give the counted numbers", () => {
+  const X = '"><img src=x onerror=1>';
+  const evil = { topic: { id: 'gallery', label: X }, apps: [one('x.' + 1, 'sg', 900, { t: X, dev: X, dc: 'sg' }), one('x.2', X, 300, { t: X, dev: X }), ...Array.from({ length: 6 }, (_, i) => one('x.n' + i, 'in', 10 + i, { age: 5, t: X }))] };
+  Object.assign(C, { E: evil, T: TOPIC });
+  c("D=E;TI={topics:[{id:'gallery',label:'Gallery'},{id:'x',label:E.topic.label},{id:'later',label:'Not loaded'}]};cache.set('gallery',T);cache.set('x',E);AI.open='sg'");
+  const page1 = c('aiOne().join("")');
+  assert.doesNotMatch(page1, /<img src=x|onerror=1>/);
+  assert.doesNotMatch(c('aiAll().join(\"\")'), /<img src=x|onerror=1>/);
+  assert.match(text(page1), /Singapore leads/);
+  c("D=T;AI.open=''");
+  assert.match(text(c('aiOne()[0]')), /^United States leads Gallery 70% of all daily installs with 2 of 21 apps\. Most of it is one app: App g\.photos \(7K a day\)\.$/);
+  // countries down, topics across (only the ones that are here): the share, and the number of apps
+  c("TI={topics:[{id:'gallery',label:'Gallery'}]}");
+  const all = c('aiAll()[1]');
+  const row = (n) => text((all.split('<tr>').find((r) => r.includes(`<span>${n}</span>`)) || '').split('</tr>')[0]);
+  assert.deepEqual(['United States', 'Singapore', 'India'].map(row), ['United States 70% 2', 'Singapore 24% 3', 'India 2.3% 12']);
+  assert.match(text(c('aiAll()[0]')), /^United States leads 1 of your 1 topics By daily installs\. India has the most apps: 12 of 21\.$/);
 });
