@@ -98,32 +98,31 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 1688,
+    "snaps": 958,
     "miss": 0,
-    "changed": 3,
+    "changed": 4,
     "sweep": {
-      "due": 1251,
-      "apps": 49,
-      "req": 668,
-      "ok": 665,
+      "due": 510,
+      "apps": 14,
+      "req": 200,
+      "ok": 200,
       "fail": 0,
-      "na": 3,
+      "na": 0,
       "dropped": 0,
-      "changed": 2,
-      "stop": "time limit",
-      "zz": 62,
-      "zzMain": 61,
+      "changed": 0,
+      "stop": "request limit (200)",
+      "zz": 19,
+      "zzMain": 17,
       "late": 0,
-      "min": 8.1
+      "min": 0.8
     },
     "icons": {
-      "pairs": 0,
+      "pairs": 3,
       "same": 0,
-      "diff": 0,
+      "diff": 3,
       "fail": 0
     },
-    "dropped": 10,
-    "apps": 1691,
+    "apps": 1692,
     "wrote": true
   },
   "base": [],
@@ -132,32 +131,130 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1797992269802,
-    "mode": "daily",
+    "at": 1798010019245,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 132,
         "ok": 132,
         "fail": 0,
-        "rows": 18534
+        "rows": 18746
       },
       "movers": {
         "req": 60,
         "ok": 60,
         "fail": 0,
-        "rows": 10710
+        "rows": 10813
+      },
+      "search": {
+        "req": 125,
+        "ok": 125,
+        "fail": 0,
+        "rows": 3474
+      },
+      "rot": {
+        "req": 140,
+        "ok": 140,
+        "fail": 0,
+        "rows": 3486
+      },
+      "similar": {
+        "req": 4,
+        "ok": 3,
+        "fail": 1,
+        "rows": 84
+      },
+      "dev": {
+        "req": 4,
+        "ok": 4,
+        "fail": 0,
+        "rows": 12
       }
     },
-    "rows": 11570,
-    "cands": 29,
-    "pages": 0,
+    "rows": 12983,
+    "cands": 27,
+    "pages": 27,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "calendar": 6,
+      "short-drama": 5,
+      "video-player": 2,
+      "message": 1
+    },
+    "found": [
+      [
+        "org.reddlabs.malayalicalendar",
+        "calendar"
+      ],
+      [
+        "com.shortdrama.mini.stories",
+        "short-drama"
+      ],
+      [
+        "com.minisaga.shortdrama",
+        "short-drama"
+      ],
+      [
+        "com.shortdrama.shortreel.lovereels",
+        "short-drama"
+      ],
+      [
+        "com.shortdrama.romance.thrilling.series",
+        "short-drama"
+      ],
+      [
+        "com.phiplayer.videoplayer",
+        "video-player"
+      ],
+      [
+        "com.rahul.ramnarayanhindicalendar2022",
+        "calendar"
+      ],
+      [
+        "com.panchang.hindicalendar",
+        "calendar"
+      ],
+      [
+        "com.nirmallabs.calender",
+        "calendar"
+      ],
+      [
+        "com.indiancalendar.hindi",
+        "calendar"
+      ],
+      [
+        "com.nirmalcalendar.hindicalender.panchang.horoscope.calendar",
+        "calendar"
+      ],
+      [
+        "sk.forbis.videoandmusic",
+        "video-player"
+      ],
+      [
+        "com.sms.text.messages.home.messaging.chat",
+        "message"
+      ],
+      [
+        "com.shortdrama.shortreel.alldrama",
+        "short-drama"
+      ]
+    ],
     "stop": null,
     "cut": null,
-    "ms": 204575,
-    "req": 192
+    "ms": 430672,
+    "req": 493,
+    "slots": {
+      "groups": [
+        7,
+        1
+      ],
+      "done": [
+        7,
+        1
+      ],
+      "searches": 146,
+      "asked": 146
+    }
   },
   "searchCut": [
     "calendar",
@@ -204,5 +301,17 @@
   "series": {
     "added": 996,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1798010019234,
+    "apps": 1705,
+    "due": 970,
+    "later": 735,
+    "ok": 957,
+    "fail": 13,
+    "stop": null,
+    "missing": 3,
+    "pauses": 0,
+    "series": 120
   }
 }
