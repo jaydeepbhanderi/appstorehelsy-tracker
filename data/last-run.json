@@ -110,30 +110,9 @@
   "ci": true,
   "event": "push",
   "listing": {
-    "snaps": 1149,
+    "snaps": 1434,
     "miss": 0,
-    "changed": 4,
-    "sweep": {
-      "due": 607,
-      "apps": 15,
-      "req": 200,
-      "ok": 200,
-      "fail": 0,
-      "na": 0,
-      "dropped": 0,
-      "changed": 0,
-      "stop": "request limit (200)",
-      "zz": 17,
-      "zzMain": 17,
-      "late": 0,
-      "min": 0.8
-    },
-    "icons": {
-      "pairs": 0,
-      "same": 0,
-      "diff": 0,
-      "fail": 0
-    },
+    "changed": 5,
     "apps": 1988,
     "wrote": true
   },
@@ -145,135 +124,158 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798037636375,
+    "at": 1798060751530,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 24899
+        "rows": 25018
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13234
+        "rows": 13020
       },
       "search": {
-        "req": 147,
-        "ok": 147,
+        "req": 93,
+        "ok": 93,
         "fail": 0,
-        "rows": 4084
-      },
-      "rot": {
-        "req": 18,
-        "ok": 18,
-        "fail": 0,
-        "rows": 415
+        "rows": 2491
       },
       "similar": {
         "req": 8,
         "ok": 8,
         "fail": 0,
-        "rows": 69
+        "rows": 117
       },
       "dev": {
         "req": 8,
         "ok": 8,
         "fail": 0,
-        "rows": 59
+        "rows": 30
       }
     },
-    "rows": 16409,
-    "cands": 44,
-    "pages": 44,
+    "rows": 15917,
+    "cands": 47,
+    "pages": 47,
     "pageFail": 0,
     "added": {
-      "arrow": 14,
-      "gallery": 1,
-      "calendar": 1
+      "video-player": 1,
+      "short-drama": 10,
+      "arrow": 6,
+      "gallery": 2,
+      "calendar": 2,
+      "message": 2
     },
     "found": [
       [
-        "com.matsarc.spinout.arrow.puzzle",
+        "com.orghero.hero",
+        "video-player"
+      ],
+      [
+        "com.dramastream.short.movies",
+        "short-drama"
+      ],
+      [
+        "com.hurseygame.arrowclear",
         "arrow"
       ],
       [
-        "com.arrowisle",
+        "com.city.arrows.tycoon",
         "arrow"
       ],
       [
-        "com.htech.arrow.puzzle",
-        "arrow"
-      ],
-      [
-        "com.cupidarrow.arrowout.puzzle.gp",
-        "arrow"
-      ],
-      [
-        "com.falconpeaklabs.arrowly",
-        "arrow"
-      ],
-      [
-        "com.awilddream.arrows",
-        "arrow"
-      ],
-      [
-        "com.smartworkz.arrowescape",
-        "arrow"
-      ],
-      [
-        "com.duostrick.arrowello",
-        "arrow"
-      ],
-      [
-        "com.arrow.maze.escape.logic",
-        "arrow"
-      ],
-      [
-        "com.creations.flow",
-        "arrow"
-      ],
-      [
-        "com.grandfleet.taparrowflow",
-        "arrow"
-      ],
-      [
-        "io.arrow",
-        "arrow"
-      ],
-      [
-        "com.extinctsion.arrowsgamepuzzle",
-        "arrow"
-      ],
-      [
-        "com.mobilemint.clearpath",
-        "arrow"
-      ],
-      [
-        "gal.galleria.galleryapp.gallery",
+        "com.phototagapp",
         "gallery"
       ],
       [
-        "in.smartworkz.panchangam",
+        "com.urdu.islamiccalendar2021",
         "calendar"
+      ],
+      [
+        "com.dthlivetv",
+        "short-drama"
+      ],
+      [
+        "com.ultrahindi.android",
+        "short-drama"
+      ],
+      [
+        "com.softtech.intrend",
+        "short-drama"
+      ],
+      [
+        "com.matchgame.colorarrows.tapmaze.clear",
+        "arrow"
+      ],
+      [
+        "com.jgame.ArrowPath",
+        "arrow"
+      ],
+      [
+        "com.varrowpuzzles.game",
+        "arrow"
+      ],
+      [
+        "messenger.text.now",
+        "message"
+      ],
+      [
+        "com.reelflip.shortdrama.series",
+        "short-drama"
+      ],
+      [
+        "com.colorburst.arrowlock",
+        "arrow"
+      ],
+      [
+        "com.calendar.eventsplanner.agenda.meetingsreminder",
+        "calendar"
+      ],
+      [
+        "com.umi.movie.reels_movie",
+        "short-drama"
+      ],
+      [
+        "com.sst.sproutshorts",
+        "short-drama"
+      ],
+      [
+        "com.short.drama.monireels",
+        "short-drama"
+      ],
+      [
+        "com.play.dramatv.drama.shorts.film",
+        "short-drama"
+      ],
+      [
+        "com.shortdrama.reels.movieseries",
+        "short-drama"
+      ],
+      [
+        "com.bkgstudiomedia.galeri",
+        "gallery"
+      ],
+      [
+        "com.messagewave.sms.texting",
+        "message"
       ]
     ],
     "stop": null,
     "cut": "lists",
-    "ms": 541113,
-    "req": 466,
+    "ms": 555716,
+    "req": 397,
     "slots": {
       "groups": [
-        3,
-        4
+        4,
+        5
       ],
-      "done": [
-        3
-      ],
-      "searches": 119,
-      "asked": 21
+      "done": [],
+      "searches": 217,
+      "asked": 3
     }
   },
   "suggest": 44,
@@ -317,15 +319,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798037636363,
-    "apps": 2004,
-    "due": 1163,
-    "later": 841,
-    "ok": 1143,
-    "fail": 20,
-    "stop": null,
-    "missing": 7,
+    "at": 1798060751516,
+    "apps": 2027,
+    "due": 1969,
+    "later": 58,
+    "ok": 1446,
+    "fail": 8,
+    "stop": "time limit (17 min)",
+    "missing": 6,
     "pauses": 0,
-    "series": 410
+    "series": 595
   }
 }
