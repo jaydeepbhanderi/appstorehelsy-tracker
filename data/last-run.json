@@ -110,31 +110,30 @@
   "ci": true,
   "event": "push",
   "listing": {
-    "snaps": 1981,
+    "snaps": 1149,
     "miss": 0,
-    "changed": 12,
+    "changed": 4,
     "sweep": {
-      "due": 1484,
-      "apps": 74,
-      "req": 1000,
-      "ok": 999,
+      "due": 607,
+      "apps": 15,
+      "req": 200,
+      "ok": 200,
       "fail": 0,
-      "na": 1,
+      "na": 0,
       "dropped": 0,
       "changed": 0,
-      "stop": "request limit (1000)",
-      "zz": 88,
-      "zzMain": 84,
+      "stop": "request limit (200)",
+      "zz": 17,
+      "zzMain": 17,
       "late": 0,
-      "min": 5.1
+      "min": 0.8
     },
     "icons": {
-      "pairs": 10,
-      "same": 1,
-      "diff": 9,
+      "pairs": 0,
+      "same": 0,
+      "diff": 0,
       "fail": 0
     },
-    "dropped": 0,
     "apps": 1988,
     "wrote": true
   },
@@ -146,32 +145,136 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798024477778,
-    "mode": "daily",
+    "at": 1798037636375,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25061
+        "rows": 24899
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13230
+        "rows": 13234
+      },
+      "search": {
+        "req": 147,
+        "ok": 147,
+        "fail": 0,
+        "rows": 4084
+      },
+      "rot": {
+        "req": 18,
+        "ok": 18,
+        "fail": 0,
+        "rows": 415
+      },
+      "similar": {
+        "req": 8,
+        "ok": 8,
+        "fail": 0,
+        "rows": 69
+      },
+      "dev": {
+        "req": 8,
+        "ok": 8,
+        "fail": 0,
+        "rows": 59
       }
     },
-    "rows": 15533,
-    "cands": 119,
-    "pages": 0,
+    "rows": 16409,
+    "cands": 44,
+    "pages": 44,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "arrow": 14,
+      "gallery": 1,
+      "calendar": 1
+    },
+    "found": [
+      [
+        "com.matsarc.spinout.arrow.puzzle",
+        "arrow"
+      ],
+      [
+        "com.arrowisle",
+        "arrow"
+      ],
+      [
+        "com.htech.arrow.puzzle",
+        "arrow"
+      ],
+      [
+        "com.cupidarrow.arrowout.puzzle.gp",
+        "arrow"
+      ],
+      [
+        "com.falconpeaklabs.arrowly",
+        "arrow"
+      ],
+      [
+        "com.awilddream.arrows",
+        "arrow"
+      ],
+      [
+        "com.smartworkz.arrowescape",
+        "arrow"
+      ],
+      [
+        "com.duostrick.arrowello",
+        "arrow"
+      ],
+      [
+        "com.arrow.maze.escape.logic",
+        "arrow"
+      ],
+      [
+        "com.creations.flow",
+        "arrow"
+      ],
+      [
+        "com.grandfleet.taparrowflow",
+        "arrow"
+      ],
+      [
+        "io.arrow",
+        "arrow"
+      ],
+      [
+        "com.extinctsion.arrowsgamepuzzle",
+        "arrow"
+      ],
+      [
+        "com.mobilemint.clearpath",
+        "arrow"
+      ],
+      [
+        "gal.galleria.galleryapp.gallery",
+        "gallery"
+      ],
+      [
+        "in.smartworkz.panchangam",
+        "calendar"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 208294,
-    "req": 240
+    "cut": "lists",
+    "ms": 541113,
+    "req": 466,
+    "slots": {
+      "groups": [
+        3,
+        4
+      ],
+      "done": [
+        3
+      ],
+      "searches": 119,
+      "asked": 21
+    }
   },
   "suggest": 44,
   "searchCut": [
@@ -212,5 +315,17 @@
   "series": {
     "added": 281,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1798037636363,
+    "apps": 2004,
+    "due": 1163,
+    "later": 841,
+    "ok": 1143,
+    "fail": 20,
+    "stop": null,
+    "missing": 7,
+    "pauses": 0,
+    "series": 410
   }
 }
