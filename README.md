@@ -25,7 +25,8 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 ## Page par shu chhe
 
 - Upar **topic na card**: darek card ma topic nu naam, ketli apps ("282 apps") ane aaje tracker e ketli navi apps shodhi
-  (**"+15 today"**, lila akshar ma; 0 hoy to grey). Aa e j aankdo chhe je New apps vibhag na "Found today" ma dekhay chhe.
+  (**"+15 today"**, lila akshar ma; 0 hoy to grey): badhi, juni release ni pan (New apps ma Released "Any" karo to "Found
+  today" ma aa j aankdo dekhay chhe).
   Kholelo topic blue card ma hoy chhe. Tame chhelli vaar joyu tya pachhi navi apps mali hoy to naam pase **"N new"** badge
   aave chhe (aa tamara browser ma yaad rahe chhe). One-time topic na card par ghadiyal hoy chhe ane "+N today" nathi.
   Page chhello joyelo topic yaad rakhe chhe. Card ni line baaju ma scroll thay chhe (phone par aangli thi, computer par
@@ -34,8 +35,10 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
   - **Daily installs**: All apps · 🔥 Rising (navi app, roj 2,000+ install) · Stable (6 mahina thi juni). Sort: Daily
     (pehla, darek topic ma; desh pasand karo to te desh nu Daily), 7-day avg, Total. Roj no aankdo haju na hoy te apps
     Daily ma chhelle aave (total install pramane). Navi apps mate New apps vibhag chhe.
-  - **New apps**: upar **"Found today N · Yesterday M · Last 7 days K"** (dabavo to khali te apps). Released: Any · ≤ 7 days ·
-    ≤ 30 days. Sort: Daily (pehla, ahi pan; desh pasand karo to te desh nu Daily), Newest found, Newest released.
+  - **New apps**: chhella 30 divas ma release thayeli apps (Released: **≤ 30 days** pehla thi; ≤ 7 days ke Any pan chhe: Any =
+    sathe chhella 7 divas ma tracker e shodheli juni apps pan). Upar **"Found today N · Yesterday M · Last 7 days K"** (dabavo to
+    khali te apps); aa aankda ane desh na tab na aankda Released pramane badlay chhe. Sort: Daily (pehla, ahi pan; desh pasand
+    karo to te desh nu Daily), Newest found, Newest released.
     "Found today" dabavo to pan sort badlatu nathi. Darek tile par
     **"Found 19 Dec, 14:17 via 🇮🇳 New apps chart"** jevi line: tracker e app kyare ane kyathi shodhi.
 - **Grid (tile)**: #kram, icon (navi app par NEW APP), naam, developer, genre + tag, patli line = roj na install (log scale,

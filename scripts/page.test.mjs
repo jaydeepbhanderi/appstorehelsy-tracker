@@ -738,3 +738,64 @@ test('page: "What\'s new": the text of the last update as text only, its date an
   // an older answer without it, an app the program does not know, trouble
   for (const c of [{ j: { app: {}, ls: { ver: '1' } } }, { j: { app: {}, ls: null } }, { err: 'none' }, { err: 'google' }]) assert.equal(put(c)[0], true);
 });
+
+// ---- New apps of a topic: the real draw() in a sandbox; tiles, notes and the parts above the list are stand-ins.
+test('page: New apps open with the apps released in the last 30 days, and every number on their buttons is the list it opens', () => {
+  const now = Date.now();
+  const el = new Proxy({}, { get: (o, id) => (o[id] ||= { value: '', innerHTML: '', hidden: false }) });
+  const ctx = vm.createContext({ __el: (id) => el[id], setTimeout: () => {}, document: { querySelectorAll: () => [], title: '' }, OUT: {} });
+  const sorts = lines.findIndex((l) => l.startsWith('const SORTS='));
+  vm.runInContext(
+    [
+      "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
+      "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
+      'const $=id=>__el(id),usee=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
+      'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
+      // (PAGE: with it AGE0, what the filter opens with; DAY: with it istDay)
+      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges'].map(decl),
+      lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
+      'let ageF=AGE0;',
+    ].join('\n'),
+    ctx
+  );
+  const x = (code) => vm.runInContext(code, ctx);
+  const app = (id, day, age, fd, o = {}) => ({ id, t: 'App ' + id, dev: 'Dev', inst: 1e4, day, sd: day, d1: day, real: true, age, relOk: true, isNew: age <= 30, fd: fd == null ? now - 60 * DAY : now - fd * DAY, base: fd == null, ranks: {}, sr: {}, via: [], gone: null, ...o });
+  ctx.LIST = [
+    app('old.found.today', 900, 400, 0), app('old.found.3d', 800, 400, 3), app('old.start', 700, 400, null),
+    app('new.start', 600, 20, null), app('new.today', 500, 5, 0, { ranks: { in: { c: 'x', p: 3 } } }), app('new.gone', 400, 29, null, { gone: { at: now, sure: false } }),
+    app('doubt.yday', 300, 2, 1, { relOk: false, isNew: false }), app('no.date', 200, null, 2, { relOk: false, isNew: false }),
+  ];
+  const run = (set = '') => {
+    x(`A=LIST;${set};draw()`);
+    const h = el.main.innerHTML;
+    return { list: J(x('OUT.list')), tabs: J(x('OUT.tabs')), on: [...h.matchAll(/data-g="(\d*)" aria-pressed="true"/g)].map((m) => m[1]), n: [...h.matchAll(/data-f="(\w+)"[^>]*>[^<]*<b>(\d+)<\/b>/g)].map((m) => [m[1], +m[2]]), lead: /<p class="lead">([\s\S]*?)<\/p>/.exec(h)[1], empty: x('OUT.empty') };
+  };
+  const same = (a, b) => assert.deepEqual([...a].sort(), [...b].sort());
+  let r = run();
+  assert.deepEqual([r.on, r.list, r.n], [['30'], ['new.start', 'new.today', 'new.gone'], [['today', 1], ['yday', 0], ['7d', 1]]]);
+  same(r.tabs, r.list);
+  assert.equal(r.lead, 'Gallery apps released in the last 30 days, most daily installs first.');
+  r = run("cur='in'");
+  assert.deepEqual([r.list, r.tabs.length], [['new.today'], 3]); // (the tabs count every country, not the open one)
+  // found today, of any release date: 2, one of them new
+  r = run("cur='';fnd='today'");
+  assert.deepEqual([r.list, r.tabs, r.lead], [['new.today'], ['new.today'], 'Gallery apps the tracker found today (India time), released in the last 30 days (1 of 2), most daily installs first.']);
+  // nothing: the way to the ones that "Any" has
+  r = run("fnd='yday'");
+  assert.deepEqual([r.list, r.empty], [[], 'No gallery apps found yesterday were released in the last 30 days. <button type="button" class="btn lnk" data-g="">Any release date (1)</button>']);
+  r = run("fnd='';__el('q').value='FOUND <b>'");
+  assert.equal(r.empty, 'No app matches "FOUND &#60;b&#62;".');
+  r = run("__el('q').value='old.found'");
+  assert.match(r.empty, /^No app released in the last 30 days matches "old\.found"\. <button [^>]*data-g="">Any release date \(2\)<\/button>$/);
+  // Any: the new ones and those found in the last 7 days
+  r = run("__el('q').value='';ageF=''");
+  assert.deepEqual([r.on, r.list, r.n], [[''], ['old.found.today', 'old.found.3d', 'new.start', 'new.today', 'new.gone', 'doubt.yday', 'no.date'], [['today', 2], ['yday', 1], ['7d', 5]]]);
+  same(r.tabs, r.list);
+  assert.equal(r.lead, 'Gallery apps released in the last 30 days, and gallery apps the tracker found in the last 7 days, most daily installs first.');
+  r = run("ageF='7';fnd='7d'");
+  assert.deepEqual([r.on, r.list], [['7'], ['new.today']]);
+  // the filter is set only to that default, by its buttons and by Back; Search has the same default
+  const js = lines.join('\n');
+  assert.deepEqual([...new Set(js.match(/\bageF=(?!=)[\w.]*/g))].sort(), ['ageF=AGE0', 'ageF=g.dataset.g']);
+  assert.match(x('ageF=AGE0;xAges()'), /data-g="30" aria-pressed="true">≤ 30 /);
+});

@@ -893,8 +893,9 @@ const OKI='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="c
 // PAGE = tiles per "Show more" step. VW = grid or list (Details) view, AGEC = age colours on (both remembered).
 // ONCE = the open topic's data is a one-time look (not the daily crawl): looks instead of days. FROZEN = that look is
 // a daily topic's view saved when its daily tracking stopped (from: 'daily'; days again, until its next look).
-const PAGE=84;
-let DLAB='Daily',TI=null,D=null,A=[],V='',newer=null,sort='d',limit=PAGE,cur='',allC=[],lastCt='',lastTp='',fnd='',ageF='',prevSeen=null,loadTok=0,ONCE=false,FROZEN=false;
+// ageF = the "Released" filter of the New apps lists: the last so many days, '' = Any (topics only). AGE0 = what they open with.
+const PAGE=84,AGE0='30';
+let DLAB='Daily',TI=null,D=null,A=[],V='',newer=null,sort='d',limit=PAGE,cur='',allC=[],lastCt='',lastTp='',fnd='',ageF=AGE0,prevSeen=null,loadTok=0,ONCE=false,FROZEN=false;
 let VW=ls.get('pt-view')==='list'?'list':'grid',AGEC=ls.get('pt-agec')!=='0';
 const ageCls=()=>document.body.classList.toggle('agec',AGEC);
 ageCls();
@@ -1114,7 +1115,7 @@ async function openTopic(id,keep,m){
  seen[id]=Math.max(seen[id]||0,D.chk||0,...(ti?.recent||[]));
  store.set('pt-seen',seen);
  if(!keep||def){sort=defSort()}
- if(!keep){limit=PAGE;fnd='';ageF=''}
+ if(!keep){limit=PAGE;fnd='';ageF=AGE0}
  if(m)hRest(m);
  draw();
 }
@@ -1217,7 +1218,7 @@ function bind(){
   // Back: the same section, country, sort, search and "Show more" as before; the same place on the page; focus on the app.
   const place=()=>{scrollTo({top:w?w.y:0});listY=scrollY;if(w&&prev.app)$('main').querySelector(`a[data-id="${CSS.escape(prev.app)}"]`)?.focus({preventScroll:true})};
   if(RT.t!==prev.t){const tok=loadTok+1,p=openTopic(RT.t,false,w);place();if(w&&Math.abs(scrollY-w.y)>1)p.then(()=>{if(tok===loadTok)place()});return}
-  if(w)hRest(w);else{limit=PAGE;sort=defSort();if(RT.t==='search'){ageF='';if(xParse(RT.s).q!==XQ.q)XALL=false}}
+  if(w)hRest(w);else{limit=PAGE;sort=defSort();if(RT.t==='search'){ageF=AGE0;if(xParse(RT.s).q!==XQ.q)XALL=false}}
   draw();place();
   if(seg)$('main').querySelector('.seg [aria-current]')?.focus();
  });
@@ -2798,7 +2799,7 @@ function xNums(){
 function xOpen(keep,m){
  const tok=loadTok;
  A=[];prevSeen=null;
- if(!keep){limit=PAGE;ageF='';sort='d'}
+ if(!keep){limit=PAGE;ageF=AGE0;sort='d'}
  if(m)hRest(m);
  const n=xNums();
  if(!keep)draw();
@@ -2890,8 +2891,8 @@ function xSplit(L){
  const i=sort==='d'?L.findIndex(a=>a.life||a.day==null):-1,n=L.length-i,t='Their real installs a day come with the next nightly counts (06:00 India time). Until then: average since release.';
  return i<0?{at:-1,al:'',info:''}:i?{at:i,al:`<h3>New to the panel <b>${fmt(n)}</b></h3><p>${t}</p>`,info:''}:{at:-1,al:'',info:`<div class="info"><span>These apps are new to the panel. ${t}</span></div>`};
 }
-const xAges=()=>`<div class="grp rel" role="group" aria-label="Released"><span class="l" aria-hidden="true">Released</span><span class="sg">${[['7','≤ 7'],['','≤ 30'],['90','≤ 90']].map(([k,l])=>`<button type="button" data-g="${k}" aria-pressed="${ageF===k}">${l} <span class="wl">days</span><span class="nl">d</span></button>`).join('')}</span></div>`;
-const xNewOk=a=>a.relOk&&a.age<=(+ageF||30);
+const xAges=()=>`<div class="grp rel" role="group" aria-label="Released"><span class="l" aria-hidden="true">Released</span><span class="sg">${[['7','≤ 7'],['30','≤ 30'],['90','≤ 90']].map(([k,l])=>`<button type="button" data-g="${k}" aria-pressed="${ageF===k}">${l} <span class="wl">days</span><span class="nl">d</span></button>`).join('')}</span></div>`;
+const xNewOk=a=>a.relOk&&a.age<=+ageF;
 const XNOTE='Total installs = Google Play\'s exact count. Installs a day = how much that count grew in a day; every app found here is counted once a night. "~" = estimate: total installs ÷ days since release. The same search opens at once for 24 hours, then Google Play is asked again.';
 function xDraw(){
  const main=$('main');
@@ -2926,10 +2927,10 @@ function xDraw(){
  $('kpi').innerHTML=[[fmt(F.length),two&&!XALL?'best matches':'apps found'],[F.filter(a=>a.isNew).length,'new (30 d)'],...(D1?[[sh(D1),'installs a day in all','Together, without the apps that have only an average since release']]:[])].map(([b,t,ti])=>`<span${ti?` title="${ti}"`:''}><b>${b}</b>${t}</span>`).join('');
  const seg=two?`<div class="sg seg" role="group" aria-label="Show">${[['','Best<span class="wl"> matches</span>',best.length,"The words are in the app's name, or Google Play has it among the first 20"],['1','All<span class="wl"> results</span>',all.length,'Everything Google Play gives for these words']].map(([k,l,n,t])=>`<button type="button" data-xb="${k}" aria-pressed="${XALL===!!k}" title="${esc(t)}">${l} <b>${fmt(n)}</b></button>`).join('')}</div>`:'';
  const by={d:`by ${XQ.cc?'worldwide ':''}installs a day`,i:`by ${XQ.cc?'worldwide ':''}total installs`,k:"in Google Play's order",r:'newest release first'}[sort],Q=`"${esc(XQ.q)}"`;
- const lead=`Google Play's search for ${Q} ${XQ.cc?wh:`in ${cs.length} big countries together (${cs.map(k=>esc(k.toUpperCase())).join(', ')})`}${XQ.nw?`: released in the last ${+ageF||30} days`:''}, ${by}.`;
+ const lead=`Google Play's search for ${Q} ${XQ.cc?wh:`in ${cs.length} big countries together (${cs.map(k=>esc(k.toUpperCase())).join(', ')})`}${XQ.nw?`: released in the last ${ageF} days`:''}, ${by}.`;
  const info=[j.old?`Google Play does not answer right now: these are the results of ${esc(when(j.at))}.`:'',j.no?.length?`No answer from Google Play for ${esc(j.no.map(cin).join(', '))} right now: these are the results of the other countries.`:'',all.length&&!hit?`No app has ${Q} in its name. This is what Google Play shows instead.`:''].filter(Boolean).map(x=>`<div class="info"><span>${x}</span></div>`).join('');
  main.innerHTML=`<h2 class="sr">Search: ${Q}, ${XQ.nw?'new apps':'daily installs'}</h2>${tools(XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total'],['k',"Google's order"]],seg+(XQ.nw?xAges():''))}${cap(lead)}${info}${S.info}`
-  +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">${!all.length?`Google Play has no app for ${Q} ${wh}.`:`No app released in the last ${+ageF||30} days among these ${fmt(F.length)}.`}</p></div>`)+`<p class="note">${XNOTE} Google Play ends a search at about 250 apps per country.</p>`;
+  +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">${!all.length?`Google Play has no app for ${Q} ${wh}.`:`No app released in the last ${ageF} days among these ${fmt(F.length)}.`}</p></div>`)+`<p class="note">${XNOTE} Google Play ends a search at about 250 apps per country.</p>`;
 }
 // Country tabs of a search: worldwide, then the panel's countries.
 function xTabs(){
@@ -2996,10 +2997,10 @@ function xDev(c){
  const seg=`<nav class="sg seg" aria-label="Show">${[['','All',all.length],['nw','New',all.filter(a=>a.isNew).length],['rm','Removed',left.length]].map(([k,l,n])=>`<a href="${esc(xHref({nw:k==='nw',rm:k==='rm'}))}"${(XQ.rm?'rm':XQ.nw?'nw':'')===k?' aria-current="true"':''}>${l}<span class="wl"> apps</span> <b>${n}</b></a>`).join('')}</nav>`;
  const sts=[stat('Apps',fmt(all.length),'On Google Play now'),stat('Removed apps',sure?`<span class="bad">${fmt(sure)}</span>`:'0',rs),stat('Total installs',sh(sum(all,a=>a.n)),esc(fmt(sum(all,a=>a.n)))+' · all apps together'),stat('Installs a day',D1.length?`<span class="up">${sh(sum(D1,a=>a.day))}</span>`:'—',!all.length?'':D1.length===all.length?'All apps together, worldwide':D1.length?`${fmt(D1.length)} of ${fmt(all.length)} apps are counted so far`:'From the next nightly count on'),
   nt?stat('Newest app',esc(agoL(nt.age)),`<a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>`):'',up?stat('Latest update',esc(agoL(up.upa)),`<a href="${esc(appHref(up.id))}">${esc(up.t)}</a>`):''].join('');
- const none=XQ.rm?`No removed app of ${esc(nm)} is known.`:!all.length?'Google Play shows no app of this account now.':`No app released in the last ${+ageF||30} days.${nt?` The newest is <a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>, released ${esc(agoL(nt.age))}.`:''}`;
+ const none=XQ.rm?`No removed app of ${esc(nm)} is known.`:!all.length?'Google Play shows no app of this account now.':`No app released in the last ${ageF} days.${nt?` The newest is <a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>, released ${esc(agoL(nt.age))}.`:''}`;
  main.innerHTML=`${bk}<div class="xdh"><i class="ic k-indigo">${mIc('group')}</i><div><h2 id="xn" tabindex="-1">${esc(nm)}</h2><p><a href="https://play.google.com/store/apps/developer?id=${esc(encodeURIComponent(nm))}" target="_blank" rel="noopener">Open on Google Play ↗</a></p></div></div><div class="stats xst">${sts}</div>`
   +(j.old?`<div class="info"><span>Google Play does not answer right now: this is the list of ${esc(when(j.at))}.</span></div>`:'')
-  +`${tools(XQ.rm?[['d','Daily'],['i','Total'],['g','Latest removed']]:XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total']],seg+(XQ.nw?xAges():''))}${cap(`${XQ.rm?`Apps of ${esc(nm)} that Google Play no longer shows`:XQ.nw?`Apps of ${esc(nm)} released in the last ${+ageF||30} days`:`All apps of ${esc(nm)}`}, ${by}.`)}${S.info}`
+  +`${tools(XQ.rm?[['d','Daily'],['i','Total'],['g','Latest removed']]:XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total']],seg+(XQ.nw?xAges():''))}${cap(`${XQ.rm?`Apps of ${esc(nm)} that Google Play no longer shows`:XQ.nw?`Apps of ${esc(nm)} released in the last ${ageF} days`:`All apps of ${esc(nm)}`}, ${by}.`)}${S.info}`
   +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">${none}</p></div>`)
   +`<p class="note">${XQ.rm?`Google Play has no list of removed apps, so PlayStoreSPY notes them itself${sn?`: for this account since ${sn}`:''}. Apps that were removed before that are not known here. "Removed" = not found in 3 daily checks in a row, the last time in all ${Object.keys(CN).length} countries; "Not found" = still looked for. The numbers are the last known ones.`:XNOTE}</p>`;
 }
@@ -3190,8 +3191,10 @@ function draw(){
  }
  document.title='PlayStoreSPY';
  const stableOk=a=>!a.gone&&a.age!=null&&a.age>=r.stableMinAgeDays;
- const newOk=a=>a.isNew||found(a,'7d',t0);
- ctabs(v==='new'?all.filter(newOk):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):s==='removed'?all.filter(a=>a.gone):all);
+ // New apps: those found today, yesterday or in the last 7 days (fnd), else the new ones: released in the last newDays days or found this
+ // week. Of these the open list has the ones that fit the "Released" filter (every number on its buttons and country tabs too).
+ const relIn=a=>!ageF||a.relOk&&a.age!=null&&a.age<=+ageF,newAny=a=>fnd?found(a,fnd,t0):a.isNew||found(a,'7d',t0),newIn=a=>relIn(a)&&newAny(a);
+ ctabs(v==='new'?all.filter(newIn):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):s==='removed'?all.filter(a=>a.gone):all);
  const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a number so far${trk0<864e5?', most of the rest by tomorrow':''}. Sorted by Daily, apps without a number yet come last (by total installs). A first number comes from one Google update and can be off for a few apps. "~" = estimate for apps up to ${EST_DAYS} days old.</span></div>`:'';
  // Empty list because of the search box: say so (not "no data").
  const none=q?`No app matches "${esc($('q').value.trim())}".${xTry()}`:!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
@@ -3228,27 +3231,27 @@ function draw(){
   }
  }else{
   if(!['f','r','d','cd','k'].includes(sort)||(sort==='k'&&!c)||(sort==='cd'&&!geoOn))sort=defSort();
-  // Found today / yesterday / last 7 days (any release date), else apps released in the last newDays days plus apps found this week.
-  const FL={today:'Found today',yday:'Yesterday',['7d']:'Last 7 days'};
-  const cnt=Object.fromEntries(Object.keys(FL).map(k=>[k,F.filter(a=>found(a,k,t0)).length]));
+  const FL={today:'Found today',yday:'Yesterday',['7d']:'Last 7 days'},fw={today:'today',yday:'yesterday',['7d']:'in the last 7 days'}[fnd];
+  const cnt=Object.fromEntries(Object.keys(FL).map(k=>[k,F.filter(a=>relIn(a)&&found(a,k,t0)).length]));
   const AG=[['','Any'],['7','≤ 7 days'],['30','≤ 30 days']];
-  let L=fnd?F.filter(a=>found(a,fnd,t0)):F.filter(newOk);
-  if(ageF)L=L.filter(a=>a.relOk&&a.age!=null&&a.age<=+ageF);
-  L.sort(SORTS[sort]);
+  const L=F.filter(newIn).sort(SORTS[sort]),nAny=F.filter(newAny).length;
   const SL={f:'newest found first',r:'newest release first',d:`most ${c?'worldwide ':''}daily installs first`,k:`by Play Store rank in ${esc(cin(c||''))}`,cd:cSL.cd};
-  const what=fnd?`${L0} apps the tracker found ${fnd==='today'?'today':fnd==='yday'?'yesterday':'in the last 7 days'} (India time)`:`${L0} apps released in the last ${r.newDays} days, and ${l0} apps the tracker found in the last 7 days`;
+  const what=fnd?`${L0} apps the tracker found ${fw} (India time)${ageF?`, released in the last ${ageF} days`+(L.length<nAny?` (${L.length} of ${nAny})`:''):''}`:ageF?`${L0} apps released in the last ${ageF} days`:`${L0} apps released in the last ${r.newDays} days, and ${l0} apps the tracker found in the last 7 days`;
   h+=`<h2 class="sr">${L0}: new apps</h2>`;
   const pre=`<div class="sg strip" role="group" aria-label="Found by the tracker (India time)">${Object.entries(FL).map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${fnd===k}">${l} <b>${cnt[k]}</b></button>`).join('')}</div>`
    +`<div class="grp rel" role="group" aria-label="Released"><span class="l" aria-hidden="true">Released</span><span class="sg">${AG.map(([k,l])=>`<button type="button" data-g="${k}" aria-pressed="${ageF===k}">${l}</button>`).join('')}</span></div>`;
   // Daily first (the default), in the same order as in Daily installs: the country's buttons, then worldwide.
   h+=`${tools([...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),...rankB,['d',(c?'🌐 ':'')+(L.some(a=>!a.real&&a.day!=null)?'Daily (some est.)':'Daily')],['f','Newest found'],['r','Newest released']],pre)}`;
-  h+=`${cap(`${what}${ageF?` (only apps released in the last ${ageF} days)`:''}, ${SL[sort]}.${exT(L)}`)}${firstDay}`;
-  h+=grid(L,{found:true,empty:none||(fnd?`No ${l0} apps found ${fnd==='today'?'today':fnd==='yday'?'yesterday':'in the last 7 days'}${c?' in '+esc(cin(c)):''}.`:`No new ${l0} apps${c?' in '+esc(cin(c)):''} in the last ${r.newDays} days.`)});
+  h+=`${cap(`${what}, ${SL[sort]}.${exT(L)}`)}${firstDay}`;
+  // Nothing to show: the filter's words, and a way to those that "Any" has (nAny with an empty list = the filter took them away).
+  const wc=c?' in '+esc(cin(c)):'',rw=`released in the last ${ageF||r.newDays} days`;
+  const no=nAny&&q?`No app ${rw} matches "${esc($('q').value.trim())}".`:none||(fnd?`No ${l0} apps found ${fw}${wc}${ageF?` were ${rw}`:''}.`:`No ${l0} apps${wc} were ${rw}.`);
+  h+=grid(L,{found:true,empty:no+(nAny?` <button type="button" class="btn lnk" data-g="">Any release date (${nAny})</button>`:'')});
  }
  const charts=(T.charts||[]).map(k=>catL(k)).join(', ');
  if(T.about)h+=`<p class="note about"><b>${L0}:</b> ${esc(T.about)}</p>`;
  if(ONCE){
-  h+=`<p class="note">${FROZEN?`Frozen daily data: this topic was tracked daily until ${esc(lk(D.lookAt))}; that day's view is kept here as its look.`:`One-time look: the tracker searched Google Play for this topic's words and checked the apps' pages ${D.looks>1?`(${esc(D.looks)} looks, the latest ${esc(lk(D.lookAt))})`:`once (${esc(lk(D.lookAt))})`}.`} ${trk(tinfo(RT.t))==='daily'?'It joins the daily crawl with the next daily run; until then the numbers stay as they are here.':'It is not part of the daily crawl, so its numbers stay as they are until you refresh it (Refresh, or Manage) or track it daily.'} Total installs: Google Play's exact count. Installs a day: between your last two looks when both had an exact count from Google; "~" = estimate: total installs ÷ days since release (a lifetime average, often far from today's installs for older apps). "—" = no number. "?" after a release date = Google seems to have given an old app a new date. Tile colour (or row stripe) = how long ago the app was released: green up to 30 days, blue 1–3 months, yellow 3–12 months, pink 1–3 years, plain older or unknown. New apps: released in the last ${r.newDays} days, or found by a later look ("Found"). Country tabs: apps in that country's Top Free charts${charts?` (${esc(charts)})`:''} or "${esc(D.rankTerm||'')}" search at the time of the look. Install numbers are worldwide: Google Play doesn't publish installs per country.</p>`;
+  h+=`<p class="note">${FROZEN?`Frozen daily data: this topic was tracked daily until ${esc(lk(D.lookAt))}; that day's view is kept here as its look.`:`One-time look: the tracker searched Google Play for this topic's words and checked the apps' pages ${D.looks>1?`(${esc(D.looks)} looks, the latest ${esc(lk(D.lookAt))})`:`once (${esc(lk(D.lookAt))})`}.`} ${trk(tinfo(RT.t))==='daily'?'It joins the daily crawl with the next daily run; until then the numbers stay as they are here.':'It is not part of the daily crawl, so its numbers stay as they are until you refresh it (Refresh, or Manage) or track it daily.'} Total installs: Google Play's exact count. Installs a day: between your last two looks when both had an exact count from Google; "~" = estimate: total installs ÷ days since release (a lifetime average, often far from today's installs for older apps). "—" = no number. "?" after a release date = Google seems to have given an old app a new date. Tile colour (or row stripe) = how long ago the app was released: green up to 30 days, blue 1–3 months, yellow 3–12 months, pink 1–3 years, plain older or unknown. New apps: released in the last ${r.newDays} days; "Any" adds those found by a later look ("Found"). Country tabs: apps in that country's Top Free charts${charts?` (${esc(charts)})`:''} or "${esc(D.rankTerm||'')}" search at the time of the look. Install numbers are worldwide: Google Play doesn't publish installs per country.</p>`;
  }else{
   const run=D.run,tr=run?.topics?.[T.id],nj=tr&&!(run.base||[]).includes(T.id)?(tr.found??tr.joined):null;
   const ran=run&&Number.isFinite(run.details)?` (last daily run checked ${fmt(run.details)} apps of all topics${Number.isFinite(nj)?` and found ${fmt(nj)} new ${l0} ${nj===1?'app':'apps'}`:''})`:'';
