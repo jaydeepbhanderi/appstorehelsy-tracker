@@ -3498,7 +3498,7 @@ function useTip(e){
 // CU: null while it loads, 'none' (never counted), 'err', or u.json { at, b: bytes, n: files, k: { part: [bytes, files] }, d: [[day
 // (India), bytes, files], …] oldest first, gb: $ per GB a month, tr: { from, to, b, usd } the traffic, read by hand on its last day }.
 let CU=null;
-const CDP={m:'Market: lists and numbers',mb:'Market: saved data and its 7 daily copies',icons:'App icons',l:'Store listings',t:'Topics',h:'Daily installs history',p:'The page and other files'};
+const CDP={m:'Market: lists and numbers',mb:'Market: saved data and daily copies',icons:'App icons',l:'Store listings',t:'Topics',h:'Daily installs history',p:'The page and other files'};
 const bsz=b=>{const[v,u]=b>=999.5e6?[b/1e9,'GB']:b>=999.5e3?[b/1e6,'MB']:b>=1e3?[b/1e3,'KB']:[b,'bytes'];return(u==='bytes'?fmt(v):v>=99.5?fmt(Math.round(v)):trim(v.toFixed(v>=9.95?1:2)))+'\u00a0'+u};
 // (below 1 cent: its first digit)
 const usd=v=>'$'+(v>=.0095?v.toFixed(2).replace(/\.00$/,''):v>0?trim(Number(v.toPrecision(1)).toFixed(9)):'0'),cent=v=>v<.0095;

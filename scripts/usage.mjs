@@ -6,7 +6,7 @@
 //   u.json: { at: ms of the count, b: bytes, n: files, k: { part: [bytes, files], ... }, d: [[day, bytes, files], ...] oldest
 //             first, gb: Bunny's price (USD per GB a month), tr: the traffic { from, to, b: bytes, usd } }
 //   parts:  t the topics' lists, h daily installs history, l store listings, icons, m the Market's lists and numbers, mb the
-//           Market's memory with its 7 daily copies, p the page itself and all other files. Days are India's.
+//           Market's memory with its daily copies (7 at most), p the page itself and all other files. Days are India's.
 // Price and traffic are settings (config.json bunny.usage). Bunny tells the traffic only to the account's own key, which is
 // never kept here: it is a number read by hand, with its dates.
 import fs from 'node:fs';

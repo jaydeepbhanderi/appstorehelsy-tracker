@@ -841,7 +841,7 @@ test('page: Storage & cost: what is used, what it costs, its parts, and the traf
   // the parts, biggest first, the widest bar full
   assert.deepEqual([...h.matchAll(/<li title="([^"]*)"><span>([^<]*)<\/span><i style="width:([\d.]+)%"><\/i><b>([^<]*)<\/b>/g)].map((m) => m.slice(1).map((v) => v.replace('\u00a0', ' '))), [
     ['1,200 files, 53% of the storage', 'Market: lists and numbers', '100.0', '60 MB'],
-    ['8 files, 35% of the storage', 'Market: saved data and its 7 daily copies', '66.7', '40 MB'],
+    ['8 files, 35% of the storage', 'Market: saved data and daily copies', '66.7', '40 MB'],
     ['1,978 files, 11% of the storage', 'App icons', '20.2', '12.1 MB'],
     ['6 files, 1% of the storage', 'Topics', '1.7', '1 MB'],
     ['1,518 files, <1% of the storage'.replace('<', '&#60;'), 'Daily installs history', '0.1', '33.8 KB'],
