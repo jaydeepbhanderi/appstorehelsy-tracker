@@ -243,6 +243,8 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   rakho to lakhelu chhe). "First" khali pehla maap na divaso par. Haju koi update nahi, ke khali nano bhaag aavyo chhe:
   aankdo nahi (andaaj "~"); 2.5 divas thi update nahi: 0 (card ane chart banne Google na chhella update no samay UTC ma
   lakhe chhe). Sort, rank, "rising" ane desh no andaaj e j aankdo vapre chhe.
+  Nava roj na topic na **pehla 2 divas**: Google ni pehli gantari aave tya sudhi darek app andaaj "~" batave chhe (60 divas thi
+  juni app: grey "avg" = release thi atyar sudhi ni sarasari), pachhi sacho aankdo aave chhe. 2 divas pachhi "~" fakt navi app mate.
 - **Lambo itihas** `data/series.json` ma rahe chhe (`scripts/series.mjs`): darek app no darek divas no aankdo, kayam mate
   (git ma roj save; app tracker mathi jaay pachhi pan 90 divas). Page mate darek app ni nani file `site/h/<appId>.json`
   bane chhe (khali roj na topic ni apps; git ma nahi, Bunny par khali badleli file j upload thay chhe).

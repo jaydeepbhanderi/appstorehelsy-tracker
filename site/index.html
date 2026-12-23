@@ -1033,9 +1033,11 @@ const OKI='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="c
 // PAGE = tiles per "Show more" step. VW = grid or list (Details) view, AGEC = age colours on (both remembered).
 // ONCE = the open topic's data is a one-time look (not the daily crawl): looks instead of days. FROZEN = that look is
 // a daily topic's view saved when its daily tracking stopped (from: 'daily'; days again, until its next look).
+// FRESH = the first two days of a daily topic: its apps get their daily numbers one by one, as Google updates their counts. An app
+// without one shows its estimate until then, as in a look: older apps too (grey, "avg").
 // ageF = the "Released" filter of the New apps lists: the last so many days, '' = Any (topics only). AGE0 = what they open with.
 const PAGE=84,AGE0='30';
-let DLAB='Daily',TI=null,D=null,A=[],V='',newer=null,sort='d',limit=PAGE,cur='',allC=[],lastCt='',lastTp='',fnd='',ageF=AGE0,prevSeen=null,loadTok=0,ONCE=false,FROZEN=false;
+let DLAB='Daily',TI=null,D=null,A=[],V='',newer=null,sort='d',limit=PAGE,cur='',allC=[],lastCt='',lastTp='',fnd='',ageF=AGE0,prevSeen=null,loadTok=0,ONCE=false,FROZEN=false,FRESH=false;
 let VW=ls.get('pt-view')==='list'?'list':'grid',AGEC=ls.get('pt-agec')!=='0';
 const ageCls=()=>document.body.classList.toggle('agec',AGEC);
 ageCls();
@@ -1098,7 +1100,7 @@ const backHash=()=>LB&&LB.t===RT.t?'#'+LB.t+(LB.s?'/'+LB.s:''):'#'+RT.t;
 // Most apps have a real daily number (of apps with 100K+ installs, at least 80%): the header's country sum and the
 // "filling in" note need that (first days of a topic, or Google pausing its counts).
 const dayOk=()=>{const b=A.filter(a=>a.inst>=1e5&&!a.gone);return !b.length||b.filter(a=>a.real).length>=.8*b.length};
-const defSort=()=>{if(RT.t==='search')return'd';const geo=cty()&&D?.geo;if(view()==='new')return geo?'cd':'d';const real=A.some(a=>a.real),any=real||(ONCE&&A.some(a=>a.day!=null));return geo?(real?'cd':any?'d':'ct'):any?'d':'i'};
+const defSort=()=>{if(RT.t==='search')return'd';const geo=cty()&&D?.geo;if(view()==='new')return geo?'cd':'d';const real=A.some(a=>a.real),any=real||(ONCE||FRESH)&&A.some(a=>a.day!=null);return geo?(real?'cd':any?'d':'ct'):any?'d':'i'};
 
 // ---- Login. The panel is behind Cloudflare Access: an emailed code, good for 24 hours (its setting there). The page's
 // own requests say that a script asks them: when the login has ended Access answers 401 (else a redirect to its login
@@ -1269,10 +1271,12 @@ async function openTopic(id,keep,m){
  draw();
 }
 
+const isLook=d=>d.track==='once'||Number.isFinite(d.lookAt);
+const fresh=d=>{const s=d.topic?.start||d.first;return !isLook(d)&&s>0&&(d.chk||d.gen)-s<2*DAY};
 function setData(d,id){
  const ti=tinfo(id);
  // One-time look (t/<id>.json track 'once', or a daily topic still showing its one-time look until its first daily run).
- ONCE=d.track==='once'||Number.isFinite(d.lookAt);FROZEN=ONCE&&d.from==='daily';
+ ONCE=isLook(d);FROZEN=ONCE&&d.from==='daily';FRESH=fresh(d);
  D={...d,topic:d.topic||{id,label:ti?.label||id,about:ti?.about||'',charts:[]},rules:{...DEF_RULES,...(d.rules||{})}};
  if(ONCE){D.lookAt=d.lookAt??ti?.lookAt??d.gen;D.prevLookAt=d.prevLookAt??null;D.looks=d.looks??ti?.looks??1}
  const r=D.rules,apps=Array.isArray(d.apps)?d.apps:[];
@@ -1286,8 +1290,9 @@ function setData(d,id){
   const gone=a.gone&&typeof a.gone==='object'&&Number.isFinite(a.gone.at)?{at:a.gone.at,sure:a.gone.sure===true}:null;
   // Daily installs: real (d1), or for a new app (up to EST_DAYS old) an estimate = total installs / days since release.
   // For an older app that estimate is a lifetime average, not today's installs, so it is not shown in a daily topic.
-  // A one-time look has nothing else: there it is shown for every app with a trustworthy release date ("~", estimate).
-  const est=ONCE?(a.relOk&&a.est!=null?a.est:null):a.relOk&&a.age!=null&&a.age<=EST_DAYS?a.est:null;
+  // A one-time look has nothing else, and a daily topic's first two days have few real ones: there it is shown for every app
+  // with a trustworthy release date ("~", estimate).
+  const est=ONCE||FRESH?(a.relOk&&a.est!=null?a.est:null):a.relOk&&a.age!=null&&a.age<=EST_DAYS?a.est:null;
   const day=gone?null:a.d1??est;
   const real=!gone&&a.d1!=null;
   // Last known daily installs of a gone app (grey, and its place in a list sorted by daily installs): the average of its
@@ -1301,10 +1306,10 @@ function setData(d,id){
   // Google has not changed the app's count for over 2.5 days (d1 0 with the time of its latest update, as
   // scripts/ticks.mjs dailyOf): "no change since …", in grey.
   const stall=!ONCE&&!gone&&a.d1===0&&Number.isFinite(a.da)&&(d.chk||d.gen)-a.da>2.5*864e5;
-  // An estimate for an app older than EST_DAYS (one-time looks only) is its lifetime average: grey, "avg".
+  // An estimate for an app older than EST_DAYS (looks and first days only) is its lifetime average: grey, "avg".
   const life=!real&&day!=null&&a.age!=null&&a.age>EST_DAYS;
   const wk=a.d7??a.d1;
-  const long=ONCE?day:a.d30??a.d7??a.d1;
+  const long=ONCE?day:a.d30??a.d7??a.d1??(FRESH?day:null);
   // Last update of the app on Google Play (ud = YYYY-MM-DD; older data only has days since the update).
   const ud=a.ud||(a.upd!=null?new Date(d.gen-a.upd*864e5).toISOString().slice(0,10):null);
   const base=!!(a.base||(fd0!=null&&(a.fd==null||a.fd<=fd0+36e5)));
@@ -1559,8 +1564,10 @@ function dayT(a,noAt,noPre){
   return `Installs a day between your last two looks${D.prevLookAt&&D.lookAt?` (${lk(D.prevLookAt)} → ${lk(D.lookAt)})`:''}${a.df?'. First measurement: more exact after the next look':''}.`+pre;
  }
  const est=!a.real&&a.day!=null;
+ if(a.life)return `Average since its release, not today's installs: total installs ÷ ${fmt(a.age)} days. ${LIFEN}`+pre;
  return (a.day==null?'No number right now: no recent install-count update from Google (it updates each app about once a day; the tracker checks every 3 hours).':est?'Estimate: total installs ÷ days since release (no full day of installs counted yet).':a.d1===0&&(!a.da||a.stall)?noChg(a):a.df?`${MTH}. First measurement: the installs in Google's first count update since tracking began; more exact after its next update.${at}`:`${MTH}, ${dnT(a)}.${at}`)+pre;
 }
+const LIFEN='Its real number comes with Google\'s next update of its count, usually within a day.';
 // The same in a few words, for the Daily installs card of the details page (its section explains the method). HTML.
 function dayC(a){
  if(a.gone)return a.lastD!=null?`Last known: ${esc(lastV(a)+lastW(a))}. Google Play no longer shows this app.`:'Google Play no longer shows this app, so it has no daily number.';
@@ -1568,7 +1575,7 @@ function dayC(a){
  const pre=a.pre&&a.day!=null?' <b>Preinstalled</b>: new phones count too.':'';
  if(ONCE)return esc(dayT(a,true,true))+pre+daNote(a);
  if(a.stall)return esc(noChg(a))+pre;
- const s=a.day==null?'No recent install-count update from Google (it updates each app about once a day).':!a.real?'Estimate: total installs ÷ days since release (no full day of installs counted yet).':a.d1===0&&!a.da?noChg(a):a.df?"First measurement: Google's first count update since tracking began; more exact after its next one.":`Growth of Google's exact install count, ${dnT(a)}.`;
+ const s=a.day==null?'No recent install-count update from Google (it updates each app about once a day).':a.life?`Average since its release, not today's installs: total installs ÷ ${fmt(a.age)} days. ${LIFEN}`:!a.real?'Estimate: total installs ÷ days since release (no full day of installs counted yet).':a.d1===0&&!a.da?noChg(a):a.df?"First measurement: Google's first count update since tracking began; more exact after its next one.":`Growth of Google's exact install count, ${dnT(a)}.`;
  return esc(s)+pre+daNote(a);
 }
 const dayV=a=>a.gone?(a.lastD!=null?(a.lastEst?'~':'')+sh(a.lastD):'—'):a.day==null?'—':(!a.real?'~':'')+sh(a.day);
@@ -3332,7 +3339,7 @@ rocket:ICO.rocket_launch,cup:ICO.trophy};
 const aiI=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${AIC[n]}"/></svg>`;
 // The apps of a topic's file as the analysis needs them: the ones on Google Play. d: daily installs as in the list.
 function aiApps(j){
- const once=j.track==='once'||Number.isFinite(j.lookAt);
+ const once=isLook(j)||fresh(j);
  return (Array.isArray(j.apps)?j.apps:[]).filter(a=>!a.gone).map(a=>({id:a.id,t:a.t,dev:a.dev,icon:a.icon,c:DCO(a.dc),pre:a.pre===true,age:a.relOk?a.age:null,isNew:!!a.relOk&&a.age!=null&&a.age<=30,n:Math.max(0,a.inst||0),d:Math.max(0,a.d1??(a.relOk&&(once||a.age!=null&&a.age<=EST_DAYS)?a.est:0)??0)}));
 }
 // By country: { N apps, V installs, rows: [{ c, a apps, s developers, v installs, p share, top: its apps, most first }] }
@@ -3442,12 +3449,12 @@ function draw(){
  const realDay=A.some(a=>a.real),wkOk=A.some(a=>a.d7!=null);
  // One-time look: daily numbers may all be estimates (one look); they can still be sorted by.
  // Labels say "estimate" unless most daily numbers are measured (a one-time look: real numbers only from two looks).
- const withDay=A.filter(a=>a.day!=null).length,mostReal=ONCE?withDay>0&&A.filter(a=>a.real).length>=.8*withDay:realDay;
- const dayAny=realDay||(ONCE&&withDay>0),dLab=mostReal?'Daily':'Daily (est.)';
+ const withDay=A.filter(a=>a.day!=null).length,mostReal=ONCE||FRESH?withDay>0&&A.filter(a=>a.real).length>=.8*withDay:realDay;
+ const dayAny=realDay||(ONCE||FRESH)&&withDay>0,dLab=mostReal?'Daily':'Daily (est.)';
  DLAB=dLab;
  // First 2 days of a topic: daily numbers arrive app by app, as Google updates each app's count (no country sum until most have one).
  // (apps Google Play no longer shows are left out of the counting: they get no new numbers)
- const AL=A.filter(a=>!a.gone),dOk=dayOk(),trk0=T.start||D.first?(D.chk||D.gen)-(T.start||D.first):Infinity,filling=!ONCE&&AL.length>0&&trk0<2*864e5&&!dOk,nReal=AL.filter(a=>a.real).length;
+ const AL=A.filter(a=>!a.gone),dOk=dayOk(),filling=FRESH&&AL.length>0&&!dOk,nReal=AL.filter(a=>a.real).length;
  EC=new Map();if(c)A.forEach(a=>{const e=cEst(a,c);if(e)EC.set(a.id,e)});
  const cday=c&&realDay&&dOk&&D.geo?K.reduce((t,a)=>t+(EC.get(a.id)?.day||0),0):null;
  // Removed from Google Play (sure) and not found right now (still checking): "N removed", "M not found" (when any).
@@ -3473,7 +3480,7 @@ function draw(){
  // week. Of these the open list has the ones that fit the "Released" filter (every number on its buttons and country tabs too).
  const relIn=a=>!ageF||a.relOk&&a.age!=null&&a.age<=+ageF,newAny=a=>fnd?found(a,fnd,t0):a.isNew||found(a,'7d',t0),newIn=a=>relIn(a)&&newAny(a);
  ctabs(v==='new'?all.filter(newIn):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):s==='removed'?all.filter(a=>a.gone):all);
- const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a number so far${trk0<864e5?', most of the rest by tomorrow':''}. Sorted by Daily, apps without a number yet come last (by total installs). A first number comes from one Google update and can be off for a few apps. "~" = estimate for apps up to ${EST_DAYS} days old.</span></div>`:'';
+ const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a real number so far${(D.chk||D.gen)-(T.start||D.first)<864e5?', most of the rest by tomorrow':''}. The others show an estimate until then ("~"): total installs ÷ days since release; grey "avg" = an older app, where that can be far from today's installs. A first real number comes from one Google update and can be off for a few apps.</span></div>`:'';
  // Empty list because of the search box: say so (not "no data").
  const none=q?`No app matches "${esc($('q').value.trim())}".${xTry()}`:!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
@@ -3492,7 +3499,7 @@ function draw(){
    if((sort==='k'&&!c)||((sort==='cd'||sort==='ct')&&!geoOn)||(sort==='cd'&&!realDay)||(geoOn&&(sort==='w'||sort==='i'))||(!dayAny&&sort==='d')||(sort==='w'&&!wkOk)||!SORTS[sort]||sort==='l'||sort==='f'||sort==='r')sort=defSort();
    const L=[...F].sort(SORTS[sort]);
    const W=c?'🌐 ':'';
-   const SL={d:ONCE?`by ${c?'worldwide ':''}installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}`:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
+   const SL={d:ONCE?`by ${c?'worldwide ':''}installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}`:FRESH&&!mostReal?`by ${c?'worldwide ':''}installs a day, estimates included`:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
    const cB=geoOn?[...(realDay?[['cd',flag(c)+' Daily (est.)']]:[]),['ct',flag(c)+' Total (est.)']]:[];
    // No "Newest" here: the New apps section lists apps by release and by when the tracker found them.
    h+=`${tools(geoOn?[...cB,...rankB,...(dayAny?[['d','🌐 '+dLab]]:[])]:[...rankB,...(dayAny?[['d',W+dLab]]:[]),...(wkOk?[['w',W+'7-day avg']]:[]),['i',W+'Total']],seg)}${cap(`${c?L0+' apps in '+esc(cin(c)):'All '+l0+' apps'}, ${SL[sort]}.${exT(L)}`)}${firstDay}${grid(L,{empty:none})}`;
@@ -3533,7 +3540,7 @@ function draw(){
  }else{
   const run=D.run,tr=run?.topics?.[T.id],nj=tr&&!(run.base||[]).includes(T.id)?(tr.found??tr.joined):null;
   const ran=run&&Number.isFinite(run.details)?` (last daily run checked ${fmt(run.details)} apps of all topics${Number.isFinite(nj)?` and found ${fmt(nj)} new ${l0} ${nj===1?'app':'apps'}`:''})`:'';
-  h+=`<p class="note">Total installs: Google Play's exact count. Daily installs (worldwide): Google Play's own exact install count, which Google updates about once a day, each app at its own time; daily installs = how much that count grew a day, average of the last 3 days (the tracker checks the counts every 3 hours, apps with fewer than 200 installs a day three times a day; for a newly tracked app the first number is its first update). When Google adds a day's installs late or in two parts, they are put together. "Preinstalled" = ${esc(lc(PRE_TXT))} "~" = estimate (total ÷ days since release), only for apps up to ${EST_DAYS} days old. "—" = no number right now (no recent install-count update from Google). "?" after a release date = Google seems to have given an old app a new date. All install numbers are worldwide: Google Play doesn't publish installs per country (only the developer sees them in Play Console). Tile colour (or row stripe) = how long ago the app was released: green up to 30 days, blue 1–3 months, yellow 3–12 months, pink 1–3 years, plain older or unknown; the age is also written on each tile ("29 d release"). Grey striped tile (or grey row stripe) = an app Google Play no longer shows: "Removed" after 3 daily runs in a row (at least 12 hours apart) without it in any country, "Not found" while the tracker checks again. It keeps its last known numbers and its place in All apps (a removed app until 7 days after it went missing, then after the apps on Google Play); "Removed" next to Rising and Stable lists them. On the details page, hatched days in the chart = days the app was not on Google Play. Google does not say why: it may be suspended by Google or unpublished by its developer. The thin bar under the genre = daily installs on a log scale, compared with the top app of the list. "iap" / "ads" = the app's Play page says it offers in-app purchases / contains ads. Tap an app for its details page. New apps: the tracker looks for them every 3 hours in Google Play's new-apps and movers charts and in ${l0} searches (its many other searches are spread over those runs, each once a day), and once a day in similar apps and developer pages; "Found" = when the tracker first saw the app. Country tabs: apps in that country's Top Free charts (${esc(charts)}; top 200) or "${esc(D.rankTerm||'')}" search (top ${esc(D.rankTop||30)}); "PK:7" = #7 in Pakistan's Top Free chart; ▲/▼ = rank change. "upd" = the app's last update on Google Play.${D.geo?` Country estimate: Google's exact worldwide numbers × an estimated country share, from Top Free chart positions (last 7 days), the phone language of recent reviews and each country's Google Play size. All countries plus the group lines add up exactly to the worldwide numbers. English-, Spanish- and Arabic-speaking countries without their own chart rank share one group line, because reviews can't tell them apart. Confidence: High = ${QL.h[1]}; Medium = ${QL.m[1]}; Low = ${QL.l[1]}.`:''} Apps and ranks are checked once a day${ran}.</p>`;
+  h+=`<p class="note">Total installs: Google Play's exact count. Daily installs (worldwide): Google Play's own exact install count, which Google updates about once a day, each app at its own time; daily installs = how much that count grew a day, average of the last 3 days (the tracker checks the counts every 3 hours, apps with fewer than 200 installs a day three times a day; for a newly tracked app the first number is its first update). When Google adds a day's installs late or in two parts, they are put together. "Preinstalled" = ${esc(lc(PRE_TXT))} "~" = estimate (total ÷ days since release), ${FRESH?`until the app has its first daily number; "avg" = the same for an app over ${EST_DAYS} days old`:`only for apps up to ${EST_DAYS} days old`}. "—" = no number right now (no recent install-count update from Google). "?" after a release date = Google seems to have given an old app a new date. All install numbers are worldwide: Google Play doesn't publish installs per country (only the developer sees them in Play Console). Tile colour (or row stripe) = how long ago the app was released: green up to 30 days, blue 1–3 months, yellow 3–12 months, pink 1–3 years, plain older or unknown; the age is also written on each tile ("29 d release"). Grey striped tile (or grey row stripe) = an app Google Play no longer shows: "Removed" after 3 daily runs in a row (at least 12 hours apart) without it in any country, "Not found" while the tracker checks again. It keeps its last known numbers and its place in All apps (a removed app until 7 days after it went missing, then after the apps on Google Play); "Removed" next to Rising and Stable lists them. On the details page, hatched days in the chart = days the app was not on Google Play. Google does not say why: it may be suspended by Google or unpublished by its developer. The thin bar under the genre = daily installs on a log scale, compared with the top app of the list. "iap" / "ads" = the app's Play page says it offers in-app purchases / contains ads. Tap an app for its details page. New apps: the tracker looks for them every 3 hours in Google Play's new-apps and movers charts and in ${l0} searches (its many other searches are spread over those runs, each once a day), and once a day in similar apps and developer pages; "Found" = when the tracker first saw the app. Country tabs: apps in that country's Top Free charts (${esc(charts)}; top 200) or "${esc(D.rankTerm||'')}" search (top ${esc(D.rankTop||30)}); "PK:7" = #7 in Pakistan's Top Free chart; ▲/▼ = rank change. "upd" = the app's last update on Google Play.${D.geo?` Country estimate: Google's exact worldwide numbers × an estimated country share, from Top Free chart positions (last 7 days), the phone language of recent reviews and each country's Google Play size. All countries plus the group lines add up exactly to the worldwide numbers. English-, Spanish- and Arabic-speaking countries without their own chart rank share one group line, because reviews can't tell them apart. Confidence: High = ${QL.h[1]}; Medium = ${QL.m[1]}; Low = ${QL.l[1]}.`:''} Apps and ranks are checked once a day${ran}.</p>`;
  }
  $('main').innerHTML=h;
 }

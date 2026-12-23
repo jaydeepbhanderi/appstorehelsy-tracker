@@ -748,7 +748,7 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   const sorts = lines.findIndex((l) => l.startsWith('const SORTS='));
   vm.runInContext(
     [
-      "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
+      "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
       'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
       'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
@@ -820,6 +820,59 @@ const U = (o) => ({
   d: [['2026-12-23', 113179091, 6506]],
   tr: { from: '2026-12-01', to: '2026-12-23', b: 67704075, usd: 0.00164615 },
   ...o,
+});
+
+// ---- The first two days of a daily topic: the real setData() and draw() in a sandbox (tiles and the parts above the list are stand-ins).
+test("page: a topic's first two days: an app without a daily number yet shows its estimate, as in a look; after them only the young ones do", () => {
+  const el = new Proxy({}, { get: (o, id) => (o[id] ||= { value: '', innerHTML: '', textContent: '', hidden: false }) });
+  const ctx = vm.createContext({ __el: (id) => el[id], setTimeout: () => {}, document: { querySelectorAll: () => [], title: '' }, OUT: {} });
+  const sorts = lines.findIndex((l) => l.startsWith('const SORTS='));
+  vm.runInContext(
+    [
+      "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
+      'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{};',
+      'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
+      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO'].map(decl),
+      lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
+      'let ageF=AGE0;',
+    ].join('\n'),
+    ctx
+  );
+  const now = Date.now();
+  const app = (id, o) => ({ id, t: 'App ' + id, dev: 'Dev', inst: 1e6, relOk: true, base: 1, fd: now - DAY, ...o });
+  const apps = [
+    app('old.big', { inst: 1e8, age: 500, est: 2e5 }), app('old.real', { inst: 9e7, age: 400, d1: 5e4, df: 1, da: now }), app('young', { age: 20, est: 5e4 + 1 }),
+    app('old.doubt', { inst: 5e7, age: 300, est: 9e5, relOk: false }), app('old.gone', { inst: 5e7, age: 300, est: 7e4, gone: { at: now, sure: false } }),
+  ];
+  // days: since it was switched on
+  const run = (days, o = {}) => {
+    ctx.F = { track: 'daily', topic: { id: 't1', label: 'Arrow', start: now - days * DAY }, chk: now, gen: now, snaps: 1, rules: {}, apps, ...o };
+    vm.runInContext("setData(F,'t1');sort=defSort();draw()", ctx);
+    const h = el.main.innerHTML;
+    return { ...J(vm.runInContext('({...OUT,sort,lab:DLAB,ai:aiApps(F).map(a=>[a.id,a.d])})', ctx)), lead: /<p class="lead">([\s\S]*?)<\/p>/.exec(h)[1], text: text(h) };
+  };
+  let r = run(0.1);
+  // by installs a day, real and estimated together; an older app's estimate is marked (life), a doubtful date gives none
+  assert.deepEqual(r.list, [['old.big', '~200K', true], ['old.gone', '~70K', false], ['young', '~50K', false], ['old.real', '50K', false], ['old.doubt', '—', false]]);
+  assert.deepEqual([r.sort, r.lab, r.lead], ['d', 'Daily (est.)', 'All arrow apps, by installs a day, estimates included.']);
+  assert.match(r.text, /Worldwide daily installs are filling in: .+ 1 of 4 apps have a real number so far, most of the rest by tomorrow\. The others show an estimate until then/);
+  assert.match(r.tip[0], /^Average since its release, not today's installs: total installs ÷ 500 days\. Its real number comes with Google's next update/);
+  assert.match(r.card[0], /^Average since its release/);
+  assert.match(r.tip[2], /^Estimate: total installs ÷ days since release/);
+  assert.deepEqual(r.ai, [['old.big', 2e5], ['old.real', 5e4], ['young', 50001], ['old.doubt', 0]]);
+  // no real number at all yet: still by installs a day
+  r = run(0.1, { apps: apps.filter((a) => a.d1 == null) });
+  assert.deepEqual([r.sort, r.list[0]], ['d', ['old.big', '~200K', true]]);
+  // the second day: no more "by tomorrow"; from the third day on only young apps have an estimate
+  assert.match(run(1.5).text, /1 of 4 apps have a real number so far\. The others/);
+  r = run(2.1);
+  assert.deepEqual(r.list, [['old.gone', '—', false], ['young', '~50K', false], ['old.real', '50K', false], ['old.big', '—', false], ['old.doubt', '—', false]].sort((x, y) => r.list.findIndex((z) => z[0] === x[0]) - r.list.findIndex((z) => z[0] === y[0])));
+  assert.deepEqual(r.list.filter((x) => x[1] !== '—').map((x) => x[0]), ['young', 'old.real']);
+  assert.doesNotMatch(r.text, /filling in/);
+  assert.deepEqual(r.ai, [['old.big', 0], ['old.real', 5e4], ['young', 50001], ['old.doubt', 0]]);
+  // most have a real number: the normal words
+  r = run(0.5, { apps: Array.from({ length: 5 }, (_, i) => app('a' + i, { age: 400, d1: 1e4 - i, da: now })) });
+  assert.deepEqual([r.lab, r.lead], ['Daily', 'All arrow apps, by daily new installs.']);
 });
 
 test('page: Storage & cost: sizes and small amounts of money are said plainly', () => {
@@ -903,7 +956,7 @@ const C = vm.createContext({});
 vm.runInContext(
   [
     "let RT={t:'gallery',s:'',app:''},D={topic:{id:'gallery',label:'Gallery'}},TI={topics:[]};const EST_DAYS=60,XI='',icon=a=>'<i class=\"ic\"></i>',cache=new Map(),ICO={rocket_launch:'M1',trophy:'M2'};",
-    ...['esc', 'own', 'fmt', 'trim', 'sh', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'AI', 'aiApps', 'aiSum', 'aPct', 'cF', 'aiL', 'aiNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll'].map(decl),
+    ...['esc', 'own', 'fmt', 'trim', 'sh', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'AI', 'isLook', 'fresh', 'aiApps', 'aiSum', 'aPct', 'cF', 'aiL', 'aiNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll'].map(decl),
     lines.slice(lines.findIndex((l) => l.startsWith('const AIC=')), lines.findIndex((l) => l.startsWith('rocket:ICO.rocket_launch')) + 1).join('\n'),
   ].join('\n'),
   C
