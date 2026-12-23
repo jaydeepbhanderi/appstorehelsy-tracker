@@ -1,6 +1,6 @@
 // scripts/build.mjs on a small made-up data set (with real counts of 18-19 Dec 2026), in a temporary copy of the repo
 // (its scripts, config.json and the fixture topics): the card's daily number (site/t/<topic>.json d1, df, da) is the
-// latest bar of the app's chart (site/h/<appId>.json), and site/topics.json "hFiles" (read by upload.mjs); the store
+// average of the last 3 bars of the app's chart (site/h/<appId>.json), and site/topics.json "hFiles" (read by upload.mjs); the store
 // listing files (site/l/<appId>.json, from data/listings.json made here with scripts/listing.mjs) and "lFiles".
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,6 +26,8 @@ const rows = {
   'x.stall': [[U(15, 5), 1000, U(15, 11)], [U(15, 17), 2000, NOW]],
   // no update since tracking started: no number
   'x.none': [[U(18, 5, 27), 7000, NOW]],
+  // its only update so far (+900) is far under its average since release (about 18,000 a day): the small part of a day
+  'x.part': [[U(18, 5, 27), 19400000, U(18, 11, 58)], [U(19, 1, 51), 19400900, NOW]],
 };
 
 function mkRoot() {
@@ -50,7 +52,7 @@ function build(dir) {
 }
 const hList = (dir) => (fs.existsSync(path.join(dir, 'site/h')) ? fs.readdirSync(path.join(dir, 'site/h')).sort() : []);
 
-test('build: the card shows the latest bar of the chart (d1), "first" only for the first measurement, 0 after 2.5 days without an update', () => {
+test('build: the card shows the average of the last 3 bars of the chart (d1), "first" only for the first measurement, 0 after 2.5 days without an update', () => {
   const dir = mkRoot();
   try {
     const { card, topics } = build(dir);
@@ -60,15 +62,15 @@ test('build: the card shows the latest bar of the chart (d1), "first" only for t
     const gal = readJ(dir, 'site/t/gallery.json').apps;
     assert.ok(x.t.includes('gallery') && gal.filter((a) => a.d1 != null).length > 2);
     for (const a of gal) assert.deepEqual(x.a[a.id]?.[0], a.d1 == null || a.gone ? undefined : a.d1, a.id);
-    // two updates 14 hours apart (one a day): the latest day, not their sum as one "first" day (6,971)
+    // two updates 14 hours apart (one a day): the average of the two days, not their sum as one "first" day (6,971)
     const ai = card('com.ai.gallery.android');
     assert.deepEqual(h('com.ai.gallery.android').v, [2248, 4723]);
-    assert.deepEqual([ai.d1, ai.df, ai.da], [4723, undefined, h('com.ai.gallery.android').upd]);
-    // two updates on one UTC day, then the next day's: the next day's bar (227, not 238 since the first update)
+    assert.deepEqual([ai.d1, ai.dn, ai.df, ai.da], [3486, 2, undefined, h('com.ai.gallery.android').upd]);
+    // two updates on one UTC day, then the next day's
     const gv = card('photo.album.galleryvault.photogallery');
     assert.deepEqual(h('photo.album.galleryvault.photogallery').v, [236, 227]);
-    assert.deepEqual([gv.d1, gv.df, gv.da], [227, undefined, h('photo.album.galleryvault.photogallery').upd]);
-    // the first step shared over 2 days: the first measurement (df), the latest of its days
+    assert.deepEqual([gv.d1, gv.dn, gv.df, gv.da], [232, 2, undefined, h('photo.album.galleryvault.photogallery').upd]);
+    // the first step shared over 2 days: the first measurement (df)
     const f = card('x.first');
     assert.deepEqual(h('x.first').v, [1500, 1500]);
     assert.deepEqual(h('x.first').r, [[0, 2]]);
@@ -81,8 +83,12 @@ test('build: the card shows the latest bar of the chart (d1), "first" only for t
     const n = card('x.none');
     assert.deepEqual([n.d1, n.df, n.da], [null, undefined, null]);
     assert.ok(!fs.existsSync(path.join(dir, 'site/h/x.none.json')));
-    // every card with a number from an update: the latest bar of its chart
-    for (const id of ['com.ai.gallery.android', 'photo.album.galleryvault.photogallery', 'x.first']) assert.equal(card(id).d1, h(id).v.findLast(Number.isFinite), id);
+    // the small part of a day only: no number and no chart yet, the average since release (est) until there is a day
+    const p = card('x.part');
+    assert.deepEqual([p.d1, p.dn, p.df, p.da, p.spark, p.est > 10000], [null, undefined, undefined, U(18, 18, 54) + 30000, [], true]);
+    assert.ok(!fs.existsSync(path.join(dir, 'site/h/x.part.json')));
+    // the line of the list: the days of the chart
+    assert.deepEqual(ai.spark, [2248, 4723]);
     // hFiles: the site/h files of this build
     assert.equal(topics.hFiles, 4);
     assert.deepEqual(hList(dir), ['com.ai.gallery.android.json', 'photo.album.galleryvault.photogallery.json', 'x.first.json', 'x.stall.json']);
@@ -276,7 +282,7 @@ test('build: a damaged data/listings.json leaves site/l as it is (lFiles null: u
     assert.deepEqual(lList(dir), ['x.first.json']);
     // the rest of the build as usual
     assert.equal(d.topics.hFiles, 4);
-    assert.equal(d.card('com.ai.gallery.android').d1, 4723);
+    assert.equal(d.card('com.ai.gallery.android').d1, 3486);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

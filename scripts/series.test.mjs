@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { awayMap, dateOf, dayNum, hFileOf, isShallow, KEEP_LEFT_DAYS, latestDay, newSeries, readSeries, recordAll, recordApp, replaySeries, serialize, updateSeriesFile } from './series.mjs';
+import { awayMap, dateOf, dayNum, hFileOf, isShallow, KEEP_LEFT_DAYS, dailyNow, dayNow, newSeries, readSeries, recordAll, recordApp, replaySeries, serialize, shownDays, updateSeriesFile } from './series.mjs';
 import { addCheck, countDue, dailyOf, DAY, newTicks, observe, prune } from './ticks.mjs';
 import { foundStep, missStep, quickMiss, removedDue } from './gone.mjs';
 
@@ -553,7 +553,7 @@ test('series: a count Google lowers within 8 hours of a raise is taken back from
     ticksOf([x], dtk);
     recordAll(dstep, dtk);
     if (x[0] === 40) assert.deepEqual(rec(dstep).c.slice(3), [2000, 0]);
-    if (x[0] === 43) assert.deepEqual([latestDay(rec(dstep)).v, dailyOf(dtk.apps.x, at(43)).d1], [100, 100]); // card = chart
+    if (x[0] === 43) assert.deepEqual([rec(dstep).v.at(-1), dailyOf(dtk.apps.x, at(43)).d1], [100, 100]);
   }
   assert.equal(serialize(dstep), serialize(ds));
   // a cursor of a file written before "g" (4 numbers): a lower part takes back what the update's days hold
@@ -607,7 +607,7 @@ test('series: "r" lists each shared step (start, days); it moves with v, goes to
   assert.deepEqual(o.apps.x.r, [[3, 2]]);
 });
 
-test('series: the card shows the latest bar of the chart (latestDay); "first" only for days of the first step', () => {
+test('series: the card shows the average of the last 3 bars of the chart (dayNow); "first" only while there is but the first step', () => {
   // com.ai.gallery.android, real counts of 18-19 Dec 2026: Google updated it at ~14:24 (+2,248) and ~04:29 (+4,723),
   // 14 hours apart: one day each. The old card (dailyOf) summed both as one first day.
   const ai = [[1797571627210, 26945818, 1797595092437], [1797612646951, 26948066, 1797644436978], [1797664701546, 26952789, 1797674681184]];
@@ -615,7 +615,7 @@ test('series: the card shows the latest bar of the chart (latestDay); "first" on
   recordApp(s, 'ai', ai);
   assert.equal(s.apps.ai.d0, '2026-12-18');
   assert.deepEqual(s.apps.ai.v, [2248, 4723]);
-  assert.deepEqual(latestDay(s.apps.ai), { v: 4723, first: false });
+  assert.deepEqual(dayNow(s.apps.ai), { v: 3486, n: 2, first: false });
   assert.deepEqual(dailyOf(ai, ai.at(-1)[2]), { d1: 6971, at: s.apps.ai.c[1], first: true });
   // photo.album.galleryvault.photogallery: two updates on 18 Dec (06:27 +225, 21:16 +11: one UTC day, 236), then +227
   // on 19 Dec; at 05:00 on 19 Dec its only bar was the first day (first), by 10:05 its second
@@ -623,25 +623,42 @@ test('series: the card shows the latest bar of the chart (latestDay); "first" on
   const early = newSeries();
   recordApp(early, 'gv', [...gv.slice(0, 2), [gv[2][0], gv[2][1], Date.UTC(2026, 11, 19, 1, 51)]]);
   assert.deepEqual(early.apps.gv.v, [236]);
-  assert.deepEqual(latestDay(early.apps.gv), { v: 236, first: true });
+  assert.deepEqual(dayNow(early.apps.gv), { v: 236, n: 1, first: true });
   const g = newSeries();
   recordApp(g, 'gv', gv);
   assert.deepEqual(g.apps.gv.v, [236, 227]);
-  assert.deepEqual(latestDay(g.apps.gv), { v: 227, first: false });
+  assert.deepEqual(dayNow(g.apps.gv), { v: 232, n: 2, first: false });
   assert.equal(dailyOf(gv, gv.at(-1)[2]).d1, 238); // the old card: from 18 Dec 06:27 on
   // a first step shared over 2 days: both days are the first measurement
   const f = newSeries();
   const first = [[5, 50000], [29, 50000], [53, 50000], [59, 50000], [65, 53000]];
   recordAll(f, ticksOf(first));
   assert.deepEqual(rec(f).r, [[0, 2]]);
-  assert.deepEqual(latestDay(rec(f)), { v: 1500, first: true });
+  assert.deepEqual(dayNow(rec(f)), { v: 1500, n: 2, first: true });
   recordAll(f, ticksOf([...first, [89, 54000]]));
-  assert.deepEqual(latestDay(rec(f)), { v: 1000, first: false });
-  // the latest bar, also when the days before it have none
-  assert.deepEqual(latestDay({ d0: day(0), v: [5, null, 7, null] }), { v: 7, first: false });
-  assert.equal(latestDay(null), null);
-  assert.equal(latestDay({ v: [] }), null);
-  assert.equal(latestDay({ v: [null] }), null);
+  assert.deepEqual(dayNow(rec(f)), { v: 1333, n: 3, first: false });
+  // the latest days with a value, also when others have none
+  assert.deepEqual(dayNow({ d0: day(0), v: [5, null, 7, null] }), { v: 6, n: 2, first: false });
+  for (const none of [null, { v: [] }, { d0: day(0), v: [null] }]) assert.deepEqual([dayNow(none), shownDays(none), hFileOf('x', none)], [null, null, null]);
+});
+
+test("series: the page shows whole days: Google's second, small step of a day is no day of its own; the file keeps the steps as they came", () => {
+  // com.google.android.apps.photosgo, real days of 18-23 Dec 2026: counting began between the two parts of a day, and on
+  // 23 Dec only the small part had come
+  const go = { d0: '2026-12-18', v: [2714, 966467, 1005572, 1036578, 963315, 43566], s: at(5), c: [at(131), at(130), 1, 5e9, 43566] };
+  assert.deepEqual(shownDays(go), { d0: '2026-12-19', v: [966467, 1005572, 1036578, 1006881], a: [], r: [], from: 1 });
+  assert.deepEqual(dayNow(go), { v: 1016344, n: 3, first: false });
+  assert.deepEqual(hFileOf('x', go), { id: 'x', d0: '2026-12-19', v: [966467, 1005572, 1036578, 1006881], nf: 0, since: at(5), upd: at(130) });
+  // an empty day and the double one after it: shared, as the steps that came over several days ("a" of older files stays)
+  assert.deepEqual(shownDays({ d0: day(0), v: [50, 50, 110, 90, null, 204, 96], a: [0, 1] }), { d0: day(0), v: [50, 50, 110, 90, 102, 102, 96], a: [0, 1, 4, 5], r: [[4, 2]], from: 0 });
+  // days off Google Play have no installs: never filled from the days around them
+  const away = [[at(48) + 1, at(95)]];
+  const gap = { d0: day(0), v: [100, 100, null, null, 210, 100] };
+  assert.deepEqual([shownDays(gap, away).v, shownDays(gap, away).r], [[100, 100, null, null, 210, 100], []]);
+  // a topic that is no longer followed: the same number from its counts alone
+  const rows = ticksOf([[5, 1e6], [14, 1000100], [38, 1001100], [62, 1002100], [86, 1003100], [100, 1003140]]).apps.x;
+  assert.deepEqual([dailyOf(rows, at(100)).d1, dailyNow(rows, at(100)).d1, dailyNow(rows, at(100)).first], [40, 1013, false]);
+  assert.deepEqual([dailyNow(rows, at(200)), dailyNow(rows.slice(0, 1), at(6))], [null, null]);
 });
 
 test('series: a small app at the real cadence (daily.yml runs, config.json counts) gets one day per update, also when its update time moves across a check', () => {
@@ -666,7 +683,7 @@ test('series: a small app at the real cadence (daily.yml runs, config.json count
       observe(t, 'x', now, count(now));
       recordAll(s, t);
       prune(t, now);
-      if (h === 22) assert.deepEqual(latestDay(rec(s)), { v: 100, first: d === 0 }, `card on day ${d}`);
+      if (h === 22) assert.deepEqual(dayNow(rec(s)), { v: 100, n: Math.min(3, d + 1), first: d === 0 }, `card on day ${d}`);
     }
   }
   assert.deepEqual(rec(s).v, [100, 100, 100, 100, 100, 100, 100]);
@@ -700,7 +717,7 @@ function cliRoot(ticks, apps) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'series-cli-'));
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.mkdirSync(path.join(dir, 'data'));
-  for (const f of ['series.mjs', 'gone.mjs', 'ticks.mjs']) fs.copyFileSync(path.join(HERE, f), path.join(dir, 'scripts', f));
+  for (const f of ['series.mjs', 'gone.mjs', 'play.mjs', 'ticks.mjs']) fs.copyFileSync(path.join(HERE, f), path.join(dir, 'scripts', f));
   fs.writeFileSync(path.join(dir, 'data/ticks.json'), JSON.stringify(ticks));
   fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
   return dir;

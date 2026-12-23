@@ -15,6 +15,7 @@
 //     MISS_RUNS looks in a row that read its page again and missed it, at least 12 hours apart: miss, missT) }
 // scripts/build.mjs turns it into site/t/<id>.json with the same per-app fields as a daily topic (entriesOf).
 import { goneOf, MISS_RUNS, RUN_GAP } from './gone.mjs';
+import { dailyNow } from './series.mjs';
 import { dailyOf, newTicks, observe } from './ticks.mjs';
 
 export const DAY = 864e5;
@@ -83,8 +84,8 @@ export function lookDaily(c, now) {
   return { d1: Math.max(0, Math.round(add / Math.max(1, days))), at: Math.round(Math.max((p[0] + q[0]) / 2, q[0] - DAY / 2)), first: days < 1 };
 }
 // Daily installs of a look's record at the look time; a daily topic's frozen view (from: 'daily', counts of the daily
-// runs) keeps the daily runs' rule (ticks.mjs dailyOf) until its first new look.
-export const dailyOfRec = (rec, at, frozen = false) => (frozen ? dailyOf(rowsOf(rec.c), at, true) : lookDaily(rec.c, at));
+// runs) keeps the daily runs' rule (series.mjs dailyNow) until its first new look.
+export const dailyOfRec = (rec, at, frozen = false) => (frozen ? dailyNow(rowsOf(rec.c), at) : lookDaily(rec.c, at));
 
 // ---- One look merged into the topic's data
 

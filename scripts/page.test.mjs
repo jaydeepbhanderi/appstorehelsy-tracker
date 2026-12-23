@@ -59,8 +59,8 @@ test('page: the first measurement and the step lengths shown in the numbers tabl
   P("HRG='30';D={chk:Date.UTC(2026,11,6,12),gen:0,rules:{stableMinAgeDays:30}}");
   const h = P('hParse')({ id: 'x', d0: '2026-12-01', v: [40, 40, 41, 41, 41, 300], a: [0, 1, 2, 3, 4], r: [[0, 3], [3, 2]], since: Date.UTC(2026, 10, 28), upd: Date.UTC(2026, 11, 6, 6) }, 'x');
   const rows = text(P('hPart')({ id: 'x', gone: null }, h, 900, false).h.split('<tbody>')[1]);
-  assert.match(rows, /^Sun 6 Dec 2026 300 Sat 5 Dec 2026 41 average of a 2-day step Fri 4 Dec 2026 41 average of a 2-day step Thu /);
-  assert.match(rows, /Thu 3 Dec 2026 41 average of a 3-day step first measurement \(may hold more than one day\) Wed 2 Dec 2026 40 average of a 3-day step first measurement \(may hold more than one day\) Tue 1 Dec 2026 40 average of a 3-day step first measurement/);
+  assert.match(rows, /^Sun 6 Dec 2026 300 Sat 5 Dec 2026 41 average of 2 days Fri 4 Dec 2026 41 average of 2 days Thu /);
+  assert.match(rows, /Thu 3 Dec 2026 41 average of 3 days first measurement \(may hold more than one day\) Wed 2 Dec 2026 40 average of 3 days first measurement \(may hold more than one day\) Tue 1 Dec 2026 40 average of 3 days first measurement/);
 });
 
 test('page: a history file that fails to load is said so and tried again when the app is opened again, never by itself', async () => {

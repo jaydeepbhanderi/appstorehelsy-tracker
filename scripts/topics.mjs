@@ -71,8 +71,8 @@ export function loadTopics(root, { all = false, once = false } = {}) {
 // Follow settings of a topic: config.json "defaults" overridden by the topic's own "follow".
 export const followOf = (topic, cfg) => ({ ...(cfg?.defaults || {}), ...(topic?.follow || {}) });
 
-// Apps that come preinstalled on many phones (the page's "pre" flag): Google's install count of such an app grows
-// mainly with Play Store installs, not with new phones, so its daily installs are far below its phone numbers.
+// Apps that come preinstalled on many phones (the page's "pre" flag): Google's install count of such an app also grows
+// with new phones, not only with people who chose it on Google Play (Google Photos: 5.0-5.3 million a day, Dec 2026).
 // An app is preinstalled when it is in a topic file's "preinstalled" list (any topic) or config.json geo.preinstalled,
 // or its id starts with one of config.json counts.preinstalledPrefixes (the phone makers' system apps) and it is not in
 // counts.notPreinstalled (phone makers' apps people download from Google Play: Xiaomi Home, Nothing X, ...). Google's

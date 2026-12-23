@@ -124,12 +124,9 @@ test('words: small letters, one space, no control or direction marks, at most 80
   for (const s of ['', '  ', '!!', '\u0000', null, undefined]) assert.equal(wordsOf(s), '');
 });
 
-test('the next count: after Google\'s update of the day (18:00 UTC)', () => {
-  const at = (d, h) => Date.UTC(2026, 11, d, h);
-  assert.equal(dueAfter(at(23, 6)), at(23, 18));
-  assert.equal(dueAfter(at(23, 14)), at(23, 18));
-  assert.equal(dueAfter(at(23, 18)), at(24, 18));
-  assert.equal(dueAfter(at(23, 23)), at(24, 18));
+test('the next count: in the night, when Google has added the installs of the day (00:30 UTC)', () => {
+  const at = (d, h, m = 0) => Date.UTC(2026, 11, d, h, m);
+  for (const [t, due] of [[at(23, 0, 10), at(23, 0, 30)], [at(23, 0, 30), at(24, 0, 30)], [at(23, 6), at(24, 0, 30)], [at(23, 14), at(24, 0, 30)], [at(23, 23), at(24, 0, 30)]]) assert.equal(dueAfter(t), due);
 });
 
 test('only signed-in people, only from the panel\'s page, only readable questions', need, async () => {
@@ -226,7 +223,7 @@ test('at most 400 new lists an hour', need, async () => {
   assert.equal((await get('/search/q.json?q=b'))[0], 200); // a kept one still opens
 });
 
-test('daily installs: counted every day after 18:00 UTC, exact from the next day on', need, async () => {
+test('daily installs: counted every night after 00:30 UTC, exact from the next day on; late apps are asked for again', need, async () => {
   const { w, get, clock, timer } = setup({ apps: { 'x.y': { t: 'X', n: 1000, rel: '2020-01-01' }, 'new.app': { t: 'New', n: 900, rel: '2026-12-13', upd: '2026-12-20' } }, searches: { a: ['x.y', 'new.app'] } });
   const now = async () => Object.fromEntries((await get('/search/q.json?q=a'))[1].apps.map((a) => [a.id, a]));
   let x = await now(); // 23 Dec 06:00 UTC = the counts of the 22nd
@@ -238,7 +235,10 @@ test('daily installs: counted every day after 18:00 UTC, exact from the next day
   let n = w.asked.length;
   await timer();
   assert.equal(w.asked.length, n);
-  clock(4.1); // 18:06
+  clock(4.1); // 18:06: not yet either (many apps have their installs of the day later)
+  await timer();
+  assert.equal(w.asked.length, n);
+  clock(6.5); // 00:36
   await timer();
   assert.ok(w.asked.length > n);
   x = await now();
@@ -247,32 +247,58 @@ test('daily installs: counted every day after 18:00 UTC, exact from the next day
   clock(1);
   await timer(); // once a day
   assert.equal(w.asked.filter(([r]) => r === 'Ws7gDc').length, n);
-  w.apps['x.y'].n = 1800;
+  w.apps['x.y'].n = 1950;
+  w.apps['new.app'].n = 1700;
   clock(23);
   await timer();
   x = await now();
-  assert.deepEqual([x['x.y'].d, x['x.y'].n], [400, 1800]); // average of its days: 500 and 300
+  assert.deepEqual([x['x.y'].d, x['x.y'].n], [475, 1950]); // average of its days: 500 and 450
   const [, one] = await get('/search/app.json?id=x.y');
-  assert.deepEqual(one.h, { since: '2026-12-22', d0: '2026-12-23', v: [500, 300] });
+  assert.deepEqual(one.h, { since: '2026-12-22', d0: '2026-12-23', v: [500, 450] });
+  // the third night Google has added only a small part when the app is counted: asked for again 3 hours later, that day only
+  w.apps['x.y'].n = 1953;
+  w.apps['new.app'].n = 2100;
+  clock(24);
+  await timer();
+  x = await now();
+  assert.deepEqual([x['x.y'].d, x['x.y'].n], [477, 1953]); // (that day is left out for now)
+  const asked = () => w.asked.filter(([r]) => r === 'Ws7gDc').map(([, , k]) => k);
+  n = asked().length;
+  clock(1);
+  await timer();
+  assert.equal(asked().length, n);
+  w.apps['x.y'].n = 2350;
+  clock(2.1);
+  await timer();
+  assert.deepEqual(asked().slice(n), [1]);
+  x = await now();
+  assert.deepEqual([x['x.y'].d, x['x.y'].n], [450, 2350]); // 500, 450 and 400
+  clock(3.1);
+  await timer();
+  assert.equal(asked().length, n + 1);
 });
 
-test('a first count while Google updates the counts is counted again at 18:00; later ones wait for the timer', () => {
+test('a first count while Google updates the counts is made again in the night; the night\'s count of a day stays', () => {
   const at = (d, h) => Date.UTC(2026, 11, d, h);
   const a = countApp({}, { t: 'X', n: 100 }, at(23, 14));
-  countApp(a, { t: 'X', n: 130 }, at(23, 18));
+  countApp(a, { t: 'X', n: 130 }, at(24, 1));
   assert.deepEqual([a.l, a.n, a.i], [dayOf(at(23, 18)), 130, []]);
+  countApp(a, { t: 'X', n: 135 }, at(24, 6)); // (a search later that morning: a part of the next day can be in it)
+  assert.deepEqual([a.n, a.m], [130, 135]);
   countApp(a, { t: 'X', n: 170 }, at(24, 14)); // (some apps have their update of the day by then, others not)
   assert.deepEqual([a.n, a.m, a.i], [130, 170, []]);
   assert.equal(row('x.y', a, dayOf(at(24, 14))).n, 170); // the total on the page is the latest one
   countApp(a, { t: 'X', n: 175 }, at(24, 19));
   assert.deepEqual([a.n, a.i], [175, [45]]);
+  countApp(a, { t: 'X', n: 180 }, at(25, 1)); // the evening's count of a search: made again in the night
+  assert.deepEqual([a.n, a.i], [180, [50]]);
 });
 
 test('an app that is gone is tried for a week, then forgotten; apps no search shows for 60 days too', need, async () => {
   const { w, get, clock, timer, q } = setup({ apps: some(2), searches: { a: ['app.nr0', 'app.nr1'] } });
   await get('/search/q.json?q=a');
   delete w.apps['app.nr1'];
-  clock(13); // 19:00
+  clock(19); // 01:00
   for (let i = 0; i < 6; i++) {
     await timer();
     clock(24);

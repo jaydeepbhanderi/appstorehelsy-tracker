@@ -15,15 +15,16 @@
 //
 // Nothing here says who searched for what: the lists are kept under their words alone, and the program's log has no words.
 //
-// The timer (every 5 minutes) counts the followed apps after Google's update of the day (from 18:00 UTC), up to PER_RUN a
-// run, and removes old lists and the apps nobody's search has shown for FOLLOW days. Its last results are in the table meta.
+// The timer (every 5 minutes) counts the followed apps once a night (from 00:30 UTC, 06:00 in India: Google has added the
+// installs of the day for 9 apps in 10 by then; the others are asked for again every LATE hours until 12:00), up to PER_RUN
+// a run, and removes old lists and the apps nobody's search has shown for FOLLOW days. Its last results are in the table meta.
 //
 // Set when it is deployed (deploy.py): TEAM, AUD, HOST (see logins.mjs) and DB, the tables:
 //   lists { k: "q|<cc|ww>|<words>", "d|<account>" or "a|<app id>", t: ms when Google was asked, v: JSON }
 //   apps  { id, seen: ms when a list last had it, due: ms of its next count, v: JSON, details + history (play.mjs addCount) }
 //   meta  { k, v: JSON }
 import { signedIn } from './logins.mjs';
-import { APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
+import { APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
 const FRESH = DAY; // a list is asked for again after 24 hours
@@ -51,11 +52,13 @@ export const wordsOf = (s) => {
   const q = [...String(s ?? '').normalize('NFC').replace(/[\s\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]+/gu, ' ').trim().toLowerCase()].slice(0, 80).join('').trim();
   return /[\p{L}\p{N}]/u.test(q) ? q : '';
 };
-// An app's next count: Google's update of the day is in from 18:00 UTC on.
-export const dueAfter = (t) => {
-  const d = Math.floor(t / DAY) * DAY + 18 * HOUR;
-  return t < d ? d : d + DAY;
-};
+// The night's counts: from 00:30 to 12:00 UTC (a day's count: dayOf in play.mjs). An app's next one: the next night, or in
+// LATE hours when Google has not added its installs of the day yet.
+const NIGHT = HOUR / 2;
+const LATE = 3 * HOUR;
+const night = (t) => t % DAY >= NIGHT && t % DAY < DAY / 2;
+export const dueAfter = (t) => Math.floor((t - NIGHT) / DAY) * DAY + DAY + NIGHT;
+const dueOf = (a, now) => (night(now) && night(now + LATE) && isLate(a) ? now + LATE : dueAfter(now));
 
 // ---- Google Play. One try more when a request fails; when Google asks to slow down, nothing is asked for some minutes.
 function google(env, now) {
@@ -126,15 +129,19 @@ function putApps(env, rows) {
 const putList = (env, k, t, v) => env.DB.prepare('INSERT INTO lists (k, t, v) VALUES (?, ?, ?) ON CONFLICT (k) DO UPDATE SET t = excluded.t, v = excluded.v').bind(k, t, JSON.stringify(v));
 
 // New details of an app into what is known of it. While Google updates the counts (12:00-18:00 UTC) only an app's first
-// count is taken (the timer counts it again at 18:00): others would have a part of the day.
+// count is taken: others would have a part of the day. A count of the evening is made again by the night's (ct: ms of the
+// latest count); after that one only a late app's count changes the day.
 export function countApp(a, { n, ...x }, now) {
   Object.assign(a, x);
   delete a.miss;
   if (n == null) return a;
   a.m = n;
+  const day = dayOf(now);
+  if (a.l === day && night(a.ct)) return (isLate(a) && lateCount(a, day, n)) || a;
   if (a.l == null || !updating(now)) {
-    addCount(a, dayOf(now), n);
+    addCount(a, day, n);
     trimDays(a, HISTORY);
+    a.ct = now;
   }
   return a;
 }
@@ -176,8 +183,10 @@ async function listed(env, ctx, k, now, make) {
     await free(env, now);
     const { v, found } = await make(ask);
     const apps = await readApps(env, [...found.keys()]);
-    const due = dueAfter(now);
-    const rows = [...found].map(([id, x]) => [id, now, due, countApp(apps.get(id) || {}, x, now)]);
+    const rows = [...found].map(([id, x]) => {
+      const a = countApp(apps.get(id) || {}, x, now);
+      return [id, now, dueOf(a, now), a];
+    });
     const save = env.DB.batch([putList(env, k, now, v), ...putApps(env, rows), meta(env, 'live', { t: now, ms: Date.now() - t, asked: st.n, apps: rows.length })]);
     // (the answer does not wait for the tables)
     ctx.waitUntil(save.catch((e) => console.error(`search: not saved: ${e.message}`)));
@@ -264,7 +273,7 @@ async function one(env, ctx, id, now) {
   });
   const a = (await known(env, ctx, [id], L, now)).get(id);
   if (!a) throw fail('none');
-  return { at: L.t, ...(L.old ? { old: 1 } : {}), app: row(id, a, dayOf(now)), h: { since: dateOf(a.d0 ?? a.d), ...(a.i?.length ? { d0: dateOf(a.d + 1), v: a.i, ...(a.q?.length ? { q: a.q } : {}) } : {}) }, ls: L.v };
+  return { at: L.t, ...(L.old ? { old: 1 } : {}), app: row(id, a, dayOf(now)), h: historyOf(a), ls: L.v };
 }
 // The account of an app.
 async function accountById(env, id, now) {
@@ -304,7 +313,7 @@ async function get(request, env, ctx, now) {
 
 // ---- The timer
 export async function count(env, now) {
-  if (updating(now)) return { skip: 1 };
+  if (!night(now)) return { skip: 1 };
   const busy = await env.DB.prepare("SELECT v FROM meta WHERE k = 'busy'").first('v');
   if (+busy > now) return { busy: 1 };
   const r = await env.DB.prepare('SELECT id, v FROM apps WHERE due <= ? AND seen > ? ORDER BY due, seen DESC LIMIT ?').bind(now, now - FOLLOW * DAY, PER_RUN).all();
@@ -313,7 +322,6 @@ export async function count(env, now) {
   const apps = new Map(r.results.map((x) => [x.id, JSON.parse(x.v)]));
   const L = [...apps];
   const out = { n: L.length, got: 0 };
-  const due = dueAfter(now);
   // 500 apps at a time (5 requests), each part saved on its own
   for (let i = 0; i < L.length; i += 500) {
     const part = L.slice(i, i + 500);
@@ -328,9 +336,11 @@ export async function count(env, now) {
     const gone = [];
     const rows = [];
     for (const [id, a] of part) {
-      if (found.has(id)) rows.push([id, 0, due, countApp(a, found.get(id), now)]);
-      else if ((a.miss || 0) >= 6) gone.push(id);
-      else rows.push([id, 0, due, { ...a, miss: (a.miss || 0) + 1 }]);
+      if (found.has(id)) {
+        const b = countApp(a, found.get(id), now);
+        rows.push([id, 0, dueOf(b, now), b]);
+      } else if ((a.miss || 0) >= 6) gone.push(id);
+      else rows.push([id, 0, dueAfter(now), { ...a, miss: (a.miss || 0) + 1 }]);
     }
     out.got += found.size;
     await env.DB.batch([...putApps(env, rows), ...(gone.length ? [env.DB.prepare('DELETE FROM apps WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(gone))] : [])]);

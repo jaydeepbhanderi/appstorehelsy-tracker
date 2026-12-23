@@ -33,7 +33,8 @@ import {
   refreshE,
   calibrate,
 } from './geo.mjs';
-import { hFileOf, readSeries, recordAll } from './series.mjs';
+import { farUnder } from './play.mjs';
+import { dayNow, hFileOf, readSeries, recordAll } from './series.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -387,7 +388,7 @@ function tmpRepo() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'geo-build-'));
   fs.mkdirSync(path.join(tmp, 'scripts'));
   fs.mkdirSync(path.join(tmp, 'data'));
-  for (const f of ['build.mjs', 'discover.mjs', 'geo.mjs', 'gone.mjs', 'listing.mjs', 'once.mjs', 'requests.mjs', 'series.mjs', 'ticks.mjs', 'topics.mjs']) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
+  for (const f of fs.readdirSync(path.join(ROOT, 'scripts')).filter((x) => x.endsWith('.mjs') && !x.includes('.test.'))) fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(tmp, 'scripts', f));
   fs.copyFileSync(path.join(ROOT, 'config.json'), path.join(tmp, 'config.json'));
   // build.mjs -> requests.mjs (GitHub minutes), listing.mjs (site/l) -> discover.mjs imports google-play-scraper
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(tmp, 'node_modules'));
@@ -552,9 +553,11 @@ test('build: daily installs history files (site/h) and the preinstalled flag', (
     const want = () => {
       const series = readSeries(path.join(tmp, 'data/series.json'));
       recordAll(series, rd('data/ticks.json'));
-      const ids = new Set();
-      for (const f of fs.readdirSync(path.join(tmp, 'site/t'))) for (const a of rd(`site/t/${f}`).apps) ids.add(a.id);
-      return new Map([...ids].map((id) => [id, hFileOf(id, series.apps[id])]).filter(([, h]) => h));
+      const cards = new Map();
+      for (const f of fs.readdirSync(path.join(tmp, 'site/t'))) for (const a of rd(`site/t/${f}`).apps) cards.set(a.id, a);
+      // (none for an app whose only step so far can be the small part of a day: its card has no number then)
+      const small = (a, d) => a.d1 == null && !a.gone && d?.first && farUnder(d.v, a.inst, a.relOk ? a.age : null);
+      return new Map([...cards].filter(([id, a]) => !small(a, dayNow(series.apps[id]))).map(([id]) => [id, hFileOf(id, series.apps[id])]).filter(([, h]) => h));
     };
     assert.match(build(), /site\/h: \d+ apps with daily history \(\d+ written, 0 removed\)/);
     const W = want();
@@ -564,8 +567,8 @@ test('build: daily installs history files (site/h) and the preinstalled flag', (
     for (const [id, h] of W) {
       const f = rd(`site/h/${id}.json`);
       assert.deepEqual(f, h, id);
-      // (a, r: shared steps; away: days off Google Play; only when the app has them)
-      assert.deepEqual(Object.keys(f).filter((k) => !['a', 'r', 'away'].includes(k)), ['id', 'd0', 'v', 'since', 'upd']);
+      // (a, r: shared steps; nf: the first day was left out; away: days off Google Play; only when the app has them)
+      assert.deepEqual(Object.keys(f).filter((k) => !['a', 'r', 'nf', 'away'].includes(k)), ['id', 'd0', 'v', 'since', 'upd']);
       assert.match(f.d0, /^\d{4}-\d\d-\d\d$/);
       assert.ok(f.v.length >= 1 && f.v.every((x) => x === null || (Number.isInteger(x) && x >= 0)), id);
     }

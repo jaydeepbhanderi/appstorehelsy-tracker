@@ -13,24 +13,28 @@
 //     52 categories (CATS; 100 places each) in the 22 countries, then the details of their apps that part one did not ask
 //     for. An app stays followed catFollowDays days after it left the category charts. Cut short (Google asks to slow
 //     down, time is up), it keeps what it has, and the day's next run goes on with the rest.
-// Google updates each app's install count about once a day, mostly between 12:00 and 17:00 UTC. The check runs after that
-// (00:37 UTC = 06:07 in India), so the installs between two checks are one day's installs. A check's day is the UTC date
-// 12 hours before it.
+//   3. later the same day (until 12:00 UTC): the late apps once more. Google adds each app's installs of a day about once a
+//     day, mostly between 12:00 and 17:00 UTC, but for about 1 app in 6 only after the day's check (Instagram on 23 Dec
+//     2026: 44,221 at the check, 2,064,795 more two hours later). Such a day holds a small rest only (play.mjs partOf); when
+//     the installs have come, the day gets them.
+// The check runs at 00:37 UTC (06:07 in India), so the installs between two checks are about one day's installs. A check's
+// day is the UTC date 12 hours before it.
 //
-// Daily number of an app (page: "/day"): the average of its last 3 days (fewer at the start): an app whose count Google
-// updates close to the check's time has 0 one day and double the next. Before its second check: none, or for a new app
-// (released in the last 60 days) installs ÷ days since release ("~", estimate).
+// Daily number of an app (page: "/day"): the average of its last 3 days (fewer at the start), as whole days (play.mjs
+// evenDays: a day whose installs came late and the double day after it are evened out). Before its second check, or while
+// its only day holds a small part: none, or for a new app (released in the last 60 days) installs ÷ days since release
+// ("~", estimate).
 // In a country: worldwide daily number × the country's share, estimated from the app's chart places in the 22 countries
 // (Top free, else Top new free, else Movers; countryShares, with the topics' country sizes and curve). Google gives no
 // numbers per country.
 //
 // State (gzipped JSON, days up to keepDays): { v, days: [[day, ms of the check, apps asked, apps counted], …], cdays: the
-//   same of the categories, lists: { cc: { d: day, af, an, am, gf, gn, gm: [appId, …] } }, cats: { cc: { d: day, L: {
-//   <category>: [Top free, Top new free] } } }, apps: { appId: { t, dev, g, c: its category, gm: 1 for a game, ic, rel,
-//   upd, s, r, f, cc, in / ci: last day in a chart / in a category's chart, d: day of the first count, i: [installs added
-//   on day d+1, d+2, …], l: day of the latest count, n: that count, hi / lo / p: see addCount, q: [[index in i, days], …]
-//   steps shared over several days } }, top: { d, by, L: { key: [appId, …] } } the page's lists of the latest day, prev:
-//   the same of the day before (for ▲ ▼) }.
+//   same of the categories, late: the same of the looks at the late apps (asked, whole now), lists: { cc: { d: day, af, an,
+//   am, gf, gn, gm: [appId, …] } }, cats: { cc: { d: day, L: { <category>: [Top free, Top new free] } } }, apps: { appId:
+//   { t, dev, g, c: its category, gm: 1 for a game, ic, rel, upd, s, r, f, cc, in / ci: last day in a chart / in a
+//   category's chart, d: day of the first count, i: [installs added on day d+1, d+2, …], l: day of the latest count, n: that
+//   count, hi / lo / p: see addCount, q: [[index in i, days], …] steps shared over several days } }, top: { d, by, L: { key:
+//   [appId, …] } } the page's lists of the latest day, prev: the same of the day before (for ▲ ▼) }.
 // Day = days since 1970 (UTC). A copy per weekday is kept (m/bak/), used when the state is damaged.
 // Titles and developer names are untrusted text: saved as they are, the page escapes them.
 import fs from 'node:fs';
@@ -39,7 +43,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { bunnyStore } from './bunny.mjs';
 import { busy, makeGate, statusOf } from './discover.mjs';
-import { DAY, addCount, dateOf, dayOf, detailsCall, detailsOf, numbersOf, playPost, trimDays, updating } from './play.mjs';
+import { DAY, addCount, dateOf, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, numbersOf, partOf, playPost, trimDays, updating } from './play.mjs';
 
 export { DAY, addCount, answersOf, dateOf, dayOf, detailsOf, numbersOf, trimDays } from './play.mjs';
 export const LISTS = [
@@ -127,6 +131,10 @@ export const marketCfg = (cfg) => ({
   catFollowDays: cfg.market?.catFollowDays ?? 7,
   catMaxApps: cfg.market?.catMaxApps ?? 90000,
   catMinutes: cfg.market?.catMinutes ?? 45,
+  // the late apps
+  lateHours: cfg.market?.lateHours ?? 2.5, // hours after the latest check or look
+  lateMaxApps: cfg.market?.lateMaxApps ?? 20000,
+  lateMinutes: cfg.market?.lateMinutes ?? 15,
   shards: 512, // files of the apps' details (index.json tells the page how many: sh)
 });
 
@@ -176,9 +184,9 @@ export const newState = () => ({ v: 1, days: [], cdays: [], lists: {}, cats: {},
 // check by hand can: the next run then counts the day again)? part: 'days' = all categories, 'cdays' = each category.
 export const doneDay = (state, day, part = 'days') => (state[part] || []).some(([d, t, asked, got]) => d === day && got >= 0.9 * asked && !updating(t));
 
-// Is a check due now? The first one always. Else once per day, and not while Google updates the counts (a code push then
-// would count half of the apps before their update of the day): the next scheduled run does it.
-export const due = (state, now, part = 'days') => !state[part]?.length || (!doneDay(state, dayOf(now), part) && !updating(now));
+// Is a check due now? The first one always. Else once per day, from 00:00 to 12:00 UTC: before that (a run after a code push
+// or after the topics' runs) many apps do not have the installs of the day yet.
+export const due = (state, now, part = 'days') => !state[part]?.length || (!doneDay(state, dayOf(now), part) && now % DAY < DAY / 2);
 
 // The requests of a part: one at a time, gapMs apart; one that fails (a cut connection, a server error) is tried once
 // more. over() = Google asked to slow down, or the part's time is up; why() says which.
@@ -353,6 +361,37 @@ export async function checkCategories({ net, gate, state, cfg, now = Date.now(),
   const got = all.filter((id) => state.apps[id]?.l === day).length;
   state.cdays = addDay(state.cdays, [day, now, all.length, got], cfg.keepDays);
   return { day, asked: all.length, got, failed, why: why() };
+}
+
+// Part three: the late apps, those that should have the most installs first.
+export const lateApps = (state, day) =>
+  Object.entries(state.apps)
+    .filter(([, a]) => a.l === day && isLate(a))
+    .map(([id, a]) => [id, partOf(a).usual])
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => id);
+// Is it time to ask for them? The day's check is done, Google is not updating the counts, and the latest look (or check) is
+// lateHours old.
+export function lateDue(state, now, cfg) {
+  const day = dayOf(now);
+  if (now % DAY >= DAY / 2 || !doneDay(state, day) || !doneDay(state, day, 'cdays')) return false;
+  return now - Math.max(...[state.days, state.cdays, state.late].map((x) => x?.at(-1)?.[1] ?? 0)) >= cfg.lateHours * 36e5;
+}
+// The same arguments -> { day, asked, got: apps whose installs of the day have come (lateCount), failed, why }; changes state.
+export async function checkLate({ net, gate, state, cfg, now = Date.now(), log = console.log }) {
+  const day = dayOf(now);
+  const { ask, over, why } = asker(gate, cfg, cfg.lateMinutes);
+  const late = lateApps(state, day).slice(0, cfg.lateMaxApps);
+  const found = await askDetails(late, () => [], { net, ask, over, state, cfg, log });
+  let got = 0;
+  for (const [id, { n }] of found) {
+    const a = n == null ? null : lateCount(state.apps[id], day, n);
+    if (!a) continue;
+    state.apps[id] = a;
+    got++;
+  }
+  state.late = addDay(state.late, [day, now, late.length, got], cfg.keepDays);
+  return { day, asked: late.length, got, failed: [], why: why() };
 }
 
 // ---- The page's files
@@ -617,8 +656,7 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
       ...(m.has(id) ? { M: ranksStr(m.get(id)) } : {}),
       ...(mine.length ? { G: mine.map((c) => [c.k + '-' + c.slug, ranksStr(c.F.get(id)), ranksStr(c.N.get(id))]) } : {}),
       ...(sh.length ? { S: sh.map(([c2, s2]) => c2 + s2).join(' ') } : {}),
-      since: dateOf(a.d0 ?? a.d),
-      ...(a.i.length ? { d0: dateOf(a.d + 1), v: a.i, ...(a.q.length ? { q: a.q } : {}) } : {}),
+      ...historyOf(a),
     };
   }
 
@@ -664,6 +702,7 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
     cs: ccs.sort((x, y) => (G.M[y] || 0) - (G.M[x] || 0)),
     n: count,
     sh: cfg.shards,
+    ...(state.late?.length ? { late: state.late.at(-1)[1] } : {}), // ms of the latest look at the late apps
     ...(cday != null ? { cat: state.cdays.at(-1)[1], cd: dateOf(cday), cdays: state.cdays.length, cby: corder, nd: Object.fromEntries(['a', 'g'].map((k) => [k, sumDaily(all.filter((id) => kindOf(state.apps[id]) === k))])), cats } : {}),
   });
   return { files };
@@ -776,8 +815,8 @@ if (isMain) {
   };
   // One part of the day's check, when it is due: true = checked. It throws when nothing could be read.
   const run = async (part, name, check) => {
-    if (!force && !due(state, t0, part)) {
-      console.log(`${name}: ${doneDay(state, day, part) ? `the check of ${dateOf(day)} is done` : 'no check now (12:00-18:00 UTC: Google is updating the counts)'}; latest check ${new Date(latest(part)).toISOString()}. Google Play is not asked.`);
+    if (part !== 'late' && !force && !due(state, t0, part)) {
+      console.log(`${name}: ${doneDay(state, day, part) ? `the check of ${dateOf(day)} is done` : 'no check now (it is made between 00:00 and 12:00 UTC)'}; latest check ${new Date(latest(part)).toISOString()}. Google Play is not asked.`);
       return false;
     }
     const t = Date.now();
@@ -792,15 +831,20 @@ if (isMain) {
       throw e;
     }
   };
-  // All categories first, on the page at once; then each category. Without a check: the page's files are made again after a
+  // All categories first, on the page at once; then each category; hours later the late apps. Without a check: the page's files are made again after a
   // code push (MARKET_BUILD), or when the last upload did not get through.
   let done = 0;
   try {
-    if ((await run('days', 'All categories', checkMarket)) || process.env.MARKET_BUILD === 'true' || shown?.at !== latest('days') || (shown?.cat ?? null) !== latest('cdays')) {
+    if ((await run('days', 'All categories', checkMarket)) || process.env.MARKET_BUILD === 'true' || shown?.at !== latest('days') || (shown?.cat ?? null) !== latest('cdays') || (shown?.late ?? null) !== latest('late')) {
       await publish();
       done++;
     }
     if (await run('cdays', 'Each category', checkCategories)) {
+      await publish();
+      done++;
+    }
+    if (lateDue(state, Date.now(), M)) {
+      await run('late', 'Late apps', checkLate);
       await publish();
       done++;
     }

@@ -81,11 +81,14 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   "entered" = aagla divase aa list ma na hati.
 - Tile dabavo to app nu page: total ane roj na install, chart (1 varas sudhi yaad), desh pramane andaaj, ane darek desh ma
   Top Free / Top New / Movers no kram (badhi apps ma) ane teni category ma kram.
-- **24 kalak ma khali ek vaar** update thay chhe (India 06:07, GitHub thodu modu kare to 07:00 aaspaas), be bhaag ma:
+- **24 kalak ma khali ek vaar** update thay chhe (India 06:07, GitHub modu kare to pachhi na kalak ma), be bhaag ma:
   pehla "All categories" (~150 request, ~3 minute), pachhi badhi category (~550 request, ~10-15 minute). Darek bhaag puro
   thay etle page par aave. Aa alag kaam chhe (`.github/workflows/market.yml`): topic na run, data ke page ne aadtu nathi,
   ane page Market no data tyare j vanche chhe jyare Market kholo (ek list ~50 KB, ek category badha desh sathe ~130 KB),
   etle panel dhimi padti nathi.
+- **Modi apps**: 6 mathi 1 app na aa divas na install Google savar ni tapas pachhi umere chhe (23 Dec 2026, Instagram:
+  tapas vakhte 44,221, be kalak pachhi bija 20.6 lakh). Tapas pachhi, 17:30 (India) sudhi, dar 2.5 kalake khali aavi apps
+  fari puchhay chhe (~100 request). Tya sudhi te divas ganato nathi: card aagla divaso ni sarasari batave chhe.
 - Pehla divase roj na install nathi (be tapas joie): tyare Trending = Top Free chart pramane. Biji tapas thi saacha aankda.
   "~" = navi app no andaaj (kul install ÷ release pachhi na divas).
 - Kai apps gane chhe: 22 desh na Top Free, Top New ane Movers chart (200-200) ni badhi apps ane games, ~10,000 (chart
@@ -112,8 +115,9 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   **Related** = Google na bija suchan.
 - **Roj na install**: app koi topic ke Market ma hoy to saacho aankdo tarat (page ni `x.json` ane `m/x.json` mathi). Je app
   pehli vaar mali hoy te niche **"New to the panel"** ma aave chhe: release thi atyar sudhi nu average (grey, "avg"; 60 divas
-  sudhi ni app mate andaaj "~"). Program darek mali app na install roj rate 23:30 (India) pachhi gane chhe, etle saacho roj no
-  aankdo te rate ke biji rate aave chhe. 60 divas sudhi koi search ma na aave to te app ganvanu bandh thay chhe.
+  sudhi ni app mate andaaj "~"). Program darek mali app na install roj savare 06:00 (India) gane chhe (je app na install
+  Google e tyare haju umerya na hoy te 3-3 kalake fari, 17:30 sudhi), etle navi mali app no saacho roj no aankdo bije ke
+  trije divase savare aave chhe. 60 divas sudhi koi search ma na aave to te app ganvanu bandh thay chhe.
 - **Account**: koi pan app page par (Topics, Market, Search) developer nu naam dabavo: te account ni badhi apps, kul install,
   roj na install, sauthi navi app, chhello update, ane tena New apps.
 - **App page**: Google Play ni koi pan app: aankda, roj na install no chart (topic, Market ane Search mathi je itihas lambo hoy
@@ -190,6 +194,11 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - Aa **Google no potano** install aankdo chhe (Play page par je "1B+" dekhay teno saacho aankdo). Google te darek app mate
   **divas ma lagbhag ek vaar** badle chhe (moti apps mate mota bhage 12–17 UTC, etle 17:30–22:30 India samay). Tracker darek
   3 kalake tapase chhe, etle kyo update kyare thayo te khabar pade chhe.
+- Kyarek ek divas na install **be bhaag ma** aave chhe: moto bhaag, ane kalako pehla ke pachhi nano bhaag (0.1–10%). Ane
+  kyarek moto bhaag 15 kalak sudhi modo aave chhe. Nano bhaag eklo "ek divas" ganato nathi (`scripts/play.mjs`,
+  `evenDays`): je divas saamanya thi khub ochho hoy (30% thi niche) ane tena pachhi no ke pehla no divas lagbhag double
+  hoy, te divaso ma install sarkha vaheche chhe; chhello divas haju adhuro hoy to te dekhato nathi. 23 Dec 2026 na data
+  par tapasyu (490 apps, darek kalak): 4 divas thi gannati apps mathi pehla 81% no aankdo barabar hato, have 98% no.
 - **Roj na install** = Google na be update vachche umerayela install ÷ **aakha divas** (1, 2, 3 …). Be update 15 kalak
   ke 30 kalak na antare dekhay to pan te 1 divas j chhe (kalak thi bhagvathi 60% sudhi khoto aankdo aavto hato).
   Google ek-be divas update na kare ane pachhi ekdam vadhare, to te install e divaso ma sarkha vaheche chhe.
@@ -199,20 +208,20 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - 19 Dec 2026 na data par chakasyu: 10K+ install vali 96–100% apps no aankdo divas ma barabar ek vaar badlayo, koi
   aankdo ghatyo nahi, ane badha desh ma e j aankdo.
 - **Preinstalled apps** (phone ma pehlethi aavti: Google Photos, Samsung / ColorOS / Xiaomi Gallery, Google Calendar …)
-  par page **"Preinstalled"** lakhe chhe. Aava apps no Google aankdo mota bhage **Play Store parthi thata install** thi
-  vadhe chhe, phone ma pehlethi aavti copy thi nahi: etle Google Photos (15 abaj+ install) na roj na install khali ~18,600
-  dekhay chhe. Aa aapni bhool nathi, Google no aankdo j aavo chhe. Badhi preinstalled apps sarkhi nathi (ColorOS Gallery:
-  18 Dec e +10 lakh), etle aa aankdo "nava vaparnara" nathi. Yaadi: topic file ma `preinstalled` (Google ni apps khali
+  par page **"Preinstalled"** lakhe chhe. Aava apps no Google aankdo **nava phone sathe pan** vadhe chhe, khali Play Store
+  parthi thata install thi nahi: Google Photos roj ~50 lakh, Google Messages ~60 lakh, ColorOS Gallery ~10 lakh (18–23 Dec
+  2026). Etle aa aankdo "app pasand kari ne lidheli" loko no nathi. (Pehla ahi Google Photos na roj na ~18,600 lakhya
+  hata te khota hata: te ek divas no khali nano bhaag hato.) Yaadi: topic file ma `preinstalled` (Google ni apps khali
   aa yaadi thi: Photos, Calendar, Messages …; Authenticator, Tasks jevi Play Store parthi levati apps nahi), ane
   `config.json` → `counts.preinstalledPrefixes` (phone company na package, jem ke `com.samsung.`, `com.coloros.`).
   Phone company ni je apps loko Play Store parthi le chhe (Xiaomi Home, Mi Fitness, Nothing X …) te
   `counts.notPreinstalled` ma chhe: te "Preinstalled" nathi. Navi aavi app dekhay to aa yaadi ma umero.
 - **App details page no chart**: roj na install, by default chhella **30 divas**; filter: 60, 90 divas, 6 mahina, 1 varas,
   All time. Je divas no aankdo khabar nathi (tapas na thai) te khali rahe chhe; vaheecheyela divas alag dekhay chhe.
-- **Card no roj no aankdo = chart no chhello bar** (`data/series.json` no chhello UTC divas jema aankdo chhe). Be update
-  14 kalak na antare be alag divas ma aave to card chhella divas no aankdo batave chhe, banne no sarvalo nahi. "First"
-  khali pehla maap na divaso par. Haju koi update nahi: aankdo nahi; 2.5 divas thi update nahi: 0 (card ane chart banne
-  Google na chhella update no samay UTC ma lakhe chhe). Sort, rank, "rising" ane desh no andaaj e j aankdo vapre chhe.
+- **Card no roj no aankdo = chart na chhella 3 divas ni sarasari** (3 divas na hoy to jetla hoy tetla ni; aankda par mouse
+  rakho to lakhelu chhe). "First" khali pehla maap na divaso par. Haju koi update nahi, ke khali nano bhaag aavyo chhe:
+  aankdo nahi (andaaj "~"); 2.5 divas thi update nahi: 0 (card ane chart banne Google na chhella update no samay UTC ma
+  lakhe chhe). Sort, rank, "rising" ane desh no andaaj e j aankdo vapre chhe.
 - **Lambo itihas** `data/series.json` ma rahe chhe (`scripts/series.mjs`): darek app no darek divas no aankdo, kayam mate
   (git ma roj save; app tracker mathi jaay pachhi pan 90 divas). Page mate darek app ni nani file `site/h/<appId>.json`
   bane chhe (khali roj na topic ni apps; git ma nahi, Bunny par khali badleli file j upload thay chhe).
@@ -345,7 +354,8 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 |---|---|---|
 | 03:47 | 22:17 | Roj no moto run: badhi apps, chart, search, review ane install aankda |
 | 09:47 | 04:17 | Navi apps + install aankda. Jo aagla divas na 16:17 UTC pachhi moto run na thayo hoy (04:17 pehla na 12 kalak) to aa moto run kare chhe (backup) |
-| 06:07 | 00:37 | Market (alag kaam: ~3 minute overall, pachhi ~10-15 minute badhi category). 09:07 ane 12:07 (03:37, 06:37 UTC) = backup: aaj ni tapas thai gai hoy to turant puru |
+| 06:07 | 00:37 | Market (alag kaam: ~3 minute overall, pachhi ~10-15 minute badhi category). Pachhi dar kalake 17:07 (11:37 UTC) sudhi ane topic na darek run pachhi: tapas baki hoy to kare, pachhi khali modi apps (~2 minute); kai karvanu na hoy to turant puru |
+| 06:00 | 00:30 | Search ma mali apps na install (Cloudflare par, GitHub vagar); modi apps 3-3 kalake fari, 17:30 sudhi |
 | 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda. Jo chhella 24 kalak ma moto run na thayo hoy to aa moto run kare chhe |
 
 - GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–6 kalak modu ke run j chhodi de chhe (19 Dec 2026 e

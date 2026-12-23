@@ -45,13 +45,15 @@
 // Apps: a series is kept while its app is in data/apps.json (followed, stale or removed from Google Play). After an
 // app leaves data/apps.json (left its topics, forgotten) its series stays until its last value is KEEP_LEFT_DAYS old,
 // so an app that comes back soon goes on with its chart, then it is dropped.
-// The page's card shows the same daily number as the chart: the app's latest day with a value (latestDay).
+// The file keeps every step on the day Google made it. The page shows whole days (shownDays: a day's installs that came late
+// or in two parts are put together, scripts/play.mjs evenDays), and the card the average of the chart's last 3 days (dayNow).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { awayEnd, awayOf } from './gone.mjs';
-import { changeAt, DAY, foundAfter, MERGE, stepDays, wholeDays } from './ticks.mjs';
+import { evenDays, rateOf } from './play.mjs';
+import { changeAt, DAY, dailyOf, foundAfter, MERGE, stepDays, wholeDays } from './ticks.mjs';
 
 export const KEEP_LEFT_DAYS = 90;
 export const newSeries = () => ({ v: 1, apps: {} });
@@ -181,15 +183,31 @@ export function recordApp(series, id, rows, away = null) {
   return true;
 }
 
-// The page card's daily number of an app (scripts/build.mjs: the card shows what the chart shows): { v, first } = its
-// latest day with a value (the chart's latest bar), first = that day belongs to the series' first step (the chart's
-// first measurement: v[0], and every day of that step when it was shared, "r"). null: no value.
-export function latestDay(rec) {
-  let i = (rec?.v?.length ?? 0) - 1;
-  while (i >= 0 && !Number.isFinite(rec.v[i])) i--;
-  if (i < 0) return null;
-  const k0 = rec.r?.find((x) => x[0] === 0)?.[1] ?? 1;
-  return { v: rec.v[i], first: i < k0 };
+// The days of a record as the page's chart shows them: { d0, v, a, r } as in the file, from = days left out at the start
+// (counting began between the two parts of a day). null: no value. away: its times off Google Play; those days stay empty.
+export function shownDays(rec, away = null) {
+  if (rec?.d0 == null || !rec.v?.some(Number.isFinite)) return null;
+  const d0 = dayNum(rec.d0);
+  const off = awayOf({ away }).flatMap(([f, t]) => Array.from({ length: dayOf(t) - dayOf(f) + 1 }, (_, i) => dayOf(f) - d0 + i));
+  const { v, from, steps } = evenDays(rec.v, rec.r, off);
+  const within = (q, i) => q.some(([s, k]) => i >= s && i < s + k);
+  const old = (rec.a || []).filter((i) => !within(rec.r || [], i)).map((i) => i - from); // files written before "r"
+  return { d0: dateOf(d0 + from), v, a: v.flatMap((_, i) => (within(steps, i) || old.includes(i) ? [i] : [])), r: steps, from };
+}
+// The daily number of an app's card (scripts/build.mjs): { v, n, first } = the average of the chart's last n days with a
+// value (3, fewer at the start); first = all of them belong to the series' first step (its first measurement). null: no value.
+export function dayNow(rec, away = null) {
+  const now = rateOf(shownDays(rec, away) || { v: [] });
+  return now && { v: Math.round(now.v), n: now.n, first: rec.v.findLastIndex(Number.isFinite) < (rec.r?.find((x) => x[0] === 0)?.[1] ?? 1) };
+}
+// The same from an app's counts alone (data/ticks.json rows): ticks.mjs dailyOf with that number.
+export function dailyNow(rows, now, active = true) {
+  const td = dailyOf(rows, now, active);
+  if (!td || td.stall) return td;
+  const s = newSeries();
+  recordApp(s, 'x', rows);
+  const d = dayNow(s.apps.x);
+  return d ? { ...td, d1: d.v, first: d.first } : td;
 }
 
 // Every app of data/ticks.json; then drops the series of apps that left data/apps.json (keepIds) KEEP_LEFT_DAYS ago.
@@ -267,15 +285,17 @@ export function updateSeriesFile(file, ticks, { keepIds = null, now = Date.now()
   }
 }
 
-// One app's page file site/h/<appId>.json (the page's daily installs chart): { id, d0, v, a?, r?, since, upd, away? }.
-// a, r = as in data/series.json (r: where each shared step starts and how many days it has).
+// One app's page file site/h/<appId>.json (the page's daily installs chart): { id, d0, v, a?, r?, nf?, since, upd, away? }:
+// the days of shownDays. a, r = as in data/series.json (r: where each shared step starts and how many days it has). nf: 0 =
+// v[0] is no first measurement (the first day was left out).
 // since = when tracking of the app started (ms), upd = Google's latest count update (ms). null: no value yet.
 // away = [[first UTC day, last UTC day], ...] ("YYYY-MM-DD") of the times the app was not on Google Play (data/apps.json
 // "away": from its first to its last check that found it missing); left out when never.
 export function hFileOf(id, rec, away = null) {
-  if (!rec?.v?.length || rec.d0 == null) return null;
+  const { d0, v, a, r, from } = shownDays(rec, away) || {};
+  if (!v) return null;
   const aw = awayOf({ away }).map(([f, t]) => [dateOf(dayOf(f)), dateOf(dayOf(t))]);
-  return { id, d0: rec.d0, v: rec.v, ...(rec.a?.length ? { a: rec.a } : {}), ...(rec.r?.length ? { r: rec.r } : {}), since: rec.s ?? null, upd: rec.c?.[1] ?? null, ...(aw.length ? { away: aw } : {}) };
+  return { id, d0, v, ...(a.length ? { a } : {}), ...(r.length ? { r } : {}), ...(from ? { nf: 0 } : {}), since: rec.s ?? null, upd: rec.c?.[1] ?? null, ...(aw.length ? { away: aw } : {}) };
 }
 
 // { appId: away list } of data/apps.json (apps that were off Google Play for a while).

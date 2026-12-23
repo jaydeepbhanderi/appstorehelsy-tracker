@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { bunnyStore } from './bunny.mjs';
-import { CATS, DAY, LISTS, addCount, answersOf, buildMarket, checkCategories, checkMarket, countryShares, dateOf, dayOf, detailsOf, doneDay, due, loadState, marketCfg, marketNet, newState, numbersOf, packState, placeFactors, saveAll, shardOf, trimDays } from './market.mjs';
+import { evenDays, historyOf, isLate, lateCount, partOf, rateOf } from './play.mjs';
+import { CATS, DAY, LISTS, addCount, answersOf, buildMarket, checkCategories, checkLate, checkMarket, countryShares, dateOf, dayOf, detailsOf, doneDay, due, lateApps, lateDue, loadState, marketCfg, marketNet, newState, numbersOf, packState, placeFactors, saveAll, shardOf, trimDays } from './market.mjs';
 
 const T0 = Date.UTC(2026, 11, 22, 0, 37);
 const D0 = dayOf(T0);
@@ -20,16 +21,16 @@ test('dayOf: a check belongs to the UTC date 12 hours before it', () => {
   assert.equal(dateOf(dayOf(Date.UTC(2026, 11, 22, 12, 0))), '2026-12-22');
 });
 
-test('due: one check a day, none while Google updates the counts (12:00-18:00 UTC), the first one always', () => {
+test('due: one check a day, between 00:00 and 12:00 UTC (Google has added the installs of most apps then), the first one always', () => {
   const at = (d, h) => Date.UTC(2026, 11, d, h, 30);
   assert.equal(due(newState(), at(22, 15)), true);
   const s = { ...newState(), days: [[dayOf(at(22, 0)), at(22, 0), 100, 95]] }; // the check of 21 Dec
-  assert.deepEqual([at(22, 3), at(22, 11), at(22, 12), at(22, 17), at(22, 18), at(23, 0)].map((t) => due(s, t)), [false, false, false, false, true, true]);
+  assert.deepEqual([at(22, 3), at(22, 11), at(22, 12), at(22, 17), at(22, 18), at(23, 0)].map((t) => due(s, t)), [false, false, false, false, false, true]);
   s.days[0][3] = 60; // Google stopped it half-way: the next run tries again
   assert.equal(due(s, at(22, 3)), true);
   // a check by hand at 14:30 UTC (some apps counted before their update of the day): the night run counts the day again
   const h = { ...newState(), days: [[dayOf(at(22, 14)), at(22, 14), 100, 100]] };
-  assert.deepEqual([doneDay(h, dayOf(at(22, 14))), at(22, 15), at(22, 19), at(23, 0)].map((t) => (typeof t === 'boolean' ? t : due(h, t))), [false, false, true, true]);
+  assert.deepEqual([doneDay(h, dayOf(at(22, 14))), at(22, 15), at(22, 19), at(23, 0)].map((t) => (typeof t === 'boolean' ? t : due(h, t))), [false, false, false, true]);
 });
 
 // One details answer, as Google sends it: the first fields in place, the later ones in an object by number.
@@ -120,8 +121,9 @@ test('numbersOf: average of the last 3 days; new apps get an estimate before the
   assert.equal(numbersOf(app({ i: [100] }), today).d, 100);
   assert.equal(numbersOf(app({ i: [0] }), today).d, null); // maybe not updated since the first check
   assert.equal(numbersOf(app({ i: [0, 0, 0] }), today).d, 0);
-  // counted first shortly after Google's update of that day: that 0 is no day without installs
-  assert.deepEqual([[0, 600], [0, 600, 500], [0, 0, 300], [5, 0, 1], [0, 600, 500, 400]].map((i) => numbersOf(app({ i }), today).d), [600, 550, 150, 2, 500]);
+  // counted first shortly after Google's update of that day: that 0 is no day without installs (of two days: the second can
+  // hold both, so something in between)
+  assert.deepEqual([[0, 600], [0, 600, 500], [0, 0, 300], [5, 0, 1], [0, 600, 500, 400]].map((i) => numbersOf(app({ i }), today).d), [400, 550, 150, 2, 500]);
   assert.equal(numbersOf(app({ i: [100], l: today - 3 }), today).d, null); // not counted for 3 days
   const young = numbersOf(app({ rel: '2026-12-12', upd: '2026-12-20' }), today);
   assert.deepEqual([young.d, young.e, young.ro], [900, 1, true]);
@@ -130,6 +132,54 @@ test('numbersOf: average of the last 3 days; new apps get an estimate before the
   assert.deepEqual([numbersOf(app({ rel: '2026-12-20', upd: '2026-12-01' }), today).ro, numbersOf(app({ rel: '2026-12-12', upd: '2026-12-20', r: 5e6 }), today).ro], [false, false]);
   const w = numbersOf(app({ i: [...Array(7).fill(100), ...Array(7).fill(150)] }), today);
   assert.deepEqual([w.w, w.gr], [150, 0.5]);
+});
+
+test('evenDays: a day whose installs came late is evened out with the double day after it; a small rest is no day of its own', () => {
+  const v = (x, q, off) => { const e = evenDays(x, q, off); return [e.v, e.steps, e.from]; };
+  // real counts of 18-23 Dec 2026. Gallery Go: the first and the last value are the small part of a day
+  assert.deepEqual(v([2714, 966467, 1005572, 1036578, 963315, 43566]), [[966467, 1005572, 1036578, 1006881], [], 1]);
+  // Google Photos: only the first one
+  assert.deepEqual(v([18648, 5029107, 5198646, 5271220, 5050508, 5178231]), [[5029107, 5198646, 5271220, 5050508, 5178231], [], 1]);
+  // an empty day and the double day before or after it
+  assert.deepEqual(v([100, 110, null, 212, 104]), [[100, 110, 106, 106, 104], [[2, 2]], 0]);
+  assert.deepEqual(v([100, 110, 212, 3, 104]), [[100, 110, 107, 108, 104], [[2, 2]], 0]);
+  // with usual days between them
+  assert.deepEqual(v([100, 5, 98, 103, 190, 100]), [[100, 99, 99, 99, 99, 100], [[1, 4]], 0]);
+  // a late step over two days that holds one day only: one day (the other one is not there yet)
+  assert.deepEqual(v([100, 110, 105, 52, 53], [[3, 2]]), [[100, 110, 105, 105], [], 0]);
+  assert.deepEqual(v([100, 110, 105, 104, 106], [[3, 2]]), [[100, 110, 105, 104, 106], [[3, 2]], 0]);
+  // nothing is changed: a normal course, a real peak, a real fall (two small days at the end), one weak day, few days
+  for (const x of [[100, 90, 120, 60, 80, 130, 75], [100, 100, 100, 390, 100, 100], [100, 100, 100, 9, 8], [100, 100, 9, 100, 100], [100], [100, 40], []]) assert.deepEqual(v(x), [x, [], 0]);
+  // the latest day with a small part, or none, is not there yet
+  assert.deepEqual([v([100, 100, 100, 9])[0], v([100, 100, 100, null])[0], v([100, 0])[0]], [[100, 100, 109], [100, 100, 100], [100]]);
+  // days off Google Play stay as they are; so does the total
+  assert.deepEqual(v([100, 100, null, null, 200, 100], [], [2, 3]), [[100, 100, null, null, 200, 100], [], 0]);
+  for (const x of [[500, 20, 990, 480, null, 1010, 30], [70, 3, 150, 80, 160, 1, 75, 2]]) assert.equal(v(x)[0].reduce((s, n) => s + (n ?? 0), 0), x.reduce((s, n) => s + (n ?? 0), 0));
+  // the number: the average of the last 3 days with a value
+  assert.deepEqual([rateOf(evenDays([300, 330, null, 660, 300])), rateOf(evenDays([20])), rateOf(evenDays([]))], [{ v: 320, n: 3 }, { v: 20, n: 1 }, null]);
+});
+
+test('an app whose installs of the day are not there yet: no number from its first day, asked for again, its day made whole', () => {
+  const today = day('2026-12-22');
+  // Instagram, 23 Dec 2026: 44,221 at the check, 2,064,795 more two hours later
+  const a = { rel: '2010-10-06', upd: '2026-12-18', r: 1.6e8 };
+  addCount(a, today - 1, 7e9);
+  addCount(a, today, 7e9 + 44221);
+  assert.deepEqual([partOf(a).part, partOf(a).first, isLate(a), numbersOf(a, today).d, historyOf(a)], [true, true, true, null, { since: '2026-12-21' }]);
+  const b = lateCount(a, today, 7e9 + 44221 + 2064795);
+  assert.deepEqual([b.i, b.n, isLate(b), numbersOf(b, today).d], [[2109016], 7002109016, false, 2109016]);
+  assert.deepEqual([a.i, lateCount(a, today, 7e9 + 60000)], [[44221], null]); // (a little more: still not there)
+  // the same against its usual day before; an app of a few installs a day is not asked for again
+  const c = {};
+  [1000, 1500, 2010, 2500, 2510].forEach((n, i) => addCount(c, today - 4 + i, n));
+  assert.deepEqual([isLate(c), numbersOf(c, today).d, historyOf(c)], [true, 503, { since: '2026-12-18', d0: '2026-12-19', v: [500, 510, 500] }]);
+  const d = {};
+  [10, 20, 30, 40, 40].forEach((n, i) => addCount(d, today - 4 + i, n));
+  assert.deepEqual([partOf(d).part, isLate(d)], [true, false]);
+  // days shared over a step keep their place when the first day is left out
+  const e = {};
+  [[0, 0], [1, 5], [2, 305], [4, 905], [5, 1205]].forEach(([k, n]) => addCount(e, today - 5 + k, n));
+  assert.deepEqual([e.i, e.q, historyOf(e)], [[5, 300, 300, 300, 300], [[2, 2]], { since: '2026-12-17', d0: '2026-12-19', v: [300, 300, 300, 300], q: [[1, 2]] }]);
 });
 
 // A made-up Google Play: apps with a rate a day, charts by country
@@ -268,6 +318,36 @@ test('categories: their own part of the check; apps counted by part one are not 
   w.log.length = 0;
   await two();
   assert.deepEqual([w.log.filter((x) => x.startsWith('details')), state.apps['cat.in'].i, state.cdays.length], [[], [400], 2]);
+});
+
+test('late apps: asked for once more some hours after the check, only they, and their day gets its installs', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const one = () => checkMarket({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  const two = () => checkCategories({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  const late = () => checkLate({ net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet });
+  await one();
+  await two();
+  assert.deepEqual([lateApps(state, D0), lateDue(state, w.t + 3 * 36e5, cfg)], [[], true]); // the first day has no installs yet
+  w.t += DAY;
+  // Google has not added the installs of two apps yet when the day's check runs
+  for (const [id, n] of [['big.app', 10000], ['cat.game', 0]]) Object.assign(w.apps[id], { n: w.apps[id].n + n, day: 0 });
+  await one();
+  assert.equal(lateDue(state, w.t + 4 * 36e5, cfg), false); // the categories are missing
+  await two();
+  assert.deepEqual([state.apps['big.app'].i, state.apps['cat.game'].i, lateApps(state, D0 + 1)], [[10000], [0], ['big.app']]); // (10 a day on average: too small to matter)
+  assert.deepEqual([1, 3, 11, 12, 20].map((h) => lateDue(state, w.t + h * 36e5, cfg)), [false, true, true, false, false]);
+  w.t += 3 * 36e5;
+  w.log.length = 0;
+  assert.deepEqual(await late(), { day: D0 + 1, asked: 1, got: 0, failed: [], why: '' }); // nothing new yet
+  assert.deepEqual([w.log, state.apps['big.app'].i, lateDue(state, w.t + 36e5, cfg), lateDue(state, w.t + 3 * 36e5, cfg)], [['details us 1'], [10000], false, true]);
+  w.t += 3 * 36e5;
+  w.apps['big.app'].n += 4990000;
+  assert.equal((await late()).got, 1);
+  assert.deepEqual(state.apps['big.app'].i, [5e6]);
+  assert.deepEqual([lateApps(state, D0 + 1), state.late.length, state.late.at(-1)], [[], 1, [D0 + 1, w.t, 1, 1]]);
+  assert.equal(buildMarket(state, cfg, GEO).files.get('index.json').late, w.t);
 });
 
 test('categories: a country that fails keeps its charts; an unanswered chart its places; most failing changes nothing', async () => {

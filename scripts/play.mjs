@@ -232,22 +232,149 @@ export function trimDays(a, keep) {
   a.q = a.q.filter(([i]) => i >= cut).map(([i, k]) => [i - cut, k]);
 }
 
+// ---- Whole days. Google adds an app's installs of a day to its count about once a day, but not always at the same hour
+// (mostly 12:00-17:00 UTC, for some apps and on some days up to 15 hours later), and often in two parts: nearly all of it
+// and, hours before or after that, a small rest (0.1-10%). Measured on 18-23 Dec 2026: of the numbers taken from one day
+// alone 1 in 15 was the small rest only (Gallery Go: 43,566 instead of 1,006,881) and 1 in 12 held two days.
+
+const mean = (x) => x.reduce((s, n) => s + n, 0) / x.length;
+const median = (x) => {
+  const s = [...x].sort((p, q) => p - q);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+// A day under this share of the app's usual day holds only a part of its installs.
+const LITTLE = 0.3;
+// n installs over k days, whole numbers (the last days get the odd ones).
+const spread = (n, k) => Array.from({ length: k }, (_, z) => Math.floor(n / k) + (z >= k - (n % k) ? 1 : 0));
+
+// The days as the page shows them. v: installs of each day (null: no update from Google that day), steps: [[index, days],
+// ...] steps shared over several days already, off: indexes of days that stay as they are (the app was not on Google Play).
+// - A day with a small part (or none) and one with two days' installs, next to each other or with usual days between them:
+//   those days share their installs evenly.
+// - The latest day with a small part: Google has not added its installs yet. It is left out, its few installs go to the day
+//   before. (Two small days in a row are a real fall: they stay.) The same when a step over several days turns out to hold
+//   a day less than the time it took.
+// - The first day with a small part (counting began between the two parts): left out.
+// -> { v, from: days left out at the start, steps: [[index, days], ...] of the days that share a step, old ones and new }.
+export function evenDays(v, steps = [], off = []) {
+  const x = v.map((n) => (Number.isFinite(n) ? n : null));
+  let q = (steps || []).map(([i, k]) => [i, k]);
+  const out = new Set(off);
+  const at = (i) => x[i] ?? 0;
+  const usual = (from, to) => {
+    const y = x.slice(Math.max(0, from), Math.max(0, to)).filter((n) => n != null);
+    return y.length ? median(y) : 0;
+  };
+  const shares = (i) => q.some(([a, k]) => i >= a && i < a + k);
+  const small = (i, m) => at(i) < (shares(i) ? 0.75 : LITTLE) * m;
+  for (let i = 0; x.length > 2 && i + 1 < x.length; i++) {
+    const m = usual(i - 4, i + 5);
+    const low = small(i, m);
+    if (!m || out.has(i) || !(low || at(i) > 1.3 * m)) continue;
+    for (let j = i + 1; j < Math.min(x.length, i + 7) && !out.has(j); j++) {
+      if (low ? at(j) > (shares(i) ? 1.3 : 1.5) * m : small(j, m) && at(i) > (shares(j) ? 1.3 : 1.5) * m) {
+        // (with all days of the steps it touches)
+        let [a, b] = [i, j];
+        for (const [s, k] of q) if (s <= b && s + k > a) [a, b] = [Math.min(a, s), Math.max(b, s + k - 1)];
+        const k = b - a + 1;
+        const sum = x.slice(a, b + 1).reduce((s, y) => s + (y ?? 0), 0);
+        if (sum / k > 0.6 * m && sum / k < 1.5 * m) {
+          x.splice(a, k, ...spread(sum, k));
+          q = [...q.filter(([s, n]) => s + n <= a || s > b), [a, k]].sort((p, r) => p[0] - r[0]);
+          i = b;
+          break;
+        }
+      }
+      if (at(j) < 0.6 * m || at(j) > 1.5 * m) break;
+    }
+  }
+  // the latest step over k days: does it hold k - 1 days' installs?
+  const last = q.find(([a, k]) => a + k === x.length);
+  if (last?.[0] > 0) {
+    const [a, k] = last;
+    const m = usual(a - 5, a);
+    const n = x.slice(a).reduce((s, y) => s + (y ?? 0), 0);
+    if (m && n / m < k - 0.55 && n / m > k - 1.5) {
+      x.splice(a, k, ...spread(n, k - 1));
+      q = [...q.filter((y) => y !== last), ...(k > 2 ? [[a, k - 1]] : [])];
+    }
+  }
+  // the latest day
+  const e = x.length - 1;
+  let p = e - 1;
+  while (p >= 0 && x[p] == null) p--;
+  const m = p >= 0 ? usual(p - 4, p + 1) : 0;
+  if (p >= 0 && !shares(e) && at(e) < LITTLE * m && at(p) >= LITTLE * m) {
+    x[p] += at(e);
+    x.length = p + 1;
+  }
+  // the first day
+  let from = 0;
+  if (x.length > 2 && x[0] != null && !shares(0) && x[0] < LITTLE * usual(1, 6)) {
+    from = 1;
+    while (x[from] == null) from++;
+  }
+  return { v: x.slice(from), from, steps: q.map(([a, k]) => [a - from, k]).filter(([a, k]) => a >= 0 && a + k <= x.length - from).sort((a, b) => a[0] - b[0]) };
+}
+// Installs a day now, from evenDays: { v: the average of the last 3 days that have a number, n: how many they are } (null:
+// none). Only two days counted, the first with a small part: the second holds one day or two, so something in between.
+export function rateOf({ v, from }) {
+  const y = v.filter((n) => n != null).slice(-3);
+  if (!y.length) return null;
+  if (y.length === 2 && !from && y[0] < LITTLE * y[1]) return { v: (y[0] + y[1]) / 1.5, n: 2 };
+  return { v: mean(y), n: y.length };
+}
+// Installs a day on average since release. age: days on Google Play (not known or doubtful: taken as 2000).
+const average = (installs, age) => (installs || 0) / Math.max(1, age ?? 2000);
+// Is n installs far too little for a day of this app, by that average?
+export const farUnder = (n, installs, age) => n < 0.1 * average(installs, age);
+
 const EST_DAYS = 60;
-export const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+// Days since release (null: not known), and whether the date can be trusted: not after the latest update, and not a young app
+// with very many ratings (as in build.mjs).
+function ageOf(a, today) {
+  const age = a.rel ? Math.max(0, today - Math.floor(Date.parse(a.rel) / DAY)) : null;
+  const upd = a.upd ? Math.floor(Date.parse(a.upd) / DAY) : null;
+  return { age, ro: age != null && !(upd != null && today - upd > age + 1) && !((a.r || 0) > 100000 && age < 60) };
+}
+// Does the app's latest day hold only a small part of its installs (Google has not added the rest yet)? Against its usual
+// day before, in its first days also against its average since release. -> { part, first: it has no other day, n: installs a
+// day of the latest day, usual: what was to be expected }
+export function partOf(a) {
+  if (!a.i?.length || !a.p) return { part: false, first: false, n: null, usual: 0 };
+  const k = a.l - a.p[0];
+  const n = mean(a.i.slice(-k));
+  const before = evenDays(a.i.slice(0, -k), (a.q || []).filter(([i]) => i < a.i.length - k)).v.filter((x) => x != null).slice(-5);
+  const { age, ro } = ageOf(a, a.l);
+  const usual = before.length ? median(before) : 0;
+  const part = (before.length > 0 && n < LITTLE * usual) || (before.length < 3 && farUnder(n, a.n, ro ? age : null));
+  return { part, first: !before.length, n, usual: before.length < 3 ? Math.max(usual, average(a.n, ro ? age : null)) : usual };
+}
+// Later the same day such an app is asked for again (when it is about 50 installs a day or more).
+export function isLate(a) {
+  const { part, usual } = partOf(a);
+  return part && usual >= 50;
+}
+// Its new count on that day -> the app with it, or null: it is taken only when the day's installs have come (several times
+// what the day had). An app whose installs really fell keeps its count: a later one has a part of the next day already.
+export function lateCount(a, day, n) {
+  const b = structuredClone(a);
+  addCount(b, day, n);
+  return partOf(b).n >= 4 * Math.max(1, partOf(a).n) ? b : null;
+}
 // Numbers of an app for the page (today = the latest check's day): d = installs a day (e: 1 = estimate), w = 7-day
 // average, gr = that average against the 7 days before.
 export function numbersOf(a, today) {
-  let i = a.l != null && today - a.l <= 2 ? a.i : [];
-  // the first days: when an app was counted first shortly after Google's update of that day, its first value is 0
-  if (i.length < 4 && i[0] === 0 && i.some((x) => x > 0)) i = i.slice(1);
-  const age = a.rel ? Math.max(0, today - Math.floor(Date.parse(a.rel) / DAY)) : null;
-  const upd = a.upd ? Math.floor(Date.parse(a.upd) / DAY) : null;
-  // a release date after the latest update, or a young app with very many ratings: not to be trusted (as in build.mjs)
-  const ro = age != null && !(upd != null && today - upd > age + 1) && !((a.r || 0) > 100000 && age < 60);
+  const { age, ro } = ageOf(a, today);
+  const { part, first } = partOf(a);
+  // (a first day that can be a small part only: no number yet)
+  const days = a.l != null && today - a.l <= 2 && !(part && first) ? evenDays(a.i, a.q) : null;
+  const i = days?.v || [];
   let d = null;
   let e;
   // the first days: 0 may only mean that Google has not updated the count since the first check
-  if (i.length && (i.length >= 3 || i.some((x) => x > 0))) d = Math.round(mean(i.slice(-3)));
+  if (i.length && (i.length >= 3 || i.some((x) => x > 0))) d = Math.round(rateOf(days).v);
   else if (ro && age <= EST_DAYS && a.n != null) {
     d = Math.round(a.n / Math.max(1, age));
     e = 1;
@@ -255,4 +382,13 @@ export function numbersOf(a, today) {
   const w = i.length >= 7 ? Math.round(mean(i.slice(-7))) : null;
   const before = i.length >= 14 ? mean(i.slice(-14, -7)) : 0;
   return { d, e, w, gr: w != null && before >= 10 ? Math.round((w / before - 1) * 100) / 100 : null, age, ro };
+}
+// Its daily installs for the page's chart: { since: day of the first count, d0: day of v[0], v, q: [[index, days], ...] days
+// that share a step }.
+export function historyOf(a) {
+  const since = dateOf(a.d0 ?? a.d);
+  const { part, first } = partOf(a);
+  if (!a.i?.length || (part && first)) return { since };
+  const { v, from, steps } = evenDays(a.i, a.q);
+  return { since, d0: dateOf(a.d + 1 + from), v, ...(steps.length ? { q: steps } : {}) };
 }

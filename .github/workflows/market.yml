@@ -3,16 +3,22 @@ name: PlayStoreSPY market
 # The page's Market section (Trending, Top Free, Top New Release; apps and games; all categories together and each one;
 # worldwide and 22 countries): one check of Google Play every 24 hours (scripts/market.mjs), in two parts: all categories
 # (about 150 requests in 3 minutes), then each category (about 550 requests in 10-15 minutes); each part is on the page as
-# soon as it is done. A job of its own: its own queue and its own files (the m/ folder on Bunny). It commits nothing and
-# never touches the topics' runs, data or files (daily.yml, topic.yml), so neither can hold up the other.
+# soon as it is done. Later the same day only the apps whose installs of the day Google had not added yet are asked for
+# again (about 100 requests, 2 minutes). A job of its own: its own queue and its own files (the m/ folder on Bunny). It
+# commits nothing and never touches the topics' runs, data or files (daily.yml, topic.yml), so neither can hold up the
+# other.
 on:
   schedule:
-    # 00:37 UTC (06:07 in India): Google updates the install counts mostly between 12:00 and 17:00 UTC, so each check
-    # sees one update more than the one before.
+    # 00:37 UTC (06:07 in India): the day's check. Google updates the install counts mostly between 12:00 and 17:00 UTC.
     - cron: '37 0 * * *'
-    # 03:37 and 06:37 UTC: the same check when it was not made yet (GitHub skipped or held back the run, or Google Play
-    # asked to slow down, or a part is missing); else they end after a few seconds without asking Google Play.
-    - cron: '37 3,6 * * *'
+    # Every hour until 11:37 UTC: the same check when it was not made yet (GitHub often starts these runs hours late, or skips
+    # them; or Google Play asked to slow down, or a part is missing), then the late apps, every 2.5 hours at most. When
+    # there is nothing to do they end after a few seconds without asking Google Play.
+    - cron: '37 1-11 * * *'
+  # The same after every run of the topics (8 a day and more), in case GitHub starts none of the above.
+  workflow_run:
+    workflows: ['PlayStoreSPY data']
+    types: [completed]
   workflow_dispatch:
     inputs:
       force:

@@ -8,8 +8,9 @@
 // are the installs Google added between its two latest updates of the app, per day (whole days: see wholeDays).
 // Checked on 19 Dec 2026 (real data): of the apps watched for 19+ hours, 96-100% (10K+ installs) changed exactly once,
 // no count ever went down, the same number in every country; update times cluster 12-17 UTC (some 06-11 UTC).
-// Google Photos: +18,648 in its one update of 18 Dec (15.07 billion lifetime installs, mostly preinstalled on phones:
-// Google's counter grows mainly with Play Store installs, not with new phones).
+// Seen on 18-23 Dec 2026: an app's day often comes in two parts, nearly all of it and, hours before or after, a small rest
+// (0.1-10%). Google Photos: 18,648 on 18 Dec was only such a rest, its days are 5.0-5.3 million. More than MERGE hours
+// apart the two parts are two updates here; the page puts them together (scripts/play.mjs evenDays).
 // Every Google update step is also kept for good, as installs per day, in data/series.json (scripts/series.mjs).
 //
 // data/ticks.json: { v: 1, checks: [time, ...], apps: { appId: [[firstSeen, count, lastSeen], ...] } }
