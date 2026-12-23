@@ -2390,7 +2390,8 @@ function detail(id){
 //     G: [[<a|g>-<category>, places in its Top Free, in its Top New], …], S: shares per country, acc: its developer's
 //     account, since, d0 + v: installs added per day, q: [[index, days]] steps shared over several days, gone: { at: ms of
 //     the first check without it, sure: 1 = removed (else still looked for) } when Google Play does not show it } }.
-//   m/r/<shard>.json, the Market's apps that Google Play does not show, by account: { <account>: [{ …the same, acc, gone }] }.
+//   m/r/<shard>.json, the Market's apps that Google Play does not show, by account: { <account>: [{ …the same, acc, gone }] };
+//     those whose account is not known: under "=<the developer's name>".
 // The address after #market is the list: [/free | /new][/games][/<category>][/<country>] (MK holds it), or /app/<appId>.
 // Icons of the cards and tabs: Material Symbols (Google, Apache License 2.0). MCI: a category's icon and colour (.k-…).
 const ICO={account_balance_wallet:'M180-120q-23 0-41.5-18T120-180v-600q0-23 18.5-41.5T180-840h600q24 0 42 18.5t18 41.5v54H538q-58 0-96 38t-38 95v227q0 57 38 95t96 38h302v53q0 24-18 42t-42 18H180Zm358-173q-34 0-54-20t-20-53v-227q0-34 20-53.5t54-19.5h269q34 0 54 19.5t20 53.5v227q0 33-20 53t-54 20H538Zm158.5-142.5Q716-455 716-481q0-25-19.5-44T652-544q-25 0-44.5 19T588-481q0 26 19.5 45.5T652-416q25 0 44.5-19.5Z',
@@ -2954,8 +2955,8 @@ function xFrom(){
  for(let i=HI-1;i>=0&&HS[i];i--){const p=HS[i];if(p.app)return[p,HI-i];if(p.t!=='search'||id(p.s)!==id(RT.s))return null}
  return null;
 }
-// The apps of an account that left Google Play: those that the program noted (j.gone), the Market (m/r/…, by account) and the topics
-// (x.json g: by account, or by the developer's name where Google gives no number). Each one once; none that is in its list now.
+// The apps of an account that left Google Play: those that the program noted (j.gone), the Market (m/r/…) and the topics (x.json g), these
+// two by account, or by the developer's name where the account is not known. Each one once; none that is in its list now.
 function xLeft(j){
  const id=String(j.id),R=new Map(),live=new Set((Array.isArray(j.apps)?j.apps:[]).filter(isO).map(x=>x.id));
  const add=(x,href)=>{
@@ -2966,8 +2967,10 @@ function xLeft(j){
   if(!Number.isFinite(o.d)&&Number.isFinite(x.d))o.d=x.d;
  };
  for(const x of Array.isArray(j.gone)?j.gone:[])add(x,'');
- const f=MI?.rs?mFile('r/'+mShard(id,MI.rs)):null,m=f&&f!=='err'&&own(f,id);
- for(const x of Array.isArray(m)?m:[])add(x,'#market/app/'+encodeURIComponent(x.id));
+ for(const k of MI?.rs?[id,...(j.name?['='+j.name]:[])]:[]){
+  const f=mFile('r/'+mShard(k,MI.rs)),m=f&&f!=='err'&&own(f,k);
+  for(const x of Array.isArray(m)?m:[])add(x,'#market/app/'+encodeURIComponent(x.id));
+ }
  for(const x of XN.g){const t=tinfo(XN.t[x.k]);if(t&&(x.acc?x.acc===id:j.name&&x.dev===j.name))add(x,`#${t.id}/app/${encodeURIComponent(x.id)}`)}
  return[...R.values()].map(xA);
 }

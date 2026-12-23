@@ -103,8 +103,9 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   ganay chhe; kyay chart ma na hoy te desh ma ghanu ochhu (ek j desh ma chalti app no 90% jetlo bhag te j desh ma). 22 Dec
   2026 e topic ni 160 apps na saacha roj na aankda sathe tapasyu: saamanya rite 1.8 gana ni andar.
 - **Removed apps**: je app 3 divas ni tapas ma na male, chhelle badha 22 desh ma pan nahi, te "removed" ganay chhe: list mathi nikle
-  chhe pan chhella aankda sathe yaad rahe chhe (tena developer na account page mate, `m/r/`). Athvadiye ek vaar (3 mahina pachhi mahine ek
-  vaar) fari jovay chhe ke pachhi aavi ke nahi.
+  chhe pan chhella aankda sathe yaad rahe chhe (tena developer na account page mate, `m/r/`; account no number khabar na hoy to
+  developer na naam thi). Athvadiye ek vaar (3 mahina pachhi mahine ek vaar) fari jovay chhe ke pachhi aavi ke nahi. 23 Dec 2026 e
+  saacha data par trial: 2 divas ma ~5,900 mathi 31 apps gai hati, tapaseli 25 e 25 nu Play Store page bandh hatu.
 - Data git ma nathi: Bunny par `m/` folder ma (`m/state.json.gz` = yaad, 7 divas ni copy `m/bak/`).
 - Hathe fari tapas: GitHub → Actions → **PlayStoreSPY market** → Run workflow ("force" tick karo). Tema chart, rating vagere
   navu thay; roj na install divas ma ek j vaar ganay chhe. Sanje 17:30–23:30 (India) Google aankda badalto hoy chhe: tyare

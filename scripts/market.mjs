@@ -474,7 +474,7 @@ const ranksStr = (o, max = Infinity) =>
     .slice(0, max)
     .map(([c, p]) => c + p)
     .join(' ');
-// Shard of an app's details file (the page computes the same: mShard).
+// Shard of an app's details file, and of a developer's removed apps (the page computes the same: mShard).
 export function shardOf(id, n = 256) {
   let h = 0x811c9dc5;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
@@ -728,13 +728,15 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
       ...historyOf(a),
     };
   }
-  // ---- the missing and the removed apps: their details, and one file per part of the developers' accounts
+  // ---- the missing and the removed apps: their details, and one file per part of the developers' accounts (an app that left
+  // before its account's number was read is under "=<the developer's name>")
   const accs = Array.from({ length: cfg.goneShards }, () => ({}));
   for (const [id, a] of lost) {
     const x = { ...base(id, a), ...(a.acc ? { acc: a.acc } : {}), gone: { at: a.x[0], ...(state.gone?.[id] ? { sure: 1 } : {}) } };
     const s = shardOf(id, cfg.shards);
     (shard.get(s) || shard.set(s, {}).get(s))[id] = { ...x, k: kindOf(a), ...historyOf(a) };
-    if (a.acc) (accs[parseInt(shardOf(a.acc, cfg.goneShards), 16)][a.acc] ||= []).push(x);
+    const k = a.acc || (a.dev ? '=' + a.dev : '');
+    if (k) (accs[parseInt(shardOf(k, cfg.goneShards), 16)][k] ||= []).push(x);
   }
   accs.forEach((o, i) => files.set(`r/${i.toString(16).padStart(2, '0')}.json`, o));
 

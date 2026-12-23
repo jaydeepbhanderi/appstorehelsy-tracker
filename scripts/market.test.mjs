@@ -394,6 +394,12 @@ test('an app that leaves Google Play: out of the lists, removed after 3 checks w
   f = files();
   assert.deepEqual([page(f, 'cat.in').gone, ofAcc(f, '77')[0].gone, page(f, 'cat.in').k], [{ at: first, sure: 1 }, { at: first, sure: 1 }, 'a']);
   assert.ok(![...f].some(([n, x]) => !/^[hr]\//.test(n) && JSON.stringify(x).includes('cat.in')));
+  // gone before its account was read: under its developer's name
+  delete state.gone['cat.in'].acc;
+  state.gone['cat.in'].dev = 'Café "Studio" 工房';
+  f = files();
+  assert.deepEqual([ofAcc(f, '77'), ofAcc(f, '=Café "Studio" 工房').map((x) => [x.id, x.acc])], [undefined, [['cat.in', undefined]]]);
+  Object.assign(state.gone['cat.in'], { acc: '77', dev: was.dev });
   // looked for again a week later
   for (let i = 0; i < 6; i++) await day();
   assert.equal(state.gone['cat.in'].x[2], dayOf(first) + 2);

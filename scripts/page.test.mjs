@@ -701,7 +701,9 @@ test('page: the removed apps of an account: the program\'s, the Market\'s and th
     app('f.off', 400, false, { k: 1 }), // a topic that is not there any more
     app('b.market', 200, false, { k: 0 }),
   ];
-  x(`FILES['r/${shardOf(acc, 256)}']=r;XN.g=g`);
+  // (one that left before its account was read: by the developer's name)
+  X.n = { '=Dév "One" 工': [app('g.by.name', 500, true, { acc: undefined })], '=Dev Two': [app('z.two', 1, true)] };
+  x(`FILES['r/${shardOf(acc, 256)}']=r;FILES['r/${shardOf('=Dév "One" 工', 256)}']=n;XN.g=g`);
   X.j = { id: acc, name: 'Dev One', apps: [{ id: 'c.there' }], gone: [app('a.both', 150, false), app('<b>', 1, true), { id: 'x.without' }, null] };
   same(
     x('xLeft(j)').map((a) => [a.id, a.gone, a.d ?? null, a.href]),
@@ -711,6 +713,7 @@ test('page: the removed apps of an account: the program\'s, the Market\'s and th
       ['d.topic', { at: 400, sure: false }, null, '#gallery/app/d.topic'],
     ]
   );
+  same(x(`xLeft({...j,name:'Dév "One" 工'})`).map((a) => [a.id, a.href]).slice(2), [['g.by.name', '#market/app/g.by.name']]);
   // without the Market's files, and without any answer of the program
   same(x('MI=null,xLeft(j)').map((a) => a.id), ['a.both', 'd.topic', 'b.market']);
   same(x("MI={sh:512,rs:256},xLeft({id:'77'})").map((a) => a.id), ['a.both', 'b.market', 'c.there']);
