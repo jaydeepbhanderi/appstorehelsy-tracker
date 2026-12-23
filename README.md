@@ -1,7 +1,8 @@
 # appstorehelsy-tracker
 
 **PlayStoreSPY**: a personal Google Play tracker by topic (Gallery, Calendar, PDF reader): worldwide daily installs,
-new apps found automatically every 3 hours, rising apps and country chart ranks.
+new apps found automatically every 3 hours, rising apps and country chart ranks; the Market (Google Play's charts, once a
+day) and a live Search of Google Play with account pages.
 Runs by itself on GitHub Actions (no Claude tokens) and publishes a page to BunnyCDN.
 
 Panel: https://appstore.helsyreports.com/ (email code thi login; juno address https://appstorehelsy-tracker.b-cdn.net/ bandh chhe).
@@ -19,7 +20,7 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 - **Navi apps jaate aave chhe**: "+ Add app" button have nathi. Topic ma navi app aave to tracker te pote shodhi ne
   umere chhe (niche "Navi apps kevi rite male chhe" juo).
 - Page English ma chhe: nana app tile nu ghattu grid (1280 px screen par line ma ~7), "Details" table view, ane darek app
-  nu alag details page.
+  nu alag details page. Upar 3 vibhag: **Topics**, **Market** ane **Search**.
 
 ## Page par shu chhe
 
@@ -45,7 +46,7 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
   Rang sathe umar lakhi pan hoy chhe ("29 d release").
 - **View: Grid / Details**: Details = table (Total, Daily, 7-day avg, Growth, 30 divas ni nani line, Released, Updated,
   Rating, chart kram, New apps ma Found). Rang = row ni dabi baaju ni patti. Pasand browser ma yaad rahe chhe.
-- **App details page** (tile ke row dabavo): moto icon, "Open on Google Play", app id, badha aankda (Daily ni rit ane Google
+- **App details page** (tile ke row dabavo): moto icon, developer nu naam (dabavo to tena account ni badhi apps, niche "Search" juo), "Open on Google Play", app id, badha aankda (Daily ni rit ane Google
   no chhello count update), roj na install no chart, **store listing** (icon, screenshots, custom listing ane desh pramane
   listing; niche "Store listing" juo), desh pramane andaaj nu table, desh pramane Top Free chart kram (▲/▼) ane
   search kram, ane "Why in this topic". "← Back", Esc ke browser Back thi list ma e j jagya e paachha (e j vibhag, desh, sort).
@@ -99,6 +100,36 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   chalavyu hoy to te divas rat no run fari gane chhe.
 - Link: `#market`, `#market/free/in`, `#market/new/games/us`, category: `#market/photography/in`,
   `#market/new/games/puzzle`, ek app: `#market/app/<appId>`.
+
+## Search (Google Play ma live search, account na page)
+
+- Upar **Search** dabavo, shabd lakho (jem ke "gallery") ane Enter: Google Play ne tarat puchhay chhe (~1 second) ane apps roj na
+  install pramane aave chhe. App ID ke Play Store ni link lakho to sidhi te app (ke te account) khule.
+- **Worldwide** = US, India, Brazil ane Indonesia ni search bhegi; upar na desh na tab = khali te desh ni search (Google ek
+  desh ma ~250 apps sudhi j aape chhe). Install hammesha worldwide chhe. "Search US:1 IN:3" = Google ni search ma te app no kram.
+- **Best matches** (pehla thi) = shabd app na naam ma chhe, athva Google e pehla 20 ma mukeli chhe. **All results** = Google
+  je aape te badhu. Sort: Daily (pehla), Total, Google's order. **New apps** = 7, 30 ke 90 divas ma release thayeli.
+  **Related** = Google na bija suchan.
+- **Roj na install**: app koi topic ke Market ma hoy to saacho aankdo tarat (page ni `x.json` ane `m/x.json` mathi). Je app
+  pehli vaar mali hoy te niche **"New to the panel"** ma aave chhe: release thi atyar sudhi nu average (grey, "avg"; 60 divas
+  sudhi ni app mate andaaj "~"). Program darek mali app na install roj rate 23:30 (India) pachhi gane chhe, etle saacho roj no
+  aankdo te rate ke biji rate aave chhe. 60 divas sudhi koi search ma na aave to te app ganvanu bandh thay chhe.
+- **Account**: koi pan app page par (Topics, Market, Search) developer nu naam dabavo: te account ni badhi apps, kul install,
+  roj na install, sauthi navi app, chhello update, ane tena New apps.
+- **App page**: Google Play ni koi pan app: aankda, roj na install no chart (topic, Market ane Search mathi je itihas lambo hoy
+  te), store listing (icon, screenshots, video, description), Market ma hoy to desh pramane andaaj ane kram. Market ni app na page
+  par pan aa store listing aave chhe.
+- **24 kalak**: ek search, account ke app 24 kalak sudhi sachvelu tarat khule chhe; pachhi koi khole tyare Google ne fari puchhay
+  chhe. 3 divas juna list bhusai jaay chhe. Google jawab na aape to chhellu sachvelu "Google Play does not answer right now"
+  nondh sathe dekhay.
+- **Kon kare chhe**: Cloudflare Worker **playstorespy-search** (`cloudflare/search.mjs`, D1 **playstorespy-search**, address
+  `/search/...`), dar 5 minute no timer. Khali login vala ne jawab aape chhe. Claude na token ke GitHub vapratu nathi. Ek
+  kalak ma vadhu ma vadhu 400 navi search; Google "dhime" kahe to 5 minute thobhe chhe. Navo code mukva:
+  `cloudflare/deploy.py search`.
+- **Khangi**: kone shu search karyu te kyay nondhatu nathi. Shabd khali list ni sathe (naam vagar) 3 divas rahe chhe; "Your
+  latest searches" khali te browser ma chhe ("Clear" thi bhusay).
+- Link: `#search/ww/gallery`, `#search/in/pdf%20reader/new`, account: `#search/dev/<account number>`, ek app:
+  `#search/app/<appId>`.
 
 ## Topics (`topics/<id>.json`)
 
@@ -340,6 +371,9 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 
 ## Page parthi navo topic (ek vaar ke roj)
 
+**New topic** ane **Manage** button khali malik na login ma dekhay chhe (bija badha ne nahi). GitHub pan khali repo na owner nu
+issue sweekare chhe.
+
 1. Page par upar jamni baju **+ New topic** dabavo ane bharo: naam, Google Play search na shabd (1–8, `,` ke `;` thi
    alag), app na naam ma hova j joie evo shabd (jem ke "file"), ane bahar rakhva na shabd (jem ke "vault, hide"). Pachhi
    pasand karo: **ek vaar** (One-time look) ke **roj** (Competitor – track daily).
@@ -433,6 +467,10 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/geo.mjs` | Desh pramane install no andaaj; `scripts/geo.test.mjs` tena test (`npm test`) |
 | `scripts/market.mjs` | Market: roj ek vaar 22 desh na chart (overall ane 52 category) ane ~54,000 apps na aankda, tena list ane page file (`m/` Bunny par, category ni `m/c/`); `scripts/market.test.mjs` |
 | `scripts/bunny.mjs` | Market no data Bunny par vanche ane lakhe |
+| `scripts/play.mjs` | Google Play ne puchhvani rit: app na aankda ane listing, search, account (Market ane Search banne vapre chhe) |
+| `cloudflare/search.mjs` | Search no program (Cloudflare Worker): live search, account, ek app, 24 kalak sachavvu, roj rate install ganva; `cloudflare/search.test.mjs` |
+| `cloudflare/logins.mjs` | Logins ane Activity no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
+| `cloudflare/deploy.py` | Aa be program Cloudflare ma muke chhe (`logins` ke `search`); key repo ma nathi |
 | `site/index.html` | Tool nu page |
 | `data/apps.json` | Followed apps (darek app na topic, kyare ane kyathi mali) |
 | `data/listings.json` | Store listing: darek app (ek line) na desh, listing na version (image link, naam, short description, bhasha) ane badlav no itihas |
@@ -484,9 +522,9 @@ hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu
   **playstorespy-logins**) ma lakhe chhe ane `/logins.json` par aape chhe. Te Cloudflare na login ni sahi pote tapase chhe
   ane yaadi khali malik na email ne aape chhe. Eni key khali login no record vanchi shake chhe (API token "PlayStoreSPY
   Logins list: read login record"). Email ke key aa repo ma nathi: program na settings ma chhe.
-  Navo code mukva: `cloudflare/deploy.py` (fari chalavvu salamat chhe). Kadhi nakhva: te Worker, D1 ane token delete karo.
+  Navo code mukva: `cloudflare/deploy.py logins` (fari chalavvu salamat chhe). Kadhi nakhva: te Worker, D1 ane token delete karo.
 - **Kone shu joyu (Activity)**: gol button → **Activity** (khali malik ne dekhay): darek manas ni clicks, kai type ni apps
-  joi (topic athva Market ni category) ane kai apps kholi, divas pramane (Today, 7, 30 ke 90 divas). Pehla bija loko j
+  joi (topic, Market ni category athva Search) ane kai apps kholi, divas pramane (Today, 7, 30 ke 90 divas). Pehla bija loko j
   dekhay ("Everyone but me"); malik ni potani clicks "Me" ma. Naam par dabavo etle khali te manas nu analysis. Jene login
   karyu hoy pan click na kari hoy te pan yaadi ma aave ("last seen"). Page button, link ane app par na clicks gane chhe ane darek 20 second ni aaspas `/logins/use` par mokle
   chhe; program tene te j D1 ma (`used`, `opened`) divas, email ane type pramane sarvala kare chhe. Email page nathi

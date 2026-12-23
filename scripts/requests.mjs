@@ -123,7 +123,7 @@ export function parseFields(f = {}) {
 
 // Topic id from a name: lowercase a-z, 0-9 and "-", at most 30 characters. Names without Latin letters get
 // "topic-" + a short hash. Ids the page uses as links (#top, #new, #market, ...) get "-topic".
-const RESERVED = new Set(['top', 'new', 'mine', 'hot', 'stable', 'app', 'all', 'once', 'daily', 'market']);
+const RESERVED = new Set(['top', 'new', 'mine', 'hot', 'stable', 'app', 'all', 'once', 'daily', 'market', 'search']);
 export function slug(s) {
   const base = String(s ?? '')
     .normalize('NFKD')
