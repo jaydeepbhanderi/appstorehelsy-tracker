@@ -634,6 +634,16 @@ for (const [id, f] of Object.entries(files)) fs.writeFileSync(path.join(site, 't
 // Files of topics that were switched off or renamed go away (upload.mjs sends the files of site/t that changed).
 for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') && !files[f.slice(0, -5)]) fs.rmSync(path.join(site, 't', f));
 
+// ---- site/x.json: the daily installs of every app of the daily topics in one small file, for the page's Search (it finds
+// apps on Google Play itself; the ones followed here already have an exact number): { t: [topic ids], a: { <appId>:
+// [installs a day, index of its topic] } }
+{
+  const t = allTopics.filter((T) => isDaily(T)).map((T) => T.id);
+  const a = {};
+  for (const [i, id] of t.entries()) for (const x of files[id]?.apps || []) if (x.d1 != null && !x.gone && hIds.has(x.id)) a[x.id] ??= [x.d1, i];
+  fs.writeFileSync(path.join(site, 'x.json'), JSON.stringify({ t, a }));
+}
+
 // ---- Daily installs history of each app: site/h/<appId>.json (scripts/series.mjs hFileOf), the chart on the app's
 // page, for every app of a daily topic with at least one day of data (the page says so for the others). From
 // data/series.json (written by the collector; steps still only in data/ticks.json are added here in memory), with the

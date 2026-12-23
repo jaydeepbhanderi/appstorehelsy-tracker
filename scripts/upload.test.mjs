@@ -68,6 +68,7 @@ function site(n = 5, nl = 0) {
   S('index.html', '<!DOCTYPE html><html><head><meta charset="utf-8"><title>T</title><style>b{}</style></head><body><p>x</p><script>console.log(1)</script></body></html>');
   S('topics.json', '{"gen":1}');
   S('data.json', '{"apps":[]}');
+  S('x.json', '{"t":["gallery"],"a":{}}');
   S('t/gallery.json', '{"apps":[1]}');
   S('icons/a.webp', 'RIFF');
   for (let i = 0; i < n; i++) S(`h/app${i}.json`, JSON.stringify({ id: `app${i}`, d0: '2026-12-18', v: [i] }));
@@ -87,13 +88,13 @@ test('upload: the first upload sends everything, status.json last; then only cha
     const r1 = await uploadSite(opts(root, B));
     assert.equal(r1.uploaded.h, 5);
     assert.equal(r1.uploaded.icons, 1);
-    assert.deepEqual(B.calls.put.slice(-6), ['t/gallery.json', 'data.json', 'topics.json', 'app.js', 'index.html', 'status.json']);
+    assert.deepEqual(B.calls.put.slice(-6), ['data.json', 'x.json', 'topics.json', 'app.js', 'index.html', 'status.json']);
     assert.equal(B.calls.list.length, 5); // root, t/, h/, l/, icons/: one list request each
     // nothing changed: only status.json (the page's version stamp)
     B.calls.put.length = 0;
     const r2 = await uploadSite(opts(root, B));
     assert.deepEqual(B.calls.put, ['status.json']);
-    assert.equal(r2.skipped, 5 + 5);
+    assert.equal(r2.skipped, 5 + 6);
     // one history file and the topic list changed
     B.calls.put.length = 0;
     S('h/app3.json', JSON.stringify({ id: 'app3', d0: '2026-12-18', v: [3, 7] }));
@@ -213,7 +214,7 @@ test('upload: store listing files (site/l) like the history files: one list requ
     const r2 = await uploadSite(opts(root, B));
     assert.deepEqual(B.calls.put, ['l/app1.json', 'status.json']);
     assert.equal(r2.uploaded.l, 1);
-    assert.equal(r2.skipped, 2 + 2 + 5); // history, listing, data and page files
+    assert.equal(r2.skipped, 2 + 2 + 6); // history, listing, data and page files
     assert.equal(r2.lFiles, 3);
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'site/status.json'), 'utf8')).sent, 1);
     // its upload fails (3 tries): a warning, the rest goes on, and it is sent again next time
@@ -443,7 +444,7 @@ test('upload: no request follows a redirect, so the password never goes to anoth
     R.mode.list = 0;
     R.mode.del = 307;
     const r2 = await uploadSite(o);
-    assert.equal(r2.skipped, 3 + 5);
+    assert.equal(r2.skipped, 3 + 6);
     assert.equal(r2.deleted, 0);
     assert.ok(R.store.has('h/old.app.json'));
     // the status.json PUT answers 303 (followed, it would be a GET of the other host): tried again, then the run fails

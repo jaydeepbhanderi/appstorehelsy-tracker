@@ -55,6 +55,11 @@ test('build: the card shows the latest bar of the chart (d1), "first" only for t
   try {
     const { card, topics } = build(dir);
     const h = (id) => readJ(dir, `site/h/${id}.json`);
+    // x.json (for the page's Search): the same daily numbers, with the topic; none for an app without one
+    const x = readJ(dir, 'site/x.json');
+    const gal = readJ(dir, 'site/t/gallery.json').apps;
+    assert.ok(x.t.includes('gallery') && gal.filter((a) => a.d1 != null).length > 2);
+    for (const a of gal) assert.deepEqual(x.a[a.id]?.[0], a.d1 == null || a.gone ? undefined : a.d1, a.id);
     // two updates 14 hours apart (one a day): the latest day, not their sum as one "first" day (6,971)
     const ai = card('com.ai.gallery.android');
     assert.deepEqual(h('com.ai.gallery.android').v, [2248, 4723]);

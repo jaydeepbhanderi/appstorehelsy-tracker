@@ -39,8 +39,9 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { bunnyStore } from './bunny.mjs';
 import { busy, makeGate, statusOf } from './discover.mjs';
+import { DAY, addCount, dateOf, dayOf, detailsCall, detailsOf, numbersOf, playPost, trimDays, updating } from './play.mjs';
 
-export const DAY = 864e5;
+export { DAY, addCount, answersOf, dateOf, dayOf, detailsOf, numbersOf, trimDays } from './play.mjs';
 export const LISTS = [
   ['af', 'topselling_free', 'APPLICATION'],
   ['an', 'topselling_new_free', 'APPLICATION'],
@@ -128,29 +129,9 @@ export const marketCfg = (cfg) => ({
   catMinutes: cfg.market?.catMinutes ?? 45,
   shards: 512, // files of the apps' details (index.json tells the page how many: sh)
 });
-const EST_DAYS = 60;
-// The day a check belongs to: the UTC date 12 hours before it.
-export const dayOf = (t) => Math.floor((t - DAY / 2) / DAY);
-export const dateOf = (day) => new Date(day * DAY).toISOString().slice(0, 10);
 
 // ---- Google Play
 
-const RPC = (id, page, cc) => `https://play.google.com/_/PlayStoreUi/data/batchexecute?rpcids=${id}&source-path=${encodeURIComponent(page)}&hl=en&gl=${cc}&authuser=0&rt=c`;
-// Answers of a request with several calls: Map call number -> its data (null: Google has nothing for it).
-export function answersOf(text, id) {
-  const out = new Map();
-  for (const line of String(text).split('\n')) {
-    if (!line.startsWith('[[')) continue;
-    let rows;
-    try {
-      rows = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    for (const x of rows) if (x?.[0] === 'wrb.fr' && x[1] === id) out.set(Number(x[6]), x[2] ? JSON.parse(x[2]) : null);
-  }
-  return out;
-}
 // The chart call of google-play-scraper (lib/list.js), so its tokens stay the library's own.
 function chartCall() {
   const dir = path.dirname(fileURLToPath(import.meta.resolve('google-play-scraper')));
@@ -160,55 +141,9 @@ function chartCall() {
 }
 export const chartIds = (d) => (d?.[0]?.[1]?.[0]?.[28]?.[0] || []).map((x) => x?.[0]?.[0]?.[0]).filter((x) => typeof x === 'string' && x);
 
-// Details of one app. Google leaves empty fields out: those after the gap are in one object at the end, by number.
-const F = { title: 1, released: 11, installs: 14, iap: 20, ads: 49, rating: 52, developer: 69, genre: 80, icon: 96, updated: 146 };
-function field(a, n) {
-  const last = a.at(-1);
-  const rest = last && typeof last === 'object' && !Array.isArray(last) ? last : null;
-  const v = a[n - 1];
-  return v != null && v !== rest ? v : rest?.[n] ?? null;
-}
-const str = (s, max = 200) => (typeof s === 'string' ? s.slice(0, max) : '');
-const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
-export function detailsOf(d) {
-  const a = d?.[1]?.[2];
-  if (!Array.isArray(a)) return null;
-  const get = (k) => field(a, F[k]);
-  const n = num(get('installs')?.[2]);
-  const t = str(get('title')?.[0]);
-  if (!t) return null;
-  const genre = get('genre')?.[0]?.[0];
-  const icon = str(get('icon')?.[0]?.[3]?.[2], 500);
-  const sec = (x) => (num(x) ? new Date(x * 1000).toISOString().slice(0, 10) : null);
-  const s = num(get('rating')?.[0]?.[1]);
-  return {
-    t,
-    n,
-    dev: str(get('developer')?.[0]),
-    g: str(genre?.[0], 60),
-    c: str(genre?.[2], 40),
-    gm: /^GAME/.test(genre?.[2] || '') ? 1 : 0,
-    ic: icon.startsWith('https://play-lh.googleusercontent.com/') ? icon.slice(38) : '',
-    rel: sec(get('released')?.[1]?.[0]),
-    upd: sec(get('updated')?.[0]?.[1]?.[0]),
-    s: s ? Math.round(s * 10) / 10 : null,
-    r: num(get('rating')?.[2]?.[1]) || 0,
-    f: (get('iap') ? 1 : 0) + (get('ads') ? 2 : 0),
-  };
-}
-
 export function marketNet({ timeoutMs = 60000, fetch: http = globalThis.fetch } = {}) {
   let call = null;
-  async function post(id, page, cc, calls) {
-    const res = await http(RPC(id, page, cc), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: 'f.req=' + encodeURIComponent(JSON.stringify([calls.map((c, i) => [id, c, null, String(i + 1)])])),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
-    return answersOf(await res.text(), id);
-  }
+  const post = playPost({ timeoutMs, fetch: http });
   return {
     // { af: [appId, …], … } of one country; a chart Google did not answer is left out
     async charts(cc) {
@@ -226,7 +161,7 @@ export function marketNet({ timeoutMs = 60000, fetch: http = globalThis.fetch } 
     },
     // Map appId -> details, or null when Google Play does not show the app in this country
     async details(ids, cc) {
-      const got = await post('Ws7gDc', '/store/apps/details', cc, ids.map((id) => JSON.stringify([null, null, [Object.values(F)], null, null, [[id, 7]]])));
+      const got = await post('Ws7gDc', '/store/apps/details', cc, ids.map((id) => detailsCall(id)));
       if (!got.size) throw new Error('empty answer');
       return new Map(ids.map((id, i) => [id, detailsOf(got.get(i + 1))]));
     },
@@ -237,11 +172,6 @@ export function marketNet({ timeoutMs = 60000, fetch: http = globalThis.fetch } 
 
 export const newState = () => ({ v: 1, days: [], cdays: [], lists: {}, cats: {}, apps: {}, top: null, prev: null });
 
-// 12:00-18:00 UTC: Google is updating the counts, some apps have the day's update already and others not.
-const updating = (t) => {
-  const h = new Date(t).getUTCHours();
-  return h >= 12 && h < 18;
-};
 // Is the day's check done (counted at least 90% of the apps it asked for; not while Google was updating the counts, as a
 // check by hand can: the next run then counts the day again)? part: 'days' = all categories, 'cdays' = each category.
 export const doneDay = (state, day, part = 'days') => (state[part] || []).some(([d, t, asked, got]) => d === day && got >= 0.9 * asked && !updating(t));
@@ -249,50 +179,6 @@ export const doneDay = (state, day, part = 'days') => (state[part] || []).some((
 // Is a check due now? The first one always. Else once per day, and not while Google updates the counts (a code push then
 // would count half of the apps before their update of the day): the next scheduled run does it.
 export const due = (state, now, part = 'days') => !state[part]?.length || (!doneDay(state, dayOf(now), part) && !updating(now));
-
-// A new count of an app on a day: the installs since its previous count, shared over the days between.
-// Google sometimes lowers a count for a while: installs count only above the highest count so far (hi, kept while the
-// count is below it), so its way back up is not taken for new installs. After LOW checks in a row below it, the lower
-// count is the new start. (p = [day, count, hi, checks below hi] before the latest day, for a second check of that day)
-const LOW = 3;
-export function addCount(a, day, n) {
-  if (a.l == null) {
-    Object.assign(a, { d: day, i: [], l: day, n, p: null, q: [] });
-    return;
-  }
-  if (day < a.l) return;
-  if (day === a.l) {
-    // counted again on the same day: that day's step is made again from the count before it
-    if (!a.p) {
-      a.n = n;
-      return;
-    }
-    a.i.length = Math.max(0, a.p[0] - a.d);
-    a.q = a.q.filter(([i]) => i < a.i.length);
-  } else a.p = [a.l, a.n, a.hi ?? a.n, a.lo ?? 0];
-  const [pl, , hi, lo] = a.p;
-  const k = day - pl;
-  const step = Math.max(0, n - hi);
-  if (k > 1) a.q.push([a.i.length, k]);
-  const each = Math.floor(step / k);
-  for (let x = 1; x <= k; x++) a.i.push(each + (x > k - (step - each * k) ? 1 : 0));
-  a.l = day;
-  a.n = n;
-  if (n < hi && lo + 1 < LOW) Object.assign(a, { hi, lo: lo + 1 });
-  else {
-    delete a.hi;
-    delete a.lo;
-  }
-}
-// Only the last keep days stay (d0 = the day of the first count, once days were left out).
-export function trimDays(a, keep) {
-  const cut = a.i.length - keep;
-  if (cut <= 0) return;
-  a.i.splice(0, cut);
-  a.d0 ??= a.d;
-  a.d += cut;
-  a.q = a.q.filter(([i]) => i >= cut).map(([i, k]) => [i - cut, k]);
-}
 
 // The requests of a part: one at a time, gapMs apart; one that fails (a cut connection, a server error) is tried once
 // more. over() = Google asked to slow down, or the part's time is up; why() says which.
@@ -471,29 +357,6 @@ export async function checkCategories({ net, gate, state, cfg, now = Date.now(),
 
 // ---- The page's files
 
-const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
-// Numbers of an app for the page (today = the latest check's day): d = installs a day (e: 1 = estimate), w = 7-day
-// average, gr = that average against the 7 days before.
-export function numbersOf(a, today) {
-  let i = a.l != null && today - a.l <= 2 ? a.i : [];
-  // the first days: when an app was counted first shortly after Google's update of that day, its first value is 0
-  if (i.length < 4 && i[0] === 0 && i.some((x) => x > 0)) i = i.slice(1);
-  const age = a.rel ? Math.max(0, today - Math.floor(Date.parse(a.rel) / DAY)) : null;
-  const upd = a.upd ? Math.floor(Date.parse(a.upd) / DAY) : null;
-  // a release date after the latest update, or a young app with very many ratings: not to be trusted (as in build.mjs)
-  const ro = age != null && !(upd != null && today - upd > age + 1) && !((a.r || 0) > 100000 && age < 60);
-  let d = null;
-  let e;
-  // the first days: 0 may only mean that Google has not updated the count since the first check
-  if (i.length && (i.length >= 3 || i.some((x) => x > 0))) d = Math.round(mean(i.slice(-3)));
-  else if (ro && age <= EST_DAYS && a.n != null) {
-    d = Math.round(a.n / Math.max(1, age));
-    e = 1;
-  }
-  const w = i.length >= 7 ? Math.round(mean(i.slice(-7))) : null;
-  const before = i.length >= 14 ? mean(i.slice(-14, -7)) : 0;
-  return { d, e, w, gr: w != null && before >= 10 ? Math.round((w / before - 1) * 100) / 100 : null, age, ro };
-}
 const ranksOf = (lists, key) => {
   const out = new Map();
   for (const [cc, l] of Object.entries(lists)) (l[key] || []).forEach((id, i) => (out.get(id) || out.set(id, {}).get(id))[cc] ??= i + 1);
@@ -790,6 +653,8 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
         }
   }
   for (const [s, o] of shard) files.set(`h/${s}.json`, o);
+  // the daily installs of every app in one file, for the page's Search (without estimates): { <appId>: installs a day }
+  files.set('x.json', Object.fromEntries(all.filter((id) => N.get(id).d != null && !N.get(id).e).sort().map((id) => [id, N.get(id).d])));
   files.set('index.json', {
     v: version,
     at,

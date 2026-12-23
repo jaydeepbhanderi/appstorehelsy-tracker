@@ -143,7 +143,8 @@ export async function uploadSite(o) {
   };
   const topicFiles = files('t', '.json');
   for (const f of topicFiles) await putIf(tL, f, `t/${f}`, fs.readFileSync(path.join(site, 't', f)));
-  if (fs.existsSync(path.join(site, 'data.json'))) await putIf(rootL, 'data.json', 'data.json', fs.readFileSync(path.join(site, 'data.json')));
+  // (data.json; x.json: the daily numbers for the page's Search)
+  for (const f of ['data.json', 'x.json']) if (fs.existsSync(path.join(site, f))) await putIf(rootL, f, f, fs.readFileSync(path.join(site, f)));
   const topicsBuf = fs.readFileSync(path.join(site, 'topics.json'));
   await putIf(rootL, 'topics.json', 'topics.json', topicsBuf);
   // The CDN keeps index.html in its cache for a long time (no purge without the account key). So the page is uploaded

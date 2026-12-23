@@ -3,6 +3,8 @@ node_modules/
 site/status.json
 # daily installs history files of the page: built from data/series.json by scripts/build.mjs (not saved in git)
 site/h/
+# the apps' daily numbers for the page's Search: built by scripts/build.mjs (not saved in git)
+site/x.json
 # store listing files of the page: built from data/listings.json by scripts/build.mjs (not saved in git)
 site/l/
 # the store listings' temporary file while data/listings.json is written (scripts/listing.mjs writeListings)

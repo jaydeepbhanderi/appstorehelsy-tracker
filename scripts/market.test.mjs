@@ -198,6 +198,8 @@ test('a run of days: Trending by daily installs worldwide and by country, Top fr
   // an app without a Top free place: its share comes from its Movers (or Top new) places
   assert.ok(inT.apps.find((x) => x.id === 'new.app').c > 2000);
   assert.ok(f2.get('us-a.json').apps.find((x) => x.id === 'us.app').c > 5000);
+  // the file for the page's Search: every daily number, no estimates
+  assert.deepEqual([m1.get('x.json'), f2.get('x.json')['big.app'], f2.get('x.json')['a.game'] > 0], [{}, 5e6, true]);
   // details file
   const big = f2.get(`h/${shardOf('big.app', CFG.shards)}.json`)['big.app'];
   assert.deepEqual([big.k, big.F, big.v, big.d0, big.since, big.n], ['a', 'us1 in1 jp2', [5e6], dateOf(D0 + 1), dateOf(D0), 5005000000]);

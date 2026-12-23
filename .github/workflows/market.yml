@@ -25,6 +25,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/market.mjs'
+      - 'scripts/play.mjs'
       - 'scripts/bunny.mjs'
       - '.github/workflows/market.yml'
 
