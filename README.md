@@ -59,7 +59,9 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
   (mobile ma be vaar tap), mouse wheel, be aangli thi pinch; zoom ma photo khenchi ne farvo. Bandh: ✕, Esc, browser Back ke photo ni
   baju ma click.
 - **AI button** (niche jamni baju, darek topic par): dabavo etle baju ma **AI analysis** khule: kaya desh na developers aa topic
-  na ketla % install lye chhe ane temni ketli apps chhe, ane shu khas chhe (niche "Developer na account no desh" juo).
+  na ketla % install lye chhe ane temni ketli apps chhe, ane shu khas chhe (niche "Developer na account no desh" juo). Upar
+  **Companies** dabavo to e j badhu company pramane (niche "Company na naam" juo).
+- **Company nu naam**: malik ni yaadi ni company ni app hoy to card ni niche jambli patti ma company nu naam (niche "Company na naam" juo).
 - Banne vibhag ma desh na tab (🌍 All countries, 🇮🇳 India, ...) ane desh pramane install no andaaj (niche juo).
   Desh na tab ma te desh na chart/search ma dekhati apps, ane tracker e je apps te desh na chart ke search ma shodhi te.
 - Gallery app jema vault feature pan hoy (naam gallery, vault khali tagline ma) te **"+ vault"** nana tag sathe dekhay chhe.
@@ -511,7 +513,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/country.mjs` | Developer na Play Console account no desh, topics ni badhi apps mate (`data/dev-country.json`), divas ma ek vaar; `scripts/country.test.mjs` |
 | `scripts/play.mjs` | Google Play ne puchhvani rit: app na aankda ane listing, search, account (Market ane Search banne vapre chhe) |
 | `cloudflare/search.mjs` | Search no program (Cloudflare Worker): live search, account, ek app, 24 kalak sachavvu, roj rate install ganva, removed apps ni nondh; `cloudflare/search.test.mjs` |
-| `cloudflare/logins.mjs` | Logins, Activity ane Topic requests no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
+| `cloudflare/logins.mjs` | Logins, Activity, Topic requests ane company na naam no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
 | `cloudflare/deploy.py` | Aa be program Cloudflare ma muke chhe (`logins` ke `search`); key repo ma nathi |
 | `site/index.html` | Tool nu page |
 | `site/flags/` | Desh na dhvaj na nana chitro ([flag-icons](https://github.com/lipis/flag-icons), MIT licence; Windows ma dhvaj na akshar nathi) |
@@ -646,6 +648,32 @@ build chalta nathi ("Old data format"): pehla `node scripts/migrate-topics.mjs` 
   install kya, navi apps ma kon aagal, navi app mate jagya chhe ke nahi). **All topics** = badha topics ek table ma.
 - Aa badhu page pote topic na aankda mathi gane chhe (`aiSum`, `aiNotes`, `site/index.html`): koi AI service, token ke kharch nathi.
   Google Play parthi nikli gayeli apps ganati nathi; roj no aankdo haju na hoy te app 0, 60 divas thi navi hoy to andaaj.
+
+## Company na naam
+
+Ek company na ghana Play Console account hoy chhe, etle developer na naam parthi company khabar padti nathi. Malik pase potanu
+ek tool chhe jema company ane tena account ni yaadi chhe. Panel tya thi khali company nu naam (ane kayu account ke app kai
+company nu chhe te) vanche chhe; te tool ma kai badlatu nathi.
+
+- **Kya dekhay chhe**: card ni niche jambli patti (Topics, Market, Search ane account na page), Details table ma genre pehla, app na
+  page par developer na naam niche. Topic ni app na page par sathe "8 of 300 Gallery apps" jevu button: dabavo to te company nu analysis.
+  Ek app be company ni hoy to pehlu naam ane "+1" (app na page par banne).
+- **Company button** (search box ni baju ma, Topics ane Market ma): company pasand karo to list ma khali teni apps; "Any company" = yaadi
+  ni badhi company ni. Naam sathe kholeli list ma ketli apps chhe te. "All apps" ke "Show all apps" thi paachhi badhi apps.
+- **Search box**: company nu naam lakho to pan teni apps aave. Button search box ma `company: naam` lakhe chhe (hathe pan lakhi shakay;
+  khali `company:` = badhi company ni).
+- **AI analysis → Companies**: topic ma kai company na ketla % install, ketli apps ane ketla account; company dabavo to tena account,
+  top 5 apps ane "Show its apps in the list". Chhelli line "Other developers" = je koi company ni yaadi ma nathi. Be company ni app
+  banne ma ganay chhe, pan badhi company na sarvala ma ek j vaar. "Without preinstalled" ahi pehla thi chalu hoy chhe. **All topics** =
+  company pramane badha topics.
+- **Kai app kai company ni** (`companyList`, `cloudflare/logins.mjs`): pehla te app je company ma nondhayeli hoy te, nahi to tena
+  developer nu naam je company na chakasela (approved) account ma hoy te. Baaki ni app par kai lakhatu nathi.
+- **Kevi rite**: login karela manas nu page `/logins/companies.json` mange chhe. Worker **playstorespy-logins** tool no database (D1) khali vanche
+  chhe (kalak ma vadhu ma vadhu ek vaar) ane chhelli yaadi potani D1 ma (`kept`) rakhe chhe: tool jawab na aape to te chale. Tool ma
+  kai badlo to 1–2 kalak ma panel ma dekhay.
+- **Aa yaadi khangi chhe**: naam, account ke tool nu sarnamu aa repo ma ke Bunny par kyay nathi; khali login pachhi male chhe. Program
+  mukti vakhte database nu naam aapvu: `COMPANIES_DB=<naam> cloudflare/deploy.py logins` (ek vaar aapya pachhi fari na aapo to pan
+  rahe chhe). Tool na hoy to panel pehla jevi j chale chhe.
 
 ## Desh pramane install no andaaj (estimate)
 

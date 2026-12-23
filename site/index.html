@@ -111,7 +111,7 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .mode a:hover{background:rgba(255,255,255,.75)}
 .mode a[aria-current]{background:var(--acc);color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.35)}
 @media(forced-colors:active){.mode a[aria-current]{border:2px solid}}
-body:is(.mk,.sx) :is(.tprow,#bNew,#bMan,#bAsk),body.mk #tabs,body:not(.mk) :is(#mtabs,#mkrow),body.sx #q,body:not(.sx) #srow{display:none}
+body:is(.mk,.sx) :is(.tprow,#bNew,#bMan,#bAsk),body.mk #tabs,body:not(.mk) :is(#mtabs,#mkrow),body.sx .qw,body:not(.sx) #srow{display:none}
 body.mk .hd{padding-block:12px 6px}
 /* New topic, Manage and the requests to the tracker are the owner's (body.own: see account()); everybody else can ask the owner for a topic
    (body.mem) */
@@ -212,7 +212,17 @@ input::placeholder{color:#94a3b8}
 input:hover{border-color:var(--hov)}
 input:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 input[aria-invalid=true]{border-color:#f87171}
-#q{flex:0 1 280px;margin-left:auto}
+.qw{display:flex;gap:8px;min-width:0;margin-left:auto}
+#q{flex:0 1 280px;width:280px;min-width:0}
+/* the companies: a button over the search box's end, its list is the browser's own */
+.cs{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:var(--h);padding:0 7px 0 10px;border:1px solid var(--line);border-radius:var(--r);background:#fff;box-shadow:var(--sh);color:var(--ink2);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.cs[hidden]{display:none}
+.cs:hover{border-color:var(--hov);color:var(--ink)}
+.cs.on{border-color:#c7d2fe;background:#eef2ff;color:#3730a3}
+.cs svg{flex:none;width:14px;height:14px;fill:#4338ca}.cs .cv{fill:none;color:var(--mut)}
+.cs b{font-weight:500}
+.cs select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px;cursor:pointer}
+.cs:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 #q,#mcq{padding-left:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E") no-repeat 9px 50%/14px 14px}
 :is(a,button,summary,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sg>:focus-visible{outline-offset:0}
@@ -415,7 +425,7 @@ svg.sp{width:100%;height:28px;display:block}
 .al:hover b{text-decoration:underline}
 .al .ic img,.al .ic .ph{width:34px;height:34px;border-radius:9px;font-size:14px;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
 .al>span:last-child{display:block;overflow:hidden}
-.al b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.al b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}.al small>b{display:inline}
 .lt small{display:block;color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 .lt small.nd{display:none}
 .lt .tag{font-size:10px;margin-left:4px;padding:0 4px}
@@ -768,7 +778,7 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
  #pend{margin-left:0;padding:6px 0 0}
  .bar{position:static}
  .r1{gap:8px;padding:10px 0 8px}
- #q{flex:1 1 100%;margin-left:0}
+ .qw{flex:1 1 100%;margin-left:0}#q{flex:1 1 0}.cs{height:34px;padding:0 9px 0 12px}.cs>b{display:none}.cs svg{width:16px;height:16px}
  input,textarea{font-size:16px;height:34px}
  .kpi{gap:2px 12px;margin-bottom:12px}.kpi>span{padding:0;border:0}
  .tools{gap:8px 12px}
@@ -813,6 +823,20 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 .dcc button{height:auto;font:inherit;line-height:1.45;white-space:normal;justify-content:flex-start;box-shadow:none;border-radius:4px;font-weight:600;color:var(--acc);background:none;border:0;padding:0;text-align:left;cursor:pointer}
 .dcc button:hover{background:none;text-decoration:underline;text-underline-offset:2px}
 @media(min-width:900px){.dh:has(.dcc){grid-template-columns:88px minmax(0,1fr) minmax(300px,360px)}.dh .dcc{grid-column:auto;align-self:start}}
+/* An app's company (the owner's list): one solid mark, in a colour that nothing else on a card has */
+.co{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;padding:0 6px 0 5px;border-radius:5px;background:#4338ca;color:#fff;font-size:10.5px;font-weight:600;line-height:16px;white-space:nowrap;vertical-align:1px}
+.co svg{width:10px;height:10px;flex:none;fill:currentColor}
+.co b,.tl .co b,.al .co b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.co i,.tl .co i{font-style:normal;color:#dbe1ff}
+/* (on a card: a band along its foot, over the card's border) */
+.tl>.co{display:flex;justify-content:center;gap:5px;max-width:none;margin:5px -10px -8px;padding:0 9px;border-radius:0 0 8px 8px;font-size:11px;line-height:19px}
+.lt small>.co{margin-right:6px}
+.gone .co{background:#64748b}
+.co.l{gap:6px;padding:0 10px 0 8px;border-radius:7px;font-size:13px;line-height:25px}.co.l svg{width:13px;height:13px}
+.dh .cop{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;margin:7px 0 5px}
+.cob{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.cob .co{font-size:12px;line-height:20px;padding:0 8px 0 7px;border-radius:6px}
+.cop button{height:auto;font:inherit;line-height:1.45;white-space:normal;box-shadow:none;border-radius:4px;font-size:13px;font-weight:600;color:var(--acc);background:none;border:0;padding:0;cursor:pointer}
+.cop button:hover{background:none;text-decoration:underline;text-underline-offset:2px}
 /* ---- AI analysis: the button at the corner of a topic, and the panel that it opens at the side */
 @property --an{syntax:'<angle>';inherits:false;initial-value:210deg}
 .aib{position:fixed;right:26px;bottom:26px;z-index:20;display:inline-flex;align-items:center;gap:9px;height:54px;padding:0 22px 0 17px;border:0;border-radius:27px;background:none;color:#fff;font:600 15px/1 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:-.005em;cursor:pointer;isolation:isolate;transition:transform .18s ease}
@@ -840,6 +864,12 @@ body.aio main{padding-bottom:96px}
 .ait svg{width:19px;height:19px;flex:none}
 .ait h3{margin:0;font-size:14px;font-weight:650;letter-spacing:.005em}.ait h3:focus{outline:none}
 .ait small{font-size:12.5px;color:#c7d2fe;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aiy{display:flex;gap:2px;margin-left:4px;padding:2px;border-radius:9px;background:rgba(255,255,255,.14)}
+.aiy button{height:27px;box-shadow:none;padding:0 11px;border:0;border-radius:7px;background:none;color:#dbe1ff;font:600 12.5px/1 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer}
+.aiy button:hover{color:#fff;background:rgba(255,255,255,.12)}.aiy button[aria-pressed=true]{background:#fff;color:#1e1b4b}
+.om{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:#e0e7ff;color:#3730a3;font-size:13px;font-weight:700;line-height:1}
+.ail .om{width:56px;height:56px;border-radius:14px;font-size:26px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.aig .c .om{flex:none;width:22px;height:22px;border-radius:6px;font-size:11.5px}
 .ait .x{box-shadow:none;margin-left:auto;display:grid;place-items:center;width:32px;height:32px;flex:none;padding:0;border:0;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
 .ait .x:hover{background:rgba(255,255,255,.24)}.ait .x svg{width:16px;height:16px}
 .ail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-items:center;margin:14px 0 18px}
@@ -869,7 +899,9 @@ body.aio main{padding-bottom:96px}
 @keyframes aig{from{width:0}}
 .air .p{font-size:15px;font-weight:650;text-align:right}
 .air .a{font-size:13.5px;text-align:right;color:var(--ink2)}
-.aix{padding:2px 8px 12px 46px}
+.air .ot .n{font-weight:500;color:var(--mut)}.air .ot .t{visibility:hidden}.air .ot .p{color:var(--mut)}
+.aix{padding:2px 8px 12px 46px}.aix .btn{margin-top:8px}
+:is(.ail,.ain) :is(b,p),.aix>p{overflow-wrap:anywhere}
 .aix p{margin:0 0 6px;font-size:12.5px;color:var(--mut)}
 .aix a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:4px 0;color:var(--ink);text-decoration:none;font-size:13px}
 .aix a:hover b{text-decoration:underline;text-underline-offset:2px}
@@ -900,6 +932,8 @@ body.aio main{padding-bottom:96px}
 .aig td.d{color:#fff}
 .aig td.w{box-shadow:inset 0 0 0 2px #0f172a}
 .aig td.z{color:#94a3b8}
+.aig .tot td{--b:#fff;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.aig .tot td small{color:var(--mut)}
+@media(max-width:374px){.aiy button{padding:0 8px;font-size:12px}.ait{gap:6px}}
 @media(max-width:600px){
  .aib{right:16px;bottom:16px;height:52px;padding:0 18px 0 14px}.aib span{display:none}
  #ai{width:100vw;border-radius:0}
@@ -931,7 +965,7 @@ body.aio main{padding-bottom:96px}
 <div class="r1">
 <nav class="lt2" id="tabs" aria-label="Sections"><a class="k-blue" href="#" data-v="top"><i data-i="trending_up"></i>Daily installs</a><a class="k-green" href="#" data-v="new"><i data-i="rocket_launch"></i>New apps</a></nav>
 <nav class="lt2" id="mtabs" aria-label="Market lists"><a class="k-orange" href="#market" data-l="trend"><i data-i="local_fire_department"></i>Trending</a><a class="k-green" href="#market/free" data-l="free"><i data-i="trophy"></i>Top Free</a><a class="k-pink" href="#market/new" data-l="new"><i data-i="rocket_launch"></i>Top New Release</a></nav>
-<input id="q" type="search" placeholder="Search app or developer" aria-label="Search app or developer">
+<div class="qw"><input id="q" type="search" placeholder="Search app or developer" aria-label="Search app or developer"><label class="cs" id="cs" title="Only the apps of a company" hidden></label></div>
 </div>
 <div class="ctabs" id="ctabs" role="group" aria-label="Country"></div>
 </div></div>
@@ -1338,6 +1372,7 @@ function edges(el){const m=el.scrollWidth-el.clientWidth;el.classList.toggle('fl
 function wheelX(el){el.addEventListener('wheel',e=>{const m=el.scrollWidth-el.clientWidth;if(m>1&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&(e.deltaY>0?el.scrollLeft<m-1:el.scrollLeft>1)){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})}
 function bind(){
  $('q').addEventListener('input',()=>{limit=PAGE;draw();toList()});
+ $('cs').addEventListener('change',e=>{const v=e.target.value;$('q').value=v===''?'':v==='*'?'company:':'company: '+CO.c[v];limit=PAGE;draw();toList()});
  addEventListener('scroll',()=>{if(!RT.app)listY=scrollY},{passive:true});
  for(const el of [$('topics'),$('mcs')]){wheelX(el);el.addEventListener('scroll',()=>edges(el),{passive:true});new ResizeObserver(()=>edges(el)).observe(el)
   // Keyboard focus on a card that is partly hidden or under a fade: scroll the row so the card and its ring show.
@@ -1427,6 +1462,7 @@ function bind(){
   const vb=e.target.closest('button[data-vw]');if(vb){VW=vb.dataset.vw;ls.set('pt-view',VW);draw();$('main').querySelector(`button[data-vw="${VW}"]`)?.focus();return}
   if(e.target.closest('#agesw')){AGEC=!AGEC;ls.set('pt-agec',AGEC?'1':'0');ageCls();$('agesw').setAttribute('aria-checked',String(AGEC));return}
   // Found today / yesterday / last 7 days: tap again to show all new apps.
+  if(e.target.closest('[data-qx]')){$('q').value='';limit=PAGE;draw();toList();$('ctabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});return}
   const f=e.target.closest('button[data-f]');if(f){fnd=fnd===f.dataset.f?'':f.dataset.f;limit=PAGE;draw();$('main').querySelector(`button[data-f="${f.dataset.f}"]`)?.focus();return}
   const g=e.target.closest('button[data-g]');if(g){ageF=g.dataset.g;limit=PAGE;draw();$('main').querySelector(`button[data-g="${ageF}"]`)?.focus();return}
   // Show more: keep the place on the page; keyboard focus goes to the first new app.
@@ -1480,7 +1516,8 @@ function toList(){
 const cty=()=>cur;
 function filtered(noCountry){
  const q=$('q').value.trim().toLowerCase(),c=noCountry?'':cty();
- return A.filter(a=>(!q||(a.t+' '+a.dev).toLowerCase().includes(q))&&(!c||inC(a,c)));
+ const f=q&&coFind(q);
+ return A.filter(a=>(!q||f(a))&&(!c||inC(a,c)));
 }
 const hotList=(src=A)=>src.filter(a=>a.rising).sort((x,y)=>y.day-x.day);
 // Found by the tracker (not by the topic's first run; an app gone from Google Play is not, as in topics.json): today /
@@ -1644,7 +1681,7 @@ ${o.stable&&!ONCE?`<span class="ln"><span><i>30-day avg</i></span><span title="A
 <span class="ln"><span title="${esc(relT)}">${esc(relS)}</span><span title="${esc(a.ud?'Last update on Google Play: '+dstr(a.ud):'Last update unknown')}">${esc(updS)}</span></span>
 ${G?`<span class="gl" title="${esc(goneTip(a))}">${goneH(a)}</span>`:`<span class="cl${rk.h?'':' mu'}" title="${esc(rk.tip)}">${rk.h||(c?esc(c.toUpperCase())+': no rank':'No chart rank')}</span>`}
 ${eb?`<span class="cl mu" title="${esc(eb.tip)}">${eb.h}</span>`:''}${fb?`<span class="fd" title="${esc(fb.tip)}">${esc(fb.h)}${fb.s?' '+esc(fb.s):''}</span>`:''}${bd?`<span class="bd">${bd}</span>`:''}
-<span class="ft"><span>${a.score?`<b>${Number(a.score).toFixed(1)}</b> ★ <i title="${esc(fmt(a.ratings)+' ratings')}">${sh(a.ratings)}</i>`:'<i>No rating</i>'}</span><span>${a.iap?'<span class="fl" title="Offers in-app purchases">iap</span>':''}${a.ads?'<span class="fl" title="Contains ads">ads</span>':''}</span></span></a></li>`;
+<span class="ft"><span>${a.score?`<b>${Number(a.score).toFixed(1)}</b> ★ <i title="${esc(fmt(a.ratings)+' ratings')}">${sh(a.ratings)}</i>`:'<i>No rating</i>'}</span><span>${a.iap?'<span class="fl" title="Offers in-app purchases">iap</span>':''}${a.ads?'<span class="fl" title="Contains ads">ads</span>':''}</span></span>${coChip(a)}</a></li>`;
 }
 // ---- Details view: one table row per app (a one-time look has no 7-day average or growth: those columns are left out)
 function table(list,o){
@@ -1659,7 +1696,7 @@ function row(a,i,o){
  const rk=rankBits(a,c,3,true),eb=c?estBits(a,c):null,fb=o.found?foundBits(a):null,bd=badges(a,o);
  const G=a.gone;
  return `<tr data-b="${G?'g':band(a)}"${G?` class="gone${G.sure?'':' chk'}"`:''} data-h="${esc(h)}"><td class="n">${i+1}</td>
-<td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${icon(a,34)}<span><b>${esc(a.t)}${o.hotTop&&i<3?'<span class="hotb">HOT</span>':''}</b><small>${esc(a.dev)}</small><small>${esc(a.genre||'')}${tags(a)}${preChip(a)}</small>${G?`<span class="gl" title="${esc(goneTip(a))}">${goneH(a)}</span>`:''}${bd?`<span class="bd">${bd}</span>`:''}</span></a></td>
+<td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${icon(a,34)}<span><b>${esc(a.t)}${o.hotTop&&i<3?'<span class="hotb">HOT</span>':''}</b><small>${esc(a.dev)}</small><small>${coChip(a)}${esc(a.genre||'')}${tags(a)}${preChip(a)}</small>${G?`<span class="gl" title="${esc(goneTip(a))}">${goneH(a)}</span>`:''}${bd?`<span class="bd">${bd}</span>`:''}</span></a></td>
 <td class="r" data-l="Total"><span title="${esc(G?'Last known: '+fmt(a.inst):fmt(a.inst))}">${sh(a.inst)}</span></td>
 <td class="r dy"><b class="${G?'':a.day==null||a.stall?'na':a.life?'est':''}" title="${esc((c&&!G?'Worldwide. ':'')+dayT(a))}">${dayV(a)}</b>${a.life?'<small>avg</small>':G&&a.lastD!=null?'<small>last</small>':''}</td>
 ${ONCE?'':`<td class="r" data-l="${o.stable?'30-day':'7-day'}">${avg!=null?sh(avg):'<span class="na" title="Needs about a week of daily checks">—</span>'}</td>
@@ -2494,6 +2531,8 @@ function xBan(a){
   :`<div class="gban chk" role="note">${CLK.replace('class="clk" width="13" height="13"','width="18" height="18"')}<p><b>Not found on Google Play, checking since ${d}</b>: Google Play did not show its page in the latest check. The panel looks for it again every day; 3 daily checks in a row without it mean that it was removed. Google does not say why: it may be suspended by Google, unpublished by its developer, or missing only for a while. The numbers below are the last ones before it went missing.</p></div>`;
 }
 const dcMore=a=>{const c=DCO(a.dc),n=c?A.filter(x=>!x.gone&&x.dc===c).length:0;return n?`<button type="button" data-aic="${esc(c)}">${n===1?'The only':`${fmt(n)} of ${fmt(A.filter(x=>!x.gone).length)}`} ${esc(D.topic?.label||'')} app${n===1?'':'s'} ${n===1?'is':'are'} from ${esc(ccN(c)).replace(/ (\S+)$/,'&nbsp;$1')}&nbsp;›</button>`:''};
+// The same for a company: how many of the topic's apps are of it, a button that opens the analysis there.
+const coMore=c=>{const L=A.filter(x=>!x.gone),n=L.filter(x=>coI(x).includes(c)).length;return n?`<button type="button" data-aio="${c}">${fmt(n)} of ${fmt(L.length)} ${esc(D.topic?.label||'')} apps&nbsp;›</button>`:''};
 function detail(id){
  const a=A.find(x=>x.id===id),T=D.topic||{},L0=esc(T.label||''),bh=esc(backHash());
  const bk=`<a class="bk" href="${bh}" data-back>← Back to the ${L0} list</a>`;
@@ -2520,7 +2559,7 @@ function detail(id){
  ].join('');
  const bdg=[a.isNew?'<span class="bdg nw">NEW APP</span>':'',a.rising?'<span class="bdg hot">Rising</span>':'',steady(a)?'<span class="bdg st2">Steady</span>':''].join('');
  return `<article class="dp${G?' gone':''}" data-id="${esc(a.id)}">${bk}${goneBan(a)}
-<div class="dh">${icon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(a.id,a.dev)}</p>
+<div class="dh">${icon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(a.id,a.dev)}</p>${coLine(a,coMore)}
 <p>${esc(a.genre||'')}${tags(a)}${preChip(a)}${tg.length?` <span class="mut">Mainly a ${esc(lc(T.label||''))} app that also offers: ${esc(tg.map(g=>TAGL[g]).join(', '))}.</span>`:''}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel||a.age==null?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span>${bdg}</p>
 <p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(a.id)}</code></p></div>${typeof a.dc==='string'?dcCard(a.dc,dcMore(a)):''}</div>
@@ -2728,7 +2767,7 @@ ${mIcon(a,52,G?`<span class="gtag" aria-hidden="true">${G.sure?'REMOVED':'NOT FO
 ${e?`<span class="ln"><span title="${esc(mEstT(c,e))}"><i>${flag(c)} est.</i></span><span title="${esc(mEstT(c,e))}">${e.day!=null?`<b class="dy">${esc(ap(e.day,a.e))}</b><i>/day</i> `:''}<i>${pct(e.f)}</i></span></span>`:''}
 <span class="ln"><span title="${esc(mRelT(a))}">${a.rel?(a.age<=0?'released today':age(a.age)+' release')+(a.relOk?'':'?'):'— release'}</span><span title="${esc(a.ud?'Last update on Google Play: '+dstr(a.ud):'Last update unknown')}">${a.upa==null?'upd —':a.upa<=0?'upd today':'upd '+age(a.upa)}</span></span>
 ${G?`<span class="gl" title="${esc(xGoneT(a))}">${goneH(a,false)}</span>`:X&&!rk.h?'':`<span class="cl${rk.h?'':' mu'}" title="${esc(rk.tip)}">${X?'<i>Search</i> ':''}${rk.h||'No Top Free rank'}</span>`}
-<span class="ft"><span>${a.s?`<b>${Number(a.s).toFixed(1)}</b> ★ <i title="${esc(fmt(a.r)+' ratings')}">${sh(a.r)}</i>`:'<i>No rating</i>'}</span><span>${a.f&1?'<span class="fl" title="Offers in-app purchases">iap</span>':''}${a.f&2?'<span class="fl" title="Contains ads">ads</span>':''}</span></span></a></li>`;
+<span class="ft"><span>${a.s?`<b>${Number(a.s).toFixed(1)}</b> ★ <i title="${esc(fmt(a.r)+' ratings')}">${sh(a.r)}</i>`:'<i>No rating</i>'}</span><span>${a.f&1?'<span class="fl" title="Offers in-app purchases">iap</span>':''}${a.f&2?'<span class="fl" title="Contains ads">ads</span>':''}</span></span>${coChip(a)}</a></li>`;
 }
 const mEstT=(c,e)=>`Estimate for ${cname(c)}: about ${pct(e.f)} of the worldwide daily installs${e.day!=null?` (${ap(e.day)} a day)`:''}, from its chart places in ${MI.cs.length} countries. Not Google data: Google Play gives no numbers per country.`;
 const mGr=a=>Number.isFinite(a.gr)?`<span class="${a.gr>0?'up':a.gr<0?'dn':''}" title="7-day average vs the week before">${a.gr>0?'↑':a.gr<0?'↓':''}${Math.round(Math.abs(a.gr)*100)}%</span>`:'—';
@@ -2737,7 +2776,7 @@ function mTable(L,X){
  return `<div class="tw"><table class="lt"><thead><tr>${cols.map(([k,l])=>`<th scope="col" class="${k}">${l}</th>`).join('')}</tr></thead><tbody>${L.map((a,i)=>{
   const G=a.gone,h=a.href||appHref(a.id),rk=X?X.rk(a):mRanks(a,c,3),e=mEst(a,c);
   return `${X&&i===X.at?`<tr class="also"><td colspan="${cols.length}">${X.al}</td></tr>`:''}<tr data-b="${G?'g':band(a)}"${G?` class="gone${G.sure?'':' chk'}"`:''} data-h="${esc(h)}"><td class="n">${a.pos}</td>
-<td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${mIcon(a,34)}<span><b>${esc(a.t)}</b><small>${esc(a.dev)}</small><small>${esc(a.g||'')}${mMv(a)}</small>${G?`<span class="gl" title="${esc(xGoneT(a))}">${goneH(a,false)}</span>`:''}</span></a></td>
+<td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${mIcon(a,34)}<span><b>${esc(a.t)}</b><small>${esc(a.dev)}</small><small>${coChip(a)}${esc(a.g||'')}${mMv(a)}</small>${G?`<span class="gl" title="${esc(xGoneT(a))}">${goneH(a,false)}</span>`:''}</span></a></td>
 <td class="r" data-l="Total"><span title="${esc((G?'Last known: ':'')+fmt(a.n))}">${sh(a.n)}</span></td>
 <td class="r dy"><b class="${G?'':a.day==null?'na':a.life?'est':''}" title="${esc(a.dT||mDayT(a))}">${mDayV(a)}</b>${a.life?'<small>avg</small>':G&&a.day!=null?'<small>last</small>':''}</td>
 ${c?`<td class="r" data-l="${flag(c)} est.">${e?`<span title="${esc(mEstT(c,e))}">${e.day!=null?esc(ap(e.day,a.e)):'—'}</span><small>${pct(e.f)}</small>`:'—'}</td>`:''}
@@ -2834,7 +2873,8 @@ function mDraw(){
  const of=(x,i)=>G?{g:G[1],...d.apps[x],c:o.c?.[i],rk:P.f.get(x)||[],nk:c&&P.n.get(x)?.find(y=>y[0]===c)?.[1]}:d.apps[x];
  let L=(Array.isArray(o.i)?o.i:[]).map((x,i)=>d.apps?.[x]&&mA(of(x,i),i+1,Array.isArray(o.m)?o.m[i]??null:undefined)).filter(Boolean);
  const all=L.length,vmax=Math.max(0,...L.map(a=>a.day||0));
- if(q)L=L.filter(a=>(a.t+' '+a.dev+' '+(a.g||'')).toLowerCase().includes(q));
+ coSel(L);
+ if(q)L=L.filter(coFind(q,a=>a.g||''));
  const T=MT.find(x=>x[0]===MK.l)[1],where=c?'in '+cn:'worldwide',gn=G?' '+esc(G[1]):'';
  const lead=MK.l==='trend'?(daily?(c?`${up1(WG)} of the Google Play charts in ${cn}, by estimated installs a day there.`:`The ${WG} installed most right now, worldwide: by installs a day (${mDays()>1?`average of the last ${mDays()} days`:'last day'}).`):`${up1(WG)} at the top of Google Play's Top Free${gn} charts ${where}.`)
   :MK.l==='free'?(c?`Google Play's Top Free ${WG} chart in ${cn}, in Google's order.`:`Google Play's Top Free ${WG} charts of ${MI.cs.length} countries in one list.`)
@@ -2842,7 +2882,7 @@ function mDraw(){
  const info=[!daily?`Daily installs need two daily checks: from ${esc(mNext())} on, Trending is sorted by installs a day. Until then it follows the Top Free charts; "~" = estimate for new ${W}.`:'',Z.old?`The latest check could not read the charts ${where}: this list is from ${esc(dstr(Z.old))}.`:'',c&&daily?`${flag(c)} "est." = our <b>estimate</b> for ${cn}, not Google data: Google Play gives one worldwide number per app. Installs and /day are worldwide.`:''].filter(Boolean).map(x=>`<div class="info"><span>${x}</span></div>`).join('');
  const page=L.slice(0,limit),more=L.length>limit?`<button type="button" class="more" id="more">Show more (${L.length-limit} left)</button>`:'';
  const list=!L.length?`<div class="grid"><p class="empty">${q?`Nothing in this list matches "${esc($('q').value.trim())}" (${all} ${W}).${xTry()}`:G?`Google Play has no ${WG} in this chart now.`:`No ${W} in this list yet.`}</p></div>`:VW==='list'?mTable(page):`<ul class="grid" aria-label="${esc(T)}">${page.map(a=>mTile(a,vmax)).join('')}</ul>`;
- main.innerHTML=`<h2 class="sr">Market: ${esc(T)}, ${WG} ${where}</h2>${tools(null)}${cap(lead)}${info}${list}${more}<p class="note">Updated once a day (about 06:00–07:00 India time). Total installs = Google Play's exact count. Installs a day = how much that count grew a day, average of up to 3 days. The Market follows the ${W} of the charts of ${MI.cs.length} countries: all categories together (Top Free, Top New and Movers &amp; shakers, 200 places each)${mCats(MK.k).length?', and each category (Top Free and Top New, 100 places each)':''}.</p>`;
+ main.innerHTML=`<h2 class="sr">Market: ${esc(T)}, ${WG} ${where}</h2>${tools(null)}${cap(lead)}${info}${coBar(W)}${list}${more}<p class="note">Updated once a day (about 06:00–07:00 India time). Total installs = Google Play's exact count. Installs a day = how much that count grew a day, average of up to 3 days. The Market follows the ${W} of the charts of ${MI.cs.length} countries: all categories together (Top Free, Top New and Movers &amp; shakers, 200 places each)${mCats(MK.k).length?', and each category (Top Free and Top New, 100 places each)':''}.</p>`;
 }
 // Details of an app of the Market (#market/app/<appId>).
 function mApp(){
@@ -2865,7 +2905,7 @@ function mApp(){
   stat('Followed since',dstr(x.since),'In the Market lists'),
   a.f&1?stat('In-app purchases','Yes','The Play page says it offers in-app purchases'):'',a.f&2?stat('Ads','Yes','The Play page says it contains ads'):''].join('');
  main.innerHTML=`<article class="dp${G?' gone':''}" data-id="${esc(id)}">${bk}${xBan(a)}
-<div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,x.acc)}</p><p>${gl?`<a href="${esc('#market/'+mAddr({l:'trend',k:x.k,g:gl[0],c}))}" title="Trending ${esc(gl[1])} in the Market">${esc(gl[1])}</a>`:esc(a.g||'')}</p>
+<div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,x.acc)}</p>${coLine(a)}<p>${gl?`<a href="${esc('#market/'+mAddr({l:'trend',k:x.k,g:gl[0],c}))}" title="Trending ${esc(gl[1])} in the Market">${esc(gl[1])}</a>`:esc(a.g||'')}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span></p>
 <p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p></div><div id="dcs" class="dcs"></div></div>
 <div class="stats">${sts}</div>
@@ -3039,7 +3079,7 @@ const XER={google:'Google Play did not answer.',busy:'Google Play asks us to slo
 const xErr=(e,h='')=>`<div class="empty">${h}<p>${own(XER,e)||'This search did not work.'}</p>${e==='login'||e==='off'?'':'<p><button type="button" class="btn" data-xr>Try again</button></p>'}</div>`;
 const xChip=(q,cc)=>`<a href="#search/${cc||'ww'}/${esc(encodeURIComponent(q))}">${esc(q)}</a>`;
 // In Topics and the Market, when the small search box finds nothing in the open list: the same words in Search.
-const xTry=()=>{const q=xWords($('q').value);return q?` <a href="#${esc('search/'+xAddr({k:'q',q,cc:''}))}">Search all of Google Play</a>`:''};
+const xTry=()=>{const q=xWords(coAsk()??$('q').value);return q?` <a href="#${esc('search/'+xAddr({k:'q',q,cc:''}))}">Search all of Google Play</a>`:''};
 // The list with its line for the apps whose real daily number is still to come (al, before the app at place at).
 function xList(L,at,al){
  const vmax=Math.max(0,...L.map(a=>a.day||0)),page=L.slice(0,limit),X={rk:XQ.k==='q'?xRk:()=>({h:'',tip:''}),kl:XQ.k==='q'?'Places in the search':'',at,al};
@@ -3159,7 +3199,7 @@ function xDev(c){
  const sts=[stat('Apps',fmt(all.length),'On Google Play now'),stat('Removed apps',sure?`<span class="bad">${fmt(sure)}</span>`:'0',rs),stat('Total installs',sh(sum(all,a=>a.n)),esc(fmt(sum(all,a=>a.n)))+' · all apps together'),stat('Installs a day',D1.length?`<span class="up">${sh(sum(D1,a=>a.day))}</span>`:'—',!all.length?'':D1.length===all.length?'All apps together, worldwide':D1.length?`${fmt(D1.length)} of ${fmt(all.length)} apps are counted so far`:'From the next nightly count on'),
   nt?stat('Newest app',esc(agoL(nt.age)),`<a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>`):'',up?stat('Latest update',esc(agoL(up.upa)),`<a href="${esc(appHref(up.id))}">${esc(up.t)}</a>`):''].join('');
  const none=XQ.rm?`No removed app of ${esc(nm)} is known.`:!all.length?'Google Play shows no app of this account now.':`No app released in the last ${ageF} days.${nt?` The newest is <a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>, released ${esc(agoL(nt.age))}.`:''}`;
- main.innerHTML=`${bk}<div class="xdh"><i class="ic k-indigo">${mIc('group')}</i><div><h2 id="xn" tabindex="-1">${esc(nm)}</h2><p>${dcA?`<span title="The country of its address on Google Play">${cF(dcA)}</span> · `:''}<a href="https://play.google.com/store/apps/developer?id=${esc(encodeURIComponent(nm))}" target="_blank" rel="noopener">Open on Google Play ↗</a></p></div></div><div class="stats xst">${sts}</div>`
+ main.innerHTML=`${bk}<div class="xdh"><i class="ic k-indigo">${mIc('group')}</i><div><h2 id="xn" tabindex="-1">${esc(nm)}</h2>${coLine({id:'',dev:nm})}<p>${dcA?`<span title="The country of its address on Google Play">${cF(dcA)}</span> · `:''}<a href="https://play.google.com/store/apps/developer?id=${esc(encodeURIComponent(nm))}" target="_blank" rel="noopener">Open on Google Play ↗</a></p></div></div><div class="stats xst">${sts}</div>`
   +(j.old?`<div class="info"><span>Google Play does not answer right now: this is the list of ${esc(when(j.at))}.</span></div>`:'')
   +`${tools(XQ.rm?[['d','Daily'],['i','Total'],['g','Latest removed']]:XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total']],seg+(XQ.nw?xAges():''))}${cap(`${XQ.rm?`Apps of ${esc(nm)} that Google Play no longer shows`:XQ.nw?`Apps of ${esc(nm)} released in the last ${ageF} days`:`All apps of ${esc(nm)}`}, ${by}.`)}${S.info}`
   +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">${none}</p></div>`)
@@ -3184,7 +3224,7 @@ function xApp(){
   a.f&1?stat('In-app purchases','Yes','The Play page says it offers in-app purchases'):'',a.f&2?stat('Ads','Yes','The Play page says it contains ads'):''].join('');
  const also=[a.tp?`<a class="btn" href="#${esc(a.tp.id)}/app/${esc(encodeURIComponent(id))}">In your topic ${esc(a.tp.label)} →</a>`:'',a.mk?`<a class="btn" href="#market/app/${esc(encodeURIComponent(id))}">In the Market →</a>`:''].join('');
  main.innerHTML=`<article class="dp${G?' gone':''}" data-id="${esc(id)}">${bk}${xBan(a)}
-<div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,a.acc)}</p><p>${esc(a.g||'')}</p>
+<div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,a.acc)}</p>${coLine(a)}<p>${esc(a.g||'')}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span></p>
 <p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p>${also?`<p class="lk">${also}</p>`:''}</div><div id="dcs" class="dcs"></div></div>
 ${c?.j?.old?`<div class="info"><span>Google Play does not answer right now: this is from ${esc(when(c.j.at))}.</span></div>`:''}<div class="stats">${sts}</div>
@@ -3326,12 +3366,66 @@ function dcCard(c,more=''){
  c=DCO(c);
  return `<aside class="dcc" aria-label="Play Console account"><span class="pf${c?'':' no'}" aria-hidden="true">${c?fgI(c):'–'}</span><div><small>Play Console account</small><b>${c?esc(ccN(c)):'Not available'}</b></div><p>${c?more||"The country of the developer's address on Google Play":'Google Play shows no address of this developer'}</p></aside>`;
 }
-// ---- AI analysis (topics): whose developers get the installs, by the country of their Play Console account. All of it is
-// worked out here from the topic's own numbers. AI: v 'one' (the open topic) | 'all' topics, w 'all' | 'new' apps, m 'd'
-// (daily) | 'n' (total installs), np 1 = without preinstalled apps, open: the country that is open, more: all countries.
-const AI={v:'one',w:'all',m:'d',np:0,open:'',more:0};
+// ---- Companies. One company can have several Play Console accounts; which ones, the owner keeps in a tool of their own. The panel's
+// program gives its list to the people who are signed in (cloudflare/logins.mjs): CO = { c: [names], a: { developer's name: its place
+// in c, or a list of places }, p: { app ID: the same, for apps whose developer's name does not tell } }. Without a list (local use, no
+// such tool) nothing of it is shown.
+let CO=null,COS='',COT=0;
+const coI=a=>{if(!CO)return[];const v=own(CO.p,a.id)??own(CO.a,a.dev);return v==null?[]:[v].flat()};
+const coN=a=>coI(a).map(i=>CO.c[i]);
+const COV='<svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M1 11.5V1.4C1 1.18 1.18 1 1.4 1h5.2c.22 0 .4.18.4.4V5h3.6c.22 0 .4.18.4.4v6.1H1ZM2.5 2.6v1.2h1.1V2.6H2.5Zm1.9 0v1.2h1.1V2.6H4.4ZM2.5 5v1.2h1.1V5H2.5Zm1.9 0v1.2h1.1V5H4.4ZM2.5 7.4v1.2h1.1V7.4H2.5Zm1.9 0v1.2h1.1V7.4H4.4ZM8.4 6.6v1.2h1.1V6.6H8.4Zm0 2.4v1.2h1.1V9H8.4Z"/></svg>';
+const coOne=(L,k='')=>`<span class="co${k}" title="${esc((L.length>1?'Companies: ':'Company: ')+L.join(', '))}">${COV}<span class="sr">Company </span><b>${esc(L[0])}</b>${L.length>1?`<i>+${L.length-1}</i>`:''}</span>`;
+// (of several companies the one that the search box asks for comes first)
+const coChip=a=>{const L=coN(a),i=L.length>1?L.findIndex(y=>y.toLowerCase()===coAsk()):0;if(i>0)L.unshift(...L.splice(i,1));return L.length?coOne(L):''};
+// On an app's page: its company (each of them) under the developer's name; more: the topic's other apps of it.
+const coLine=(a,more=()=>'')=>coI(a).map(i=>`<p class="cop">${coOne([CO.c[i]],' l')}${more(i)}</p>`).join('');
+// What the search box finds: the words in an app's name, its developer's or its company's; "company: NAME" = that company's apps only
+// ("company:" alone = the apps of all of them). coAsk: that NAME, null = not asked for one.
+const coAsk=(q=$('q').value)=>{const m=CO&&/^company:(.*)$/.exec(q.trim().toLowerCase());return m?m[1].trim():null};
+function coFind(q,g=()=>''){
+ const n=coAsk(q),x=n!=null&&CO.c.some(y=>y.toLowerCase()===n);
+ return n!=null?a=>coN(a).some(y=>x?y.toLowerCase()===n:y.toLowerCase().includes(n)):a=>[a.t,a.dev,g(a),...coN(a)].join(' ').toLowerCase().includes(q);
+}
+// The line above such a list, with the way back to all apps.
+function coBar(w){
+ const n=coAsk(),x=n&&CO.c.find(y=>y.toLowerCase()===n);
+ return n===''||x?`<div class="info"><span class="cob">Only ${w} of ${x?coOne([x]):'the companies in the list'}</span><button type="button" class="btn" data-qx>Show all ${w}</button></div>`:'';
+}
+// The button next to the search box: one company, or any of them. L: the open list without the search words; only the companies that
+// have an app in it are offered, each with their number.
+let COH='';
+function coSel(L){
+ const el=$('cs'),n=coAsk(),k=new Map(),i=n?CO.c.findIndex(y=>y.toLowerCase()===n):-1;let any=0;
+ if(CO)for(const a of L){const v=coI(a);if(v.length)any++;for(const x of v)k.set(x,(k.get(x)||0)+1)}
+ el.classList.toggle('on',n!=null);el.hidden=!any&&n==null;if(el.hidden)return;
+ if(i>=0&&!k.has(i))k.set(i,0);
+ const h=`<option value="">All apps</option><option value="*">Any company (${fmt(any)})</option>${[...k].sort((x,y)=>x[0]-y[0]).map(([x,c])=>`<option value="${x}">${esc(CO.c[x])} (${fmt(c)})</option>`).join('')}`;
+ if(!el.firstChild)el.innerHTML=COV+'<b>Company</b><svg class="cv" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5 8 10.5l4-4"/></svg><select aria-label="Only the apps of a company"></select>';
+ const s=el.lastChild;if(COH!==h){COH=h;s.innerHTML=h}
+ s.value=n==null?'':n===''?'*':String(i);
+}
+// The list: when the page opens, first the browser's own copy (kept for a day); one of over an hour ago is asked for again, also while
+// the page stays open. The page is drawn again when there is something new in it.
+async function coLoad(o){
+ COT=Date.now();
+ try{
+  const r=await ask('logins/companies.json',o);if(!r.ok)return;
+  const s=await r.text(),j=JSON.parse(s),n=Array.isArray(j.c)?j.c.length:0,ok=v=>[v].flat().every(i=>Number.isInteger(i)&&i>=0&&i<n);
+  if(s===COS||!n||!j.c.every(x=>typeof x==='string'&&x)||![j.a,j.p].every(o=>isO(o)&&Object.values(o).every(ok)))return;
+  const same=CO&&JSON.stringify([j.c,j.a,j.p])===JSON.stringify([CO.c,CO.a,CO.p]);
+  COS=s;CO=j;$('q').placeholder='Search app, developer or company';$('q').setAttribute('aria-label',$('q').placeholder);
+  if(!same&&TI?.topics?.length){xAgain();aiDraw(true)}
+  if(!o&&!(Date.now()-j.at<36e5))coLoad({cache:'no-cache'});
+ }catch{}
+}
+coLoad();
+// ---- AI analysis (topics): whose developers get the installs, by the country of their Play Console account or by company. All of it
+// is worked out here from the topic's own numbers. AI: v 'one' (the open topic) | 'all' topics, by 'c' (countries) | 'o' (companies),
+// w 'all' | 'new' apps, m 'd' (daily) | 'n' (total installs), np 1 = without preinstalled apps (from the start for the companies: they
+// have no part in what comes with new phones; AIN: the choice of each view), open: the country or company that is open, more: all.
+const AI={v:'one',by:'c',w:'all',m:'d',np:0,open:null,more:0},AIN={c:0,o:1},aiBy=k=>{AI.by=k;AI.np=AIN[k]};
 const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3.2c.9 5.2 3.6 7.9 8.8 8.8-5.2.9-7.9 3.6-8.8 8.8-.9-5.2-3.6-7.9-8.8-8.8 5.2-.9 7.9-3.6 8.8-8.8Z"/><path d="M18.6 1.6c.4 2.4 1.6 3.6 4 4-2.4.4-3.6 1.6-4 4-.4-2.4-1.6-3.6-4-4 2.4-.4 3.6-1.6 4-4Z"/></svg>';
-const AIC={phone:'M260-40q-25 0-42.5-17.5T200-100v-760q0-24 18-42t42-18h438q25 0 42.5 17.5T758-860v150q18 3 30 17t12 32v74q0 19-12 33t-30 17v437q0 25-17.5 42.5T698-40H260Zm240-689q9-9 9-21t-9-21q-9-9-21-9t-21 9q-9 9-9 21t9 21q9 9 21 9t21-9Z',
+const AIC={group:ICO.group,phone:'M260-40q-25 0-42.5-17.5T200-100v-760q0-24 18-42t42-18h438q25 0 42.5 17.5T758-860v150q18 3 30 17t12 32v74q0 19-12 33t-30 17v437q0 25-17.5 42.5T698-40H260Zm240-689q9-9 9-21t-9-21q-9-9-21-9t-21 9q-9 9-9 21t9 21q9 9 21 9t21-9Z',
 door:'M150-120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h50v-590q0-24.75 17.63-42.38Q235.25-830 260-830h440q24.75 0 42.38 17.62Q760-794.75 760-770v590h50q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150Zm550-60v-590H526v-14q32 5 53 30.5t21 57.5v466q0 21.66-14.18 38.46Q571.64-174.73 550-171v-9h150ZM440.5-450q12.5 0 21-9t8.5-21.5q0-12.5-8.62-21-8.63-8.5-21.38-8.5-12 0-21 8.62-9 8.63-9 21.38 0 12 9 21t21.5 9Z',
 bolt:'M360-360H217q-18 0-26.5-16t2.5-31l338-488q8-11 20-15t24 1q12 5 19 16t5 24l-39 309h176q19 0 27 17t-4 32L388-66q-8 10-20.5 13T344-55q-11-5-17.5-16T322-95l38-265Z',
 stack:'M465.5-419.5Q459-421 452-425L90-619q-8-5-11.5-11.5T75-645q0-8 3.5-14.5T90-671l362-194q7-4 13.5-5.5T480-872q8 0 14.5 1.5T508-865l362 194q8 5 12 11.5t4 14.5q0 8-4 14.5T870-619L508-425q-7 4-13.5 5.5T480-418q-8 0-14.5-1.5ZM480-313l339-181q2-1 14-3 12 0 21 8.5t9 21.5q0 8-4 14.5T847-441L508-260q-7 4-13.5 5.5T480-253q-8 0-14.5-1.5T452-260L114-441q-8-5-12-11.5T98-467q0-13 9-21.5t21-8.5q4 0 7.5 1t6.5 3l338 180Zm0 165 339-181q2-1 14-3 12 0 21 8.5t9 21.5q0 8-4 14.5T847-276L508-95q-7 4-13.5 5.5T480-88q-8 0-14.5-1.5T452-95L114-276q-8-5-12-11.5T98-302q0-13 9-21.5t21-8.5q4 0 7.5 1t6.5 3l338 180Z',
@@ -3340,17 +3434,21 @@ const aiI=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${AIC[n]
 // The apps of a topic's file as the analysis needs them: the ones on Google Play. d: daily installs as in the list.
 function aiApps(j){
  const once=isLook(j)||fresh(j);
- return (Array.isArray(j.apps)?j.apps:[]).filter(a=>!a.gone).map(a=>({id:a.id,t:a.t,dev:a.dev,icon:a.icon,c:DCO(a.dc),pre:a.pre===true,age:a.relOk?a.age:null,isNew:!!a.relOk&&a.age!=null&&a.age<=30,n:Math.max(0,a.inst||0),d:Math.max(0,a.d1??(a.relOk&&(once||a.age!=null&&a.age<=EST_DAYS)?a.est:0)??0)}));
+ return (Array.isArray(j.apps)?j.apps:[]).filter(a=>!a.gone).map(a=>({id:a.id,t:a.t,dev:a.dev,icon:a.icon,c:DCO(a.dc),o:coI(a).map(String),pre:a.pre===true,age:a.relOk?a.age:null,isNew:!!a.relOk&&a.age!=null&&a.age<=30,n:Math.max(0,a.inst||0),d:Math.max(0,a.d1??(a.relOk&&(once||a.age!=null&&a.age<=EST_DAYS)?a.est:0)??0)}));
 }
-// By country: { N apps, V installs, rows: [{ c, a apps, s developers, v installs, p share, top: its apps, most first }] }
-function aiSum(L,m='d'){
+// By country, or by company (by 'o'; an app of two companies counts for both): { N apps, V installs, rows: [{ c: the country or the
+// company's place in the list, '' = none, a apps, s developers, v installs, p share, top: its apps, most first }] }
+function aiSum(L,m='d',by='c'){
  const g=new Map();let V=0;
- for(const a of L){const r=g.get(a.c)||{c:a.c,a:0,v:0,dv:new Set(),top:[]};r.a++;r.v+=a[m];r.dv.add(a.dev);r.top.push(a);V+=a[m];g.set(a.c,r)}
+ for(const a of L){V+=a[m];for(const c of by==='o'?a.o.length?a.o:['']:[a.c]){const r=g.get(c)||{c,a:0,v:0,dv:new Set(),top:[]};r.a++;r.v+=a[m];r.dv.add(a.dev);r.top.push(a);g.set(c,r)}}
  const rows=[...g.values()].map(r=>({...r,s:r.dv.size,p:V?r.v/V:0,top:r.top.sort((x,y)=>y[m]-x[m])})).sort((x,y)=>(x.c?0:1)-(y.c?0:1)||y.v-x.v||y.a-x.a);
  return{N:L.length,V,rows,by:Object.fromEntries(rows.map(r=>[r.c,r]))};
 }
 const aPct=p=>p>=.995?'100%':p>=.0995?Math.round(p*100)+'%':p>=.0095?trim((p*100).toFixed(1))+'%':p>0?(p>=.0005?(p*100).toFixed(1).replace(/^0\.0$/,'<0.1'):'<0.1')+'%':'0%';
 const cF=c=>`<span class="cf">${fgI(c)}${esc(ccN(c))}</span>`,nA=n=>`${fmt(n)} app${n===1?'':'s'}`;
+// By company: its name, and its first letter in place of a flag. The apps of any company of the list, each once.
+const oN=c=>CO.c[c],oM=c=>`<span class="om">${esc([...oN(c).replace(/^[^\p{L}\p{N}]+/u,'')][0]?.toUpperCase()||'?')}</span>`,oAny=L=>L.filter(a=>a.o.length);
+const aiO=()=>!!CO&&AI.by==='o';
 const aiL=L=>L.filter(a=>(AI.w!=='new'||a.isNew)&&!(AI.np&&a.pre));
 // What stands out in a topic: at most five cards, each from the topic's numbers. L: its apps (the "preinstalled" choice kept).
 function aiNotes(L0,lab){
@@ -3373,45 +3471,76 @@ function aiNotes(L0,lab){
  }
  return o;
 }
+// The same for the companies. L0: the topic's apps.
+function coNotes(L0){
+ const L=L0.filter(a=>!(AI.np&&a.pre)),K=oAny(L),S=aiSum(L,'d','o'),R=S.rows.filter(r=>r.c),lead=R[0],o=[];
+ if(!lead||!S.V)return o;
+ const kv=K.reduce((t,a)=>t+a.d,0),nm=r=>esc(oN(r.c)),app=a=>`<a href="#${esc(RT.t)}/app/${encodeURIComponent(a.id)}">${esc(a.t)}</a>`;
+ const acc=[...R].sort((x,y)=>y.s-x.s||y.v-x.v)[0];
+ if(acc.s>1){const D1=[...new Set(acc.top.map(a=>a.dev))],m=D1.slice(0,4).map(esc);o.push(['group','blue',`${oN(acc.c)} uses the most accounts`,`Its ${nA(acc.a)} here ${acc.a===1?'is':'are'} on <strong>${acc.s}</strong> Play Console accounts: ${D1.length>4?m.join(', ')+` and ${D1.length-4} more`:m.slice(0,-1).join(', ')+' and '+m.at(-1)}.`])}
+ const most=[...R].sort((x,y)=>y.a-x.a||y.v-x.v)[0];
+ if(most.a>1&&(most.c!==lead.c||most.a/K.length>most.v/(kv||1)*1.5))o.push(['stack','amber',`${oN(most.c)} has the most apps`,`<strong>${fmt(most.a)}</strong> of the ${nA(K.length)} of companies, with <strong>${aPct(most.p)}</strong> of the daily installs: about ${sh(Math.round(most.v/most.a))} a day per app.`]);
+ const av=kv/K.length,best=R.filter(r=>r.a>=2&&r.top[0].d<r.v*.8).sort((x,y)=>y.v/y.a-x.v/x.a)[0];
+ if(R.length>1&&best&&best.v/best.a>=av*1.5)o.push(['bolt','violet',`${oN(best.c)} gets the most per app`,`About <strong>${sh(Math.round(best.v/best.a))}</strong> a day for each of its ${nA(best.a)}; the average of the companies is ${sh(Math.round(av))}.`]);
+ const nw=K.filter(a=>a.isNew),nr=aiSum(nw,'d','o').rows.sort((x,y)=>y.a-x.a||y.v-x.v);
+ if(nw.length){const r=nr[0],t=[...nw].sort((x,y)=>y.d-x.d)[0],k=nw.length,tie=k===1||nr.filter(x=>x.a===r.a).length>1;o.push(['rocket','green',tie?`${k} new app${k===1?'':'s'} in the last 30 days`:`${oN(r.c)} brings out the most new apps`,`${k===1?'':`${tie?`Released by ${nr.length} companies`:`<strong>${r.a}</strong> of the ${k} new apps of companies (30 days or younger)`}. The best one: `}${app(t)} (${t.o.map(oN).map(esc).join(', ')}), ${sh(t.d)} a day.`])}
+ // the biggest developer that is in no company of the list (not Google, a phone's maker or a carrier: their apps come with the phone)
+ const out=new Map();for(const a of L)if(!a.o.length&&!a.pre&&a.dev){const r=out.get(a.dev)||{d:a.dev,a:0,v:0,t:a};r.a++;r.v+=a.d;if(a.d>r.t.d)r.t=a;out.set(a.dev,r)}
+ const big=[...out.values()].sort((x,y)=>y.v-x.v)[0];
+ if(big&&big.v>0)o.push(['door','slate','The biggest developer outside the list',`<strong>${esc(big.d)}</strong>: ${sh(big.v)} a day (${aPct(big.v/S.V)}) with ${big.a===1?app(big.t):`${nA(big.a)}, most with ${app(big.t)}`}. It belongs to no company of the list.`]);
+ return o;
+}
 // The top of the panel: the answer in one sentence.
 function aiLead(S,lab){
- const r=S.rows.find(x=>x.c);if(!r||!S.V)return `<div class="ail"><span></span><div><b>No numbers yet</b><p>The installs of these apps are not counted yet.</p></div></div>`;
- const w=AI.m==='d'?'daily installs':'total installs',t=r.top[0],one=t&&r.v?t[AI.m]/r.v:0;
- return `<div class="ail"><span aria-hidden="true">${fgI(r.c)}</span><div><b>${esc(ccN(r.c))} leads ${esc(lab)}${AI.w==='new'?': new apps':''}</b><p><strong>${aPct(r.p)}</strong> of all ${w} with <strong>${fmt(r.a)}</strong> of ${nA(S.N)}. ${r.a>1&&one>=.5?`Most of it is one app: <strong>${esc(t.t)}</strong> (${sh(t[AI.m])}${AI.m==='d'?' a day':''}).`:`Its biggest: <strong>${esc(t.t)}</strong> (${sh(t[AI.m])}${AI.m==='d'?' a day':''}).`}</p></div></div>`;
+ const O=aiO(),r=S.rows.find(x=>x.c),w=AI.m==='d'?'daily installs':'total installs',nw=AI.w==='new'?': new apps':'';
+ if(O&&!r)return `<div class="ail"><span></span><div><b>No company in ${esc(lab)}${nw}</b><p>None of the ${nA(S.N)} belongs to a company of the list.</p></div></div>`;
+ if(!r||!S.V)return `<div class="ail"><span></span><div><b>No numbers yet</b><p>The installs of these apps are not counted yet.</p></div></div>`;
+ if(O){
+  const K=S.K,v=K.reduce((t,a)=>t+a[AI.m],0),n=S.rows.filter(x=>x.c).length;
+  return `<div class="ail"><span aria-hidden="true">${oM(r.c)}</span><div><b>${esc(oN(r.c))}: the top company in ${esc(lab)}${nw}</b><p><strong>${aPct(r.p)}</strong> of all ${w}${AI.np&&S.pre?' (without preinstalled apps)':''} with <strong>${fmt(r.a)}</strong> of ${nA(S.N)}${r.s>1?` on ${r.s} accounts`:''}. ${n>1?`All ${n} companies here together: <strong>${aPct(v/S.V)}</strong> with ${nA(K.length)}.`:'No other company of the list is here.'}</p></div></div>`;
+ }
+ const t=r.top[0],one=t&&r.v?t[AI.m]/r.v:0;
+ return `<div class="ail"><span aria-hidden="true">${fgI(r.c)}</span><div><b>${esc(ccN(r.c))} leads ${esc(lab)}${nw}</b><p><strong>${aPct(r.p)}</strong> of all ${w} with <strong>${fmt(r.a)}</strong> of ${nA(S.N)}. ${r.a>1&&one>=.5?`Most of it is one app: <strong>${esc(t.t)}</strong> (${sh(t[AI.m])}${AI.m==='d'?' a day':''}).`:`Its biggest: <strong>${esc(t.t)}</strong> (${sh(t[AI.m])}${AI.m==='d'?' a day':''}).`}</p></div></div>`;
 }
-function aiRow(r,mx,top){
- const op=AI.open===r.c,nm=r.c?ccN(r.c):'Not available';
- return `<li><button type="button" data-ac="${esc(r.c)}" aria-expanded="${op}"><span class="f" aria-hidden="true">${r.c?fgI(r.c):'–'}</span><span><span class="n" title="${esc(nm)}">${esc(nm)}</span><span class="t"><i style="width:${mx?Math.max(.4,r.p/mx*100).toFixed(1):0}%"></i></span></span><span class="p">${aPct(r.p)}</span><span class="a">${fmt(r.a)}</span></button>${op?`<div class="aix"><p>${r.s} developer${r.s===1?'':'s'} · ${sh(r.v)} ${AI.m==='d'?'installs a day':'installs'}</p>${r.top.slice(0,5).map(a=>`<a href="#${esc(RT.t)}/app/${encodeURIComponent(a.id)}">${icon(a,28)}<b>${esc(a.t)}</b><em>${sh(a[AI.m])}${AI.m==='d'?'/day':''}</em></a>`).join('')}${r.a>5?`<p style="margin:6px 0 0">and ${fmt(r.a-5)} more</p>`:''}</div>`:''}</li>`;
+function aiRow(r,mx){
+ const O=aiO(),op=AI.open===r.c,nm=O?r.c?oN(r.c):'Other developers':r.c?ccN(r.c):'Not available',dv=O&&r.c?[...r.dv]:[];
+ return `<li${O&&!r.c?' class="ot"':''}><button type="button" data-ac="${esc(r.c)}" aria-expanded="${op}"><span class="f" aria-hidden="true">${!r.c?'–':O?oM(r.c):fgI(r.c)}</span><span><span class="n" title="${esc(nm)}">${esc(nm)}</span><span class="t"><i style="width:${mx?Math.min(100,Math.max(.4,r.p/mx*100)).toFixed(1):0}%"></i></span></span><span class="p">${aPct(r.p)}</span><span class="a">${fmt(r.a)}</span></button>${op?`<div class="aix"><p>${O&&r.c?`${r.s} Play Console account${r.s===1?'':'s'}: ${dv.slice(0,6).map(esc).join(', ')}${r.s>6?` and ${r.s-6} more`:''}`:`${r.s} developer${r.s===1?'':'s'}`} · ${sh(r.v)} ${AI.m==='d'?'installs a day':'installs'}</p>${r.top.slice(0,5).map(a=>`<a href="#${esc(RT.t)}/app/${encodeURIComponent(a.id)}">${icon(a,28)}<b>${esc(a.t)}</b><em>${sh(a[AI.m])}${AI.m==='d'?'/day':''}</em></a>`).join('')}${r.a>5?`<p style="margin:6px 0 0">and ${fmt(r.a-5)} more</p>`:''}${O&&r.c?`<button type="button" class="btn" data-aq="${esc(oN(r.c))}">Show its apps in the list</button>`:''}</div>`:''}</li>`;
 }
 const aiSeg=(k,l,opts)=>`<div class="sg" role="group" aria-label="${l}">${opts.map(([v,t])=>`<button type="button" data-ak="${k}" data-av="${v}" aria-pressed="${String(AI[k])===v}">${t}</button>`).join('')}</div>`;
 const aiF=n=>`<div class="aif">${aiSeg('w','Which apps',[['all','All apps'],['new','New ≤ 30 days']])}${aiSeg('m','Installs',[['d','Daily'],['n','Total']])}${n?`<label class="aip"><input type="checkbox" data-anp${AI.np?' checked':''}>Without preinstalled</label>`:''}</div>`;
-const aiZ='<p class="aiz">Country = where the developer\'s Play Console account is from (the address on Google Play), not where the users are.</p>';
+const aiZ=()=>aiO()?'<p class="aiz">The company names come from the owner\'s competitor tool. One company can have several Play Console accounts: their apps are counted together here. An app of two companies counts for both.</p>':'<p class="aiz">Country = where the developer\'s Play Console account is from (the address on Google Play), not where the users are.</p>';
 function aiOne(){
- const lab=D.topic?.label||'',L0=aiApps(D),L=aiL(L0),S=aiSum(L,AI.m),mx=Math.max(...S.rows.map(r=>r.p),0),R=AI.more?S.rows:S.rows.slice(0,8),N=aiNotes(L0,lab),rest=S.rows.length-8;
- return[aiLead(S,lab),`${aiF(L0.some(a=>a.pre))}${S.N?`<div class="aik"><span>Developer's country</span><span>Installs</span><span>Apps</span></div><ol class="air">${R.map(r=>aiRow(r,mx)).join('')}</ol>${rest>0?`<button type="button" class="btn aim" data-am>${AI.more?'Show fewer':`Show ${rest} more countr${rest===1?'y':'ies'}`}</button>`:''}`:'<p class="mut">No apps here with these choices.</p>'}
-${N.length?`<h4>What stands out</h4><div class="ain">${N.map(([i,k,h,p,b])=>`<div class="k-${k}"><i>${aiI(i)}</i><b>${esc(h)}</b><p>${p}</p>${b||''}</div>`).join('')}</div>`:''}${aiZ}`];
+ const O=aiO(),lab=D.topic?.label||'',L0=aiApps(D),L=aiL(L0),S=aiSum(L,AI.m,AI.by);if(O){S.K=oAny(L);S.pre=L0.length>L.length&&L0.some(a=>a.pre)}
+ // (companies: the other developers together are the last row, always shown and not a measure for the bars)
+ const T=O?S.rows.filter(r=>r.c):S.rows,oth=O&&T.length?S.rows.filter(r=>!r.c):[],mx=Math.max(...T.map(r=>r.p),0),R=[...(AI.more?T:T.slice(0,8)),...oth],N=O?coNotes(L0):aiNotes(L0,lab),rest=T.length-8;
+ return[aiLead(S,lab),`${aiF(L0.some(a=>a.pre))}${S.N&&T.length?`<div class="aik"><span>${O?'Company':"Developer's country"}</span><span>Installs</span><span>Apps</span></div><ol class="air">${R.map(r=>aiRow(r,mx)).join('')}</ol>${rest>0?`<button type="button" class="btn aim" data-am>${AI.more?'Show fewer':`Show ${rest} more ${O?`compan${rest===1?'y':'ies'}`:`countr${rest===1?'y':'ies'}`}`}</button>`:''}`:'<p class="mut">No apps here with these choices.</p>'}
+${N.length?`<h4>What stands out</h4><div class="ain">${N.map(([i,k,h,p,b])=>`<div class="k-${k}"><i>${aiI(i)}</i><b>${esc(h)}</b><p>${p}</p>${b||''}</div>`).join('')}</div>`:''}${aiZ()}`];
 }
-// All topics: countries down, topics across; a cell = share of the topic's installs and number of apps.
+// All topics: countries (companies) down, topics across; a cell = share of the topic's installs and number of apps.
 function aiAll(){
- const T=(TI?.topics||[]).filter(t=>cache.has(t.id)),X=T.map(t=>({t,S:aiSum(aiL(aiApps(cache.get(t.id))),AI.m)})),C=new Map();
+ const O=aiO(),T=(TI?.topics||[]).filter(t=>cache.has(t.id)),X=T.map(t=>{const L=aiL(aiApps(cache.get(t.id))),S=aiSum(L,AI.m,AI.by);if(O){const K=oAny(L),v=K.reduce((q,a)=>q+a[AI.m],0);S.all=K.length?{c:'all',a:K.length,p:S.V?v/S.V:0}:null}return{t,S}}),C=new Map();
  for(const{S}of X)for(const r of S.rows)if(r.c){const e=C.get(r.c)||{c:r.c,p:0,a:0,k:0};e.p+=r.p;e.a+=r.a;e.k++;C.set(r.c,e)}
  const R=[...C.values()].sort((x,y)=>y.p-x.p||y.a-x.a),mostA=[...R].sort((x,y)=>y.a-x.a)[0],NN=X.reduce((s,x)=>s+x.S.N,0),show=AI.more?R:R.slice(0,12);
  const win=X.map(x=>x.S.rows.find(r=>r.c)?.c),cnt={};win.forEach(c=>c&&(cnt[c]=(cnt[c]||0)+1));const champ=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
- const head=mostA&&champ?`<div class="ail"><span aria-hidden="true">${fgI(champ[0])}</span><div><b>${esc(ccN(champ[0]))} leads ${champ[1]} of your ${X.length} topics</b><p>By ${AI.m==='d'?'daily':'total'} installs${AI.np?', without preinstalled apps':''}. <strong>${cF(mostA.c)}</strong> has the most apps: <strong>${fmt(mostA.a)}</strong> of ${fmt(NN)}.</p></div></div>`:'<div class="ail"><span></span><div><b>All topics</b></div></div>';
- const cell=(r,w)=>{if(!r)return '<td class="z">–</td>';const q=Math.min(1,Math.sqrt(r.p)),l=Math.round(8+q*84),dk=l>72;return `<td class="${dk?'d':''}${w?' w':''}" style="--b:color-mix(in srgb,#4338ca ${l}%,#fff)" title="${esc(ccN(r.c))}: ${aPct(r.p)} of the installs, ${nA(r.a)}"><b>${aPct(r.p)}</b><small>${fmt(r.a)}</small></td>`};
- return[head,`${aiF(X.some(x=>aiApps(cache.get(x.t.id)).some(a=>a.pre)))}<div class="aiw"><table class="aig"><thead><tr><th class="c" scope="col">Developer's country</th>${X.map(({t,S})=>`<th scope="col"><button type="button" data-at="${esc(t.id)}">${esc(t.label)}</button><small>${fmt(S.N)}</small></th>`).join('')}</tr></thead><tbody>${show.map(e=>`<tr><th class="c" scope="row"><div>${fgI(e.c)}<span>${esc(ccN(e.c))}</span></div></th>${X.map(({S},i)=>cell(S.by[e.c],win[i]===e.c)).join('')}</tr>`).join('')}</tbody></table></div>${R.length>12?`<button type="button" class="btn aim" data-am>${AI.more?'Show fewer':`Show ${R.length-12} more countries`}</button>`:''}<p class="aiz">In each box: the share of the topic's ${AI.m==='d'?'daily':'total'} installs, and the number of apps below it. Framed = the leader of the topic.</p>${aiZ}`];
+ const by=`By ${AI.m==='d'?'daily':'total'} installs${AI.np?', without preinstalled apps':''}.`,mk=O?oM:fgI,nm=O?oN:ccN;
+ const head=mostA&&champ?`<div class="ail"><span aria-hidden="true">${mk(champ[0])}</span><div>${O?`<b>${esc(oN(champ[0]))}: the top company in ${champ[1]} of ${X.length} topics</b><p>${by} <strong>${esc(oN(mostA.c))}</strong> has the most apps: <strong>${fmt(mostA.a)}</strong>. All ${R.length} companies together have ${fmt(X.reduce((s,x)=>s+(x.S.all?.a||0),0))} of ${fmt(NN)}.</p>`:`<b>${esc(ccN(champ[0]))} leads ${champ[1]} of your ${X.length} topics</b><p>${by} <strong>${cF(mostA.c)}</strong> has the most apps: <strong>${fmt(mostA.a)}</strong> of ${fmt(NN)}.</p>`}</div></div>`:`<div class="ail"><span></span><div><b>All topics</b>${O?'<p>None of these apps belongs to a company of the list.</p>':''}</div></div>`;
+ const cell=(r,w,t)=>{if(!r)return '<td class="z">–</td>';const q=Math.min(1,Math.sqrt(r.p)),l=Math.round(8+q*84),dk=l>72;return `<td class="${dk?'d':''}${w?' w':''}" style="--b:color-mix(in srgb,#4338ca ${l}%,#fff)" title="${esc(t)}: ${aPct(r.p)} of the installs, ${nA(r.a)}"><b>${aPct(r.p)}</b><small>${fmt(r.a)}</small></td>`};
+ return[head,`${aiF(X.some(x=>aiApps(cache.get(x.t.id)).some(a=>a.pre)))}<div class="aiw"><table class="aig"><thead><tr><th class="c" scope="col">${O?'Company':"Developer's country"}</th>${X.map(({t,S})=>`<th scope="col"><button type="button" data-at="${esc(t.id)}">${esc(t.label)}</button><small>${fmt(S.N)}</small></th>`).join('')}</tr></thead><tbody>${O&&R.length>1?`<tr class="tot"><th class="c" scope="row"><div>All companies</div></th>${X.map(({S})=>cell(S.all,false,'All companies')).join('')}</tr>`:''}${show.map(e=>`<tr><th class="c" scope="row"><div>${mk(e.c)}<span>${esc(nm(e.c))}</span></div></th>${X.map(({S},i)=>cell(S.by[e.c],win[i]===e.c,nm(e.c))).join('')}</tr>`).join('')}</tbody></table></div>${R.length>12?`<button type="button" class="btn aim" data-am>${AI.more?'Show fewer':`Show ${R.length-12} more ${O?'companies':'countries'}`}</button>`:''}<p class="aiz">In each box: the share of the topic's ${AI.m==='d'?'daily':'total'} installs, and the number of apps below it. Framed = the ${O?'top company':'leader'} of the topic.</p>${aiZ()}`];
 }
 function aiDraw(keep){
  const el=$('ai');if(!el.open)return;
- const y=keep?el.querySelector('.aib0')?.scrollTop||0:0,f=keep&&document.activeElement&&el.contains(document.activeElement)?['ac','ak','at'].map(k=>document.activeElement.dataset[k]!=null?`[data-${k}="${CSS.escape(document.activeElement.dataset[k])}"]${k==='ak'?`[data-av="${CSS.escape(document.activeElement.dataset.av)}"]`:''}`:'').find(Boolean)||(document.activeElement.matches('[data-anp]')?'[data-anp]':document.activeElement.matches('[data-am]')?'[data-am]':document.activeElement.dataset.v?`[data-v="${document.activeElement.dataset.v}"]`:''):'';
+ if(!CO&&AI.by!=='c')aiBy('c');
+ const y=keep?el.querySelector('.aib0')?.scrollTop||0:0,f=keep&&document.activeElement&&el.contains(document.activeElement)?['ac','ak','at','by'].map(k=>document.activeElement.dataset[k]!=null?`[data-${k}="${CSS.escape(document.activeElement.dataset[k])}"]${k==='ak'?`[data-av="${CSS.escape(document.activeElement.dataset.av)}"]`:''}`:'').find(Boolean)||(document.activeElement.matches('[data-anp]')?'[data-anp]':document.activeElement.matches('[data-am]')?'[data-am]':document.activeElement.dataset.v?`[data-v="${document.activeElement.dataset.v}"]`:''):'';
  const[h,b]=AI.v==='one'?aiOne():aiAll();
- $('aiC').innerHTML=`<div class="aih"><div class="ait">${SPK}<h3 id="aiT" tabindex="-1">AI analysis</h3><small>Developers by country</small><button type="button" class="x" data-ax aria-label="Close">${XI}</button></div>${h}<div class="aiv" role="tablist" aria-label="Analysis of"><button type="button" role="tab" data-v="one" aria-selected="${AI.v==='one'}">${esc(D.topic?.label||'This topic')}</button><button type="button" role="tab" data-v="all" aria-selected="${AI.v==='all'}">All topics</button></div></div><div class="aib0">${b}</div>`;
+ $('aiC').innerHTML=`<div class="aih"><div class="ait">${SPK}<h3 id="aiT" tabindex="-1">AI analysis</h3>${CO?`<div class="aiy" role="group" aria-label="By">${[['c','Countries'],['o','Companies']].map(([k,l])=>`<button type="button" data-by="${k}" aria-pressed="${AI.by===k}">${l}</button>`).join('')}</div>`:'<small>Developers by country</small>'}<button type="button" class="x" data-ax aria-label="Close">${XI}</button></div>${h}<div class="aiv" role="tablist" aria-label="Analysis of"><button type="button" role="tab" data-v="one" aria-selected="${AI.v==='one'}">${esc(D.topic?.label||'This topic')}</button><button type="button" role="tab" data-v="all" aria-selected="${AI.v==='all'}">All topics</button></div></div><div class="aib0">${b}</div>`;
  if(keep){el.querySelector('.aib0').scrollTop=y;(f&&el.querySelector(f)||$('aiT')).focus({preventScroll:true})}else $('aiT').focus({preventScroll:true});
 }
-async function aiShow(c=''){
- Object.assign(AI,{v:'one',open:DCO(c),more:0});if(c&&!$('ai').open){AI.w='all';AI.m='d'}
+// (c: opened at a country, or with by 'o' at a company)
+async function aiShow(c='',by=''){
+ c=by==='o'?c:DCO(c);
+ Object.assign(AI,{v:'one',open:c||null,more:0});if(c){aiBy(by||'c');if(!$('ai').open){AI.w='all';AI.m='d'}if(by&&!aiL(aiApps(D)).some(a=>a.o.includes(c)))AI.np=0}
  if(!$('ai').open)$('ai').showModal();
- if(c&&aiSum(aiL(aiApps(D)),AI.m).rows.findIndex(r=>r.c===c)>=8)AI.more=1;
+ if(c&&aiSum(aiL(aiApps(D)),AI.m,AI.by).rows.findIndex(r=>r.c===c)>=8)AI.more=1;
  aiDraw();if(c)$('ai').querySelector('[aria-expanded=true]')?.scrollIntoView({block:'center'});
 }
 async function aiTopics(){const need=(TI?.topics||[]).filter(t=>!cache.has(t.id));await Promise.all(need.map(async t=>{try{cache.set(t.id,await getJson('t/'+encodeURIComponent(t.id)+'.json',V))}catch{}}));if(AI.v==='all')aiDraw(true)}
@@ -3420,16 +3549,23 @@ function aiBind(){
  $('ai').addEventListener('click',e=>{
   if(e.target===$('ai')||e.target.closest('[data-ax]')||e.target.closest('a[href]')){$('ai').close();return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.v){AI.v=d.v;AI.open='';AI.more=0;aiDraw();$('ai').querySelector(`[data-v="${d.v}"]`).focus({preventScroll:true});if(d.v==='all')aiTopics()}
+  if(d.v){AI.v=d.v;AI.open=null;AI.more=0;aiDraw();$('ai').querySelector(`[data-v="${d.v}"]`).focus({preventScroll:true});if(d.v==='all')aiTopics()}
+  else if(d.by){aiBy(d.by);AI.open=null;AI.more=0;aiDraw();$('ai').querySelector(`[data-by="${d.by}"]`).focus({preventScroll:true})}
+  else if(d.aq!=null){$('ai').close();coList(d.aq)}
   else if(d.ak){AI[d.ak]=d.av;aiDraw(true)}
-  else if(d.ap){AI.np=1;aiDraw();}
+  else if(d.ap){AIN[AI.by]=AI.np=1;aiDraw();}
   else if(d.am!=null){AI.more=+!AI.more;aiDraw(true)}
   else if(d.at){$('ai').close();location.hash=d.at}
-  else if(d.ac!=null){AI.open=AI.open===d.ac?'':d.ac;aiDraw(true)}
+  else if(d.ac!=null){AI.open=AI.open===d.ac?null:d.ac;aiDraw(true)}
  });
  addEventListener('popstate',()=>{if($('ai').open)$('ai').close()});
- $('ai').addEventListener('change',e=>{if(e.target.matches('[data-anp]')){AI.np=+e.target.checked;aiDraw(true)}});
- document.addEventListener('click',e=>{const b=e.target.closest('[data-aic]');if(b)aiShow(b.dataset.aic)});
+ $('ai').addEventListener('change',e=>{if(e.target.matches('[data-anp]')){AIN[AI.by]=AI.np=+e.target.checked;aiDraw(true)}});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-aic],[data-aio]');if(b)aiShow(b.dataset.aic??b.dataset.aio,b.dataset.aio!=null?'o':'')});
+}
+// The apps of one company in the open topic's list: by the search box, all of them (every country, all apps).
+function coList(n){
+ cur='';ls.set('gt-cty','');limit=PAGE;$('q').value='company: '+n;
+ if(location.hash!=='#'+RT.t)location.hash=RT.t;else{draw();toList()}
 }
 // The button: on a topic's pages, once its apps have their countries.
 function aiBtn(){const on=RT.t!=='market'&&RT.t!=='search'&&!!D&&(D.apps||[]).some(a=>DCO(a.dc));$('bAi').hidden=!on;document.body.classList.toggle('aio',on)}
@@ -3479,7 +3615,8 @@ function draw(){
  // New apps: those found today, yesterday or in the last 7 days (fnd), else the new ones: released in the last newDays days or found this
  // week. Of these the open list has the ones that fit the "Released" filter (every number on its buttons and country tabs too).
  const relIn=a=>!ageF||a.relOk&&a.age!=null&&a.age<=+ageF,newAny=a=>fnd?found(a,fnd,t0):a.isNew||found(a,'7d',t0),newIn=a=>relIn(a)&&newAny(a);
- ctabs(v==='new'?all.filter(newIn):s==='hot'?hotList(all):s==='stable'?all.filter(stableOk):s==='removed'?all.filter(a=>a.gone):all);
+ const secL=B=>v==='new'?B.filter(newIn):s==='hot'?hotList(B):s==='stable'?B.filter(stableOk):s==='removed'?B.filter(a=>a.gone):B;
+ ctabs(secL(all));coSel(secL(K));
  const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a real number so far${(D.chk||D.gen)-(T.start||D.first)<864e5?', most of the rest by tomorrow':''}. The others show an estimate until then ("~"): total installs ÷ days since release; grey "avg" = an older app, where that can be far from today's installs. A first real number comes from one Google update and can be off for a few apps.</span></div>`:'';
  // Empty list because of the search box: say so (not "no data").
  const none=q?`No app matches "${esc($('q').value.trim())}".${xTry()}`:!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
@@ -3489,6 +3626,7 @@ function draw(){
  const geoOn=!!(c&&D.geo),cSL={cd:'by estimated daily installs there',ct:'by estimated total installs there'};
  let h='';
  if(c)h+=cbar(c);
+ h+=coBar('apps');
  if(v==='top'){
   // "Removed (N)": apps Google Play no longer shows (only when there are any, or while it is open).
   // (removed for sure, and not found right now: two numbers)
@@ -4105,7 +4243,7 @@ function bindPanels(){
  // Waiting requests: new data is looked for every 2 minutes (else every 10) and taken in at once; chips age to "Not ready?".
  let lastPoll=Date.now();
  setInterval(()=>{
-  pendRow();if(document.hidden)return;askPoll(10*6e4);if(!TI?.topics?.length)return;
+  pendRow();if(document.hidden)return;askPoll(10*6e4);if(CO&&Date.now()-COT>36e5)coLoad({cache:'no-cache'});if(!TI?.topics?.length)return;
   const P=pendAll().length;
   if(Date.now()-lastPoll>=(P?2:10)*6e4){lastPoll=Date.now();if(P)reqLog();refresh(P>0)}
  },6e4);

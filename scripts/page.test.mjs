@@ -751,9 +751,9 @@ test('page: New apps open with the apps released in the last 30 days, and every 
       "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
       'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
-      'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
+      'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
       // (PAGE: with it AGE0, what the filter opens with; DAY: with it istDay)
-      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges'].map(decl),
+      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -769,15 +769,16 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   const run = (set = '') => {
     x(`A=LIST;${set};draw()`);
     const h = el.main.innerHTML;
-    return { list: J(x('OUT.list')), tabs: J(x('OUT.tabs')), on: [...h.matchAll(/data-g="(\d*)" aria-pressed="true"/g)].map((m) => m[1]), n: [...h.matchAll(/data-f="(\w+)"[^>]*>[^<]*<b>(\d+)<\/b>/g)].map((m) => [m[1], +m[2]]), lead: /<p class="lead">([\s\S]*?)<\/p>/.exec(h)[1], empty: x('OUT.empty') };
+    return { list: J(x('OUT.list')), tabs: J(x('OUT.tabs')), sel: J(x('OUT.sel')), on: [...h.matchAll(/data-g="(\d*)" aria-pressed="true"/g)].map((m) => m[1]), n: [...h.matchAll(/data-f="(\w+)"[^>]*>[^<]*<b>(\d+)<\/b>/g)].map((m) => [m[1], +m[2]]), lead: /<p class="lead">([\s\S]*?)<\/p>/.exec(h)[1], empty: x('OUT.empty') };
   };
   const same = (a, b) => assert.deepEqual([...a].sort(), [...b].sort());
   let r = run();
   assert.deepEqual([r.on, r.list, r.n], [['30'], ['new.start', 'new.today', 'new.gone'], [['today', 1], ['yday', 0], ['7d', 1]]]);
   same(r.tabs, r.list);
   assert.equal(r.lead, 'Gallery apps released in the last 30 days, most daily installs first.');
+  same(r.sel, r.list);
   r = run("cur='in'");
-  assert.deepEqual([r.list, r.tabs.length], [['new.today'], 3]); // (the tabs count every country, not the open one)
+  assert.deepEqual([r.list, r.sel, r.tabs.length], [['new.today'], ['new.today'], 3]); // (the tabs count every country, not the open one)
   // found today, of any release date: 2, one of them new
   r = run("cur='';fnd='today'");
   assert.deepEqual([r.list, r.tabs, r.lead], [['new.today'], ['new.today'], 'Gallery apps the tracker found today (India time), released in the last 30 days (1 of 2), most daily installs first.']);
@@ -788,6 +789,8 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   assert.equal(r.empty, 'No app matches "FOUND &#60;b&#62;".');
   r = run("__el('q').value='old.found'");
   assert.match(r.empty, /^No app released in the last 30 days matches "old\.found"\. <button [^>]*data-g="">Any release date \(2\)<\/button>$/);
+  // (the company button offers what the list has without the search words)
+  assert.deepEqual([r.list, r.sel], [[], ['new.start', 'new.today', 'new.gone']]);
   // Any: the new ones and those found in the last 7 days
   r = run("__el('q').value='';ageF=''");
   assert.deepEqual([r.on, r.list, r.n], [[''], ['old.found.today', 'old.found.3d', 'new.start', 'new.today', 'new.gone', 'doubt.yday', 'no.date'], [['today', 2], ['yday', 1], ['7d', 5]]]);
@@ -830,9 +833,9 @@ test("page: a topic's first two days: an app without a daily number yet shows it
   vm.runInContext(
     [
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
-      'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{};',
+      'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{};',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
-      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO'].map(decl),
+      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -955,8 +958,8 @@ test('page: Storage & cost: loading, never counted, trouble, and data that canno
 const C = vm.createContext({});
 vm.runInContext(
   [
-    "let RT={t:'gallery',s:'',app:''},D={topic:{id:'gallery',label:'Gallery'}},TI={topics:[]};const EST_DAYS=60,XI='',icon=a=>'<i class=\"ic\"></i>',cache=new Map(),ICO={rocket_launch:'M1',trophy:'M2'};",
-    ...['esc', 'own', 'fmt', 'trim', 'sh', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'AI', 'isLook', 'fresh', 'aiApps', 'aiSum', 'aPct', 'cF', 'aiL', 'aiNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll'].map(decl),
+    "let RT={t:'gallery',s:'',app:''},D={topic:{id:'gallery',label:'Gallery'}},TI={topics:[]};const EST_DAYS=60,XI='',icon=a=>'<i class=\"ic\"></i>',cache=new Map(),ICO={rocket_launch:'M1',trophy:'M2',group:'M3'},Q={value:''},$=()=>Q;",
+    ...['esc', 'own', 'fmt', 'trim', 'sh', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'CO', 'coI', 'coN', 'COV', 'coOne', 'coChip', 'coLine', 'coAsk', 'coFind', 'coBar', 'AI', 'isLook', 'fresh', 'aiApps', 'aiSum', 'aPct', 'cF', 'oN', 'aiO', 'aiL', 'aiNotes', 'coNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll'].map(decl),
     lines.slice(lines.findIndex((l) => l.startsWith('const AIC=')), lines.findIndex((l) => l.startsWith('rocket:ICO.rocket_launch')) + 1).join('\n'),
   ].join('\n'),
   C
@@ -1046,6 +1049,178 @@ test("page: the analysis writes every name as text; a topic's and all topics' ta
   const row = (n) => text((all.split('<tr>').find((r) => r.includes(`<span>${n}</span>`)) || '').split('</tr>')[0]);
   assert.deepEqual(['United States', 'Singapore', 'India'].map(row), ['United States 70% 2', 'Singapore 24% 3', 'India 2.3% 12']);
   assert.match(text(c('aiAll()[0]')), /^United States leads 1 of your 1 topics By daily installs\. India has the most apps: 12 of 21\.$/);
+});
+
+// ---- Companies (made-up ones): the list that the panel's program gives, { c: names, a: developer -> place(s), p: app -> place(s) }.
+const LIST = { c: ['Acme', 'Bold & Co', 'Zebra <b>'], a: { 'Dev b.one': 0, 'Dev b.two': 0, 'Dev i.n0': 1, 'Dev i.n1': [1, 2], 'Dev n.one': 2, constructor: 0 }, p: { 'b.three': 1, 'i.n1': [2, 0] } };
+const withList = (l, f) => { C.LL = l; c('CO=LL;Q.value="";RT={t:"gallery",s:"",app:""}'); try { return f(); } finally { c("CO=null;Q.value='';aiBy('c');Object.assign(AI,{v:'one',w:'all',m:'d',np:0,open:null,more:0});AIN.c=0;AIN.o=1"); } };
+
+test("page: an app's company: by its developer's name, or by the app itself; two companies: both; no list: nothing of it", () => {
+  const names = (id, dev) => J(c(`coN(${JSON.stringify({ id, dev })})`));
+  assert.deepEqual(names('b.one', 'Dev b.one'), []);
+  assert.equal(c("coChip({id:'b.one',dev:'Dev b.one'})+coLine({id:'b.one',dev:'Dev b.one'})+coBar('apps')"), '');
+  withList(LIST, () => {
+    assert.deepEqual(names('b.one', 'Dev b.one'), ['Acme']);
+    // (the app itself comes before its developer's name)
+    assert.deepEqual(names('i.n1', 'Dev i.n1'), ['Zebra <b>', 'Acme']);
+    assert.deepEqual(names('x.new', 'Dev i.n1'), ['Bold & Co', 'Zebra <b>']);
+    assert.deepEqual([names('b.three', 'Nobody'), names('x.y', 'Nobody'), names('toString', 'hasOwnProperty'), names('x', undefined)], [['Bold & Co'], [], [], []]);
+    // on a card: the first name and how many more; the names as text; the one that the search box asks for comes first
+    const chip = (id) => c(`coChip({id:'${id}',dev:'Dev ${id}'})`);
+    assert.equal(text(chip('b.one')), 'Company Acme');
+    assert.equal(text(chip('i.n1')), 'Company Zebra &#60;b&#62; +1');
+    assert.match(chip('i.n1'), /title="Companies: Zebra &#60;b&#62;, Acme"/);
+    c("Q.value=' Company: ACME '");
+    assert.equal(text(chip('i.n1')), 'Company Acme +1');
+    // on an app's page: a line for each, with what more() adds
+    const line = c("coLine({id:'i.n1',dev:''},i=>'['+i+']')");
+    assert.deepEqual(line.split('</p>').slice(0, -1).map(text), ['Company Zebra &#60;b&#62; [2]', 'Company Acme [0]']);
+    assert.doesNotMatch(line + chip('i.n1'), /<b><b>|Zebra <b>/);
+  });
+});
+
+test('page: the search box finds a company by its name; "company: NAME" = exactly its apps, with the way back to all', () => {
+  const L = TOPIC.apps.map((a) => ({ ...a }));
+  C.L = L;
+  const find = (q) => J(c(`Q.value=${JSON.stringify(q)};L.filter(coFind(Q.value.trim().toLowerCase())).map(a=>a.id)`));
+  // without a list the words mean nothing special
+  assert.deepEqual([find('dev b.'), find('company: acme')], [['b.one', 'b.two', 'b.three'], []]);
+  withList(LIST, () => {
+    assert.deepEqual(find('acme'), ['b.one', 'b.two', 'i.n1']);
+    assert.deepEqual(find('dev b.'), ['b.one', 'b.two', 'b.three']);
+    assert.deepEqual(find('company: Acme'), ['b.one', 'b.two', 'i.n1']);
+    assert.deepEqual(find('company:bold & co'), ['b.three', 'i.n0']);
+    // a part of a name while it is typed; nothing after it: the apps of all of them
+    assert.deepEqual(find('company: ze'), ['i.n1', 'n.one']);
+    assert.deepEqual(find('company:'), ['b.one', 'b.two', 'b.three', 'i.n0', 'i.n1', 'n.one']);
+    assert.deepEqual(find('company: nobody'), []);
+    const bar = (q) => c(`Q.value=${JSON.stringify(q)};coBar('apps')`);
+    assert.equal(text(bar('company: zebra <b>')), 'Only apps of Company Zebra &#60;b&#62; Show all apps');
+    assert.equal(text(bar('company:')), 'Only apps of the companies in the list Show all apps');
+    assert.deepEqual([bar('acme'), bar('company: ze'), bar('')], ['', '', '']);
+  });
+  // a name that is also the beginning of another one: only its own apps
+  withList({ c: ['Bold', 'Bold Labs'], a: { 'Dev b.one': 0, 'Dev b.two': 1 }, p: {} }, () => assert.deepEqual([find('company: bold'), find('bold')], [['b.one'], ['b.one', 'b.two']]));
+});
+
+test("page: the company button offers the companies of the open list, each with its number of apps; none there: no button", () => {
+  const sel = { value: '', innerHTML: '', set: 0 };
+  const cls = new Set();
+  const box = { hidden: true, innerHTML: '', classList: { toggle: (k, on) => (on ? cls.add(k) : cls.delete(k)) }, get firstChild() { return this.innerHTML ? {} : null; }, lastChild: sel };
+  const x = vm.createContext({ Q: { value: '' }, box, L: TOPIC.apps, LL: LIST });
+  vm.runInContext(["const $=id=>id==='cs'?box:Q;", ...['esc', 'fmt', 'own', 'CO', 'coI', 'coN', 'COV', 'coAsk', 'COH', 'coSel'].map(decl)].join('\n'), x);
+  const run = (q, l = 'L') => { vm.runInContext(`Q.value=${JSON.stringify(q)};coSel(${l})`, x); return [box.hidden, cls.has('on'), [...sel.innerHTML.matchAll(/<option value="([^"]*)">([^<]*)<\/option>/g)].map((m) => m[1] + ':' + m[2]), sel.value]; };
+  assert.deepEqual(run(''), [true, false, [], '']); // no list of companies
+  vm.runInContext('CO=LL', x);
+  const all = [':All apps', '*:Any company (6)', '0:Acme (3)', '1:Bold &#38; Co (2)', '2:Zebra &#60;b&#62; (2)'];
+  assert.deepEqual(run(''), [false, false, all, '']);
+  assert.deepEqual([run('App'), run('company:'), run(' Company: ACME'), run('company: ac')].map((r) => [r[1], r[3]]), [[false, ''], [true, '*'], [true, '0'], [true, '-1']]);
+  // the chosen company has nothing in this list: it stays among the choices, and the button in sight
+  assert.deepEqual(run('company: zebra <b>', 'L.slice(2,4)'), [false, true, [':All apps', '*:Any company (2)', '0:Acme (2)', '2:Zebra &#60;b&#62; (0)'], '2']);
+  assert.deepEqual(run('company: zebra <b>', '[]').slice(0, 2), [false, true]);
+  assert.equal(run('', '[]')[0], true);
+});
+
+test('page: the analysis by company: apps, accounts and installs of each; an app of two counts for both, the rest is one last row', () => {
+  withList(LIST, () => {
+    C.T = TOPIC;
+    const S = J(c("aiSum(aiApps(T),'d','o')"));
+    assert.deepEqual([S.N, S.V], [21, 10100]);
+    assert.deepEqual(S.rows.map((r) => [r.c, r.a, r.s, r.v]), [['0', 3, 3, 2025], ['1', 2, 2, 425], ['2', 2, 2, 225], ['', 15, 14, 7450]]);
+    // what is shown: the companies together count each app once (6 apps, 2650 a day); preinstalled apps are left out from the start
+    c("D=T;aiBy('o')");
+    const [head, body] = J(c('aiOne()'));
+    assert.equal(text(head), 'A Acme: the top company in Gallery 65% of all daily installs (without preinstalled apps) with 3 of 20 apps on 3 accounts. All 3 companies here together: 85% with 6 apps.');
+    const rows = body.slice(body.indexOf('<ol'), body.indexOf('</ol>')).split('</li>').slice(0, -1);
+    assert.deepEqual(rows.map(text), ['A Acme 65% 3', 'B Bold &#38; Co 14% 2', 'Z Zebra &#60;b&#62; 7.3% 2', '– Other developers 15% 14']);
+    assert.match(body, /data-anp checked>/);
+    // an open company: its accounts, its apps, and the way to its list
+    c("AI.open='0'");
+    const open = c('aiOne()[1]');
+    assert.match(text(open), /3 Play Console accounts: Dev b\.one, Dev b\.two, Dev i\.n1 · 2K installs a day App b\.one 1\.1K\/day App b\.two 900\/day App i\.n1 25\/day Show its apps in the list/);
+    assert.match(open, /data-aq="Acme"/);
+    // the countries keep their own numbers and their own choice
+    c("aiBy('c');AI.open=null");
+    assert.match(text(c('aiOne()[0]')), /^United States leads Gallery 70% of all daily installs with 2 of 21 apps\./);
+    c("aiBy('o');AIN.o=0;aiBy('o')");
+    assert.match(text(c('aiOne()[0]')), /^A Acme: the top company in Gallery 20% of all daily installs with 3 of 21 apps on 3 accounts\./);
+    // all topics: a row for all of them, then each company; framed = the topic's top company
+    c("aiBy('o');AIN.o=1;aiBy('o');TI={topics:[{id:'gallery',label:'Gallery'}]};cache.set('gallery',T)");
+    const all = J(c('aiAll()'));
+    assert.equal(text(all[0]), 'A Acme: the top company in 1 of 1 topics By daily installs, without preinstalled apps. Acme has the most apps: 3 . All 3 companies together have 6 of 20.');
+    const tr = all[1].slice(all[1].indexOf('<tbody>'), all[1].indexOf('</tbody>')).split('</tr>').slice(0, -1);
+    assert.deepEqual(tr.map(text), ['All companies 85% 6', 'A Acme 65% 3', 'B Bold &#38; Co 14% 2', 'Z Zebra &#60;b&#62; 7.3% 2']);
+    assert.deepEqual(tr.map((x) => / w"/.test(x)), [false, true, false, false]);
+    // no company here: said so, and no empty table
+    c('CO={c:["Acme"],a:{},p:{}}');
+    assert.match(text(c('aiOne().join("")')), /^No company in Gallery None of the 20 apps belongs to a company of the list\..*No apps here with these choices\./);
+    assert.match(text(c('aiAll()[0]')), /^All topics None of these apps belongs to a company of the list\.$/);
+  });
+});
+
+test('page: what stands out among the companies: each sentence is a number of the topic, every name is text', () => {
+  const notes = (l, t = TOPIC) => withList(l, () => { C.T = t; return J(c("aiBy('o');coNotes(aiApps(T))")).map((n) => [n[2], text(n[3])]); });
+  const N = notes(LIST);
+  assert.deepEqual(N, [
+    ['Acme uses the most accounts', 'Its 3 apps here are on 3 Play Console accounts: Dev b.one, Dev b.two and Dev i.n1.'],
+    ['Acme gets the most per app', 'About 675 a day for each of its 3 apps; the average of the companies is 442.'],
+    ['1 new app in the last 30 days', 'App n.one (Zebra &#60;b&#62;), 200 a day.'],
+    ['The biggest developer outside the list', 'Google : 100 a day (3.2%) with App g.tiny . It belongs to no company of the list.'],
+  ]);
+  // a company with many apps and few installs, and one with few apps and many installs
+  const many = { ...LIST, a: { ...LIST.a, ...Object.fromEntries([2, 3, 4, 5, 6, 7].map((i) => ['Dev i.n' + i, 1])) } };
+  const M = notes(many);
+  assert.deepEqual(M.map((n) => n[0]), ['Bold & Co uses the most accounts', 'Bold & Co has the most apps', 'Acme gets the most per app', '1 new app in the last 30 days', 'The biggest developer outside the list']);
+  assert.match(M[1][1], /^8 of the 12 apps of companies, with 19% of the daily installs: about 72 a day per app\.$/);
+  // new apps: of one company most of all, or of several alike
+  const nw = (a) => notes({ ...LIST, a }).find((n) => /new app/.test(n[0]));
+  assert.deepEqual(nw({ 'Dev n.one': 2, 'Dev n.two': 2, 'Dev n.three': 0 }), ['Zebra <b> brings out the most new apps', '2 of the 3 new apps of companies (30 days or younger). The best one: App n.one (Zebra &#60;b&#62;), 200 a day.']);
+  assert.deepEqual(nw({ 'Dev n.two': 2, 'Dev n.three': [0, 1] }), ['2 new apps in the last 30 days', 'Released by 3 companies. The best one: App n.two (Zebra &#60;b&#62;), 60 a day.']);
+  // nothing in the list, nothing counted: nothing said
+  assert.deepEqual([notes({ c: ['Acme'], a: {}, p: {} }), notes(LIST, { ...TOPIC, apps: [one('b.one', 'sg', 0)] })], [[], []]);
+  const X = '"><img src=x onerror=1>';
+  const evil = { topic: { id: 'gallery', label: X }, apps: [one('x.1', 'sg', 900, { t: X, dev: X, age: 5 }), one('x.2', 'in', 300, { t: X, dev: X + 2 }), one('x.3', 'in', 200, { t: X, dev: X + 3, age: 3 }), one('x.4', 'in', 5000, { t: X, dev: X + 4 })] };
+  withList({ c: [X, 'B' + X], a: { [X]: 0, [X + 2]: [0, 1], [X + 3]: 1 }, p: {} }, () => {
+    C.E = evil;
+    c("D=E;TI={topics:[{id:'gallery',label:E.topic.label}]};cache.set('gallery',E);aiBy('o');AI.open='0'");
+    const h = c("aiOne().join('')+aiAll().join('')+coChip(E.apps[1])+coLine(E.apps[1])+(Q.value='company: '+CO.c[0],coBar('apps'))");
+    assert.ok(h.length > 3000);
+    assert.doesNotMatch(h, /<img src=x|onerror=1>/);
+    c('D=T');
+  });
+});
+
+test("page: the list of companies: only one of the right shape is taken; one of over an hour ago is asked for again; the page is drawn again only for something new", async () => {
+  const el = { value: '', placeholder: 'Search app or developer', setAttribute: (k, v) => { el[k] = v; } };
+  let now = 1e12, answer = '', status = 200;
+  const asked = [], drawn = [];
+  const x = vm.createContext({ $: () => el, Date: { now: () => now }, ask: async (u, o) => { asked.push([u, o?.cache || '']); if (status === 'down') throw new Error('net'); return new Response(answer, { status }); }, TI: { topics: [{ id: 'gallery' }] }, xAgain: () => drawn.push('list'), aiDraw: (k) => drawn.push(k) });
+  vm.runInContext(['isO', 'CO', 'coLoad'].map(decl).join('\n'), x);
+  const load = async (o) => { asked.length = drawn.length = 0; await vm.runInContext('coLoad', x)(o); await settle(); return [asked.map((a) => a[1]), drawn.length, J(vm.runInContext('CO&&CO.c', x))]; };
+  const list = (o = {}) => JSON.stringify({ at: now, c: ['Acme'], a: { 'Acme Studio': 0 }, p: {}, ...o });
+  // no such tool (404), no answer, not a list, or one that cannot be right: as if there were none
+  for (const [st, a] of [[404, 'not found'], ['down', ''], [200, '<html>'], [200, '{}'], [200, 'null'], [200, list({ c: [] })], [200, list({ c: [1] })], [200, list({ c: [''] })], [200, list({ a: { X: 1 } })], [200, list({ a: { X: [0, -1] } })], [200, list({ p: { X: '0' } })], [200, list({ p: null })], [200, list({ a: [0] })]]) {
+    [status, answer] = [st, a];
+    assert.deepEqual(await load(), [[''], 0, null], String(a));
+  }
+  assert.equal(el.placeholder, 'Search app or developer');
+  status = 200;
+  answer = list();
+  assert.deepEqual(await load(), [[''], 1 + 1, ['Acme']]);
+  assert.deepEqual([asked[0][0], el.placeholder, el['aria-label']], ['logins/companies.json', 'Search app, developer or company', 'Search app, developer or company']);
+  // the same list, made again later: nothing is drawn; a new name: drawn
+  now += 60e3;
+  answer = list();
+  assert.deepEqual(await load({ cache: 'no-cache' }), [['no-cache'], 0, ['Acme']]);
+  answer = list({ c: ['Acme Group'] });
+  assert.deepEqual(await load({ cache: 'no-cache' }), [['no-cache'], 2, ['Acme Group']]);
+  // the browser's copy is of over an hour ago: shown, and asked for again (once)
+  now += 36e5 + 1;
+  answer = JSON.stringify({ at: 1, c: ['Old'], a: {}, p: {} });
+  assert.deepEqual(await load(), [['', 'no-cache'], 2, ['Old']]);
+  // the answer fails later: the list stays
+  status = 502;
+  assert.deepEqual(await load({ cache: 'no-cache' }), [['no-cache'], 0, ['Old']]);
 });
 
 // ---- Topic requests: the other people of the panel ask the owner for a new topic (cloudflare/logins.mjs keeps them).

@@ -4,7 +4,9 @@
   CF_EMAIL=... CF_KEY=... OWNER=<email that sees the lists> python3 -I cloudflare/deploy.py logins
   CF_EMAIL=... CF_KEY=...                                    python3 -I cloudflare/deploy.py search
 
-logins  the owner's "Logins" and "Activity" lists and the topic requests (cloudflare/logins.mjs), at /logins* of the panel
+logins  the owner's "Logins" and "Activity" lists, the topic requests and the companies' names (cloudflare/logins.mjs), at
+        /logins* of the panel. COMPANIES_DB=<name of a D1 database>: the tables of the owner's own tool with the list of
+        companies (only read). Needed the first time only: later without it, what is there stays.
 search  the panel's Search and the account pages (cloudflare/search.mjs), at /search* of the panel
 
 It reads the program's files from the folder above its own. Makes, when they are not there: the program's tables (a D1
@@ -28,7 +30,8 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER);
 CREATE TABLE IF NOT EXISTS used (day TEXT NOT NULL, email TEXT NOT NULL, type TEXT NOT NULL, name TEXT NOT NULL, clicks INTEGER NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, PRIMARY KEY (day, email, type)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS opened (day TEXT NOT NULL, email TEXT NOT NULL, type TEXT NOT NULL, app TEXT NOT NULL, title TEXT NOT NULL, n INTEGER NOT NULL, t1 INTEGER NOT NULL, PRIMARY KEY (day, email, type, app)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS asks (id TEXT PRIMARY KEY, t INTEGER NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, note TEXT NOT NULL, st INTEGER NOT NULL, t1 INTEGER NOT NULL, topic TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS asks_email ON asks (email, t);"""
+CREATE INDEX IF NOT EXISTS asks_email ON asks (email, t);
+CREATE TABLE IF NOT EXISTS kept (k TEXT PRIMARY KEY, t INTEGER NOT NULL, v TEXT NOT NULL);"""
 SEARCH_TABLES = """CREATE TABLE IF NOT EXISTS lists (k TEXT PRIMARY KEY, t INTEGER NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS lists_t ON lists (t);
 CREATE TABLE IF NOT EXISTS apps (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
@@ -102,6 +105,15 @@ bindings = [
 script = acc + '/workers/scripts/' + NAME
 if which == 'logins':
     bindings += [{'type': 'plain_text', 'name': 'OWNER', 'text': os.environ['OWNER']}, {'type': 'plain_text', 'name': 'ACCOUNT', 'text': zone['account']['id']}]
+    tool = os.environ.get('COMPANIES_DB')
+    if tool:
+        ids = [d['uuid'] for d in cf('GET', acc + '/d1/database?name=' + tool) if d['name'] == tool]
+        if not ids:
+            sys.exit('no D1 database with the name of COMPANIES_DB: the program stays as it was')
+    else:
+        ids = [b.get('id') or b.get('database_id') for b in (cf('GET', script + '/settings', missing_ok=True) or {}).get('bindings') or [] if b.get('name') == 'COMPANIES']
+    bindings += [{'type': 'd1', 'name': 'COMPANIES', 'id': i} for i in ids]
+    print('list of companies: ' + ('yes' if ids else 'none'))
     if not any(s.get('name') == 'TOKEN' for s in cf('GET', script + '/secrets', missing_ok=True) or []):
         group = [g['id'] for g in cf('GET', '/user/tokens/permission_groups') if g['name'] == 'Access: Audit Logs Read']
         key = cf('POST', '/user/tokens', {'name': KEY_NAME, 'policies': [{'effect': 'allow', 'resources': {'com.cloudflare.api.account.' + zone['account']['id']: '*'}, 'permission_groups': [{'id': group[0]}]}]})

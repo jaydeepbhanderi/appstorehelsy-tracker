@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import worker, { addAsk, addUse, copyLogins, signedIn } from './logins.mjs';
+import worker, { addAsk, addUse, companyList, copyLogins, signedIn } from './logins.mjs';
 
 const { DatabaseSync } = (await import('node:sqlite').catch(() => ({}))) ?? {};
 const NOW = Date.now();
@@ -264,4 +264,59 @@ test('who the owner is does not depend on the topic requests: without their tabl
   await env.DB.batch([env.DB.prepare('DROP TABLE asks')]);
   assert.deepEqual((await get('/logins.json?me', { 'cf-access-jwt-assertion': await token() })).slice(0, 2), [200, { owner: true }]);
   assert.deepEqual((await get('/logins.json?me', { 'cf-access-jwt-assertion': await token({ email: 'a@example.com' }) })).slice(0, 2), [200, { owner: false }]);
+});
+
+// ---- Companies (made-up ones; the tables as in the owner's tool, only the columns that are read)
+test('companies: an app belongs to the company of its account, or to the one it was noted for; one of several has them all', () => {
+  const { at, c, a, p } = companyList(
+    [{ c: 7, n: ' Zebra  Labs ' }, { c: 2, n: 'acme' }, { c: 3, n: 'Bold 10' }, { c: 4, n: 'Bold 9' }, { c: 5, n: '' }, { c: 6, n: 'acme' }],
+    [{ c: 7, k: 'Zed Apps' }, { c: 7, k: 'Zed Games' }, { c: 2, k: 'Acme Studio' }, { c: 3, k: 'Acme Studio' }, { c: 6, k: 'Acme Two' }, { c: 5, k: 'Nobody' }, { c: 99, k: 'Gone' }, { c: 2, k: null }],
+    [{ c: 7, k: 'com.zed.one', d: 'Zed Apps' }, { c: 7, k: 'com.waits', d: 'Waits Inc' }, { c: 2, k: 'com.acme', d: 'Acme Studio' }, { c: 3, k: 'com.acme', d: 'Acme Studio' }, { c: 3, k: 'com.both', d: 'Acme Studio' }, { c: 4, k: 'com.moved', d: 'Zed Games' }, { c: 7, k: 'com.nodev', d: null }],
+    5
+  );
+  assert.deepEqual([at, c], [5, ['acme', 'Bold 9', 'Bold 10', 'Zebra Labs']]);
+  assert.deepEqual(a, { 'Zed Apps': 3, 'Zed Games': 3, 'Acme Studio': [0, 2], 'Acme Two': 0 });
+  // (only the apps that their developer's name does not tell, or tells otherwise)
+  assert.deepEqual(p, { 'com.waits': 3, 'com.both': 2, 'com.moved': 1, 'com.nodev': 3 });
+});
+
+test('companies: for anyone signed in, from the owner\'s tool at most once an hour, only read; the last list stays when it fails', { skip: !DatabaseSync }, async () => {
+  const { env, get } = setup();
+  const friend = { 'cf-access-jwt-assertion': await token({ email: 'friend@example.com' }) };
+  assert.equal((await get('/logins/companies.json', friend))[0], 404); // no such tool
+  const tool = new DatabaseSync(':memory:');
+  tool.exec(`CREATE TABLE companies (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE accounts (company_id INTEGER, name TEXT, approved INTEGER, found_via TEXT, email TEXT);
+    CREATE TABLE apps (company_id INTEGER, pkg TEXT, account_name TEXT);
+    INSERT INTO companies VALUES (1, 'Acme'), (2, 'Bold');
+    INSERT INTO accounts VALUES (1, 'Acme Studio', 1, 'ads', 'secret@example.com'), (1, 'Waiting Ads', 0, 'ads', ''), (1, 'Waiting Play', 0, 'play', ''), (2, 'Left Out', -1, 'play', ''), (2, 'Bold Apps', 1, 'play', '');
+    INSERT INTO apps VALUES (1, 'a.studio', 'Acme Studio'), (1, 'a.ads', 'Waiting Ads'), (1, 'a.play', 'Waiting Play'), (2, 'b.left', 'Left Out'), (2, 'b.none', 'No Such Account');`);
+  let asked = 0, down = false;
+  env.COMPANIES = {
+    prepare: (sql) => { assert.match(sql, /^SELECT /); assert.doesNotMatch(sql, /;|email/); return sql; },
+    batch: async (l) => { asked++; if (down) throw new Error('D1_ERROR'); return l.map((sql) => ({ results: tool.prepare(sql).all() })); },
+  };
+  assert.equal((await get('/logins/companies.json'))[0], 403);
+  assert.equal((await get('/logins/companies.json', friend, 'POST'))[0], 405);
+  assert.equal(asked, 0);
+  const [status, x, res] = await get('/logins/companies.json', friend);
+  assert.equal(status, 200);
+  assert.ok(Math.abs(x.at - Date.now()) < 5000);
+  assert.deepEqual([x.c, x.a, x.p], [['Acme', 'Bold'], { 'Acme Studio': 0, 'Bold Apps': 1 }, { 'a.play': 0, 'b.none': 1 }]);
+  assert.doesNotMatch(JSON.stringify(x), /secret/);
+  assert.match(res.headers.get('cache-control'), /^private, max-age=86400$/);
+  assert.match(res.headers.get('content-type'), /^application\/json/);
+  // asked again within the hour: the copy
+  tool.exec("UPDATE companies SET name = 'Acme Group' WHERE id = 1");
+  assert.deepEqual((await get('/logins/companies.json', friend))[1], x);
+  assert.equal(asked, 1);
+  // an hour later: the new name; and when the tool does not answer, the last list
+  const old = () => env.DB.prepare("UPDATE kept SET t = t - 3600001").all();
+  old();
+  assert.deepEqual((await get('/logins/companies.json', friend))[1].c, ['Acme Group', 'Bold']);
+  old();
+  down = true;
+  const [s2, y] = await get('/logins/companies.json', friend);
+  assert.deepEqual([s2, y.c, asked], [200, ['Acme Group', 'Bold'], 3]);
+  env.DB.prepare('DELETE FROM kept').all();
+  assert.equal((await get('/logins/companies.json', friend))[0], 502);
 });

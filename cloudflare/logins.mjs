@@ -2,7 +2,8 @@
 // (/logins*), behind the panel's login (Cloudflare Access). Cloudflare keeps its login record for 24 hours only (Free
 // plan): this program copies the panel's logins into a table of its own (D1) twice an hour, and adds up what each person
 // clicks and looks at in the panel, per day. It shows both to the owner, nobody else. It also keeps the new topics that
-// the other people of the panel ask the owner for, and the owner's answers.
+// the other people of the panel ask the owner for, and the owner's answers. And it tells the page which company an app
+// belongs to, by the owner's own list of companies.
 //
 //   GET /logins.json?me   { owner: true | false, asks }: does the signed-in person see the list (the page's "Logins"
 //                         button)? asks: for the owner the topic requests that wait or are being added (of the last 30
@@ -26,21 +27,22 @@
 //                         topic id], ...] }. The owner: everybody's, waiting ones first. Others: their own only, without
 //                         an email.
 //   POST /logins/answer   the owner: { id, st: 0 | 1 | 2, topic: the id of the topic that is being added }
+//   GET /logins/companies.json   anyone signed in: { at: ms of this copy, c: [the companies' names, A to Z], a: { developer's
+//                         name on Google Play: its company }, p: { app id: its company } }. A company is its place in
+//                         c, several are a list of places. p has only the apps that their developer's name does not
+//                         tell. 404: the owner has no such list.
 //
 // Set when it is deployed (deploy.py), never written in this public repository: TEAM (the login's address), AUD (the
 // Access application), OWNER (email), ACCOUNT and HOST; TOKEN, a secret that can read the login record and nothing else;
-// DB, the tables.
+// DB, the tables; COMPANIES, the tables of the owner's own tool with the list of companies (when there is one).
 const ROWS = 1000;
 const VIEW = 90;
 const KEEP = 366; // days of Activity and of topic requests kept
 const ASK = { waiting: 10, day: 20, rows: 300 }; // topic requests: one person's that wait, one person's a day, rows in a list
 const API = 'https://api.cloudflare.com/client/v4';
 
-const answer = (o, status = 200) =>
-  new Response(JSON.stringify(o), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' },
-  });
+const HEAD = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' };
+const answer = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEAD });
 
 // ---- Who asks. Access puts a signed token on every request it lets through. It is checked here too (signature, this
 // application, time), so the list stays closed even if the program could be reached another way.
@@ -211,8 +213,57 @@ async function answerAsk(x, env, now = Date.now()) {
   return answer({ ok: true });
 }
 
+// ---- Companies. One company can have several accounts on Google Play. The owner keeps which ones in a tool of their own,
+// another program of the same Cloudflare account. Of its tables only this is read, and nothing is ever written there: the
+// companies' names, the accounts that the owner confirmed, and the apps noted for a company (without those of accounts
+// that the owner left out, or did not confirm yet and that only an ad led to: as that tool shows them itself).
+// The answer is kept here and made again when it is over an hour old. When the tool does not answer, the last one stays.
+const FRESH = 36e5;
+const COMPANY_SQL = [
+  'SELECT id AS c, name AS n FROM companies',
+  'SELECT company_id AS c, name AS k FROM accounts WHERE approved = 1',
+  "SELECT p.company_id AS c, p.pkg AS k, p.account_name AS d FROM apps p LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads')",
+];
+
+export function companyList(companies, accounts, apps, now) {
+  const name = new Map(companies.map((x) => [x.c, text(x.n, 60)]).filter((x) => x[1]));
+  const c = [...new Set(name.values())].sort((x, y) => x.localeCompare(y, 'en', { sensitivity: 'base', numeric: true }) || (x < y ? -1 : 1));
+  const place = new Map(c.map((n, i) => [n, i]));
+  const by = (rows) => {
+    const m = new Map();
+    for (const { c: id, k } of rows) {
+      if (typeof k !== 'string' || !k || !name.has(id)) continue;
+      if (!m.has(k)) m.set(k, new Set());
+      m.get(k).add(place.get(name.get(id)));
+    }
+    return new Map([...m].map(([k, s]) => [k, s.size > 1 ? [...s].sort((x, y) => x - y) : [...s][0]]));
+  };
+  const a = by(accounts);
+  const dev = new Map(apps.map((x) => [x.k, x.d]));
+  const p = [...by(apps)].filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(a.get(dev.get(k))));
+  return { at: now, c, a: Object.fromEntries(a), p: Object.fromEntries(p) };
+}
+
+async function companies(env, now = Date.now()) {
+  if (!env.COMPANIES) return answer({ error: 'no list of companies' }, 404);
+  const had = await env.DB.prepare("SELECT t, v FROM kept WHERE k = 'companies'").first();
+  let v = had?.v;
+  if (!had || now - had.t > FRESH) {
+    try {
+      const got = await env.COMPANIES.batch(COMPANY_SQL.map((q) => env.COMPANIES.prepare(q)));
+      v = JSON.stringify(companyList(...got.map((x) => x.results), now));
+      await env.DB.batch([env.DB.prepare("INSERT INTO kept (k, t, v) VALUES ('companies', ?, ?) ON CONFLICT (k) DO UPDATE SET t = excluded.t, v = excluded.v").bind(now, v)]);
+    } catch (e) {
+      console.error(`logins: companies: ${e.message}`);
+      if (!v) return answer({ error: 'the list of companies did not answer' }, 502);
+    }
+  }
+  // (kept in the person's browser too: the names are there at once the next time, and the page asks again for a copy of over an hour ago)
+  return new Response(v, { headers: { ...HEAD, 'cache-control': 'private, max-age=86400' } });
+}
+
 // ---- The addresses
-const GET = ['/logins.json', '/logins/use.json', '/logins/asks.json'];
+const GET = ['/logins.json', '/logins/use.json', '/logins/asks.json', '/logins/companies.json'];
 const POST = ['/logins/use', '/logins/ask', '/logins/answer'];
 
 export default {
@@ -237,6 +288,7 @@ export default {
       const n = email ? await askCount(env, email, owner).catch((e) => console.error(`logins: topic requests: ${e.message}`)) : null;
       return answer({ owner, ...(Number.isInteger(n) ? { asks: n } : {}) });
     }
+    if (p === '/logins/companies.json') return email ? companies(env) : answer({ error: 'not signed in' }, 403);
     if (p === '/logins/asks.json') return email ? answer(await asks(env, email, owner)) : answer({ error: 'not signed in' }, 403);
     if (!owner) return answer({ error: 'only the owner sees this list' }, 403);
     if (p === '/logins.json') return answer(await list(env));
