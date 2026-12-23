@@ -17,6 +17,9 @@
 //     day, mostly between 12:00 and 17:00 UTC, but for about 1 app in 6 only after the day's check (Instagram on 23 Dec
 //     2026: 44,221 at the check, 2,064,795 more two hours later). Such a day holds a small rest only (play.mjs partOf); when
 //     the installs have come, the day gets them.
+// An app that Google Play does not show in GONE checks in a row, the last time in none of the countries, was removed (Google
+// Play itself has no list of them): it leaves the lists and stays known for good with its last numbers, for its own page and
+// its developer's. It is looked for again once a week, after three months once a month.
 // The check runs at 00:37 UTC (06:07 in India), so the installs between two checks are about one day's installs. A check's
 // day is the UTC date 12 hours before it.
 //
@@ -31,10 +34,12 @@
 // State (gzipped JSON, days up to keepDays): { v, days: [[day, ms of the check, apps asked, apps counted], …], cdays: the
 //   same of the categories, late: the same of the looks at the late apps (asked, whole now), lists: { cc: { d: day, af, an,
 //   am, gf, gn, gm: [appId, …] } }, cats: { cc: { d: day, L: { <category>: [Top free, Top new free] } } }, apps: { appId:
-//   { t, dev, g, c: its category, gm: 1 for a game, ic, rel, upd, s, r, f, cc, in / ci: last day in a chart / in a
-//   category's chart, d: day of the first count, i: [installs added on day d+1, d+2, …], l: day of the latest count, n: that
-//   count, hi / lo / p: see addCount, q: [[index in i, days], …] steps shared over several days } }, top: { d, by, L: { key:
-//   [appId, …] } } the page's lists of the latest day, prev: the same of the day before (for ▲ ▼) }.
+//   { t, dev, acc: its developer's account, g, c: its category, gm: 1 for a game, ic, rel, upd, s, r, f, cc, in / ci: last
+//   day in a chart / in a category's chart, d: day of the first count, i: [installs added on day d+1, d+2, …], l: day of the
+//   latest count, n: that count, hi / lo / p: see addCount, q: [[index in i, days], …] steps shared over several days, x: only
+//   when Google Play does not show it: [ms of the first check without it, checks in a row without it, day of the latest] } },
+//   gone: the same of the removed apps, top: { d, by, L: { key: [appId, …] } } the page's lists of the latest day, prev: the
+//   same of the day before (for ▲ ▼) }.
 // Day = days since 1970 (UTC). A copy per weekday is kept (m/bak/), used when the state is damaged.
 // Titles and developer names are untrusted text: saved as they are, the page escapes them.
 import fs from 'node:fs';
@@ -43,7 +48,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { bunnyStore } from './bunny.mjs';
 import { busy, makeGate, statusOf } from './discover.mjs';
-import { DAY, addCount, dateOf, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, numbersOf, partOf, playPost, trimDays, updating } from './play.mjs';
+import { DAY, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, numbersOf, partOf, playPost, trimDays, updating } from './play.mjs';
 
 export { DAY, addCount, answersOf, dateOf, dayOf, detailsOf, numbersOf, trimDays } from './play.mjs';
 export const LISTS = [
@@ -136,7 +141,10 @@ export const marketCfg = (cfg) => ({
   lateMaxApps: cfg.market?.lateMaxApps ?? 20000,
   lateMinutes: cfg.market?.lateMinutes ?? 15,
   shards: 512, // files of the apps' details (index.json tells the page how many: sh)
+  goneShards: 256, // files of the removed apps by developer's account (rs)
+  goneMax: cfg.market?.goneMax ?? 100000, // removed apps kept, the latest
 });
+const GONE = 3;
 
 // ---- Google Play
 
@@ -171,14 +179,20 @@ export function marketNet({ timeoutMs = 60000, fetch: http = globalThis.fetch } 
     async details(ids, cc) {
       const got = await post('Ws7gDc', '/store/apps/details', cc, ids.map((id) => detailsCall(id)));
       if (!got.size) throw new Error('empty answer');
-      return new Map(ids.map((id, i) => [id, detailsOf(got.get(i + 1))]));
+      return new Map(
+        ids.map((id, i) => {
+          const x = detailsOf(got.get(i + 1));
+          const acc = x && accountOf(got.get(i + 1));
+          return [id, acc ? { ...x, acc } : x];
+        }),
+      );
     },
   };
 }
 
 // ---- The daily check
 
-export const newState = () => ({ v: 1, days: [], cdays: [], lists: {}, cats: {}, apps: {}, top: null, prev: null });
+export const newState = () => ({ v: 1, days: [], cdays: [], lists: {}, cats: {}, apps: {}, gone: {}, top: null, prev: null });
 
 // Is the day's check done (counted at least 90% of the apps it asked for; not while Google was updating the counts, as a
 // check by hand can: the next run then counts the day again)? part: 'days' = all categories, 'cdays' = each category.
@@ -214,11 +228,13 @@ function asker(gate, { gapMs }, minutes) {
   };
   return { ask, over, why };
 }
-// Details of apps -> Map appId -> details (cc: the country that showed it). Each app is asked in the country that showed
-// it last time (first the US), then in up to 2 of the countries whose charts it is in (inCharts(id)).
+// Details of apps -> { found: Map appId -> details (cc: the country that showed it), none: [the apps Google Play did not show
+// in any of the countries asked] }. Each app is asked in the country that showed it last time (first the US), then in up to 2
+// of the countries whose charts it is in (inCharts(id)).
 async function askDetails(ids, inCharts, { net, ask, over, state, cfg, log }) {
   const found = new Map();
-  let todo = ids.map((id) => [id, [...new Set([state.apps[id]?.cc || 'us', 'us', ...(inCharts(id) || [])])].slice(0, 3)]);
+  const unsure = new Set(); // a request about them failed or was not made
+  let todo = ids.map((id) => [id, [...new Set([(state.apps[id] || state.gone?.[id])?.cc || 'us', 'us', ...(inCharts(id) || [])])].slice(0, 3)]);
   for (let round = 0; round < 3 && todo.length && !over(); round++) {
     const by = {};
     for (const [id, ccs] of todo) if (ccs[round]) (by[ccs[round]] ||= []).push(id);
@@ -228,17 +244,21 @@ async function askDetails(ids, inCharts, { net, ask, over, state, cfg, log }) {
       try {
         for (const [id, x] of await ask(() => net.details(l, cc))) if (x) found.set(id, { ...x, cc });
       } catch (e) {
+        for (const id of l) unsure.add(id);
         log(`::warning::Details of ${l.length} apps (${cc}): ${e.message}`);
       }
     }
     todo = todo.filter(([id]) => !found.has(id));
   }
-  return found;
+  return { found, none: over() ? [] : todo.map(([id]) => id).filter((id) => !unsure.has(id)) };
 }
 // Details and counts into the state. kept: the day is counted already, its counts stay.
 function putDetails(state, found, day, cfg, kept = false) {
   for (const [id, { n, ...x }] of found) {
-    const a = (state.apps[id] ||= {});
+    // (a removed app that is back goes on with its old days)
+    const a = (state.apps[id] ||= state.gone?.[id] || {});
+    delete state.gone?.[id];
+    delete a.x;
     Object.assign(a, x);
     if (n != null && !(kept && a.l === day)) {
       addCount(a, day, n);
@@ -246,12 +266,55 @@ function putDetails(state, found, day, cfg, kept = false) {
     }
   }
 }
+// Apps Google Play did not show in a check (those of today's charts are there, whatever the answer).
+function putMissing(state, none, day, now) {
+  for (const id of none) {
+    const a = state.apps[id];
+    if (a?.l != null && a.x?.[2] !== day) a.x = [a.x?.[0] ?? now, (a.x?.[1] ?? 0) + 1, day];
+  }
+}
+// Those missing in GONE checks: looked for in every country, then they are removed apps. Those removed before: looked for
+// again now and then. Cut short: the next day does it.
+async function removed({ net, ask, over, state, cfg, log }, day) {
+  state.gone ||= {};
+  const parts = (ids) => Array.from({ length: Math.ceil(ids.length / cfg.perRequest) }, (_, i) => ids.slice(i * cfg.perRequest, (i + 1) * cfg.perRequest));
+  let left = Object.keys(state.apps).filter((id) => state.apps[id].x?.[1] >= GONE);
+  const found = new Map();
+  for (const cc of cfg.countries)
+    for (const l of parts(left.filter((id) => !found.has(id)))) {
+      if (over()) return 0;
+      try {
+        for (const [id, x] of await ask(() => net.details(l, cc))) if (x) found.set(id, { ...x, cc });
+      } catch (e) {
+        log(`::warning::Missing apps (${cc}): ${e.message}`);
+        return 0;
+      }
+    }
+  putDetails(state, found, day, cfg);
+  left = left.filter((id) => !found.has(id));
+  for (const id of left) {
+    const a = state.apps[id];
+    delete a.in;
+    delete a.ci;
+    trimDays(a, 90);
+    state.gone[id] = a;
+    delete state.apps[id];
+  }
+  const old = Object.keys(state.gone).filter((id) => day - state.gone[id].x[2] >= (day - dayOf(state.gone[id].x[0]) < 90 ? 7 : 30));
+  const again = await askDetails(old, () => [], { net, ask, over, state, cfg, log });
+  // (back, but in no chart: not followed)
+  for (const id of again.found.keys()) delete state.gone[id];
+  for (const id of again.none) state.gone[id].x[2] = day;
+  const all = Object.entries(state.gone);
+  if (all.length > cfg.goneMax) state.gone = Object.fromEntries(all.sort((a, b) => b[1].x[0] - a[1].x[0]).slice(0, cfg.goneMax));
+  return left.length;
+}
 // Days since the app was last in a chart of all categories (in), or of its category (ci).
 const since = (a, k, day) => day - (a?.[k] ?? -Infinity);
 // Apps that left every chart followDays (a category's chart: catFollowDays) ago, or that Google Play never showed, are
-// forgotten.
+// forgotten (not while they are missing: x).
 function forget(state, day, cfg) {
-  for (const [id, a] of Object.entries(state.apps)) if (a.l == null || (since(a, 'in', day) > cfg.followDays && since(a, 'ci', day) > cfg.catFollowDays)) delete state.apps[id];
+  for (const [id, a] of Object.entries(state.apps)) if (a.l == null || (!a.x && since(a, 'in', day) > cfg.followDays && since(a, 'ci', day) > cfg.catFollowDays)) delete state.apps[id];
 }
 const addDay = (list, row, keep) => [...(list || []).filter(([d]) => d !== row[0]), row].sort((a, b) => a[0] - b[0]).slice(-keep);
 
@@ -292,7 +355,7 @@ export async function checkMarket({ net, gate, state, cfg, now = Date.now(), log
     .sort((a, b) => state.apps[b].in - state.apps[a].in || state.apps[b].n - state.apps[a].n)
     .slice(0, Math.max(0, cfg.maxApps - where.size));
   const all = [...where.keys(), ...follow];
-  const found = await askDetails(all, (id) => where.get(id), { net, ask, over, state, cfg, log });
+  const { found, none } = await askDetails(all, (id) => where.get(id), { net, ask, over, state, cfg, log });
   const counted = [...found.values()].filter((x) => x.n != null).length;
   if (counted < all.length / 2) throw Object.assign(new Error(`install counts of only ${counted} of ${all.length} apps${why()}`), { status: gate.stop ? 429 : undefined });
 
@@ -301,6 +364,7 @@ export async function checkMarket({ net, gate, state, cfg, now = Date.now(), log
   const kept = doneDay(state, day);
   for (const cc of ok) state.lists[cc] = { d: day, ...lists[cc] };
   putDetails(state, found, day, cfg, kept);
+  putMissing(state, none.filter((id) => !where.has(id)), day, now);
   for (const id of where.keys()) if (state.apps[id]) state.apps[id].in = day;
   forget(state, day, cfg);
   state.days = addDay(state.days, [day, now, all.length, counted], cfg.keepDays);
@@ -345,22 +409,25 @@ export async function checkCategories({ net, gate, state, cfg, now = Date.now(),
           x.p = Math.min(x.p, i);
           x.in.add(cc);
         });
-  const follow = Object.keys(state.apps).filter((id) => !where.has(id) && since(state.apps[id], 'ci', day) <= cfg.catFollowDays);
+  // (and those missing that part one does not ask for)
+  const follow = Object.keys(state.apps).filter((id) => !where.has(id) && (since(state.apps[id], 'ci', day) <= cfg.catFollowDays || state.apps[id].x));
   const all = [...[...where.keys()].sort((a, b) => where.get(a).p - where.get(b).p), ...follow].slice(0, cfg.catMaxApps);
   // not asked again: apps that part one counted, or an earlier run of this part, in this day's check
   const did = (part) => (state[part] || []).some(([d, t]) => d === day && !updating(t));
   const [one, two] = [did('days'), did('cdays')];
-  const has = (a) => a?.l === day && (two || (one && since(a, 'in', day) <= cfg.followDays));
-  const found = await askDetails(all.filter((id) => !has(state.apps[id])), (id) => where.get(id)?.in, { net, ask, over, state, cfg, log });
+  const has = (a) => (a?.l === day && (two || (one && since(a, 'in', day) <= cfg.followDays))) || a?.x?.[2] === day;
+  const { found, none } = await askDetails(all.filter((id) => !has(state.apps[id])), (id) => where.get(id)?.in, { net, ask, over, state, cfg, log });
 
   // 3. save
   state.cats = { ...state.cats, ...lists };
   putDetails(state, found, day, cfg);
+  putMissing(state, none.filter((id) => !where.has(id)), day, now);
   for (const id of where.keys()) if (state.apps[id]) state.apps[id].ci = day;
+  const gone = await removed({ net, ask, over, state, cfg, log }, day);
   forget(state, day, cfg);
   const got = all.filter((id) => state.apps[id]?.l === day).length;
   state.cdays = addDay(state.cdays, [day, now, all.length, got], cfg.keepDays);
-  return { day, asked: all.length, got, failed, why: why() };
+  return { day, asked: all.length, got, failed, gone, why: why() };
 }
 
 // Part three: the late apps, those that should have the most installs first.
@@ -382,7 +449,7 @@ export async function checkLate({ net, gate, state, cfg, now = Date.now(), log =
   const day = dayOf(now);
   const { ask, over, why } = asker(gate, cfg, cfg.lateMinutes);
   const late = lateApps(state, day).slice(0, cfg.lateMaxApps);
-  const found = await askDetails(late, () => [], { net, ask, over, state, cfg, log });
+  const { found } = await askDetails(late, () => [], { net, ask, over, state, cfg, log });
   let got = 0;
   for (const [id, { n }] of found) {
     const a = n == null ? null : lateCount(state.apps[id], day, n);
@@ -484,9 +551,11 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
   const G = geo;
   const lists = Object.fromEntries(cfg.countries.filter((cc) => state.lists[cc]).map((cc) => [cc, state.lists[cc]]));
   const ccs = Object.keys(lists);
-  const all = Object.keys(state.apps);
-  const known = (list) => (list || []).filter((id) => state.apps[id]);
-  const N = new Map(all.map((id) => [id, numbersOf(state.apps[id], today)]));
+  // the apps of the lists, and those missing or removed (only for their own pages and their developers')
+  const all = Object.keys(state.apps).filter((id) => !state.apps[id].x);
+  const lost = Object.entries({ ...state.gone, ...state.apps }).filter(([, a]) => a.x);
+  const known = (list) => (list || []).filter((id) => state.apps[id] && !state.apps[id].x);
+  const N = new Map([...all.map((id) => [id, numbersOf(state.apps[id], today)]), ...lost.map(([id, a]) => [id, numbersOf(a, a.l)])]);
   // daily numbers are in: for the apps of the charts of all categories, and for the other apps (a category's charts only)
   const daily = (ids) => ids.length > 0 && ids.filter((id) => N.get(id).d != null && !N.get(id).e).length >= 0.3 * ids.length;
   const ready = daily(all.filter((id) => state.apps[id].in != null));
@@ -538,8 +607,7 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
   const bp = (id, cc) => Math.round((shareOf(id)[cc] || 0) * 1e4);
   const here = (cc) => (id) => (inst(id) < 0 ? -1 : inst(id) * (shareOf(id)[cc] || 0));
   // an app's fields for the page
-  const base = (id) => {
-    const a = state.apps[id];
+  const base = (id, a = state.apps[id]) => {
     const x = N.get(id);
     return {
       id,
@@ -656,9 +724,19 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
       ...(m.has(id) ? { M: ranksStr(m.get(id)) } : {}),
       ...(mine.length ? { G: mine.map((c) => [c.k + '-' + c.slug, ranksStr(c.F.get(id)), ranksStr(c.N.get(id))]) } : {}),
       ...(sh.length ? { S: sh.map(([c2, s2]) => c2 + s2).join(' ') } : {}),
+      ...(a.acc ? { acc: a.acc } : {}),
       ...historyOf(a),
     };
   }
+  // ---- the missing and the removed apps: their details, and one file per part of the developers' accounts
+  const accs = Array.from({ length: cfg.goneShards }, () => ({}));
+  for (const [id, a] of lost) {
+    const x = { ...base(id, a), ...(a.acc ? { acc: a.acc } : {}), gone: { at: a.x[0], ...(state.gone?.[id] ? { sure: 1 } : {}) } };
+    const s = shardOf(id, cfg.shards);
+    (shard.get(s) || shard.set(s, {}).get(s))[id] = { ...x, k: kindOf(a), ...historyOf(a) };
+    if (a.acc) (accs[parseInt(shardOf(a.acc, cfg.goneShards), 16)][a.acc] ||= []).push(x);
+  }
+  accs.forEach((o, i) => files.set(`r/${i.toString(16).padStart(2, '0')}.json`, o));
 
   // ---- ▲ ▼ against the lists of the day before; for Trending only when both are in the same order (by: daily installs,
   // or the charts before there are daily installs)
@@ -702,6 +780,7 @@ export function buildMarket(state, cfg, geo, { version = String(Date.now()) } = 
     cs: ccs.sort((x, y) => (G.M[y] || 0) - (G.M[x] || 0)),
     n: count,
     sh: cfg.shards,
+    rs: cfg.goneShards,
     ...(state.late?.length ? { late: state.late.at(-1)[1] } : {}), // ms of the latest look at the late apps
     ...(cday != null ? { cat: state.cdays.at(-1)[1], cd: dateOf(cday), cdays: state.cdays.length, cby: corder, nd: Object.fromEntries(['a', 'g'].map((k) => [k, sumDaily(all.filter((id) => kindOf(state.apps[id]) === k))])), cats } : {}),
   });
@@ -823,7 +902,7 @@ if (isMain) {
     const gate = makeGate({ n: 1, gapMs: M.gapMs, pauses: 2, pauseMs: 60e3 });
     try {
       const r = await check({ net: marketNet(), gate, state, cfg: M, now: t0 });
-      console.log(`${name}, check of ${dateOf(r.day)}: ${r.got} of ${r.asked} apps counted, ${gate.req} requests in ${Math.round((Date.now() - t) / 1000)} s${r.failed.length ? `, no charts from ${r.failed.join(' ')}` : ''}${gate.paused ? `, ${gate.paused} pauses` : ''}.`);
+      console.log(`${name}, check of ${dateOf(r.day)}: ${r.got} of ${r.asked} apps counted, ${gate.req} requests in ${Math.round((Date.now() - t) / 1000)} s${r.gone ? `, ${r.gone} apps removed from Google Play` : ''}${r.failed.length ? `, no charts from ${r.failed.join(' ')}` : ''}${gate.paused ? `, ${gate.paused} pauses` : ''}.`);
       if (r.why) console.log(`::warning::${name}: cut short${r.why}. The next run goes on with the rest.`);
       return true;
     } catch (e) {

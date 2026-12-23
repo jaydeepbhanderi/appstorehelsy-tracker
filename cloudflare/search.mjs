@@ -7,30 +7,46 @@
 //                         each of four big countries together) or in one country: { q, cc, at: ms when Google was asked, ccs:
 //                         [countries asked], apps: [row(), with p: its places "us3 in1"], sug: [searches Google suggests],
 //                         old: 1 = Google does not answer now, this is an older list, no: [countries that did not answer] }
-//   GET /search/dev.json?id=<account>      all apps of a developer's account: { id, name, at, apps: [row()], old }
+//   GET /search/dev.json?id=<account>      all apps of a developer's account: { id, name, at, since: first day of the record
+//                         below for this account, apps: [row()], gone: [row() of its apps that left Google Play, the latest
+//                         first], old }
 //   GET /search/dev.json?app=<app id>      the same for the account an app belongs to
 //   GET /search/app.json?id=<app id>       one app: { at, app: row(), h: { since, d0, v: [installs added per day], q: [[index,
-//                         days]] steps shared over several days }, ls: its store listing (listingOf in play.mjs) }
+//                         days]] steps shared over several days }, ls: its store listing (listingOf in play.mjs; of an app that
+//                         left Google Play the last one read, with at: ms when; null: none was read) }
 //   Errors: { error: a word of ERR }, with its status.
 //
 // Nothing here says who searched for what: the lists are kept under their words alone, and the program's log has no words.
 //
 // The timer (every 5 minutes) counts the followed apps once a night (from 00:30 UTC, 06:00 in India: Google has added the
 // installs of the day for 9 apps in 10 by then; the others are asked for again every LATE hours until 12:00), up to PER_RUN
-// a run, and removes old lists and the apps nobody's search has shown for FOLLOW days. Its last results are in the table meta.
+// a run, and removes old lists. Its last results are in the table meta.
+//
+// The record of removed apps. Google Play has no list of them, so the panel keeps its own: no app the program ever saw is
+// forgotten. One that Google Play does not show any more (gone) is looked for again the next nights: missing in GONE checks in
+// a row, the last time in all COUNTRIES, it counts as removed. It can come back: looked for once a week (after three months
+// once a month). An app no list has shown for FOLLOW days is counted once a month only. To know all apps of the developers that
+// matter here, the timer reads the accounts of all apps in the panel's topics (TOPICS) by itself, each one once a week.
 //
 // Set when it is deployed (deploy.py): TEAM, AUD, HOST (see logins.mjs) and DB, the tables:
-//   lists { k: "q|<cc|ww>|<words>", "d|<account>" or "a|<app id>", t: ms when Google was asked, v: JSON }
-//   apps  { id, seen: ms when a list last had it, due: ms of its next count, v: JSON, details + history (play.mjs addCount) }
+//   lists { k: "q|<cc|ww>|<words>", "d|<account>" or "i|<app id>", t: ms when Google was asked, v: JSON }
+//   apps  { id, seen: ms when a list last had it, due: ms of its next count, v: JSON, details + history (play.mjs addCount) +
+//         acc: its account, cc: the country that showed it, and when Google Play does not show it: gone: ms of the first check
+//         without it, miss: checks in a row without it (one a day), mt: ms of the latest of them }
 //   meta  { k, v: JSON }
 import { signedIn } from './logins.mjs';
-import { APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
+import { APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
 const FRESH = DAY; // a list is asked for again after 24 hours
 const KEEP = 3 * DAY; // an older one stays this long, for when Google Play does not answer
-const FOLLOW = 60; // days an app is counted after a list last had it
+const KEEP_APP = 60 * DAY; // the same for an app's page and an account
+const FOLLOW = 60; // days an app is counted every night after a list last had it
+const GONE = 3; // checks in a row without an app, a day apart: removed
 const HISTORY = 365; // days of an app's daily installs kept
+const MAX_APPS = 400000; // more: those no list has shown for the longest time are forgotten (never the removed ones)
+const TOPICS = 'https://raw.githubusercontent.com/jaydeepbhanderi/appstorehelsy-tracker/main/data/apps.json';
+const READ = 8; // accounts of them a run
 const PER_RUN = 1000;
 const PER_HOUR = 400; // new lists an hour at most, all people together
 const PAUSE = 5 * 60e3; // after Google asked to slow down
@@ -58,7 +74,12 @@ const NIGHT = HOUR / 2;
 const LATE = 3 * HOUR;
 const night = (t) => t % DAY >= NIGHT && t % DAY < DAY / 2;
 export const dueAfter = (t) => Math.floor((t - NIGHT) / DAY) * DAY + DAY + NIGHT;
-const dueOf = (a, now) => (night(now) && night(now + LATE) && isLate(a) ? now + LATE : dueAfter(now));
+// (seen: when a list last had it; the longer waits: the record of removed apps, above)
+const dueOf = (a, now, seen = now) => {
+  if (a.miss >= GONE) return now + (now - a.gone < 90 * DAY ? 7 : 30) * DAY;
+  if (!a.miss && now - seen > FOLLOW * DAY) return now + 30 * DAY;
+  return !a.miss && night(now) && night(now + LATE) && isLate(a) ? now + LATE : dueAfter(now);
+};
 
 // ---- Google Play. One try more when a request fails; when Google asks to slow down, nothing is asked for some minutes.
 function google(env, now) {
@@ -100,6 +121,8 @@ async function details(ask, want, fields = FIELDS, each = null) {
     await Promise.all(
       jobs.map(async ([cc, l]) => {
         const got = await ask('Ws7gDc', '/store/apps/details', cc, l.map((id) => detailsCall(id, fields)));
+        // (an answer about no app at all is trouble at Google, not the news that all of them are gone)
+        if (!got.size) throw fail('google', 'empty answer');
         l.forEach((id, i) => {
           const d = got.get(i + 1);
           const x = d && detailsOf(d);
@@ -113,12 +136,23 @@ async function details(ask, want, fields = FIELDS, each = null) {
   }
   return out;
 }
+// The countries an app is asked for in: the one that showed it, then the big ones.
+const asks = (a) => [...new Set([a?.cc || 'us', ...WORLD])].slice(0, 3);
+// The same for the apps those three do not show, in all the panel's countries (4 at a time).
+async function anywhere(ask, ids) {
+  const out = new Map();
+  for (let i = 0; i < COUNTRIES.length && ids.length; i += 4) {
+    for (const m of await Promise.all(COUNTRIES.slice(i, i + 4).map((c) => details(ask, ids.map((id) => [id, [c]]))))) for (const [id, x] of m) if (!out.has(id)) out.set(id, x);
+    ids = ids.filter((id) => !out.has(id));
+  }
+  return out;
+}
 
 // ---- The tables
-async function readApps(env, ids) {
-  const r = await env.DB.prepare('SELECT id, v FROM apps WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all();
-  return new Map(r.results.map((x) => [x.id, JSON.parse(x.v)]));
-}
+const parsed = (r) => new Map(r.results.map((x) => [x.id, JSON.parse(x.v)]));
+const readApps = async (env, ids) => parsed(await env.DB.prepare('SELECT id, v FROM apps WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all());
+// All apps known of an account, those there now and those that left Google Play.
+const ofAccount = async (env, id) => parsed(await env.DB.prepare("SELECT id, v FROM apps WHERE json_extract(v, '$.acc') = ? ORDER BY seen DESC, id").bind(id).all());
 // rows: [[id, seen, due, app], ...], 200 in a statement (a value can have 2 MB)
 function putApps(env, rows) {
   const add = env.DB.prepare(
@@ -133,7 +167,7 @@ const putList = (env, k, t, v) => env.DB.prepare('INSERT INTO lists (k, t, v) VA
 // latest count); after that one only a late app's count changes the day.
 export function countApp(a, { n, ...x }, now) {
   Object.assign(a, x);
-  delete a.miss;
+  for (const k of ['miss', 'gone', 'mt']) delete a[k];
   if (n == null) return a;
   a.m = n;
   const day = dayOf(now);
@@ -145,10 +179,13 @@ export function countApp(a, { n, ...x }, now) {
   }
   return a;
 }
+// A known app that Google Play did not show now -> the app with it (one check a day counts).
+const missed = (a, now) => (now - (a.mt ?? 0) < 20 * HOUR ? a : { ...a, miss: (a.miss || 0) + 1, gone: a.gone ?? now, mt: now });
 // An app for the page: n = total installs, d / e / w / gr = its daily numbers (numbersOf in play.mjs; e: 1 = estimate), ro: 0 =
-// doubtful release date, f: 1 = in-app purchases, 2 = ads.
+// doubtful release date, f: 1 = in-app purchases, 2 = ads, gone: { at: ms of the first check without it, sure: 1 = removed },
+// then the numbers are its last ones.
 export function row(id, a, today) {
-  const x = numbersOf(a, today);
+  const x = numbersOf(a, a.gone ? a.l ?? today : today);
   return {
     id,
     t: a.t,
@@ -167,11 +204,13 @@ export function row(id, a, today) {
     ...(a.upd ? { upd: a.upd } : {}),
     ...(a.s ? { s: a.s, r: a.r } : {}),
     ...(a.f ? { f: a.f } : {}),
+    ...(a.gone ? { gone: { at: a.gone, ...(a.miss >= GONE ? { sure: 1 } : {}) } } : {}),
   };
 }
 
 // A list: the kept one while it is fresh, else asked from Google Play and kept; an older one when that does not work.
-// make(ask) -> { v: what is kept, found: Map id -> the details of its apps (they are saved, and followed from now on) }.
+// make(ask, the older one: { t, v }) -> { v: what is kept, found: Map id -> the details of its apps (they are saved, and
+// followed from now on), lost: [[id, app], ...] known apps that Google Play does not show }.
 // -> { t: ms when Google was asked, v, apps: Map id -> app when it was asked just now, old: 1 = an older list }
 async function listed(env, ctx, k, now, make) {
   const had = await env.DB.prepare('SELECT t, v FROM lists WHERE k = ?').bind(k).first();
@@ -181,12 +220,12 @@ async function listed(env, ctx, k, now, make) {
   const { ask, st } = google(env, now);
   try {
     await free(env, now);
-    const { v, found } = await make(ask);
-    const apps = await readApps(env, [...found.keys()]);
-    const rows = [...found].map(([id, x]) => {
-      const a = countApp(apps.get(id) || {}, x, now);
-      return [id, now, dueOf(a, now), a];
-    });
+    const { v, found, lost = [] } = await make(ask, had && { t: had.t, v: JSON.parse(had.v) });
+    const rows = await counted(env, found, now);
+    for (const [id, x] of lost) {
+      const a = missed(x, now);
+      rows.push([id, 0, dueOf(a, now), a]);
+    }
     const save = env.DB.batch([putList(env, k, now, v), ...putApps(env, rows), meta(env, 'live', { t: now, ms: Date.now() - t, asked: st.n, apps: rows.length })]);
     // (the answer does not wait for the tables)
     ctx.waitUntil(save.catch((e) => console.error(`search: not saved: ${e.message}`)));
@@ -197,15 +236,21 @@ async function listed(env, ctx, k, now, make) {
     throw e;
   }
 }
-// The apps of a list from the table, with their latest counts. Shown again: they stay followed.
+// Details just read into the table's apps -> rows for putApps
+async function counted(env, found, now) {
+  const apps = await readApps(env, [...found.keys()]);
+  return [...found].map(([id, x]) => {
+    const a = countApp(apps.get(id) || {}, x, now);
+    return [id, now, dueOf(a, now), a];
+  });
+}
+// Shown again: these apps stay followed (one that was counted once a month: from the next night on).
+const seen = (env, ids, now) =>
+  env.DB.prepare("UPDATE apps SET due = CASE WHEN seen < ? AND json_extract(v, '$.miss') IS NULL THEN min(due, ?) ELSE due END, seen = ? WHERE id IN (SELECT value FROM json_each(?)) AND seen < ?").bind(now - FOLLOW * DAY, dueAfter(now), now, JSON.stringify(ids), now - 12 * HOUR);
+// The apps of a list from the table, with their latest counts.
 async function known(env, ctx, ids, L, now) {
   if (L.apps) return L.apps;
-  ctx.waitUntil(
-    env.DB.prepare('UPDATE apps SET seen = ? WHERE id IN (SELECT value FROM json_each(?)) AND seen < ?')
-      .bind(now, JSON.stringify(ids), now - 12 * HOUR)
-      .run()
-      .catch(() => {}),
-  );
+  ctx.waitUntil(seen(env, ids, now).run().catch(() => {}));
   return readApps(env, ids);
 }
 
@@ -236,6 +281,7 @@ async function search(env, ctx, q, cc, now) {
 }
 
 async function account(env, ctx, id, now) {
+  const before = await ofAccount(env, id);
   const L = await listed(env, ctx, `d|${id}`, now, async (ask) => {
     // Google shows an account's list in two ways, by its number and by its name, and in each country only the apps offered
     // there: together they are (nearly) all of them.
@@ -248,28 +294,45 @@ async function account(env, ctx, id, now) {
     };
     const one = await details(ask, [...where(await lists(accountCall(id)))]);
     for (const [x, d] of one) if (d.acc !== id) one.delete(x);
-    if (!one.size) throw fail('none');
-    const names = [...one.values()].map((d) => d.dev);
+    const names = [...(one.size ? one : before).values()].map((d) => d.dev);
+    if (!names.length) throw fail('none');
     const name = [...new Set(names)].sort((x, y) => names.filter((n) => n === y).length - names.filter((n) => n === x).length)[0];
     const more = where((await lists(nameCall(name))).filter(([x]) => !one.has(x)));
     // (another account can have the same name)
     for (const [x, d] of await details(ask, [...more])) if (d.acc === id) one.set(x, d);
-    return { found: one, v: { n: name, a: [...one.keys()] } };
+    // Its apps known from before that are in none of these lists: asked for one by one. Google Play shows them (a list has not
+    // always all apps), or they belong to another account now, or they are gone.
+    const rest = [...before].filter(([x]) => !one.has(x));
+    const found = new Map([...one, ...(await details(ask, rest.map(([x, a]) => [x, asks(a)])))]);
+    return { found, lost: rest.filter(([x]) => !found.has(x)), v: { n: name, a: [...found].filter(([, d]) => d.acc === id).map(([x]) => x) } };
   });
-  const apps = await known(env, ctx, L.v.a, L, now);
+  if (!L.apps) ctx.waitUntil(seen(env, L.v.a, now).run().catch(() => {}));
+  const own = [...new Map([...before, ...(L.apps || [])])].filter(([, a]) => a.acc === id);
   const today = dayOf(now);
-  return { id, name: L.v.n, at: L.t, ...(L.old ? { old: 1 } : {}), apps: L.v.a.filter((x) => apps.has(x)).map((x) => row(x, apps.get(x), today)) };
+  const place = new Map(L.v.a.map((x, i) => [x, i]));
+  // (a count belongs to the day before it, see dayOf: the record began a day later than its first day)
+  const days = own.map(([, a]) => (a.d0 ?? a.d) + 1).filter(Number.isFinite);
+  return {
+    id,
+    name: L.v.n,
+    at: L.t,
+    since: dateOf(Math.min(...days, Math.floor(now / DAY))),
+    ...(L.old ? { old: 1 } : {}),
+    apps: own.filter(([, a]) => !a.gone).sort((x, y) => (place.get(x[0]) ?? 1e9) - (place.get(y[0]) ?? 1e9)).map(([x, a]) => row(x, a, today)),
+    gone: own.filter(([, a]) => a.gone).sort((x, y) => y[1].gone - x[1].gone).map(([x, a]) => row(x, a, today)),
+  };
 }
 
 // One app with its store listing. An app no list had yet is looked for in the big countries, and followed from now on.
 async function one(env, ctx, id, now) {
   const had = (await readApps(env, [id])).get(id);
-  const L = await listed(env, ctx, `a|${id}`, now, async (ask) => {
+  const L = await listed(env, ctx, `i|${id}`, now, async (ask, old) => {
     let ls = null;
-    const ccs = [...new Set([had?.cc || 'us', ...WORLD])].slice(0, 3);
-    const found = await details(ask, [[id, ccs]], [...FIELDS, ...LISTING], (_, d) => (ls = listingOf(d)));
-    if (!found.size) throw fail('none');
-    return { found, v: ls };
+    const found = await details(ask, [[id, asks(had)]], [...FIELDS, ...LISTING], (_, d) => (ls = listingOf(d)));
+    if (found.size) return { found, v: ls };
+    if (!had) throw fail('none');
+    // not on Google Play any more: what is known of it stays
+    return { found, lost: [[id, had]], v: old?.v ? { ...old.v, at: old.v.at ?? old.t } : null };
   });
   const a = (await known(env, ctx, [id], L, now)).get(id);
   if (!a) throw fail('none');
@@ -281,7 +344,7 @@ async function accountById(env, id, now) {
   if (had?.acc) return had.acc;
   await free(env, now);
   const { ask } = google(env, now);
-  const x = (await details(ask, [[id, WORLD.slice(0, 3)]])).get(id);
+  const x = (await details(ask, [[id, asks()]])).get(id);
   if (!x?.acc) throw fail('none');
   return x.acc;
 }
@@ -316,39 +379,86 @@ export async function count(env, now) {
   if (!night(now)) return { skip: 1 };
   const busy = await env.DB.prepare("SELECT v FROM meta WHERE k = 'busy'").first('v');
   if (+busy > now) return { busy: 1 };
-  const r = await env.DB.prepare('SELECT id, v FROM apps WHERE due <= ? AND seen > ? ORDER BY due, seen DESC LIMIT ?').bind(now, now - FOLLOW * DAY, PER_RUN).all();
+  const r = await env.DB.prepare('SELECT id, seen, v FROM apps WHERE due <= ? ORDER BY due, seen DESC LIMIT ?').bind(now, PER_RUN).all();
   if (!r.results.length) return { n: 0 };
   const { ask, st } = google(env, now);
-  const apps = new Map(r.results.map((x) => [x.id, JSON.parse(x.v)]));
-  const L = [...apps];
-  const out = { n: L.length, got: 0 };
+  const L = r.results.map((x) => [x.id, JSON.parse(x.v), x.seen]);
+  const out = { n: L.length, got: 0, gone: 0 };
   // 500 apps at a time (5 requests), each part saved on its own
   for (let i = 0; i < L.length; i += 500) {
     const part = L.slice(i, i + 500);
     let found;
     try {
-      found = await details(ask, part.map(([id, a]) => [id, [...new Set([a.cc || 'us', 'us', 'in'])]]));
+      found = await details(ask, part.map(([id, a]) => [id, asks(a)]));
+      // about to count as removed: looked for everywhere first
+      const last = part.filter(([id, a]) => !found.has(id) && a.miss === GONE - 1).map(([id]) => id);
+      for (const [id, x] of await anywhere(ask, last)) found.set(id, x);
+      const there = part.filter(([, a]) => !a.miss);
+      if (there.length > 20 && there.filter(([id]) => found.has(id)).length < there.length / 2) throw new Error(`only ${found.size} of ${part.length} apps`);
     } catch (e) {
       out.err = e.message;
       break;
     }
-    // Google Play does not show an app any more: tried a week long, then forgotten
-    const gone = [];
-    const rows = [];
-    for (const [id, a] of part) {
-      if (found.has(id)) {
-        const b = countApp(a, found.get(id), now);
-        rows.push([id, 0, dueOf(b, now), b]);
-      } else if ((a.miss || 0) >= 6) gone.push(id);
-      else rows.push([id, 0, dueAfter(now), { ...a, miss: (a.miss || 0) + 1 }]);
-    }
+    const rows = part.map(([id, a, t]) => {
+      const b = found.has(id) ? countApp(a, found.get(id), now) : missed(a, now);
+      if (b.miss === GONE && a.miss !== GONE) out.gone++;
+      return [id, 0, dueOf(b, now, t), b];
+    });
     out.got += found.size;
-    await env.DB.batch([...putApps(env, rows), ...(gone.length ? [env.DB.prepare('DELETE FROM apps WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(gone))] : [])]);
+    await env.DB.batch(putApps(env, rows));
   }
   return { ...out, asked: st.n };
 }
 async function clean(env, now) {
-  await env.DB.batch([env.DB.prepare('DELETE FROM lists WHERE t < ?').bind(now - KEEP), env.DB.prepare('DELETE FROM apps WHERE seen < ?').bind(now - FOLLOW * DAY)]);
+  const lasting = "json_extract(apps.v, '$.gone') IS NOT NULL";
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM lists WHERE t < ? AND k LIKE 'q|%'").bind(now - KEEP),
+    // (the last listing of a removed app stays)
+    env.DB.prepare(`DELETE FROM lists WHERE t < ? AND NOT EXISTS (SELECT 1 FROM apps WHERE apps.id = substr(lists.k, 3) AND ${lasting})`).bind(now - KEEP_APP),
+    env.DB.prepare(`DELETE FROM apps WHERE id IN (SELECT id FROM apps WHERE NOT (${lasting}) ORDER BY seen LIMIT max(0, (SELECT COUNT(*) FROM apps) - ?))`).bind(MAX_APPS),
+  ]);
+}
+// The apps of the panel's topics, read once a day: followed like the apps of a search. Their accounts go to the table meta.
+async function topics(env, now) {
+  const last = JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'topics'").first('v')) || 'null');
+  if (last && now - last.t < (last.err ? HOUR : DAY)) return;
+  const res = { t: now };
+  try {
+    const r = await fetch(TOPICS, { signal: AbortSignal.timeout(20e3) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const ids = Object.entries(await r.json()).filter(([id, a]) => APP.test(id) && !a?.missAt).map(([id]) => id);
+    const list = JSON.stringify(ids);
+    const had = new Set((await env.DB.prepare('SELECT id FROM apps WHERE id IN (SELECT value FROM json_each(?))').bind(list).all()).results.map((x) => x.id));
+    const { ask } = google(env, now);
+    const rows = await counted(env, await details(ask, ids.filter((id) => !had.has(id)).map((id) => [id, asks()])), now);
+    await env.DB.batch([...putApps(env, rows), seen(env, ids, now)]);
+    const accs = (await env.DB.prepare("SELECT DISTINCT json_extract(v, '$.acc') AS acc FROM apps WHERE id IN (SELECT value FROM json_each(?))").bind(list).all()).results.map((x) => x.acc).filter(Boolean);
+    await meta(env, 'accounts', accs).run();
+    Object.assign(res, { apps: ids.length, added: rows.length, accounts: accs.length });
+  } catch (e) {
+    res.err = e.message;
+  }
+  await meta(env, 'topics', res).run();
+}
+// Those of these accounts that were not read for a week, READ of them (any: one that fails does not hold up the others).
+async function accounts(env, now) {
+  const r = await env.DB.prepare("SELECT j.value AS id FROM json_each((SELECT v FROM meta WHERE k = 'accounts')) AS j LEFT JOIN lists ON lists.k = 'd|' || j.value WHERE lists.t IS NULL OR lists.t < ? ORDER BY lists.t IS NOT NULL, random() LIMIT ?")
+    .bind(now - 7 * DAY, READ)
+    .all();
+  if (!r.results.length) return;
+  const res = { t: now, n: 0 };
+  const later = [];
+  for (const { id } of r.results) {
+    try {
+      await account(env, { waitUntil: (p) => later.push(p) }, id, now);
+      res.n++;
+    } catch (e) {
+      res.err = `${e.code || ''} ${e.message}`.trim();
+      if (['busy', 'many'].includes(e.code)) break;
+    }
+  }
+  await Promise.all(later);
+  await meta(env, 'read', res).run();
 }
 // Once a day a small search of its own: the table meta tells whether Google Play answers this program.
 async function trial(env, now) {
@@ -380,7 +490,10 @@ export default {
     await trial(env, now);
     const r = await count(env, now);
     if (r.n || r.err) await meta(env, 'count', { t: now, ...r }).run();
-    if (new Date(now).getUTCMinutes() < 5) await clean(env, now);
     if (r.err) throw new Error(`counting: ${r.err}`);
+    if (r.busy) return;
+    if (new Date(now).getUTCMinutes() < 5) await clean(env, now);
+    await topics(env, now);
+    await accounts(env, now);
   },
 };

@@ -645,14 +645,39 @@ for (const [id, f] of Object.entries(files)) fs.writeFileSync(path.join(site, 't
 // Files of topics that were switched off or renamed go away (upload.mjs sends the files of site/t that changed).
 for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') && !files[f.slice(0, -5)]) fs.rmSync(path.join(site, 't', f));
 
-// ---- site/x.json: the daily installs of every app of the daily topics in one small file, for the page's Search (it finds
-// apps on Google Play itself; the ones followed here already have an exact number): { t: [topic ids], a: { <appId>:
-// [installs a day, index of its topic] } }
+// ---- site/x.json: what the page's Search needs of the daily topics, in one small file (it finds apps on Google Play itself):
+// { t: [topic ids], a: { <appId>: [installs a day, index of its topic] } the exact daily installs of the apps followed here,
+// g: [the topics' apps that Google Play does not show any more, for the page of their developer's account: { id, t, dev, acc: the
+// account's number when it is known, img: its icon here, g: category, n: total installs, d: its last known installs a day, rel, ro: 0 =
+// doubtful release date, upd, s, r, f: 1 = in-app purchases + 2 = ads, gone: { at: ms of the first check without it, sure: 1 =
+// removed }, k: index of its topic }] }
 {
   const t = allTopics.filter((T) => isDaily(T)).map((T) => T.id);
   const a = {};
-  for (const [i, id] of t.entries()) for (const x of files[id]?.apps || []) if (x.d1 != null && !x.gone && hIds.has(x.id)) a[x.id] ??= [x.d1, i];
-  fs.writeFileSync(path.join(site, 'x.json'), JSON.stringify({ t, a }));
+  const g = new Map();
+  for (const [i, id] of t.entries())
+    for (const x of files[id]?.apps || []) {
+      if (x.d1 != null && !x.gone && hIds.has(x.id)) a[x.id] ??= [x.d1, i];
+      if (!x.gone || g.has(x.id)) continue;
+      const acc = String(apps[x.id]?.devId ?? '');
+      g.set(x.id, {
+        id: x.id,
+        t: x.t,
+        dev: x.dev,
+        ...(/^\d{1,24}$/.test(acc) ? { acc } : {}),
+        ...(x.icon ? { img: x.icon } : {}),
+        g: x.genre,
+        n: x.inst,
+        ...(x.ld != null ? { d: x.ld } : {}),
+        ...(x.rel ? { rel: x.rel, ...(x.relOk ? {} : { ro: 0 }) } : {}),
+        ...(x.ud ? { upd: x.ud } : {}),
+        ...(x.score ? { s: x.score, r: x.ratings } : {}),
+        ...(x.iap || x.ads ? { f: (x.iap ? 1 : 0) + (x.ads ? 2 : 0) } : {}),
+        gone: { at: x.gone.at, ...(x.gone.sure ? { sure: 1 } : {}) },
+        k: i,
+      });
+    }
+  fs.writeFileSync(path.join(site, 'x.json'), JSON.stringify({ t, a, g: [...g.values()] }));
 }
 
 // ---- Daily installs history of each app: site/h/<appId>.json (scripts/series.mjs hFileOf), the chart on the app's

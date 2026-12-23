@@ -48,10 +48,12 @@ const at = (o, p) => p.reduce((x, k) => x?.[k], o);
 // Google leaves empty fields out: those after the gap are in one object at the end, by number.
 const F = { title: 1, released: 11, installs: 14, iap: 20, ads: 49, rating: 52, developer: 69, genre: 80, icon: 96, updated: 146 };
 // what the app's own page shows besides (listingOf)
-const LF = { rated: 10, text: 73, short: 74, shots: 79, banner: 97, video: 101, version: 141 };
+const LF = { rated: 10, text: 73, short: 74, shots: 79, banner: 97, video: 101, version: 141, news: 145 };
 export const FIELDS = Object.values(F);
 export const LISTING = Object.values(LF);
-export const detailsCall = (id, fields = FIELDS) => JSON.stringify([null, null, [fields], null, null, [[id, 7]]]);
+// Google gives "What's new" only to a call with this mark (without it such a call has no answer at all).
+const NEWS = [...Array(22).fill(null), [1]];
+export const detailsCall = (id, fields = FIELDS) => JSON.stringify([null, null, [fields], fields.includes(LF.news) ? [NEWS] : null, null, [[id, 7]]]);
 function field(a, n) {
   const last = a.at(-1);
   const rest = last && typeof last === 'object' && !Array.isArray(last) ? last : null;
@@ -107,7 +109,8 @@ export const plain = (html) =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 // The store listing of a details answer asked with LISTING too: { s: short description, d: description, sh: [[screenshot,
-// width, height], ...], fg: feature graphic, vd: YouTube id, ver: version, age: content rating }.
+// width, height], ...], fg: feature graphic, vd: YouTube id, ver: version, nw: what is new in it, by its developer ('' =
+// nothing written), age: content rating }.
 export function listingOf(d) {
   const a = d?.[1]?.[2];
   if (!Array.isArray(a)) return null;
@@ -123,6 +126,7 @@ export function listingOf(d) {
     fg: pic(at(get('banner'), [0, 3, 2])),
     vd: video || '',
     ver: str(at(get('version'), [0, 0, 0]), 40),
+    nw: plain(at(get('news'), [1, 1])).slice(0, 3000),
     age: str(at(get('rated'), [0]), 60),
   };
 }

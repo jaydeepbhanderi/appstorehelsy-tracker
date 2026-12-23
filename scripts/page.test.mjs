@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { shardOf } from './market.mjs';
 
 process.env.TZ = 'Asia/Kolkata'; // a viewer in India: the chart's days and notes are UTC
 
@@ -254,15 +255,18 @@ test('page: listing texts are escaped; pictures come only from Google Play\'s im
   const check = (x) => {
     for (const tag of x.match(/<[a-z][^>]*>/g)) assert.doesNotMatch(tag, /\son[a-z]+=/i, tag); // no inline handlers
     for (const i of imgs(x)) {
-      assert.match(i, /^<img src="https:\/\/play-lh\.googleusercontent\.com\/[A-Za-z0-9_\-/]+=(s128|w640|h400|s64)-rw" alt="[^"]+" width="\d+" height="\d+" loading="lazy" decoding="async" referrerpolicy="no-referrer">$/, i);
+      assert.match(i, /^<img src="https:\/\/play-lh\.googleusercontent\.com\/[A-Za-z0-9_\-/]+=(s128|w640|h400|s64)-rw" alt="[^"]*" width="\d+" height="\d+" loading="lazy" decoding="async" referrerpolicy="no-referrer">$/, i);
     }
     assert.doesNotMatch(x, /<iframe|<script|<object|<embed/);
   };
   check(h);
-  assert.deepEqual(imgs(h).map((i) => /alt="([^"]+)"/.exec(i)[1]), ['App icon', 'Feature graphic', 'Screenshot 1', 'Screenshot 2', 'Icon before', 'Icon after']);
+  // a screenshot is a button that says its name, so its picture has none of its own
+  assert.deepEqual(imgs(h).map((i) => /alt="([^"]*)"/.exec(i)[1]), ['App icon', 'Feature graphic', '', '', 'Icon before', 'Icon after']);
+  assert.deepEqual([...h.matchAll(/<button type="button" class="lsb" data-ls="(\d+)" aria-label="([^"]+)"><img [^>]*alt=""/g)].map((m) => m[1] + ' ' + m[2]), ['0 Screenshot 1: open it big', '1 Screenshot 2: open it big']);
+  assert.match(h, /<button type="button" class="lfg" aria-label="Feature graphic: open it big"><img /);
   assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/icA=s128-rw" alt="App icon" width="64" height="64"/);
   assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/fgA=w640-rw" alt="Feature graphic" width="1024" height="500"/);
-  assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/pA1=h400-rw" alt="Screenshot 1" width="1080" height="1920"/);
+  assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/pA1=h400-rw" alt="" width="1080" height="1920"/);
   assert.doesNotMatch(h, /youtube/);
   // the US listing: its promo video is a link to YouTube in a new tab
   L("LST.c='us'");
@@ -275,7 +279,7 @@ test('page: listing texts are escaped; pictures come only from Google Play\'s im
   // a screenshot of unknown size gets the usual phone size (the strip keeps its width while pictures load)
   j.V[VA].sh = [['pA1', 0, 0]];
   L("LST.c=''");
-  assert.match(lSec(j), /pA1=h400-rw" alt="Screenshot 1" width="1080" height="1920"/);
+  assert.match(lSec(j), /pA1=h400-rw" alt="" width="1080" height="1920"/);
 });
 
 test('page: the listing card says what kind of listing it is, its language and what differs from the main listing', () => {
@@ -323,8 +327,8 @@ test('page: the listing card says what kind of listing it is, its language and w
   assert.match(two, /Listing changes \(1, by the day first seen\)/);
 });
 
-test('page: the screenshot strip\'s focus ring is drawn inside it (its sides fade out when it scrolls)', () => {
-  assert.match(html, /\.lsh:focus-visible\{outline-offset:-2px;border-radius:8px\}/);
+test('page: a screenshot\'s focus ring is drawn inside it (the sides of the strip fade out when it scrolls)', () => {
+  assert.match(html, /\.lsb:focus-visible\{outline-offset:-3px\}/);
   assert.match(html, /\.lsh\.fl\{-webkit-mask-image:/);
 });
 
@@ -661,4 +665,73 @@ test('page: when the login has ended (401) the page is loaded again, at most onc
   now += 86400e3; // the next day's end
   await ask('status.json');
   assert.equal(loads, 2);
+});
+
+// ---- Search, an account's removed apps, "What's new"
+const X = vm.createContext({ el: {}, URL });
+vm.runInContext(
+  [
+    "const CN={in:'India',us:'United States'},TOP={gallery:{id:'gallery'}},FILES={},ANS=new Map();let MI={sh:512,rs:256},RT={t:'search',app:''},ONCE=false;",
+    'const $=id=>el[id]||null,tinfo=id=>TOP[id]||null,xA=x=>x,mFile=n=>FILES[n]||null,xGet=u=>ANS.get(u)||null,lPut=(sec,h)=>{sec.innerHTML=h},plural=(n,w)=>n+" "+w+(n===1?"":"s");',
+    "const XN={t:['gallery','switched-off'],g:[]};",
+    ...['esc', 'own', 'MON', 'DAY', 'dstr', 'ageU', 'ageL', 'agoL', 'LRE', 'isO', 'nPut', 'mShard', 'xGone', 'XID', 'xDec', 'xWords', 'xParse', 'xAddr', 'xOne', 'xLeft'].map(decl),
+  ].join('\n'),
+  X
+);
+const x = (code) => vm.runInContext(code, X);
+const same = (a, b, m) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, m);
+
+test('page: the addresses of Search: a search, an account, its new and its removed apps, one app', () => {
+  const p = (s) => JSON.parse(JSON.stringify(x('xParse')(s)));
+  for (const s of ['ww/gallery', 'in/pdf%20reader', 'in/pdf%20reader/new', 'dev/5215882305932009284', 'dev/5215882305932009284/removed', 'by/com.camerasideas.instashot', 'by/com.camerasideas.instashot/removed', 'dev/123/new']) assert.equal(x('xAddr')(p(s)), s);
+  assert.deepEqual(p('dev/123/removed'), { k: 'dev', q: '', cc: '', id: '123', nw: false, rm: true });
+  // a search has no removed apps; what is no address is the start page
+  assert.equal(x('xAddr')(p('ww/gallery/removed')), 'ww/gallery');
+  for (const s of ['', 'dev/abc', 'by/..', 'zz/gallery', 'ww/%', 'ww/', 'removed']) assert.equal(x('xAddr')(p(s)), '', s);
+});
+
+test('page: the removed apps of an account: the program\'s, the Market\'s and the topics\', each one once, none that is there now', () => {
+  const app = (id, at, sure, o = {}) => ({ id, t: id, dev: 'Dev One', acc: '77', n: 10, ...o, gone: { at, ...(sure ? { sure: 1 } : {}) } });
+  const acc = '77';
+  // (the Market's file of the account: the name scripts/market.mjs gives it)
+  X.r = { [acc]: [app('a.both', 100, true, { d: 5 }), app('b.market', 300, true), app('c.there', 300, true)], 88: [app('z.other', 1, true)] };
+  X.g = [
+    app('d.topic', 400, false, { acc: undefined, k: 0 }), // no account number: by the developer's name
+    app('e.same.name', 400, false, { acc: '99', k: 0 }), // the same name, another account
+    app('f.off', 400, false, { k: 1 }), // a topic that is not there any more
+    app('b.market', 200, false, { k: 0 }),
+  ];
+  x(`FILES['r/${shardOf(acc, 256)}']=r;XN.g=g`);
+  X.j = { id: acc, name: 'Dev One', apps: [{ id: 'c.there' }], gone: [app('a.both', 150, false), app('<b>', 1, true), { id: 'x.without' }, null] };
+  same(
+    x('xLeft(j)').map((a) => [a.id, a.gone, a.d ?? null, a.href]),
+    [
+      ['a.both', { at: 100, sure: true }, 5, ''],
+      ['b.market', { at: 200, sure: true }, null, '#market/app/b.market'],
+      ['d.topic', { at: 400, sure: false }, null, '#gallery/app/d.topic'],
+    ]
+  );
+  // without the Market's files, and without any answer of the program
+  same(x('MI=null,xLeft(j)').map((a) => a.id), ['a.both', 'd.topic', 'b.market']);
+  same(x("MI={sh:512,rs:256},xLeft({id:'77'})").map((a) => a.id), ['a.both', 'b.market', 'c.there']);
+  same(x("xLeft({id:'5',name:'Nobody'})"), []);
+});
+
+test('page: "What\'s new": the text of the last update as text only, its date and version; nothing written; no answer: hidden', () => {
+  X.el.nsec = { hidden: false, innerHTML: '' };
+  const put = (c) => {
+    X.c = c;
+    x("RT.app='a.b';ANS.clear();if(c)ANS.set(xOne('a.b'),c);nPut()");
+    return [X.el.nsec.hidden, text(X.el.nsec.innerHTML)];
+  };
+  const day = new Date(Date.now() - 6 * DAY).toISOString().slice(0, 10);
+  const ls = { ver: '2.1 <i>', nw: '• Faster\n<img src=x onerror=1>' };
+  assert.deepEqual(put(null), [false, 'What\'s new Loading…']);
+  assert.match(put({ j: { app: { upd: day }, ls } })[1], /^What's new Last update \d+ [A-Z][a-z]{2} \d{4} · 6 days ago · version 2\.1 &#60;i&#62; • Faster &#60;img src=x onerror=1&#62;$/);
+  assert.doesNotMatch(X.el.nsec.innerHTML, /<img|<i>/);
+  assert.match(X.el.nsec.innerHTML, /Faster\n&#60;img/, 'its lines stay');
+  assert.match(put({ j: { app: { upd: day, gone: { at: 1 } }, ls } })[1], /^What's new Its last update /);
+  assert.match(put({ j: { app: { upd: 'soon' }, ls: { nw: ' ' } } })[1], /^What's new The developer wrote nothing about this update\.$/);
+  // an older answer without it, an app the program does not know, trouble
+  for (const c of [{ j: { app: {}, ls: { ver: '1' } } }, { j: { app: {}, ls: null } }, { err: 'none' }, { err: 'google' }]) assert.equal(put(c)[0], true);
 });

@@ -31,6 +31,7 @@ SEARCH_TABLES = """CREATE TABLE IF NOT EXISTS lists (k TEXT PRIMARY KEY, t INTEG
 CREATE INDEX IF NOT EXISTS lists_t ON lists (t);
 CREATE TABLE IF NOT EXISTS apps (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS apps_due ON apps (due, seen);
+CREATE INDEX IF NOT EXISTS apps_acc ON apps (json_extract(v, '$.acc'));
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;"""
 # files: the first one is the program, the others are the modules it uses (their names in the account: the same paths)
 PROGRAMS = {

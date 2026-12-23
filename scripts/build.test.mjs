@@ -247,7 +247,7 @@ test('build: an app gone from Google Play keeps its last store listing, with no 
   const dir = mkRoot();
   try {
     const apps = readJ(dir, 'data/apps.json');
-    for (const id of ['x.first', 'x.stall']) Object.assign(apps[id], { removed: true, missAt: U(17, 5) });
+    for (const id of ['x.first', 'x.stall']) Object.assign(apps[id], { removed: true, missAt: U(17, 5), devId: id === 'x.stall' ? '7111' : 'D' });
     fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
     writeListings(dir, (s) => {
       // swept long ago; never swept (its daily page only)
@@ -260,6 +260,16 @@ test('build: an app gone from Google Play keeps its last store listing, with no 
     });
     const b = build(dir);
     assert.ok(b.card('x.stall').gone && b.card('x.first').gone);
+    // x.json lists them for the page of their developer's account: its number when it is known, the last known numbers
+    const g = readJ(dir, 'site/x.json').g.sort((p, q) => p.id.localeCompare(q.id));
+    assert.deepEqual(
+      g.map((x) => [x.id, x.dev, x.acc, x.n, x.gone, readJ(dir, 'site/x.json').t[x.k]]),
+      [
+        ['x.first', 'D', undefined, 53000, { at: U(17, 5), sure: 1 }, 'gallery'],
+        ['x.stall', 'D', '7111', 2000, { at: U(17, 5), sure: 1 }, 'gallery'],
+      ],
+    );
+    assert.equal(g[0].d, b.card('x.first').ld ?? undefined);
     assert.equal(readJ(dir, 'site/l/x.stall.json').next, null);
     const first = readJ(dir, 'site/l/x.first.json');
     assert.equal(first.next, null);

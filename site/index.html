@@ -266,6 +266,7 @@ p.xw{margin:4px 0 14px;font-size:14px;color:var(--ink2)}
 .xdh h2{font-size:22px;overflow-wrap:anywhere}.xdh p{margin:2px 0 0;font-size:13.5px}
 #xn:focus{outline:none}
 .xst{margin-bottom:16px}
+.st .bad{color:var(--bad)}
 .xt{max-width:100ch;color:var(--ink2);font-size:13.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
 .dv a{font-weight:500;text-decoration:none}.dv a:hover{text-decoration:underline}
 @media(max-width:600px){
@@ -561,6 +562,7 @@ body.agec .ab.b0{background:var(--a0);border-color:var(--s0)}body.agec .ab.b1{ba
 .lfw{flex:0 1 300px;margin:0 0 0 auto;display:flex;flex-direction:column;gap:5px;align-self:flex-start}
 .lfg{position:relative;display:block;width:100%;aspect-ratio:1024/500;border-radius:8px;overflow:hidden;background:var(--zone2);box-shadow:0 0 0 1px rgba(15,23,42,.06);color:#fff;text-decoration:none}
 .lfg img{display:block;width:100%;height:100%;object-fit:cover}
+button.lfg{height:auto;padding:0;border:0;cursor:zoom-in}
 .lply{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(15,23,42,.68);display:grid;place-items:center;box-shadow:0 2px 8px rgba(15,23,42,.25)}
 a.lfg:hover .lply{background:rgba(15,23,42,.85)}
 .lfg.noimg{background:var(--zone);border:1px solid var(--line);box-shadow:none}
@@ -575,8 +577,50 @@ a.lfg:hover .lply{background:rgba(15,23,42,.85)}
 .lsh.fl{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
 .lsh.fr{-webkit-mask-image:linear-gradient(to left,transparent,#000 36px);mask-image:linear-gradient(to left,transparent,#000 36px)}
 .lsh.fl.fr{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
-.lsh img{flex:none;display:block;height:200px;width:auto;min-width:40px;max-width:480px;object-fit:cover;border-radius:8px;background:var(--zone2);box-shadow:0 0 0 1px rgba(15,23,42,.08);scroll-snap-align:start}
-.lsh:focus-visible{outline-offset:-2px;border-radius:8px}
+.lsb{position:relative;flex:none;display:block;height:auto;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;cursor:zoom-in;scroll-snap-align:start}
+.lsb:hover{background:none}
+.lsh img{display:block;height:200px;width:auto;min-width:40px;max-width:480px;object-fit:cover;border-radius:8px;background:var(--zone2);box-shadow:0 0 0 1px rgba(15,23,42,.08)}
+.lsb:focus-visible{outline-offset:-3px}
+/* a small magnifier on the picture under the mouse */
+@media(hover:hover) and (pointer:fine){
+ .lsb::after,button.lfg::after{content:'';position:absolute;right:7px;bottom:7px;width:28px;height:28px;border-radius:8px;background:rgba(15,23,42,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21M10.5 7.8v5.4M7.8 10.5h5.4'/%3E%3C/svg%3E") center/16px no-repeat;opacity:0;transition:opacity .12s}
+ .lsb:hover::after,.lsb:focus-visible::after,button.lfg:hover::after,button.lfg:focus-visible::after{opacity:1}
+}
+/* ---- Screenshots in big (#pv): the whole window, dark; the picture, the small ones below it on wide screens */
+#pv{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;background:#0b1018;color:#e2e8f0;box-shadow:none;overscroll-behavior:contain}
+.pvh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;height:56px;padding:0 10px 0 18px}
+.pvh p{margin:0;min-width:0;font-size:13.5px;color:#a9b4c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvh p b{color:#fff;font-weight:600}
+.pvb{flex:none;display:flex;align-items:center;gap:2px}
+#pv button{border:0;box-shadow:none;background:transparent;color:#e2e8f0}
+.pvb button{width:40px;height:40px;padding:0;border-radius:10px}
+#pv #pvp{width:58px;font-size:13px;font-variant-numeric:tabular-nums}
+#pv button:focus-visible{outline:2px solid #93c5fd;outline-offset:-2px}
+#pv [aria-disabled=true]{opacity:.32;cursor:default}
+#pvs{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;outline:none}
+#pvi{display:block;max-width:none;border-radius:10px;background:#1a2230;cursor:zoom-in;-webkit-user-drag:none;-webkit-touch-callout:none}
+#pvs.z #pvi{border-radius:4px;cursor:grab}#pvs.g #pvi{cursor:grabbing}
+#pv button.pvn{position:absolute;top:50%;width:48px;height:48px;margin-top:-24px;padding:0;border-radius:50%;background:rgba(30,41,59,.78)}
+.pvn.p{left:14px}.pvn.n{right:14px}
+#pvl{flex:none;display:flex;gap:8px;overflow-x:auto;padding:12px 16px 14px;scrollbar-width:none}
+#pvl::-webkit-scrollbar{display:none}
+#pvl>:first-child{margin-left:auto}#pvl>:last-child{margin-right:auto}
+#pvl button{flex:none;height:auto;padding:0;border-radius:6px;opacity:.5}
+#pvl button[aria-current]{opacity:1;outline:2px solid #fff;outline-offset:2px}
+#pvl img{display:block;height:60px;width:auto;max-width:120px;object-fit:cover;border-radius:6px;background:#1a2230}
+#pv.one .pvn,#pv.one #pvl{display:none}
+@media(hover:hover){
+ #pv .pvb button:not([aria-disabled=true]):hover{background:rgba(255,255,255,.12)}
+ #pv button.pvn:not([aria-disabled=true]):hover{background:#334155}
+ #pvl button:not([aria-current]):hover{opacity:.85}
+}
+@media(max-width:699px),(max-height:519px){#pvl{display:none}.pvh{height:50px;padding:0 4px 0 14px}}
+@media(max-width:699px) and (orientation:portrait){
+ /* phones: previous and next below the picture, under the thumb */
+ #pv:not(.one) #pvs{margin-bottom:76px}
+ #pv button.pvn{top:auto;bottom:14px;margin:0}.pvn.p{left:calc(50% - 72px)}.pvn.n{right:calc(50% - 72px)}
+}
+@media(prefers-reduced-motion:no-preference){#pvs.t #pvi{transition:transform .18s ease-out}}
 .lnv{display:none;position:absolute;top:84px;z-index:1;width:32px;height:32px;padding:0;border-radius:50%;place-items:center;color:var(--ink2);box-shadow:var(--sh2)}
 .lnv.p{left:-6px}.lnv.n{right:-6px}
 @media(hover:hover) and (pointer:fine){.lsw.cl .lnv.p,.lsw.cr .lnv.n{display:grid}}
@@ -756,6 +800,12 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 </div></div>
 <main><div class="w"><div id="ob"></div><div class="kpi" id="kpi"></div><div id="notice" aria-live="polite"></div><div id="main"><p class="empty">Loading…</p></div></div></main>
 <dialog id="dlg" aria-labelledby="dlgT"><div id="dlgC"></div></dialog>
+<dialog id="pv" aria-labelledby="pvt">
+<div class="pvh"><p id="pvt" aria-live="polite"></p><div class="pvb"><button type="button" data-pz="-" aria-label="Zoom out" title="Zoom out (−)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" id="pvp" data-pz="0" aria-label="Fit to the screen" title="Fit to the screen (0)">100%</button><button type="button" data-pz="+" aria-label="Zoom in" title="Zoom in (+)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="pvx" aria-label="Close" title="Close (Esc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+<div id="pvs" tabindex="-1"><img id="pvi" alt="" draggable="false" referrerpolicy="no-referrer"></div>
+<button type="button" class="pvn p" data-pd="-1" aria-label="Previous screenshot" title="Previous (←)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="pvn n" data-pd="1" aria-label="Next screenshot" title="Next (→)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<div id="pvl" role="group" aria-label="All screenshots"></div>
+</dialog>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1171,8 +1221,9 @@ function bind(){
   draw();place();
   if(seg)$('main').querySelector('.seg [aria-current]')?.focus();
  });
- // Esc on a details page = Back (not while a panel is open: there Esc closes the panel).
- addEventListener('keydown',e=>{if(e.key==='Escape'&&RT.app&&!$('dlg').open&&e.target!==$('sk')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();goBack()}});
+ pvBind();
+ // Esc on a details page = Back (not while a panel or the big screenshots are open: there Esc closes them).
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&RT.app&&!$('dlg').open&&!$('pv').open&&e.target!==$('sk')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();goBack()}});
  // Country tabs. draw() may rebuild them, so focus goes back to the same tab (keyboard and screen-reader users).
  $('ctabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-c]');if(!b)return;
@@ -1215,6 +1266,7 @@ function bind(){
   // Store listing: a country's listing, a screenshot group (both kept while the page is redrawn), the strip's arrows.
   const lb=e.target.closest('button[data-lc],button[data-lg]');if(lb){if(lb.dataset.lc!=null)LST.c=lb.dataset.lc;else LST.g=lb.dataset.lg;lstMount();return}
   const lx=e.target.closest('button[data-lsx]');if(lx){lScroll(lx);return}
+  const pb=e.target.closest('button[data-ls],button.lfg');if(pb){pvOpen(pb);return}
   const b=e.target.closest('button[data-s]');if(b){sort=b.dataset.s;limit=PAGE;draw();$('main').querySelector(`button[data-s="${sort}"]`)?.focus();return}
   // Grid / Details view and the age-colour switch (remembered in this browser).
   const vb=e.target.closest('button[data-vw]');if(vb){VW=vb.dataset.vw;ls.set('pt-view',VW);draw();$('main').querySelector(`button[data-vw="${VW}"]`)?.focus();return}
@@ -1324,7 +1376,7 @@ const icon=(a,n,extra='')=>`<span class="ic">${a.icon?`<img src="${esc(a.icon)}"
 // A look (one-time topic, or a daily topic's frozen view) is checked again only by its next look: "Not found on Google
 // Play since the look of 12 Dec"; a one-time topic's removal = 3 looks in a row (12 hours or more apart) without it.
 const dsh=t=>new Date(t).getFullYear()===new Date().getFullYear()?dday(t).replace(/ \d{4}$/,''):dday(t);
-const goneH=a=>a.gone?(a.gone.sure?'Removed from Google Play <span class="gd">on ':ONCE?'Not found on Google Play <span class="gd">since the look of ':'Not found on Google Play, <span class="gd">checking since ')+esc(dsh(a.gone.at))+'</span>':'';
+const goneH=(a,o=ONCE)=>a.gone?(a.gone.sure?'Removed from Google Play <span class="gd">on ':o?'Not found on Google Play <span class="gd">since the look of ':'Not found on Google Play, <span class="gd">checking since ')+esc(dsh(a.gone.at))+'</span>':'';
 const GWHY='Google does not say why: it may be suspended by Google or unpublished by its developer.';
 const reLook=()=>waitDaily()?'The daily runs check it again from the next one':'A one-time topic is checked again only when you Refresh it';
 function goneTip(a){
@@ -1333,6 +1385,9 @@ function goneTip(a){
  if(ONCE)return `Not found on Google Play in any country since the look of ${lk(g.at)}. ${reLook()}; 3 ${LK?'looks':'checks'} in a row without it confirm a removal. The numbers are the last ones before it went missing.`;
  return `Not found on Google Play in any country since ${when(g.at)}. The tracker checks again in its next runs: 3 daily runs in a row without it confirm a removal. The numbers are the last ones before it went missing.`;
 }
+// The same for the apps of the Market and of Search: looked for once a day in the countries that had it, the third time in all of them.
+const xGoneT=a=>a.gone.sure?`Removed from Google Play: not found in 3 daily checks in a row, the last time in all ${Object.keys(CN).length} countries (first missing ${when(a.gone.at)}). ${GWHY} The numbers are the last ones before it was removed.`
+ :`Not found on Google Play since ${when(a.gone.at)}. The panel looks for it again every day: 3 daily checks in a row without it mean that it was removed. The numbers are the last ones before it went missing.`;
 // Last known daily installs; from the daily history: the average of the app's last 7 days on Google Play.
 const lastV=a=>a.lastD!=null?`${a.lastEst?'~':''}${fmt(Math.round(a.lastD))} a day`:'';
 // ld's days: 7, or fewer when its daily history had fewer (ldn)
@@ -1945,7 +2000,7 @@ function lCard(L,r,v){
 // Its feature graphic, with the promo video's link.
 function lFig(v){
  const img=v.fg?`<img src="${IMG}${esc(v.fg)}=w640-rw" alt="Feature graphic" width="1024" height="500" ${LIA}>`:'';
- const box=v.vd?`<a class="lfg${img?'':' noimg'}" href="https://www.youtube.com/watch?v=${esc(v.vd)}" target="_blank" rel="noopener" aria-label="Promo video on YouTube (opens in a new tab)">${img}<span class="lply">${PLY}</span></a>`:img?`<span class="lfg">${img}</span>`:'';
+ const box=v.vd?`<a class="lfg${img?'':' noimg'}" href="https://www.youtube.com/watch?v=${esc(v.vd)}" target="_blank" rel="noopener" aria-label="Promo video on YouTube (opens in a new tab)">${img}<span class="lply">${PLY}</span></a>`:img?`<button type="button" class="lfg" aria-label="Feature graphic: open it big">${img}</button>`:'';
  return box?`<figure class="lfw">${box}<figcaption>${!img?LVC:v.vd?'Feature graphic · promo video on YouTube ↗':'Feature graphic'}</figcaption></figure>`:'';
 }
 // Screenshots of a variant in a sideways strip (200 px high), with Phone / Large screen / Watch when it has more than one.
@@ -1955,9 +2010,9 @@ function lMedia(v){
  const g=G.find(x=>x.k===LST.g)||G[0];
  const tabs=G.length>1?`<div class="sg" role="group" aria-label="Device">${G.map(x=>`<button type="button" data-lg="${x.k}" aria-pressed="${x===g}">${LGN[x.k]} <b>${x.s.length}</b></button>`).join('')}</div>`:'';
  // the stored size as width and height: the strip has its final width before the pictures load (1080 x 1920 when unknown)
- const im=g.s.map(([p,w,h],i)=>`<img src="${IMG}${esc(p)}=h400-rw" alt="Screenshot ${i+1}" width="${w||1080}" height="${h||1920}" ${LIA}>`).join('');
+ const im=g.s.map(([p,w,h],i)=>`<button type="button" class="lsb" data-ls="${i}" aria-label="Screenshot ${i+1}: open it big"><img src="${IMG}${esc(p)}=h400-rw" alt="" width="${w||1080}" height="${h||1920}" ${LIA}></button>`).join('');
  const nav=(d,l)=>`<button type="button" class="lnv ${d<0?'p':'n'}" data-lsx="${d}" tabindex="-1" aria-hidden="true">${l}</button>`;
- return `<div class="lmd"><div class="lmh"><h4>Screenshots <span class="mut">${v.sh.length}</span></h4>${tabs}</div><div class="lsw">${nav(-1,'‹')}<div class="lsh" tabindex="0" role="region" aria-label="${esc(G.length>1?LGN[g.k]+' screenshots':'Screenshots')}">${im}</div>${nav(1,'›')}</div></div>`;
+ return `<div class="lmd"><div class="lmh"><h4>Screenshots <span class="mut">${v.sh.length}</span></h4>${tabs}</div><div class="lsw">${nav(-1,'‹')}<div class="lsh" role="region" aria-label="${esc(G.length>1?LGN[g.k]+' screenshots':'Screenshots')}">${im}</div>${nav(1,'›')}</div></div>`;
 }
 // "All countries": one row per checked country (the chosen one highlighted).
 function lAll(L,sel,open){
@@ -2000,14 +2055,14 @@ function lKey(f){
  const d=f.dataset||{};
  if(d.lc!=null)return `button[data-lc="${CSS.escape(d.lc)}"]`;
  if(d.lg!=null)return `button[data-lg="${CSS.escape(d.lg)}"]`;
- if(f.classList?.contains('lsh'))return '.lsh';
+ if(d.ls!=null)return `button[data-ls="${CSS.escape(d.ls)}"]`;
  if(f.classList?.contains('lfg'))return '.lfg';
  return f.closest?.('#l-all')?'#l-all>summary':f.closest?.('#l-hist')?'#l-hist>summary':'';
 }
 // A picture that does not load (Google removed that address): left out; a video's feature graphic keeps its link.
 // Removed above the top of the window, what the reader sees stays in place (measured below the section, as lstMount).
 function lImgErr(i){
- const g=i.closest('.lfg'),w=g?.closest('.lfw'),gone=g&&g.tagName!=='A'?w||i:i;
+ const g=i.closest('.lfg'),w=g?.closest('.lfw'),gone=g&&g.tagName!=='A'?w||i:i.closest('.lsb')||i;
  const nx=$('lsec')?.nextElementSibling,up=gone.getBoundingClientRect().top<0,y0=up&&nx?nx.getBoundingClientRect().top:null;
  if(g&&g.tagName==='A'){
   g.classList.add('noimg');
@@ -2022,6 +2077,171 @@ function lScroll(b){
  const s=b.parentElement?.querySelector('.lsh');if(!s)return;
  s.scrollBy({left:+b.dataset.lsx*Math.max(120,s.clientWidth*.8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
+// ---- Screenshots in big (#pv), opened by a picture of a store listing. Next / previous: buttons, arrow keys, swipe (a finger, or two on a
+// trackpad), the small pictures below. Zoom: buttons, a click or a double tap, the wheel, two fingers, + − 0; zoomed, the picture is moved by dragging.
+// PV = { L: [{ u: its address, s: the strip's small picture, w, h, n: its number in the strip, b / f: the big one and the original when they are
+// here ('' = on their way, null = no luck) }], i: the open one, z: zoom (1 = all of it on the screen), x, y: moved by, w, h: its size at z = 1 }.
+// Google's image server makes the sizes: "=w1920-h1920" is at most that big, never enlarged. Until it is here the small one is shown.
+// While it is open the browser's Back (a phone's Back button) closes it: it has a page of its own in the history (state.pv).
+let PV=null;
+const PVMAX=5,PVB='=w1920-h1920-rj-l80',PVF='=s0-rj-l90';
+function pvOpen(b){
+ const st=b.closest('.lsh'),ims=[...(st||b).querySelectorAll('img')],d=$('pv');
+ if(!ims.length||d.open)return;
+ const L=ims.map(m=>({u:m.src.replace(/=[^=/]*$/,''),s:m.src,w:+m.getAttribute('width')||0,h:+m.getAttribute('height')||0,n:m.parentElement.dataset.ls||''}));
+ PV={L,i:-1,z:1,x:0,y:0,w:0,h:0,st:!!st,app:$('dh')?.textContent||''};
+ d.classList.toggle('one',L.length<2);
+ $('pvl').innerHTML=L.length<2?'':L.map((x,i)=>`<button type="button" data-pi="${i}" aria-label="Screenshot ${i+1}"><img src="${esc(x.u)}=h120-rw" alt="" width="${x.w||1080}" height="${x.h||1920}" ${LIA}></button>`).join('');
+ try{history.pushState({i:HI,pv:1},'')}catch{}
+ d.showModal();$('pvs').focus({preventScroll:true});
+ pvShow(Math.max(0,ims.indexOf(b.querySelector('img'))));
+}
+function pvShow(i){
+ const P=PV,x=P?.L[i];if(!x||i===P.i)return;
+ P.i=i;
+ const n=P.L.length,t=P.st?`Screenshot ${i+1}${n>1?' of '+n:''}`:'Feature graphic';
+ $('pvi').alt=t;$('pvt').innerHTML=`${t}${P.app?` · <b>${esc(P.app)}</b>`:''}`;
+ pvPic();pvFit();
+ for(const b of $('pv').querySelectorAll('[data-pd]'))b.setAttribute('aria-disabled',String(!P.L[i+ +b.dataset.pd]));
+ $('pvl').querySelectorAll('button').forEach((b,j)=>{if(j!==i)return b.removeAttribute('aria-current');b.setAttribute('aria-current','true');const l=$('pvl');l.scrollLeft=b.offsetLeft-(l.clientWidth-b.offsetWidth)/2});
+ // the big one, then its neighbours, so that they are there at once
+ pvLoad(x,'b').then(()=>{for(const j of [i+1,i-1])if(PV===P&&P.i===i&&P.L[j])pvLoad(P.L[j],'b')});
+}
+const pvPic=()=>{const x=PV.L[PV.i],u=x.f||x.b||x.s,m=$('pvi');if(m.getAttribute('src')!==u)m.src=u};
+async function pvLoad(x,k){
+ if(x[k]!==undefined)return;
+ x[k]='';
+ const m=new Image();m.referrerPolicy='no-referrer';m.src=x.u+(k==='f'?PVF:PVB);
+ try{await m.decode()}catch{x[k]=null;return}
+ x[k]=m.src;
+ // its real shape, when the listing had none
+ const w=m.naturalWidth,h=m.naturalHeight,odd=w&&h&&Math.abs(w/h/(x.w/x.h||1)-1)>.02;
+ if(odd){x.w=w;x.h=h}
+ if(PV?.L[PV.i]===x){pvPic();if(odd)pvFit()}
+}
+// The whole picture on the screen (beside the arrows, where there is room for them).
+function pvFit(){
+ const P=PV,x=P?.L[P.i];if(!x)return;
+ const s=$('pvs'),w=x.w||1080,h=x.h||1920,W=s.clientWidth-(matchMedia('(max-width:699px) and (orientation:portrait)').matches?0:P.L.length>1?152:32),H=s.clientHeight,k=Math.min(W/w,H/h,1.5),m=$('pvi');
+ if(!(k>0))return;
+ P.w=Math.round(w*k);P.h=Math.round(h*k);m.style.width=P.w+'px';m.style.height=P.h+'px';
+ P.z=1;P.x=P.y=0;pvPut();
+}
+function pvPut(t){
+ const P=PV,s=$('pvs'),c=(v,a,b)=>{const m=Math.max(0,(a*P.z-b)/2);return Math.max(-m,Math.min(m,v))};
+ P.x=c(P.x,P.w,s.clientWidth);P.y=c(P.y,P.h,s.clientHeight);
+ s.classList.toggle('t',!!t);s.classList.toggle('z',P.z>1);
+ $('pvi').style.transform=P.z>1?`translate(${P.x}px,${P.y}px) scale(${P.z})`:'';
+ $('pvp').textContent=Math.round(P.z*100)+'%';
+ for(const b of $('pv').querySelectorAll('[data-pz]'))b.setAttribute('aria-disabled',String(b.dataset.pz==='+'?P.z>=PVMAX:P.z<=1));
+}
+// Zoom z; the point under the pointer (cx, cy in the window; else the middle) stays where it is.
+function pvZoom(z,cx,cy,t){
+ const P=PV,r=$('pvs').getBoundingClientRect(),x=P.L[P.i];
+ z=Math.max(1,Math.min(PVMAX,z));if(z<1.02)z=1;
+ const px=cx==null?0:cx-r.left-r.width/2,py=cy==null?0:cy-r.top-r.height/2;
+ P.x=px-(px-P.x)*z/P.z;P.y=py-(py-P.y)*z/P.z;P.z=z;
+ // sharper, when the original is bigger than the picture that is shown
+ if(z>1.3&&!(Math.max(x.w,x.h)<=1920))pvLoad(x,'f');
+ pvPut(t);
+}
+function pvBind(){
+ const d=$('pv'),s=$('pvs'),D=new Map(),mid=a=>[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2],far=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1;
+ // D: the fingers (or the mouse button) that are down; G: what they did since the first one; tap: they did not move; last: when that was
+ // W: a trackpad's sideways swipe: { x: so far, t: time of its latest step, c: when it changed the picture, m: the smallest step since }
+ let G=null,tap=null,last=0,gz=1,W={x:0,t:0,c:0,m:0};
+ d.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!PV)return;
+  if(b.id==='pvx')d.close();
+  else if(b.getAttribute('aria-disabled')==='true')return;
+  else if(b.dataset.pd)pvShow(PV.i+ +b.dataset.pd);
+  else if(b.dataset.pi)pvShow(+b.dataset.pi);
+  else if(b.dataset.pz)pvZoom(b.dataset.pz==='0'?1:PV.z*(b.dataset.pz==='+'?1.6:1/1.6),null,null,true);
+ });
+ addEventListener('keydown',e=>{
+  if(!PV||!d.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key,m=PV.z>1?70:0;
+  if(k==='ArrowRight')pvShow(PV.i+1);
+  else if(k==='ArrowLeft')pvShow(PV.i-1);
+  else if(k==='Home')pvShow(0);
+  else if(k==='End')pvShow(PV.L.length-1);
+  else if(k==='+'||k==='=')pvZoom(PV.z*1.6,null,null,true);
+  else if(k==='-'||k==='_')pvZoom(PV.z/1.6,null,null,true);
+  else if(k==='0')pvZoom(1,null,null,true);
+  else if(k==='ArrowUp'||k==='ArrowDown'){PV.y+=k==='ArrowUp'?m:-m;pvPut(true)}
+  else return;
+  e.preventDefault();
+ });
+ d.addEventListener('wheel',e=>{
+  e.preventDefault();if(!PV)return;
+  const l=e.target.closest('#pvl'),u=e.deltaMode===1?16:e.deltaMode===2?400:1;
+  if(l){l.scrollLeft+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*u;return}
+  if(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)){
+   const dx=e.deltaX*u,k=Math.abs(dx),T=e.timeStamp;
+   if(PV.z>1){PV.x-=dx;pvPut();return}
+   // one picture a swipe: what still rolls on after it does not count, a new push does
+   if(T-W.t>160||W.c&&T-W.c>200&&k>W.m*2+12)W.x=W.c=0;
+   W.t=T;W.x+=dx;W.m=Math.min(W.m,k);
+   if(!W.c&&Math.abs(W.x)>50){W.c=T;W.m=k;pvShow(PV.i+Math.sign(W.x))}
+   return;
+  }
+  pvZoom(PV.z*Math.exp(-Math.max(-80,Math.min(80,e.deltaY*u))*(e.ctrlKey?.012:.004)),e.clientX,e.clientY);
+ },{passive:false});
+ // (Safari on a Mac: two fingers on the trackpad)
+ d.addEventListener('gesturestart',e=>{e.preventDefault();gz=PV?.z||1});
+ d.addEventListener('gesturechange',e=>{e.preventDefault();if(PV&&!D.size)pvZoom(gz*e.scale,e.clientX,e.clientY)});
+ s.addEventListener('pointerdown',e=>{
+  if(e.button||!PV)return;
+  try{s.setPointerCapture(e.pointerId)}catch{}
+  D.set(e.pointerId,[e.clientX,e.clientY]);
+  tap=null;
+  if(D.size===1)G={x:0,y:0,t:e.timeStamp,mv:false,two:false};else if(G)G.mv=G.two=true;
+ });
+ s.addEventListener('pointermove',e=>{
+  const p=D.get(e.pointerId);if(!p||!PV||!G)return;
+  const a=[...D.values()],two=a.length===2,m0=two&&mid(a),f0=two&&far(a),dx=e.clientX-p[0],dy=e.clientY-p[1];
+  p[0]=e.clientX;p[1]=e.clientY;
+  if(two){const m1=mid(a);PV.x+=m1[0]-m0[0];PV.y+=m1[1]-m0[1];pvZoom(PV.z*far(a)/f0,m1[0],m1[1]);return}
+  if(a.length>1)return;
+  G.x+=dx;G.y+=dy;
+  if(!G.mv&&Math.hypot(G.x,G.y)<7)return;
+  G.mv=true;s.classList.add('g');
+  if(PV.z>1){PV.x+=dx;PV.y+=dy;pvPut()}
+  // all of it on the screen: it goes along with the finger, then the next or the one before
+  else if(!G.two){s.classList.remove('t');$('pvi').style.transform=`translateX(${G.x*(PV.L[PV.i-Math.sign(G.x)]?1:.25)}px)`}
+ });
+ const up=e=>{
+  if(!D.delete(e.pointerId)||D.size)return;
+  const g=G;G=null;s.classList.remove('g');
+  if(!PV||!g)return;
+  if(g.mv){
+   if(PV.z>1||g.two)return;
+   const j=PV.i-Math.sign(g.x),far1=Math.abs(g.x);
+   if(e.type==='pointerup'&&far1>Math.abs(g.y)&&(far1>70||far1>24&&e.timeStamp-g.t<300)&&PV.L[j])pvShow(j);else pvPut(true);
+   return;
+  }
+  if(e.type==='pointerup')tap=e;
+ };
+ s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+ // Beside the picture: close. On it: a click (two taps with a finger) zooms in, or out again.
+ s.addEventListener('click',()=>{
+  const e=tap;tap=null;if(!e||!PV)return;
+  const r=$('pvi').getBoundingClientRect(),dbl=e.timeStamp-last<350;
+  last=dbl?0:e.timeStamp;
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+  else if(e.pointerType==='mouse'?!dbl:dbl)pvZoom(PV.z>1?1:2.5,e.clientX,e.clientY,true);
+ });
+ new ResizeObserver(()=>{if(PV&&d.open)pvFit()}).observe(s);
+ d.addEventListener('close',()=>{
+  const x=PV?.L[PV.i];
+  PV=G=null;D.clear();$('pvi').removeAttribute('src');$('pvl').innerHTML='';
+  if(history.state?.pv)history.back();
+  // back on the page: at the picture that was open last
+  const b=$('lsec')?.querySelector(x?.n?`button[data-ls="${CSS.escape(x.n)}"]`:'button.lfg')||$('dh');
+  b?.focus({preventScroll:true});if(x?.n&&b?.dataset.ls){const l=b.parentElement;l.scrollLeft+=b.getBoundingClientRect().left-l.getBoundingClientRect().left-(l.clientWidth-b.offsetWidth)/2}
+ });
+ addEventListener('popstate',()=>{if(d.open)d.close()});
+}
 // Puts the section's content in (e: loaded, else it is the loading text).
 function lPut(sec,h,e){
  // the file replaces the loading text while most of it is above the window: what the reader sees below it stays in
@@ -2034,6 +2254,15 @@ function lPut(sec,h,e){
  if(y0!=null){const dy=nx.getBoundingClientRect().top-y0;if(Math.abs(dy)>1)scrollBy(0,dy)}
  sec.querySelectorAll('img').forEach(i=>i.addEventListener('error',()=>lImgErr(i),{once:true}));
  sec.querySelectorAll('.lsh').forEach(s=>{s.addEventListener('scroll',()=>lEdges(s),{passive:true});lEdges(s)});
+}
+// "What's new": what the last update of the open app changed, in its developer's words (the program's answer, see Search: also for
+// an app of a topic or of the Market). Hidden when there is no such answer.
+function nPut(){
+ const sec=$('nsec'),id=RT.app;if(!sec||!id)return;
+ const c=xGet(xOne(id)),l=isO(c?.j?.ls)?c.j.ls:null,x=c?.j?.app||{},tx=typeof l?.nw==='string'?l.nw.trim():null,d=LRE.day.test(x.upd||'')?x.upd:'';
+ sec.hidden=!!c&&tx==null;
+ const m=d?[`${x.gone?'Its last update':'Last update'} ${dstr(d)}`,agoL(Math.max(0,Math.floor((Date.now()-Date.parse(d))/DAY))),l?.ver?'version '+l.ver:''].filter(Boolean).join(' · '):'';
+ lPut(sec,`<div class="lhd"><h3 id="h-new">What's new</h3>${m?`<span class="mut">${esc(m)}</span>`:''}</div>${!c?'<p class="mut">Loading…</p>':tx?`<p class="xt" dir="auto">${esc(tx)}</p>`:'<p class="mut">The developer wrote nothing about this update.</p>'}`,c);
 }
 // Draws the Store listing section of the open details page (again when its file arrives, or a country or screenshot
 // group is chosen). Open details stay open (open: as they were before the whole page was redrawn), keyboard focus
@@ -2097,6 +2326,13 @@ function goneBan(a){
  if(ONCE)return `<div class="gban chk" role="note">${ck}<p><b>Not found on Google Play since the look of ${esc(lk(g.at))}</b>: no country showed its page then. ${esc(reLook())}; 3 ${W} in a row without it mean it was removed. Google does not say why: it may be suspended by Google, unpublished by its developer, or missing only for a while. The numbers below are the last ones before it went missing.</p></div>`;
  return `<div class="gban chk" role="note">${ck}<p><b>Not found on Google Play, checking since ${d}</b>: no country showed its page in the latest check. The tracker checks again; 3 daily runs in a row without it mean it was removed. Google does not say why: it may be suspended by Google, unpublished by its developer, or missing only for a while. The numbers below are the last ones before it went missing.</p></div>`;
 }
+// The same on the pages of the Market and of Search.
+function xBan(a){
+ const g=a.gone;if(!g)return '';
+ const d=esc(dday(g.at));
+ return g.sure?`<div class="gban" role="note">${NOI}<p><b>Removed from Google Play on ${d}</b>: not found in 3 daily checks in a row, the last time in all ${Object.keys(CN).length} countries. ${GWHY} The numbers below are the last ones before it was removed.</p></div>`
+  :`<div class="gban chk" role="note">${CLK.replace('class="clk" width="13" height="13"','width="18" height="18"')}<p><b>Not found on Google Play, checking since ${d}</b>: Google Play did not show its page in the latest check. The panel looks for it again every day; 3 daily checks in a row without it mean that it was removed. Google does not say why: it may be suspended by Google, unpublished by its developer, or missing only for a while. The numbers below are the last ones before it went missing.</p></div>`;
+}
 function detail(id){
  const a=A.find(x=>x.id===id),T=D.topic||{},L0=esc(T.label||''),bh=esc(backHash());
  const bk=`<a class="bk" href="${bh}" data-back>← Back to the ${L0} list</a>`;
@@ -2123,12 +2359,13 @@ function detail(id){
  ].join('');
  const bdg=[a.isNew?'<span class="bdg nw">NEW APP</span>':'',a.rising?'<span class="bdg hot">Rising</span>':'',steady(a)?'<span class="bdg st2">Steady</span>':''].join('');
  return `<article class="dp${G?' gone':''}" data-id="${esc(a.id)}">${bk}${goneBan(a)}
-<div class="dh">${icon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(a.id,a.dev,'',G)}</p>
+<div class="dh">${icon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(a.id,a.dev)}</p>
 <p>${esc(a.genre||'')}${tags(a)}${preChip(a)}${tg.length?` <span class="mut">Mainly a ${esc(lc(T.label||''))} app that also offers: ${esc(tg.map(g=>TAGL[g]).join(', '))}.</span>`:''}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel||a.age==null?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span>${bdg}</p>
 <p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(a.id)}</code></p></div></div>
 <div class="stats">${sts}</div>
 <section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
+<section class="sec" id="nsec" aria-labelledby="h-new"></section>
 <section class="sec" id="lsec" aria-labelledby="h-lst"><div class="lhd"><h3 id="h-lst">Store listing</h3></div></section>
 <section class="sec" aria-labelledby="h-cty"><h3 id="h-cty">Countries</h3><p class="mut">Install numbers per country are not published by Google Play; the estimate below splits the exact worldwide numbers.${c?` ${flag(c)} ${esc(cname(c))} is highlighted.`:''}</p>
 <div class="cg"><div><h4>Country estimate</h4>${D.geo?estTable(a):'<p class="mut">The country estimate is switched off.</p>'}</div>
@@ -2140,7 +2377,7 @@ function detail(id){
 // once a day by a job of its own (scripts/market.mjs) and read only while this section is open:
 //   m/index.json: { v: version of the other files, at: ms of the latest check, d: its day, days: daily checks so far, by:
 //     'daily' (Trending by daily installs) | 'charts' (before the second check), cs: [countries], n: { a, g }, sh: number
-//     of details files; the categories: cat, cd, cdays, cby = the same as at, d, days, by, cats: { a | g: [[address, name,
+//     of details files, rs: number of files of removed apps; the categories: cat, cd, cdays, cby = the same as at, d, days, by, cats: { a | g: [[address, name,
 //     apps followed, their installs a day], …] } }; never cached (unique query).
 //   m/<ww|cc>-<a|g>.json, one list file per country, for apps or games: { trend | free | new: { i: [index in apps], m:
 //     [places up since the day before | null = not in the list then] }, apps: [{ id, t, dev, g, ic, n: exact installs, d:
@@ -2150,8 +2387,10 @@ function detail(id){
 //   m/c/<a|g>-<category>.json, one category with all its countries: { L: { ww | <cc>: { trend | free | new: { i, m, c: [the
 //     country's shares] }, old } }, apps: [the same, without c, rk and nk: the places are those of its lists] }.
 //   m/h/<shard>.json, an app's details: { <appId>: { …the same, k, F / N / M: its places in Top Free / Top New / Movers,
-//     G: [[<a|g>-<category>, places in its Top Free, in its Top New], …], S: shares per country, since, d0 + v: installs
-//     added per day, q: [[index, days]] steps shared over several days } }.
+//     G: [[<a|g>-<category>, places in its Top Free, in its Top New], …], S: shares per country, acc: its developer's
+//     account, since, d0 + v: installs added per day, q: [[index, days]] steps shared over several days, gone: { at: ms of
+//     the first check without it, sure: 1 = removed (else still looked for) } when Google Play does not show it } }.
+//   m/r/<shard>.json, the Market's apps that Google Play does not show, by account: { <account>: [{ …the same, acc, gone }] }.
 // The address after #market is the list: [/free | /new][/games][/<category>][/<country>] (MK holds it), or /app/<appId>.
 // Icons of the cards and tabs: Material Symbols (Google, Apache License 2.0). MCI: a category's icon and colour (.k-…).
 const ICO={account_balance_wallet:'M180-120q-23 0-41.5-18T120-180v-600q0-23 18.5-41.5T180-840h600q24 0 42 18.5t18 41.5v54H538q-58 0-96 38t-38 95v227q0 57 38 95t96 38h302v53q0 24-18 42t-42 18H180Zm358-173q-34 0-54-20t-20-53v-227q0-34 20-53.5t54-19.5h269q34 0 54 19.5t20 53.5v227q0 33-20 53t-54 20H538Zm158.5-142.5Q716-455 716-481q0-25-19.5-44T652-544q-25 0-44.5 19T588-481q0 26 19.5 45.5T652-416q25 0 44.5-19.5Z',
@@ -2229,7 +2468,7 @@ const mCats=k=>Array.isArray(MI?.cats?.[k])?MI.cats[k]:[];
 const mCat=(k,g)=>g?mCats(k).find(x=>x[0]===g):undefined;
 const mHref=o=>{const s=mAddr({...MK,...o});return '#market'+(s?'/'+s:'')};
 // (the same as shardOf in scripts/market.mjs)
-const mShard=id=>{let h=0x811c9dc5;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),0x01000193)>>>0;return(h%(MI?.sh||256)).toString(16).padStart(2,'0')};
+const mShard=(id,n=MI?.sh||256)=>{let h=0x811c9dc5;for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),0x01000193)>>>0;return(h%n).toString(16).padStart(2,'0')};
 const mRk=s=>String(s||'').split(' ').map(t=>/^([a-z]{2})(\d+)$/.exec(t)).filter(Boolean).map(m=>[m[1],+m[2]]);
 const mWord=()=>MK.k==='g'?'games':'apps';
 // "apps", "Photography apps", "Puzzle games", "Watch faces"
@@ -2273,25 +2512,30 @@ function mFile(f){
    ML.delete(key);if(MI.v!==v)return;
    const x=j&&typeof j==='object'?j:'err';
    MC.set(f,x);
-   if(RT.t==='market'){draw();if(RT.app)focusDetails()}else if(RT.t==='search'&&RT.app)xDay();
+   if(RT.t==='market'){draw();if(RT.app)focusDetails()}else if(RT.t==='search'){if(RT.app)xDay();else xAgain()}
    // a file that did not load is asked for again the next time it is opened
    if(x==='err')MC.delete(f);
   });
  }
  return null;
 }
+// An app that Google Play does not show any more: { at: ms of the first check without it, sure: removed (else still looked for) }.
+const xGone=x=>isO(x.gone)&&Number.isFinite(x.gone.at)?{at:x.gone.at,sure:!!x.gone.sure}:null;
 // An app of a list or details file, with the numbers the page shows (ages counted to the day of the latest check).
 function mA(x,pos,m){
  const t0=Date.parse(MI.d)+DAY,ago=s=>LRE.day.test(s||'')?Math.max(0,Math.floor((t0-Date.parse(s))/DAY)):null;
  const a={...x,id:String(x.id||''),t:String(x.t||''),dev:String(x.dev||''),pos,m,rel:ago(x.rel)==null?null:x.rel,age:ago(x.rel),relOk:x.ro!==0,ud:ago(x.upd)==null?null:x.upd,upa:ago(x.upd),day:Number.isFinite(x.d)?x.d:null,rk:Array.isArray(x.rk)?x.rk:mRk(x.rk)};
- a.isNew=a.relOk&&a.age!=null&&a.age<=30;
+ a.gone=xGone(x);
+ a.isNew=!a.gone&&a.relOk&&a.age!=null&&a.age<=30;
  return a;
 }
-const mIcon=(a,n,extra='')=>`<span class="ic">${LRE.path.test(a.ic||'')?`<img src="${IMG}${esc(a.ic)}=s${n*2}-rw" alt="" width="${n}" height="${n}" ${LIA}>`:`<span class="ph">${esc((a.t||'?')[0])}</span>`}${extra}</span>`;
+const mIcon=(a,n,extra='')=>`<span class="ic">${LRE.path.test(a.ic||'')?`<img src="${IMG}${esc(a.ic)}=s${n*2}-rw" alt="" width="${n}" height="${n}" ${LIA}>`:/^icons\/[\w.]+$/.test(a.img||'')?`<img src="${esc(a.img)}" alt="" width="${n}" height="${n}" loading="lazy">`:`<span class="ph">${esc((a.t||'?')[0])}</span>`}${extra}</span>`;
 const mMv=a=>a.m===undefined?'':a.m===null?' <b class="up" title="Not in this list the day before">entered</b>':a.m>0?` <b class="up" title="Up ${a.m} since the day before">▲${a.m}</b>`:a.m<0?` <b class="dn" title="Down ${-a.m} since the day before">▼${-a.m}</b>`:'';
 // The daily number: worldwide, from Google's exact counts (days = daily checks behind it).
 const mDays=(n=MK.g?MI.cdays:MI.days)=>Math.min(3,Math.max(1,(n||1)-1));
-const mDayT=a=>a.day==null?'No daily number yet: a full day of installs has not been counted yet.':a.e?'Estimate: total installs ÷ days since release (a daily number comes from the second daily check on).':`Worldwide installs a day: how much Google Play's exact install count grew, ${mDays()>1?`average of the last ${mDays()} days`:'last day'}.`;
+const XNOD='It was not counted for a full day before it went missing.';
+const goneD=a=>a.day==null?'No daily number is known from before it went missing.':`Last known: ${fmt(a.day)} installs a day, worldwide.`;
+const mDayT=a=>a.gone?goneD(a):a.day==null?'No daily number yet: a full day of installs has not been counted yet.':a.e?'Estimate: total installs ÷ days since release (a daily number comes from the second daily check on).':`Worldwide installs a day: how much Google Play's exact install count grew, ${mDays()>1?`average of the last ${mDays()} days`:'last day'}.`;
 const mDayV=a=>a.day==null?'—':(a.e?'~':'')+sh(a.day);
 // Estimate for the chosen country: worldwide daily installs × the country's share.
 const mEst=(a,c)=>c&&a.c>0?{f:a.c/1e4,day:a.day!=null?a.day*a.c/1e4:null}:null;
@@ -2313,15 +2557,15 @@ function mPlaces(d){
 const mRelT=a=>a.rel?`Released ${dstr(a.rel)} (${agoL(a.age)})${a.relOk?'':'. '+relDoubt}`:'Release date unknown';
 // (X: a list of Search: { rk: its places in the search, kl: their column's title, at, al: a line before the app at that place })
 function mTile(a,vmax,X){
- const c=X?'':MK.c,rk=X?X.rk(a):mRanks(a,c,4),e=mEst(a,c),w=a.day>0&&vmax>0?Math.max(3,Math.round(Math.log10(a.day+1)/Math.log10(vmax+1)*100)):0;
- return `<li><a class="tl" href="${esc(appHref(a.id))}" data-id="${esc(a.id)}" data-b="${band(a)}"><span class="rk"><span title="Position in this list">#${a.pos}</span>${mMv(a)}</span>
-${mIcon(a,52,a.isNew?'<span class="newtag">NEW APP</span>':'')}
+ const c=X?'':MK.c,G=a.gone,rk=X?X.rk(a):mRanks(a,c,4),e=mEst(a,c),w=a.day>0&&vmax>0?Math.max(3,Math.round(Math.log10(a.day+1)/Math.log10(vmax+1)*100)):0;
+ return `<li><a class="tl${G?' gone'+(G.sure?'':' chk'):''}" href="${esc(a.href||appHref(a.id))}" data-id="${esc(a.id)}" data-b="${G?'g':band(a)}"><span class="rk"><span title="Position in this list">#${a.pos}</span>${mMv(a)}</span>
+${mIcon(a,52,G?`<span class="gtag" aria-hidden="true">${G.sure?'REMOVED':'NOT FOUND'}</span>`:a.isNew?'<span class="newtag">NEW APP</span>':'')}
 <span class="t">${esc(a.t)}</span><span class="d">${esc(a.dev)}</span><span class="gn"><span class="gt">${esc(a.g||'')}</span></span>
 <span class="vb" aria-hidden="true" title="Daily installs (log scale) compared with the top one in this list"><i style="width:${w}%"></i></span>
-<span class="ln"><span title="${esc(fmt(a.n)+" installs (Google Play's exact count)")}"><b>${sh(a.n)}</b> <i>installs</i></span><span title="${esc(a.dT||mDayT(a))}"><b class="dy${a.day==null?' na':a.life?' est':''}">${mDayV(a)}</b><i>${a.life?' avg':'/day'}</i></span></span>
+<span class="ln"><span title="${esc((G?'Last known: ':'')+fmt(a.n)+" installs (Google Play's exact count)")}"><b>${sh(a.n)}</b> <i>installs</i></span><span title="${esc(a.dT||mDayT(a))}"><b class="dy${G?'':a.day==null?' na':a.life?' est':''}">${mDayV(a)}</b><i>${a.life?' avg':'/day'}</i></span></span>
 ${e?`<span class="ln"><span title="${esc(mEstT(c,e))}"><i>${flag(c)} est.</i></span><span title="${esc(mEstT(c,e))}">${e.day!=null?`<b class="dy">${esc(ap(e.day,a.e))}</b><i>/day</i> `:''}<i>${pct(e.f)}</i></span></span>`:''}
 <span class="ln"><span title="${esc(mRelT(a))}">${a.rel?(a.age<=0?'released today':age(a.age)+' release')+(a.relOk?'':'?'):'— release'}</span><span title="${esc(a.ud?'Last update on Google Play: '+dstr(a.ud):'Last update unknown')}">${a.upa==null?'upd —':a.upa<=0?'upd today':'upd '+age(a.upa)}</span></span>
-${X&&!rk.h?'':`<span class="cl${rk.h?'':' mu'}" title="${esc(rk.tip)}">${X?'<i>Search</i> ':''}${rk.h||'No Top Free rank'}</span>`}
+${G?`<span class="gl" title="${esc(xGoneT(a))}">${goneH(a,false)}</span>`:X&&!rk.h?'':`<span class="cl${rk.h?'':' mu'}" title="${esc(rk.tip)}">${X?'<i>Search</i> ':''}${rk.h||'No Top Free rank'}</span>`}
 <span class="ft"><span>${a.s?`<b>${Number(a.s).toFixed(1)}</b> ★ <i title="${esc(fmt(a.r)+' ratings')}">${sh(a.r)}</i>`:'<i>No rating</i>'}</span><span>${a.f&1?'<span class="fl" title="Offers in-app purchases">iap</span>':''}${a.f&2?'<span class="fl" title="Contains ads">ads</span>':''}</span></span></a></li>`;
 }
 const mEstT=(c,e)=>`Estimate for ${cname(c)}: about ${pct(e.f)} of the worldwide daily installs${e.day!=null?` (${ap(e.day)} a day)`:''}, from its chart places in ${MI.cs.length} countries. Not Google data: Google Play gives no numbers per country.`;
@@ -2329,11 +2573,11 @@ const mGr=a=>Number.isFinite(a.gr)?`<span class="${a.gr>0?'up':a.gr<0?'dn':''}" 
 function mTable(L,X){
  const c=X?'':MK.c,kl=X?X.kl:'Top Free ranks',cols=[['n','#'],['c-n',!X&&MK.k==='g'?'Game':'App'],['c-t r','Total installs'],['c-d r',(c?'Daily 🌐':'Daily')],...(c?[['c-t r',flag(c)+' est.']]:[]),...(X?[]:[['c-a r','7-day avg'],['c-g r','Growth']]),['c-rl','Released'],['c-u','Updated'],['c-r r','Rating'],...(kl?[['c-k',kl]]:[])];
  return `<div class="tw"><table class="lt"><thead><tr>${cols.map(([k,l])=>`<th scope="col" class="${k}">${l}</th>`).join('')}</tr></thead><tbody>${L.map((a,i)=>{
-  const h=appHref(a.id),rk=X?X.rk(a):mRanks(a,c,3),e=mEst(a,c);
-  return `${X&&i===X.at?`<tr class="also"><td colspan="${cols.length}">${X.al}</td></tr>`:''}<tr data-b="${band(a)}" data-h="${esc(h)}"><td class="n">${a.pos}</td>
-<td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${mIcon(a,34)}<span><b>${esc(a.t)}</b><small>${esc(a.dev)}</small><small>${esc(a.g||'')}${mMv(a)}</small></span></a></td>
-<td class="r" data-l="Total"><span title="${esc(fmt(a.n))}">${sh(a.n)}</span></td>
-<td class="r dy"><b class="${a.day==null?'na':a.life?'est':''}" title="${esc(a.dT||mDayT(a))}">${mDayV(a)}</b>${a.life?'<small>avg</small>':''}</td>
+  const G=a.gone,h=a.href||appHref(a.id),rk=X?X.rk(a):mRanks(a,c,3),e=mEst(a,c);
+  return `${X&&i===X.at?`<tr class="also"><td colspan="${cols.length}">${X.al}</td></tr>`:''}<tr data-b="${G?'g':band(a)}"${G?` class="gone${G.sure?'':' chk'}"`:''} data-h="${esc(h)}"><td class="n">${a.pos}</td>
+<td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${mIcon(a,34)}<span><b>${esc(a.t)}</b><small>${esc(a.dev)}</small><small>${esc(a.g||'')}${mMv(a)}</small>${G?`<span class="gl" title="${esc(xGoneT(a))}">${goneH(a,false)}</span>`:''}</span></a></td>
+<td class="r" data-l="Total"><span title="${esc((G?'Last known: ':'')+fmt(a.n))}">${sh(a.n)}</span></td>
+<td class="r dy"><b class="${G?'':a.day==null?'na':a.life?'est':''}" title="${esc(a.dT||mDayT(a))}">${mDayV(a)}</b>${a.life?'<small>avg</small>':G&&a.day!=null?'<small>last</small>':''}</td>
 ${c?`<td class="r" data-l="${flag(c)} est.">${e?`<span title="${esc(mEstT(c,e))}">${e.day!=null?esc(ap(e.day,a.e)):'—'}</span><small>${pct(e.f)}</small>`:'—'}</td>`:''}
 ${X?'':`<td class="r" data-l="7-day">${a.w!=null?sh(a.w):'<span class="na" title="Needs a week of daily checks">—</span>'}</td>
 <td class="r" data-l="Growth">${mGr(a)}</td>`}
@@ -2446,28 +2690,30 @@ function mApp(){
  if(!x){main.innerHTML=`<div class="dp">${bk}<div class="empty"><h2 id="dh" tabindex="-1">Not in the Market now</h2><p>"${esc(id)}" was not in any of the charts of the last two weeks.</p></div></div>`;return}
  const pv=main.querySelector('article.dp'),tv=pv?.dataset.id===id&&!!pv.querySelector('#dsec .tv')?.open;
  document.body.classList.toggle('mkg',x.k==='g');
- const a=mA({...x,id}),b=band(a),nd=mDays((x.v||[]).length+1);
+ const a=mA({...x,id}),G=a.gone,b=G?4:band(a),nd=mDays((x.v||[]).length+1);
  const gl=mCats(x.k).find(y=>y[1]===x.g);
- const sts=[stat('Total installs',sh(a.n),esc(fmt(a.n))+" · Google Play's exact count"),
+ const sts=[stat(G?'Total installs (last known)':'Total installs',sh(a.n),esc(fmt(a.n))+" · Google Play's exact count"+(G?' before it went missing':'')),
+  ...(G?[stat('Daily installs (last known)',mDayV(a),esc(goneD(a)))]:[
   stat(a.e?'Daily installs (estimate)':'Daily installs',`<span class="${a.day==null?'':'up'}">${mDayV(a)}</span>`,a.day==null?'A full day of installs has not been counted yet':a.e?'Total installs ÷ days since release, until the second daily check':nd>1?`Worldwide, average of the last ${nd} days`:'Worldwide, last day'),
   stat('7-day avg',sh(a.w),a.w==null?'Needs a week of daily checks':'Installs a day over the last 7 days'),
-  stat('Growth',mGr(a),Number.isFinite(a.gr)?'Last 7 days vs the 7 days before':'Needs two weeks of daily checks'),
+  stat('Growth',mGr(a),Number.isFinite(a.gr)?'Last 7 days vs the 7 days before':'Needs two weeks of daily checks')]),
   stat('Rating',a.s?Number(a.s).toFixed(1)+' ★':'—',a.r?esc(fmt(a.r))+' ratings':'No ratings yet'),
   stat('Released',a.rel?dstr(a.rel)+(a.relOk?'':' ?'):'—',a.rel?esc(agoL(a.age)+(a.relOk?'':'. '+relDoubt)):''),
   stat('Updated',a.ud?dstr(a.ud):'—',a.ud?esc(agoL(a.upa)):''),
   stat('Followed since',dstr(x.since),'In the Market lists'),
   a.f&1?stat('In-app purchases','Yes','The Play page says it offers in-app purchases'):'',a.f&2?stat('Ads','Yes','The Play page says it contains ads'):''].join('');
- main.innerHTML=`<article class="dp" data-id="${esc(id)}">${bk}
-<div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev)}</p><p>${gl?`<a href="${esc('#market/'+mAddr({l:'trend',k:x.k,g:gl[0],c}))}" title="Trending ${esc(gl[1])} in the Market">${esc(gl[1])}</a>`:esc(a.g||'')}</p>
-<p class="lk"><span class="ab b${b}" title="${esc('Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span></p>
-<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open on Google Play ↗</a><code>${esc(id)}</code></p></div></div>
+ main.innerHTML=`<article class="dp${G?' gone':''}" data-id="${esc(id)}">${bk}${xBan(a)}
+<div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,x.acc)}</p><p>${gl?`<a href="${esc('#market/'+mAddr({l:'trend',k:x.k,g:gl[0],c}))}" title="Trending ${esc(gl[1])} in the Market">${esc(gl[1])}</a>`:esc(a.g||'')}</p>
+<p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span></p>
+<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p></div></div>
 <div class="stats">${sts}</div>
 <section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
+<section class="sec" id="nsec" aria-labelledby="h-new"></section>
 <section class="sec" id="lsec" aria-labelledby="h-lst"></section>
-${mCty(x,a,c)}
+${G?'':mCty(x,a,c)}
 </article>`;
  document.title=a.t+' · Market · PlayStoreSPY';
- mDay(tv);xLst();
+ mDay(tv);nPut();xLst();
 }
 // Its Countries section: the country estimate and its places in the charts (x: its details file, a: mA(x), c: the chosen country).
 function mCty(x,a,c){
@@ -2488,7 +2734,8 @@ function mCty(x,a,c){
 function mDay(tv){
  const sec=$('dsec'),x=MI&&RT.app?own(MC.get('h/'+mShard(RT.app))||{},RT.app):null;
  if(!sec||!x)return;
- dPut(sec,mHist(x,RT.app),{now:MI.at,mk:true},"Each bar = how much Google Play's exact install count grew from one daily check to the next (one check a day, about 06:00 India time).",`The first bar comes with the second daily check${MI.days<2?` (${esc(mNext())})`:''}.`,tv);
+ const gone=xGone(x);
+ dPut(sec,mHist(x,RT.app),{now:MI.at,mk:true,gone},"Each bar = how much Google Play's exact install count grew from one daily check to the next (one check a day, about 06:00 India time).",gone?XNOD:`The first bar comes with the second daily check${MI.days<2?` (${esc(mNext())})`:''}.`,tv);
 }
 // The history of an app of the Market or of Search (d0, v and the steps shared over several days, q: [[index, days], …]) as hPart reads it.
 function mHist(x,id){
@@ -2501,7 +2748,7 @@ function dPut(sec,h,o,why,none,tv){
  chartW=W;
  const open=tv===true||!!sec.querySelector('.tv')?.open,f=document.activeElement;
  const fk=sec.contains(f)?(f.id==='hc'?'#hc':f.dataset?.hr!=null?`button[data-hr="${CSS.escape(HRG)}"]`:''):'';
- const S=h?hPart({gone:null},h,W,false,o):null;
+ const S=h?hPart({gone:o.gone||null},h,W,false,o):null;
  sec.innerHTML=`<div class="shd"><h3 id="h-day">Daily installs</h3>${S?rangeCtl():''}</div><p class="mut">${why}</p>${S?S.h:`<p class="hnote">${none}</p>`}`;
  if(open){const t=sec.querySelector('.tv');if(t)t.open=true}
  const hc=$('hc');if(hc&&S?.c)hcBind(hc,S.c);
@@ -2511,10 +2758,15 @@ function dPut(sec,h,o,why,none,tv){
 // (cloudflare/search.mjs; its answers are described there) and keeps each answer for 24 hours:
 //   search/q.json?q=<words>[&cc=in], search/dev.json?id=<account number> or ?app=<app id>, search/app.json?id=<app id>
 // It counts the apps found here every night, so they have exact daily installs from the next count on. The apps of the topics and of the
-// Market have them at once, from the panel's own files: x.json { t: [topics], a: { <app id>: [installs a day, index of its topic] } } and
+// Market have them at once, from the panel's own files: x.json { t: [topics], a: { <app id>: [installs a day, index of its topic] }, g: [the
+// topics' apps that Google Play does not show any more: like an app of a list, with img: its icon, gone, k: index of its topic] } and
 // m/x.json { <app id>: installs a day }.
+// Google Play has no list of removed apps. An account's page has those that the panel saw before: from the program's own record (its answer's
+// gone; since = the first day of the record), the Market's (m/r/<shard>.json) and the topics' (x.json g).
+// The program also has the store listing and "What's new" of the apps of the topics and of the Market (app.json).
 // The address after #search: nothing = the start page; <ww|cc>/<words> = a search; dev/<account number> = an account; by/<app id> = the
-// account of that app (then it becomes the account's own address); each of them with /new = its new apps; app/<app id> = one app.
+// account of that app (then it becomes the account's own address); each of them with /new = its new apps, an account also with /removed =
+// its removed apps; app/<app id> = one app.
 // XQ = the open one, XALL = all results (else the best matches), XLAST = the last search of this visit, XCC = its country (the next
 // search stays there), XB = the address whose words are in the box.
 // XC: the answers of this visit by their address, { j } or { err } and t = when; XW: on their way; XR: the apps seen in them.
@@ -2523,22 +2775,22 @@ const xDec=s=>{try{return decodeURIComponent(s)}catch{return ''}};
 // (the same as wordsOf in cloudflare/search.mjs: one form for the same words)
 const xWords=s=>{const q=[...String(s??'').normalize('NFC').replace(/[\s\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]+/gu,' ').trim().toLowerCase()].slice(0,80).join('').trim();return /[\p{L}\p{N}]/u.test(q)?q:''};
 function xParse(s){
- const p=String(s||'').split('/').map(xDec),o={k:'',q:'',cc:'',id:'',nw:p[2]==='new'},q=xWords(p[1]);
- if(p[0]==='dev'&&/^\d{1,24}$/.test(p[1]||''))return{...o,k:'dev',id:p[1]};
- if(p[0]==='by'&&XID.test(p[1]||''))return{...o,k:'by',id:p[1]};
+ const p=String(s||'').split('/').map(xDec),o={k:'',q:'',cc:'',id:'',nw:p[2]==='new',rm:false},q=xWords(p[1]),rm=p[2]==='removed';
+ if(p[0]==='dev'&&/^\d{1,24}$/.test(p[1]||''))return{...o,k:'dev',id:p[1],rm};
+ if(p[0]==='by'&&XID.test(p[1]||''))return{...o,k:'by',id:p[1],rm};
  return q&&(p[0]==='ww'||own(CN,p[0]))?{...o,k:'q',q,cc:p[0]==='ww'?'':p[0]}:{...o,nw:false};
 }
-const xAddr=o=>!o.k?'':(o.k==='q'?`${o.cc||'ww'}/${encodeURIComponent(o.q)}`:`${o.k}/${encodeURIComponent(o.id)}`)+(o.nw?'/new':'');
+const xAddr=o=>!o.k?'':(o.k==='q'?`${o.cc||'ww'}/${encodeURIComponent(o.q)}`:`${o.k}/${encodeURIComponent(o.id)}`)+(o.nw?'/new':o.rm?'/removed':'');
 const xHref=o=>{const s=xAddr({...XQ,...o});return '#search'+(s?'/'+s:'')};
 const xUrl=o=>o.k==='q'?`search/q.json?q=${encodeURIComponent(o.q)}${o.cc?'&cc='+o.cc:''}`:o.k==='dev'?'search/dev.json?id='+o.id:'search/dev.json?app='+encodeURIComponent(o.id);
 const xOne=id=>'search/app.json?id='+encodeURIComponent(id);
 let XQ=xParse(''),XALL=false,XLAST='',XCC='',XB=null,XNP=null;
-const XC=new Map(),XW=new Set(),XR=new Map(),XN={a:{},t:[],v:'',m:{},mv:''};
+const XC=new Map(),XW=new Set(),XR=new Map(),XN={a:{},t:[],g:[],v:'',m:{},mv:''};
 // The exact daily installs of the topics' and the Market's apps, read again when there are newer ones (true: something new).
 function xNums(){
  const one=async(k,v,f,set)=>{if(XN[k]===v)return false;const j=await getJson(f,v);if(!isO(j))return false;set(j);XN[k]=v;return true};
  return XNP??=Promise.allSettled([
-  one('v',V,'x.json',j=>{XN.t=Array.isArray(j.t)?j.t:[];XN.a=isO(j.a)?j.a:{}}),
+  one('v',V,'x.json',j=>{XN.t=Array.isArray(j.t)?j.t:[];XN.a=isO(j.a)?j.a:{};XN.g=(Array.isArray(j.g)?j.g:[]).filter(x=>isO(x)&&XID.test(x.id||''))}),
   (async()=>{if(!MI||Date.now()-MIat>6e5)await mIndex();return MI?one('mv',MI.v,'m/x.json',j=>{XN.m=j}):false})(),
  ]).then(r=>{XNP=null;return r.some(x=>x.value===true)});
 }
@@ -2579,8 +2831,8 @@ async function xAsk(url){
  if(XC.size>60)XC.delete(XC.keys().next().value);
  for(const x of c.j?.app?[c.j.app]:c.j?.apps||[])if(isO(x))XR.set(x.id,x);
  if(c.j?.q&&c.j.apps?.length)xSave(c.j.q);
- if(RT.t==='market'){if(RT.app&&url===xOne(RT.app))xLst();return}
- if(RT.t==='search'&&url===(RT.app?xOne(RT.app):xUrl(XQ)))xAgain();
+ if(RT.t==='search'){if(url===(RT.app?xOne(RT.app):xUrl(XQ)))xAgain()}
+ else if(RT.app&&url===xOne(RT.app)){nPut();if(RT.t==='market')xLst()}
 }
 // Another page, or "Try again": what did not load is asked for again, and the box shows the words of the open search.
 const xRetry=()=>{XB=null;for(const[k,c]of XC)if(c.err)XC.delete(k)};
@@ -2600,12 +2852,12 @@ function xFind(s){
 // own count; before its second count an estimate (~, new apps) or its average since release (life).
 function xA(x){
  const ago=s=>LRE.day.test(s||'')?Math.max(0,Math.floor((Date.now()-Date.parse(s))/DAY)):null,id=String(x.id||''),n=Number.isFinite(x.n)?x.n:null;
- const T=own(XN.a,id),M=own(XN.m,id),W=Number.isFinite(x.d)&&!x.e?x.d:null,real=Array.isArray(T)?T[0]:M??W,age=ago(x.rel),relOk=age!=null&&x.ro!==0;
- const est=real==null&&relOk&&n!=null?(Number.isFinite(x.d)?x.d:n/Math.max(1,age)):null,life=est!=null&&age>EST_DAYS;
+ const T=own(XN.a,id),M=own(XN.m,id),W=Number.isFinite(x.d)&&!x.e?x.d:null,gone=xGone(x),real=gone?W:Array.isArray(T)?T[0]:M??W,age=ago(x.rel),relOk=age!=null&&x.ro!==0;
+ const est=!gone&&real==null&&relOk&&n!=null?(Number.isFinite(x.d)?x.d:n/Math.max(1,age)):null,life=est!=null&&age>EST_DAYS;
  const G="how much Google Play's exact install count grew";
  return{...x,id,t:String(x.t||id),dev:String(x.dev||''),acc:/^\d{1,24}$/.test(x.acc||'')?x.acc:'',n,age,rel:age==null?null:x.rel,relOk,ud:ago(x.upd)==null?null:x.upd,upa:ago(x.upd),rk:mRk(x.p),
-  day:real??est,e:est!=null?1:0,life,isNew:relOk&&age<=30,tp:Array.isArray(T)?tinfo(XN.t[T[1]]):null,mk:M!=null,
-  dT:Array.isArray(T)?`Worldwide installs a day: ${G}, average of up to 3 days (from the topic).`:M!=null?`Worldwide installs a day: ${G}, average of up to 3 days (from the Market).`:W!=null?`Worldwide installs a day: ${G}, average of up to 3 days (counted every night).`
+  day:real??est,e:est!=null?1:0,life,gone,isNew:!gone&&relOk&&age<=30,tp:Array.isArray(T)?tinfo(XN.t[T[1]]):null,mk:M!=null,
+  dT:gone?goneD({day:real}):Array.isArray(T)?`Worldwide installs a day: ${G}, average of up to 3 days (from the topic).`:M!=null?`Worldwide installs a day: ${G}, average of up to 3 days (from the Market).`:W!=null?`Worldwide installs a day: ${G}, average of up to 3 days (counted every night).`
    :est==null?'No daily number yet: the panel counts this app every night.':`${life?`Average since its release, not today's installs: total installs ÷ ${fmt(age)} days.`:'Estimate: total installs ÷ days since release.'} Its real installs a day come with the next nightly counts.`};
 }
 // Do the words fit an app's name? "app", "game" and the like do not count (unless there is nothing else). A word of up to 3 letters must be a word of the
@@ -2617,7 +2869,7 @@ function xFits(t,W){
  const N=xNorm(t),s=N.join(' '),j=N.join('');
  return W.every(w=>/^[a-z\d]{1,3}$/.test(w)?N.includes(w)||N.includes(w+'s'):s.includes(w)||w.length>6&&j.includes(w));
 }
-const XS={d:(x,y)=>(x.day==null)-(y.day==null)||x.life-y.life||y.day-x.day||y.n-x.n,i:(x,y)=>(y.n??-1)-(x.n??-1),k:(x,y)=>y.pt-x.pt,r:(x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0)};
+const XS={d:(x,y)=>(x.day==null)-(y.day==null)||x.life-y.life||y.day-x.day||y.n-x.n,i:(x,y)=>(y.n??-1)-(x.n??-1),k:(x,y)=>y.pt-x.pt,r:(x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0),g:(x,y)=>y.gone.at-x.gone.at||y.n-x.n};
 // Its places in the search: "US:1 IN:3"
 const xRk=a=>a.rk.length?{h:a.rk.map(([k,p])=>`${esc(k.toUpperCase())}:${p}`).join(' '),tip:`Place in Google Play's search for "${XQ.q}": `+a.rk.map(([k,p])=>`${cname(k)} #${p}`).join(', ')}:{h:'',tip:''};
 const xWait=t=>`<p class="lead xw" role="status">${t}</p><ul class="grid skl" aria-hidden="true">${'<li></li>'.repeat(14)}</ul>`;
@@ -2696,64 +2948,88 @@ function xHome(){
   +(L.length?`<section aria-labelledby="xh-l"><h3 id="xh-l">Your latest searches <button type="button" class="btn lnk" data-xc>Clear</button></h3><div class="sch">${L.map(x=>xChip(x,'')).join('')}</div></section>`:'')
   +`<section aria-labelledby="xh-t"><h3 id="xh-t">For example</h3><div class="mcg">${XTRY.map(([q,i,k])=>`<a class="k-${k}" href="#search/ww/${encodeURIComponent(xWords(q))}"><i class="ic">${mIc(i)}</i><span>${q}</span></a>`).join('')}</div></section></div>`;
 }
-// Where the open page was opened from: the page before it, for an account also behind its own New apps list: [that page, steps back].
+// Where the open page was opened from: the page before it, for an account also behind its own New apps and Removed apps lists: [that page, steps back].
 function xFrom(){
- const id=s=>s.replace(/\/new$/,'');
+ const id=s=>s.replace(/\/(new|removed)$/,'');
  for(let i=HI-1;i>=0&&HS[i];i--){const p=HS[i];if(p.app)return[p,HI-i];if(p.t!=='search'||id(p.s)!==id(RT.s))return null}
  return null;
 }
-// All apps of an account (its developer page on Google Play).
+// The apps of an account that left Google Play: those that the program noted (j.gone), the Market (m/r/…, by account) and the topics
+// (x.json g: by account, or by the developer's name where Google gives no number). Each one once; none that is in its list now.
+function xLeft(j){
+ const id=String(j.id),R=new Map(),live=new Set((Array.isArray(j.apps)?j.apps:[]).filter(isO).map(x=>x.id));
+ const add=(x,href)=>{
+  if(!isO(x)||!XID.test(x.id||'')||!xGone(x)||live.has(x.id))return;
+  const o=R.get(x.id);
+  if(!o){R.set(x.id,{...x,gone:xGone(x),href});return}
+  o.gone={at:Math.min(o.gone.at,x.gone.at),sure:o.gone.sure||!!x.gone.sure};
+  if(!Number.isFinite(o.d)&&Number.isFinite(x.d))o.d=x.d;
+ };
+ for(const x of Array.isArray(j.gone)?j.gone:[])add(x,'');
+ const f=MI?.rs?mFile('r/'+mShard(id,MI.rs)):null,m=f&&f!=='err'&&own(f,id);
+ for(const x of Array.isArray(m)?m:[])add(x,'#market/app/'+encodeURIComponent(x.id));
+ for(const x of XN.g){const t=tinfo(XN.t[x.k]);if(t&&(x.acc?x.acc===id:j.name&&x.dev===j.name))add(x,`#${t.id}/app/${encodeURIComponent(x.id)}`)}
+ return[...R.values()].map(xA);
+}
+// All apps of an account (its developer page on Google Play), its new ones, and the ones that were removed.
 function xDev(c){
  const main=$('main'),fr=xFrom(),bk=fr?`<a class="bk" href="#${esc(fr[0].t)}/app/${esc(encodeURIComponent(fr[0].app))}" data-hb="${fr[1]}">← Back to ${esc(fr[0].n||'the app')}</a>`:'';
  if(!c){main.innerHTML=bk+xWait('Loading the apps of this account from Google Play…');return}
- if(c.err){main.innerHTML=bk+(c.err==='none'?'<div class="empty"><h2>Account not found</h2><p>Google Play shows no apps for it (or the app it was opened from is no longer there).</p></div>':xErr(c.err));return}
- const j=c.j;
+ let j=c.j,left=j?xLeft(j):[];
+ // (Google Play has nothing of this account any more and the program did not know it, but the Market noted its removed apps)
+ if(!j&&c.err==='none'&&XQ.k==='dev'){left=xLeft({id:XQ.id});if(left.length)j={id:XQ.id,name:left[0].dev,at:MI.at,apps:[]}}
+ if(!j){
+  const x=XQ.k==='by'&&(XR.get(XQ.id)||XN.g.find(y=>y.id===XQ.id)||own(MC.get('h/'+mShard(XQ.id))||{},XQ.id)),q=x?xWords(x.dev):'';
+  main.innerHTML=bk+(c.err==='none'?`<div class="empty"><h2>Account not found</h2><p>Google Play shows no apps for it (or the app it was opened from is no longer there).</p>${q?`<p><a href="#${esc('search/'+xAddr({k:'q',q,cc:''}))}">Search for "${esc(x.dev)}" instead</a></p>`:''}</div>`:xErr(c.err));return;
+ }
  if(XQ.k==='by'){XC.set(xUrl({k:'dev',id:String(j.id)}),c);XQ={...XQ,k:'dev',id:String(j.id)};XB=xAddr(XQ);RT={...RT,s:XB};history.replaceState(history.state,'','#search/'+XB)}
  const all=(Array.isArray(j.apps)?j.apps:[]).filter(isO).map(xA),nw=all.filter(xNewOk),nm=String(j.name||'Account'),sum=(L,f)=>L.reduce((s,a)=>s+(f(a)||0),0),D1=all.filter(a=>a.day!=null&&!a.life),nt=[...all].filter(a=>a.relOk).sort(XS.r)[0],up=[...all].filter(a=>a.ud).sort((x,y)=>x.upa-y.upa)[0];
- if(XQ.nw?!['d','r'].includes(sort):!['d','i'].includes(sort))sort='d';
- const L=(XQ.nw?nw:[...all]).sort(XS[sort]),S=xSplit(L),by={d:'by installs a day',i:'by total installs',r:'newest release first'}[sort];
+ // removed for sure, still looked for; the first day of the record of this account
+ const sure=left.filter(a=>a.gone.sure).length,seek=left.length-sure,s0=[LRE.day.test(j.since||'')?j.since:'',...left.map(a=>new Date(a.gone.at).toISOString().slice(0,10))].filter(Boolean).sort()[0],sn=s0?dstr(s0):'';
+ const rh=esc(xHref({nw:false,rm:true})),rs=[seek?`${seek} more not found now, still looked for`:sn?'Noted since '+sn:'',left.length&&!XQ.rm?`<a href="${rh}">Show ${left.length>1?'them':'it'}</a>`:''].filter(Boolean).join(' · ');
+ if(XQ.rm?!['d','i','g'].includes(sort):XQ.nw?!['d','r'].includes(sort):!['d','i'].includes(sort))sort='d';
+ const L=(XQ.rm?left:XQ.nw?nw:[...all]).sort(XS[sort]),S=XQ.rm?{at:-1,al:'',info:''}:xSplit(L),by={d:`by ${XQ.rm?'their last known ':''}installs a day`,i:'by total installs',r:'newest release first',g:'the latest removal first'}[sort];
  document.title=`${nm} · PlayStoreSPY`;$('sub').textContent=`Google Play · account · checked ${when(j.at)}`;
- const seg=`<nav class="sg seg" aria-label="Show">${[[false,'All apps',all.length],[true,'New apps',all.filter(a=>a.isNew).length]].map(([n,l,k])=>`<a href="${esc(xHref({nw:n}))}"${n===XQ.nw?' aria-current="true"':''}>${l} <b>${k}</b></a>`).join('')}</nav>`;
- const sts=[stat('Apps',fmt(all.length),'On Google Play now'),stat('Total installs',sh(sum(all,a=>a.n)),esc(fmt(sum(all,a=>a.n)))+' · all apps together'),stat('Installs a day',D1.length?`<span class="up">${sh(sum(D1,a=>a.day))}</span>`:'—',D1.length===all.length?'All apps together, worldwide':D1.length?`${fmt(D1.length)} of ${fmt(all.length)} apps are counted so far`:'From the next nightly count on'),
+ const seg=`<nav class="sg seg" aria-label="Show">${[['','All',all.length],['nw','New',all.filter(a=>a.isNew).length],['rm','Removed',left.length]].map(([k,l,n])=>`<a href="${esc(xHref({nw:k==='nw',rm:k==='rm'}))}"${(XQ.rm?'rm':XQ.nw?'nw':'')===k?' aria-current="true"':''}>${l}<span class="wl"> apps</span> <b>${n}</b></a>`).join('')}</nav>`;
+ const sts=[stat('Apps',fmt(all.length),'On Google Play now'),stat('Removed apps',sure?`<span class="bad">${fmt(sure)}</span>`:'0',rs),stat('Total installs',sh(sum(all,a=>a.n)),esc(fmt(sum(all,a=>a.n)))+' · all apps together'),stat('Installs a day',D1.length?`<span class="up">${sh(sum(D1,a=>a.day))}</span>`:'—',!all.length?'':D1.length===all.length?'All apps together, worldwide':D1.length?`${fmt(D1.length)} of ${fmt(all.length)} apps are counted so far`:'From the next nightly count on'),
   nt?stat('Newest app',esc(agoL(nt.age)),`<a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>`):'',up?stat('Latest update',esc(agoL(up.upa)),`<a href="${esc(appHref(up.id))}">${esc(up.t)}</a>`):''].join('');
+ const none=XQ.rm?`No removed app of ${esc(nm)} is known.`:!all.length?'Google Play shows no app of this account now.':`No app released in the last ${+ageF||30} days.${nt?` The newest is <a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>, released ${esc(agoL(nt.age))}.`:''}`;
  main.innerHTML=`${bk}<div class="xdh"><i class="ic k-indigo">${mIc('group')}</i><div><h2 id="xn" tabindex="-1">${esc(nm)}</h2><p><a href="https://play.google.com/store/apps/developer?id=${esc(encodeURIComponent(nm))}" target="_blank" rel="noopener">Open on Google Play ↗</a></p></div></div><div class="stats xst">${sts}</div>`
   +(j.old?`<div class="info"><span>Google Play does not answer right now: this is the list of ${esc(when(j.at))}.</span></div>`:'')
-  +`${tools(XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total']],seg+(XQ.nw?xAges():''))}${cap(`${XQ.nw?`Apps of ${esc(nm)} released in the last ${+ageF||30} days`:`All apps of ${esc(nm)}`}, ${by}.`)}${S.info}`
-  +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">No app released in the last ${+ageF||30} days.${nt?` The newest is <a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>, released ${esc(agoL(nt.age))}.`:''}</p></div>`)+`<p class="note">${XNOTE}</p>`;
+  +`${tools(XQ.rm?[['d','Daily'],['i','Total'],['g','Latest removed']]:XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total']],seg+(XQ.nw?xAges():''))}${cap(`${XQ.rm?`Apps of ${esc(nm)} that Google Play no longer shows`:XQ.nw?`Apps of ${esc(nm)} released in the last ${+ageF||30} days`:`All apps of ${esc(nm)}`}, ${by}.`)}${S.info}`
+  +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">${none}</p></div>`)
+  +`<p class="note">${XQ.rm?`Google Play has no list of removed apps, so PlayStoreSPY notes them itself${sn?`: for this account since ${sn}`:''}. Apps that were removed before that are not known here. "Removed" = not found in 3 daily checks in a row, the last time in all ${Object.keys(CN).length} countries; "Not found" = still looked for. The numbers are the last known ones.`:XNOTE}</p>`;
 }
 // The developer's name on an app page: opens the account.
-// (an app that is gone from Google Play has no page that names its account: a search for the developer's name)
-const xBy=(id,dev,acc,gone)=>{
- const q=gone?xWords(dev):'',s=acc?'dev/'+acc:gone?q&&xAddr({k:'q',q,cc:''}):'by/'+encodeURIComponent(id);
- return dev&&s?`<a href="#search/${esc(s)}" title="${gone&&!acc?'Search Google Play for this developer':'All apps of this account'}">${esc(dev)}<span aria-hidden="true"> ›</span></a>`:esc(dev);
-};
+const xBy=(id,dev,acc)=>dev?`<a href="#search/${esc(/^\d{1,24}$/.test(acc||'')?'dev/'+acc:'by/'+encodeURIComponent(id))}" title="All apps of this account, also the removed ones">${esc(dev)}<span aria-hidden="true"> ›</span></a>`:'';
 // One app. What an earlier list knows of it is shown at once, its history and store listing when they are here.
 function xApp(){
  const id=RT.app,main=$('main'),ok=XID.test(id),c=ok?xGet(xOne(id)):{err:'none'},x=c?.j?.app||(c?.err==='none'?null:XR.get(id));
  const p=LB?.t==='search'?LB:null,bk=`<a class="bk" href="${esc(backHash())}" data-back>← Back to ${!p||!p.s?'Search':/^(dev|by)\//.test(p.s)?esc(p.n||'the account'):'the results'}</a>`;
  if(!isO(x)){main.innerHTML=`<div class="dp">${bk}${!c?'<p class="empty">Loading…</p>':c.err==='none'?`<div class="empty"><h2 id="dh" tabindex="-1">App not found</h2><p>Google Play shows no app with the ID "${esc(id)}".</p><p><a href="#search/ww/${esc(encodeURIComponent(xWords(id)))}">Search for these words instead</a></p></div>`:xErr(c.err,`<h2 id="dh" tabindex="-1">${esc(id)}</h2>`)}</div>`;return}
  const pv=main.querySelector('article.dp'),tv=pv?.dataset.id===id&&!!pv.querySelector('#dsec .tv')?.open;
- const a=xA({...x,id}),b=band(a),l=c?.j?.ls;
- const sts=[stat('Total installs',sh(a.n),a.n==null?'':esc(fmt(a.n))+" · Google Play's exact count"),
-  stat(a.life?'Average since release':a.e?'Daily installs (estimate)':'Daily installs',`<span class="${a.day==null?'':a.life?'est':'up'}">${mDayV(a)}</span>`,esc(a.dT)),
-  a.w!=null?stat('7-day avg',sh(a.w),'Installs a day over the last 7 days'):'',Number.isFinite(a.gr)?stat('Growth',mGr(a),'Last 7 days vs the 7 days before'):'',
+ const a=xA({...x,id}),G=a.gone,b=G?4:band(a),l=c?.j?.ls;
+ const sts=[stat(G?'Total installs (last known)':'Total installs',sh(a.n),a.n==null?'':esc(fmt(a.n))+" · Google Play's exact count"+(G?' before it went missing':'')),
+  stat(G?'Daily installs (last known)':a.life?'Average since release':a.e?'Daily installs (estimate)':'Daily installs',`<span class="${a.day==null?'':a.life?'est':'up'}">${mDayV(a)}</span>`,esc(a.dT)),
+  a.w!=null&&!G?stat('7-day avg',sh(a.w),'Installs a day over the last 7 days'):'',Number.isFinite(a.gr)&&!G?stat('Growth',mGr(a),'Last 7 days vs the 7 days before'):'',
   stat('Rating',a.s?Number(a.s).toFixed(1)+' ★':'—',a.r?esc(fmt(a.r))+' ratings':'No ratings yet'),
   stat('Released',a.rel?dstr(a.rel)+(a.relOk?'':' ?'):'—',a.rel?esc(agoL(a.age)+(a.relOk?'':'. '+relDoubt)):''),
   stat('Updated',a.ud?dstr(a.ud):'—',a.ud?esc(agoL(a.upa)):''),
   l?.ver?stat('Version',esc(l.ver),''):'',l?.age?stat('Content rating',esc(l.age),''):'',
   a.f&1?stat('In-app purchases','Yes','The Play page says it offers in-app purchases'):'',a.f&2?stat('Ads','Yes','The Play page says it contains ads'):''].join('');
  const also=[a.tp?`<a class="btn" href="#${esc(a.tp.id)}/app/${esc(encodeURIComponent(id))}">In your topic ${esc(a.tp.label)} →</a>`:'',a.mk?`<a class="btn" href="#market/app/${esc(encodeURIComponent(id))}">In the Market →</a>`:''].join('');
- main.innerHTML=`<article class="dp" data-id="${esc(id)}">${bk}
+ main.innerHTML=`<article class="dp${G?' gone':''}" data-id="${esc(id)}">${bk}${xBan(a)}
 <div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,a.acc)}</p><p>${esc(a.g||'')}</p>
-<p class="lk"><span class="ab b${b}" title="${esc('Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span></p>
-<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open on Google Play ↗</a><code>${esc(id)}</code></p>${also?`<p class="lk">${also}</p>`:''}</div></div>
+<p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span></p>
+<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p>${also?`<p class="lk">${also}</p>`:''}</div></div>
 ${c?.j?.old?`<div class="info"><span>Google Play does not answer right now: this is from ${esc(when(c.j.at))}.</span></div>`:''}<div class="stats">${sts}</div>
 <section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
+<section class="sec" id="nsec" aria-labelledby="h-new"></section>
 <section class="sec" id="lsec" aria-labelledby="h-lst"><div class="lhd"><h3 id="h-lst">Store listing</h3></div></section>
 <div id="csec"></div>
 </article>`;
  document.title=a.t+' · PlayStoreSPY';
- xDay(tv);xLst();
+ xDay(tv);nPut();xLst();
 }
 // Its installs per day: the longest of the histories there are (its topic's, the Market's, the program's own).
 function xDay(tv){
@@ -2767,20 +3043,22 @@ function xDay(tv){
   // (its places in the charts and the country estimate, as on its Market page)
   if(x&&$('csec')&&!$('csec').firstChild)$('csec').innerHTML=mCty(x,mA({...x,id}),'');
  }
- const h=c?.j?.h&&mHist(c.j.h,id);if(h)L.push([h,{now:c.j.at,mk:true}]);
+ const gone=xGone(c?.j?.app||{}),h=c?.j?.h&&mHist(c.j.h,id);if(h)L.push([h,{now:c.j.at,mk:true}]);
  const[H,o]=L.sort((x,y)=>y[0].v.length-x[0].v.length)[0]||[null,{}],s=c?.j?.h?.since;
- dPut(sec,H,o,"Each bar = how much Google Play's exact install count grew in a day.",w?'Loading…':c.err?'Could not load its history right now.':`${LRE.day.test(s||'')?`The panel counts this app since ${dstr(s)}. `:''}The first bar comes with the next nightly count (06:00 India time).`,tv);
+ o.gone=gone;
+ dPut(sec,H,o,"Each bar = how much Google Play's exact install count grew in a day.",w?'Loading…':c.err?'Could not load its history right now.':gone?XNOD:`${LRE.day.test(s||'')?`The panel counts this app since ${dstr(s)}. `:''}The first bar comes with the next nightly count (06:00 India time).`,tv);
 }
 // The store listing on an app page of Search and the Market (both from the program's answer).
 function xLst(){
  const sec=$('lsec'),id=RT.app;if(!sec||!id)return;
  const c=xGet(xOne(id)),l=isO(c?.j?.ls)?c.j.ls:null,H=(m='')=>`<div class="lhd"><h3 id="h-lst">Store listing</h3>${m?`<span class="mut">${m}</span>`:''}</div>`;
  sec.hidden=RT.t==='market'&&!!c?.err;
- if(!l){lPut(sec,H()+`<p class="mut">${c?'No store listing right now.':'Loading the store listing…'}</p>`,c);return}
+ const gone=xGone(c?.j?.app||{});
+ if(!l){lPut(sec,H()+`<p class="mut">${!c?'Loading the store listing…':gone?'Google Play no longer shows this app, and its listing was not read before.':'No store listing right now.'}</p>`,c);return}
  if(LST.id!==id)LST={id,c:'',g:''};
  const x=c.j.app||{},pic=s=>LRE.path.test(s||'')?s:'',px=n=>Number.isFinite(n)&&n>0?Math.round(n):0,v={sh:(Array.isArray(l.sh)?l.sh:[]).filter(s=>Array.isArray(s)&&pic(s[0])).map(s=>[s[0],px(s[1]),px(s[2])]),fg:pic(l.fg),vd:LRE.vd.test(l.vd||'')?l.vd:''},open=!!sec.querySelector('.tv')?.open,f=document.activeElement,fk=f&&sec.contains(f)?lKey(f):'';
  const tx=String(l.d||'');
- lPut(sec,`${H(`As Google Play shows it now, in English · ${esc(when(c.j.at))}`)}<div class="lcd"><div class="lci"><div class="lca"><span class="lic">${pic(x.ic)?`<img src="${IMG}${esc(x.ic)}=s128-rw" alt="App icon" width="64" height="64" ${LIA}>`:''}</span><p class="lt1" dir="auto">${esc(x.t||'')}</p>${l.s?`<p class="ls1" dir="auto">${esc(l.s)}</p>`:''}</div>${lFig(v)}</div>${lMedia(v)}</div>${tx?`<details class="tv"${open?' open':''}><summary>Description <span class="mut">(${fmt(tx.length)} characters)</span></summary><p class="xt" dir="auto">${esc(tx)}</p></details>`:''}`,c);
+ lPut(sec,`${H(gone?`The last one before it went missing, in English${Number.isFinite(l.at)?' · '+esc(when(l.at)):''}`:`As Google Play shows it now, in English · ${esc(when(c.j.at))}`)}<div class="lcd"><div class="lci"><div class="lca"><span class="lic">${pic(x.ic)?`<img src="${IMG}${esc(x.ic)}=s128-rw" alt="App icon" width="64" height="64" ${LIA}>`:''}</span><p class="lt1" dir="auto">${esc(x.t||'')}</p>${l.s?`<p class="ls1" dir="auto">${esc(l.s)}</p>`:''}</div>${lFig(v)}</div>${lMedia(v)}</div>${tx?`<details class="tv"${open?' open':''}><summary>Description <span class="mut">(${fmt(tx.length)} characters)</span></summary><p class="xt" dir="auto">${esc(tx)}</p></details>`:''}`,c);
  if(fk)sec.querySelector(fk)?.focus({preventScroll:true});
 }
 // ---- Page parts
@@ -2902,7 +3180,7 @@ function draw(){
  if(RT.app){
   // the same app drawn again (newer data): "Show the numbers" stays as it was
   const pv=$('main').querySelector('article.dp'),same=pv?.dataset.id===RT.app,tv=same&&!!pv.querySelector('#dsec .tv')?.open,lo=same?lOpen($('lsec')):null;
-  $('main').innerHTML=detail(RT.app);dayMount(tv);lstMount(lo);
+  $('main').innerHTML=detail(RT.app);dayMount(tv);nPut();lstMount(lo);
   const a=A.find(x=>x.id===RT.app);
   document.title=(a?a.t+' · ':'')+'PlayStoreSPY';
   return;

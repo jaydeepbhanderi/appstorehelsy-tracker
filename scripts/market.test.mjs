@@ -350,6 +350,86 @@ test('late apps: asked for once more some hours after the check, only they, and 
   assert.equal(buildMarket(state, cfg, GEO).files.get('index.json').late, w.t);
 });
 
+test('an app that leaves Google Play: out of the lists, removed after 3 checks without it, kept for its own and its developer\'s page; back again', async () => {
+  const w = catWorld();
+  const state = newState();
+  delete state.gone; // (a state of before)
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const day = async (o = {}) => {
+    w.log.length = 0;
+    const args = { net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet, ...o };
+    await checkMarket(args);
+    const r = await checkCategories(args);
+    w.t += DAY;
+    return r;
+  };
+  const details = w.net.details;
+  w.net.details = async (ids, cc) => new Map([...(await details(ids, cc))].map(([id, x]) => [id, x && { ...x, acc: id === 'cat.in' ? '77' : '5' }]));
+  const files = () => buildMarket(state, cfg, GEO).files;
+  const page = (f, id) => f.get(`h/${shardOf(id, cfg.shards)}.json`)[id];
+  const ofAcc = (f, acc) => f.get(`r/${shardOf(acc, cfg.goneShards)}.json`)[acc];
+  await day();
+  await day();
+  assert.deepEqual([ofAcc(files(), '77'), page(files(), 'cat.in').acc, files().get('index.json').rs], [undefined, '77', 256]);
+  // gone from Google Play and its charts
+  const was = w.apps['cat.in'];
+  delete w.apps['cat.in'];
+  w.cat.in.TOOLS[0].pop();
+  // a request that fails says nothing about its apps
+  w.net.details = ((ok) => async (ids, cc) => { if (cc === 'us' && ids.includes('cat.in')) throw new Error('HTTP 500'); return ok(ids, cc); })(w.net.details);
+  await day();
+  assert.equal(state.apps['cat.in'].x, undefined);
+  w.net.details = async (ids, cc) => new Map([...(await details(ids, cc))].map(([id, x]) => [id, x && { ...x, acc: '77' }]));
+  const first = w.t;
+  assert.equal((await day()).gone, 0);
+  assert.deepEqual(state.apps['cat.in'].x, [first, 1, dayOf(first)]);
+  let f = files();
+  assert.ok(!f.get('c/a-tools.json').apps.some((x) => x.id === 'cat.in') && !('cat.in' in f.get('x.json')));
+  assert.deepEqual([page(f, 'cat.in').gone, page(f, 'cat.in').d, page(f, 'cat.in').v], [{ at: first }, 400, [400]]);
+  assert.deepEqual(ofAcc(f, '77').map((x) => [x.id, x.t, x.n, x.gone]), [['cat.in', 'cat.in', 5400, { at: first }]]);
+  await day();
+  assert.equal((await day()).gone, 1); // the third check: asked for in every country, then removed
+  assert.ok(w.log.includes('details jp 1'));
+  assert.deepEqual([state.apps['cat.in'], state.gone['cat.in'].x], [undefined, [first, 3, dayOf(first) + 2]]);
+  f = files();
+  assert.deepEqual([page(f, 'cat.in').gone, ofAcc(f, '77')[0].gone, page(f, 'cat.in').k], [{ at: first, sure: 1 }, { at: first, sure: 1 }, 'a']);
+  assert.ok(![...f].some(([n, x]) => !/^[hr]\//.test(n) && JSON.stringify(x).includes('cat.in')));
+  // looked for again a week later
+  for (let i = 0; i < 6; i++) await day();
+  assert.equal(state.gone['cat.in'].x[2], dayOf(first) + 2);
+  await day();
+  assert.equal(state.gone['cat.in'].x[2], dayOf(first) + 9);
+  // back in a chart: it goes on with its old days
+  w.apps['cat.in'] = was;
+  w.cat.in.TOOLS[0].push('cat.in');
+  await day();
+  assert.deepEqual([state.gone['cat.in'], state.apps['cat.in'].x, state.apps['cat.in'].i.length, state.apps['cat.in'].d], [undefined, undefined, 13, D0]);
+  assert.equal(ofAcc(files(), '77'), undefined);
+});
+
+test('an app missing in its usual countries but shown in another one is not removed; one back without a chart is let go', async () => {
+  const w = catWorld();
+  const state = newState();
+  const cfg = { ...CFG, catsPerRequest: 60 };
+  const day = async () => {
+    const args = { net: w.net, gate: gate(), state, cfg, now: w.t, log: quiet };
+    await checkMarket(args);
+    await checkCategories(args);
+    w.t += DAY;
+  };
+  await day();
+  w.cat.in.TOOLS = [['in.app', 'big.app'], []];
+  w.apps['cat.in'].only = 'jp';
+  const [was] = [w.apps['cat.new']];
+  delete w.apps['cat.new'];
+  for (let i = 0; i < 3; i++) await day();
+  assert.deepEqual([state.apps['cat.in'].x, state.apps['cat.in'].cc, state.gone['cat.in']], [undefined, 'jp', undefined]);
+  assert.ok(state.gone['cat.new']);
+  w.apps['cat.new'] = was;
+  for (let i = 0; i < 7; i++) await day();
+  assert.deepEqual([state.gone['cat.new'], state.apps['cat.new']], [undefined, undefined]);
+});
+
 test('categories: a country that fails keeps its charts; an unanswered chart its places; most failing changes nothing', async () => {
   const w = catWorld();
   const state = newState();

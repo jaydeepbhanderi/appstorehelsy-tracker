@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import worker, { COUNTRIES, countApp, dueAfter, row, wordsOf } from './search.mjs';
-import { DAY, dayOf, listingOf, plain } from '../scripts/play.mjs';
+import { DAY, dayOf, detailsCall, listingOf, plain } from '../scripts/play.mjs';
 
 const { DatabaseSync } = (await import('node:sqlite').catch(() => ({}))) ?? {};
 const need = { skip: !DatabaseSync };
@@ -44,7 +44,7 @@ function play({ apps = {}, searches = {}, suggest = [], names = true } = {}) {
     if (a.rel) d[10] = [null, [Date.parse(a.rel) / 1000]]; // 11
     d[13] = [null, null, a.n]; // 14
     const rest = { 52: [[null, a.s ?? 4.25], null, [null, a.r ?? 10]], 69: [a.dev || 'Dev', [], String(a.acc || 1)], 80: [[[a.g || 'Tools', null, a.c || 'TOOLS']]], 96: [[null, null, null, [null, null, 'https://play-lh.googleusercontent.com/ic-' + id]]], 146: [[null, [Date.parse(a.upd || '2026-12-01') / 1000]]] };
-    if (a.ls) Object.assign(rest, { 73: [[null, a.ls.d]], 74: [[null, a.ls.s]], 79: [[[null, 2, [1920, 1080], [null, null, 'https://play-lh.googleusercontent.com/shot1']], [null, 2, [10, 10], [null, null, 'https://evil.example/x.png']]]], 97: [[null, 2, [500, 1024], [null, null, 'https://play-lh.googleusercontent.com/banner']]], 141: [[['1.2.3']]] });
+    if (a.ls) Object.assign(rest, { 73: [[null, a.ls.d]], 74: [[null, a.ls.s]], 79: [[[null, 2, [1920, 1080], [null, null, 'https://play-lh.googleusercontent.com/shot1']], [null, 2, [10, 10], [null, null, 'https://evil.example/x.png']]]], 97: [[null, 2, [500, 1024], [null, null, 'https://play-lh.googleusercontent.com/banner']]], 141: [[['1.2.3']]], 145: a.ls.w ? [null, [null, a.ls.w]] : null });
     d[60] = rest;
     return [null, [null, null, d]];
   };
@@ -76,12 +76,18 @@ function play({ apps = {}, searches = {}, suggest = [], names = true } = {}) {
       s[22] = [l.slice(0, 50).map((id) => [[[id, 7]]]), [null, null, null, more(l.slice(50))]];
       return [[null, [s]]];
     },
-    Ws7gDc: (c, cc) => (shown(c[5][0][0], cc) ? details(c[5][0][0]) : null),
+    Ws7gDc: (c, cc) => {
+      // (Google answers a call for "What's new" only with its mark)
+      if (c[2][0].includes(145)) assert.deepEqual(c[3], [[...Array(22).fill(null), [1]]]);
+      return shown(c[5][0][0], cc) ? details(c[5][0][0]) : null;
+    },
     IJ4APc: () => [[w.suggest.map((s) => [s])]],
   };
   w.fetch = async (url, o) => {
     const u = new URL(url);
     if (u.href === 'https://team.example/cdn-cgi/access/certs') return Response.json({ keys: [jwk] });
+    // the panel's topics
+    if (u.hostname === 'raw.githubusercontent.com') return w.topics ? Response.json(w.topics) : new Response('no', { status: 404 });
     assert.equal(u.origin + u.pathname, 'https://play.google.com/_/PlayStoreUi/data/batchexecute');
     const [id, cc] = [u.searchParams.get('rpcids'), u.searchParams.get('gl')];
     const calls = JSON.parse(new URLSearchParams(o.body).get('f.req'))[0];
@@ -187,9 +193,7 @@ test('kept 24 hours, then asked again; when Google does not answer: the older li
   const [, four] = await get('/search/q.json?q=a');
   assert.equal(four.old, undefined);
   assert.equal(four.apps[0].id, 'app.nr2');
-  clock(3 * 24 + 1);
-  clock(-1);
-  clock(1 / 60);
+  clock(3 * 24 + 1 / 60);
   await timer();
   assert.equal(q("SELECT COUNT(*) AS n FROM lists WHERE k LIKE 'q|%'")[0].n, 0);
   assert.equal(q('SELECT COUNT(*) AS n FROM apps')[0].n, 3); // the apps stay followed
@@ -294,21 +298,88 @@ test('a first count while Google updates the counts is made again in the night; 
   assert.deepEqual([a.n, a.i], [180, [50]]);
 });
 
-test('an app that is gone is tried for a week, then forgotten; apps no search shows for 60 days too', need, async () => {
-  const { w, get, clock, timer, q } = setup({ apps: some(2), searches: { a: ['app.nr0', 'app.nr1'] } });
-  await get('/search/q.json?q=a');
+const known = (q, id) => { const [x] = q('SELECT v, due FROM apps WHERE id = ?', id); return x && { ...JSON.parse(x.v), due: x.due }; };
+test('an app that leaves Google Play stays known: missing in 3 nights it counts as removed, then it is looked for once a week; back again', need, async () => {
+  const { w, get, clock, timer, q, now } = setup({ apps: some(2, { rel: '2020-01-01' }), searches: { a: ['app.nr0', 'app.nr1'] } });
+  const list = async () => Object.fromEntries((await get('/search/q.json?q=a'))[1].apps.map((a) => [a.id, a]));
+  await list();
+  clock(18.6); // 00:36
+  w.apps['app.nr1'].n = 2500;
+  await timer();
+  const app = w.apps['app.nr1'];
   delete w.apps['app.nr1'];
-  clock(19); // 01:00
+  const asked = () => w.asked.filter(([r]) => r === 'Ws7gDc').length;
+  clock(24);
+  await timer();
+  const first = now();
+  assert.deepEqual([known(q, 'app.nr1').miss, known(q, 'app.nr1').gone, known(q, 'app.nr1').due], [1, first, dueAfter(first)]);
+  let x = await list();
+  assert.equal(x['app.nr1'], undefined); // a new list does not have it ...
+  let [s, y] = await get('/search/app.json?id=app.nr1'); // ... its own page does, with its last numbers
+  assert.deepEqual([s, y.app.gone, y.app.d, y.app.n, y.h.v, y.ls], [200, { at: first }, 500, 2500, [500], null]);
+  assert.equal(known(q, 'app.nr1').miss, 1); // (the same day: no second check)
+  clock(24);
+  await timer();
+  const n = asked();
+  clock(24);
+  await timer(); // the third night: looked for in all countries first
+  assert.ok(asked() - n >= COUNTRIES.length);
+  assert.deepEqual([known(q, 'app.nr1').miss, known(q, 'app.nr1').due], [3, now() + 7 * DAY]);
+  [s, y] = await get('/search/app.json?id=app.nr1');
+  assert.deepEqual([s, y.app.gone], [200, { at: first, sure: 1 }]);
+  assert.equal(JSON.parse(q("SELECT v FROM meta WHERE k = 'count'")[0].v).gone, 1);
   for (let i = 0; i < 6; i++) {
+    clock(24);
+    await timer();
+  }
+  assert.equal(known(q, 'app.nr1').miss, 3); // (not looked for in that week)
+  w.apps['app.nr1'] = { ...app, n: 2600 };
+  clock(2 * 24);
+  await timer();
+  const back = known(q, 'app.nr1');
+  assert.deepEqual([back.miss, back.gone, back.mt, back.m], [undefined, undefined, undefined, 2600]);
+});
+
+test('missing in its own country and the big ones, but on Google Play elsewhere: not removed', need, async () => {
+  const { w, get, clock, timer, q } = setup({ apps: some(1, { only: ['us'] }), searches: { a: ['app.nr0'] } });
+  await get('/search/q.json?q=a');
+  w.apps['app.nr0'].only = ['kr'];
+  clock(18.6);
+  for (let i = 0; i < 3; i++) {
     await timer();
     clock(24);
   }
-  assert.equal(q('SELECT COUNT(*) AS n FROM apps')[0].n, 2);
+  assert.deepEqual([known(q, 'app.nr0').miss, known(q, 'app.nr0').gone, known(q, 'app.nr0').cc], [undefined, undefined, 'kr']);
+});
+
+test('trouble at Google is no news of removed apps', need, async () => {
+  const apps = some(60);
+  const { w, get, clock, timer, q } = setup({ apps, searches: { a: Object.keys(apps) } });
+  await get('/search/q.json?q=a');
+  w.apps = Object.fromEntries(Object.entries(apps).slice(0, 5)); // most apps have no answer
+  clock(18.6);
+  await assert.rejects(timer(), /counting: only 5 of 60 apps/);
+  assert.equal(q("SELECT COUNT(*) AS n FROM apps WHERE json_extract(v, '$.miss') IS NOT NULL")[0].n, 0);
+  w.apps = apps;
+  clock(0.1);
   await timer();
-  assert.deepEqual(q('SELECT id FROM apps').map((x) => x.id), ['app.nr0']);
-  clock(54 * 24);
+  assert.equal(JSON.parse(q("SELECT v FROM meta WHERE k = 'count'")[0].v).got, 60);
+});
+
+test('no list shows an app for 60 days: counted once a month; shown again: every night', need, async () => {
+  const { w, get, clock, timer, q, now } = setup({ apps: some(1), searches: { a: ['app.nr0'] } });
+  await get('/search/q.json?q=a');
+  clock(18.6);
   await timer();
-  assert.equal(q('SELECT COUNT(*) AS n FROM apps')[0].n, 0);
+  clock(61 * 24);
+  await timer();
+  assert.equal(known(q, 'app.nr0').due, now() + 30 * DAY);
+  const n = w.asked.length;
+  clock(24);
+  await timer();
+  assert.ok(w.asked.slice(n).every(([, cc]) => cc === 'in')); // (only the small search of its own)
+  await get('/search/app.json?id=app.nr0');
+  assert.equal(known(q, 'app.nr0').due, dueAfter(now()));
 });
 
 test('an account: by its number and its name, in three countries, only its own apps', need, async () => {
@@ -326,22 +397,89 @@ test('an account: by its number and its name, in three countries, only its own a
   assert.deepEqual((await get('/search/dev.json?app=no.such.app')).slice(0, 2), [404, { error: 'none' }]);
 });
 
+test('an account: its removed apps, an app that moved away, and one with no app left', need, async () => {
+  const apps = { ...some(4, { dev: 'Studio', acc: 77, rel: '2021-01-01' }), 'other.one': { t: 'Other', n: 1, dev: 'Other', acc: 5 } };
+  const { w, get, clock, timer, q, now } = setup({ apps });
+  let [s, x] = await get('/search/dev.json?id=77');
+  assert.deepEqual([s, x.apps.length, x.gone, x.since], [200, 4, [], '2026-12-23']); // the record begins today
+  clock(25);
+  delete w.apps['app.nr1'];
+  Object.assign(w.apps['app.nr2'], { acc: 5, dev: 'Other' });
+  w.apps['app.nr3'].hidden = 1; // left out of Google's list by number ...
+  w.apps['app.nr3'].dev = 'Studio Two'; // ... and by name
+  [s, x] = await get('/search/dev.json?id=77');
+  assert.deepEqual([x.apps.map((a) => a.id), x.gone.map((a) => [a.id, a.n, a.gone])], [['app.nr0', 'app.nr3'], [['app.nr1', 2000, { at: now() }]]]);
+  const first = now();
+  assert.deepEqual((await get('/search/dev.json?id=77'))[1], x); // kept: the same answer from the tables
+  assert.ok((await get('/search/dev.json?id=5'))[1].apps.some((a) => a.id === 'app.nr2'));
+  clock(18); // 01:00
+  for (let i = 0; i < 3; i++) {
+    await timer();
+    clock(24);
+  }
+  [s, x] = await get('/search/dev.json?id=77');
+  assert.deepEqual([x.gone.map((a) => [a.id, a.gone]), x.since], [[['app.nr1', { at: first, sure: 1 }]], '2026-12-23']);
+  // all apps gone: the account's page still tells what it had
+  delete w.apps['app.nr0'];
+  delete w.apps['app.nr3'];
+  clock(25);
+  [s, x] = await get('/search/dev.json?id=77');
+  assert.deepEqual([s, x.name, x.apps, x.gone.map((a) => a.id).sort()], [200, 'Studio', [], ['app.nr0', 'app.nr1', 'app.nr3']]);
+  assert.equal(x.gone[2].id, 'app.nr1'); // the latest first
+  assert.equal((await get('/search/dev.json?app=app.nr1'))[1].id, '77');
+});
+
+test("the topics' apps are followed, and the accounts behind them read once a week", need, async () => {
+  const apps = { ...some(3, { dev: 'Studio', acc: 77 }), 'other.one': { t: 'Other', n: 1, dev: 'Other', acc: 5 }, 'other.two': { t: 'Other 2', n: 1, dev: 'Other', acc: 5 } };
+  const { w, clock, timer, q } = setup({ apps });
+  await timer();
+  assert.match(JSON.parse(q("SELECT v FROM meta WHERE k = 'topics'")[0].v).err, /HTTP 404/);
+  w.topics = { 'app.nr0': { t: 'App 0' }, 'other.one': {}, 'gone.app': { missAt: 1 }, 'not an app': {} };
+  clock(1.1); // (tried again after an hour)
+  await timer();
+  const { t, ...r } = JSON.parse(q("SELECT v FROM meta WHERE k = 'topics'")[0].v);
+  assert.deepEqual(r, { apps: 2, added: 2, accounts: 2 });
+  assert.deepEqual(q('SELECT id FROM apps ORDER BY id').map((x) => x.id), ['app.nr0', 'app.nr1', 'app.nr2', 'other.one', 'other.two']);
+  let n = w.asked.length;
+  clock(1);
+  await timer();
+  assert.equal(w.asked.length, n);
+  apps['app.new'] = { t: 'New', n: 1, dev: 'Studio', acc: 77 };
+  w.apps = apps;
+  clock(7 * 24);
+  await timer();
+  assert.ok(q("SELECT id FROM apps WHERE id = 'app.new'").length);
+});
+
 test('one app: its listing without contact data, HTML as plain text, only Google\'s own pictures', need, async () => {
-  const { w, get } = setup({ apps: { 'x.y': { t: 'X', n: 10, only: ['in'], ls: { s: 'Fast &amp; <b>free</b>', d: 'One<br>Two &#39;x&#39;<p>Three</p><script>alert(1)</script>' } } } });
+  const { w, get, clock, timer, q } = setup({ apps: { 'x.y': { t: 'X', n: 10, only: ['in'], ls: { s: 'Fast &amp; <b>free</b>', d: 'One<br>Two &#39;x&#39;<p>Three</p><script>alert(1)</script>', w: '- Faster &amp; smaller<br>- <i>Bug</i> fixes' } } } });
   const [s, x] = await get('/search/app.json?id=x.y');
   assert.equal(s, 200);
-  assert.deepEqual(x.ls, { s: 'Fast & free', d: "One\nTwo 'x'Three\nalert(1)", sh: [['shot1', 1080, 1920]], fg: 'banner', vd: '', ver: '1.2.3', age: '' });
+  assert.deepEqual(x.ls, { s: 'Fast & free', d: "One\nTwo 'x'Three\nalert(1)", sh: [['shot1', 1080, 1920]], fg: 'banner', vd: '', ver: '1.2.3', nw: '- Faster & smaller\n- Bug fixes', age: '' });
   assert.equal(x.app.t, 'X');
   const n = w.asked.length;
   await get('/search/app.json?id=x.y');
   assert.equal(w.asked.length, n);
   assert.deepEqual((await get('/search/app.json?id=no.such.app')).slice(0, 2), [404, { error: 'none' }]);
+  // it leaves Google Play: its last listing stays, with its date, also when nobody opens it for months
+  const at = x.at;
+  delete w.apps['x.y'];
+  clock(25);
+  let y = (await get('/search/app.json?id=x.y'))[1];
+  assert.deepEqual([y.app.gone, y.ls], [{ at: y.at }, { ...x.ls, at }]);
+  clock(25);
+  y = (await get('/search/app.json?id=x.y'))[1];
+  assert.equal(y.ls.at, at);
+  clock(100 * 24 + 0.1 - 2);
+  await timer();
+  assert.equal(q("SELECT k FROM lists WHERE k = 'i|x.y'").length, 1);
 });
 
 test('text of Google\'s HTML; a listing with nothing in it', () => {
   assert.equal(plain('a<br/>b&lt;i&gt; &unknown; &#x1F600; &#0;'), 'a\nb<i> &unknown; 😀');
-  assert.deepEqual(listingOf([null, [null, null, [['X']]]]), { s: '', d: '', sh: [], fg: '', vd: '', ver: '', age: '' });
+  assert.deepEqual(listingOf([null, [null, null, [['X']]]]), { s: '', d: '', sh: [], fg: '', vd: '', ver: '', nw: '', age: '' });
   assert.equal(listingOf(null), null);
+  assert.equal(JSON.parse(detailsCall('x.y'))[3], null); // the daily counts: without that mark
 });
 
 test('once a day a small search of its own says whether Google Play answers this program', need, async () => {
