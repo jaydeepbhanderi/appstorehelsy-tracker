@@ -1,0 +1,66 @@
+{
+  "id": "arrow",
+  "label": "arrow",
+  "on": true,
+  "track": "daily",
+  "order": 7,
+  "about": "Apps with \"arrow game\" in their name (Google Play search: arrow game). Apps older than 30 days only from 100,000 installs.",
+  "find": {
+    "seedTerms": [
+      "arrow game",
+      "arrow games",
+      "arrow games offline 3d",
+      "arrow games that pay money",
+      "arrow games free"
+    ],
+    "suggestFrom": [
+      "arrow game"
+    ],
+    "modifiers": false,
+    "local": [],
+    "rankTerm": "arrow game",
+    "coreTerms": [
+      "arrow game"
+    ],
+    "quickTerms": [
+      "arrow game"
+    ],
+    "chartCategories": [
+      "TOOLS"
+    ],
+    "suggestMax": 30
+  },
+  "rules": {
+    "genres": [
+      "Puzzle"
+    ],
+    "is": "\\barrow[ -]?game",
+    "lead": {
+      "chars": 400,
+      "yes": "\\barrow[ -]?game",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "not": {},
+    "allow": [],
+    "block": []
+  },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 100000,
+    "risingMinDaily": 2000
+  },
+  "preinstalled": [],
+  "made": {
+    "by": "request",
+    "issue": 10,
+    "at": 1798021375403,
+    "search": [
+      "arrow game"
+    ],
+    "must": [
+      "arrow game"
+    ],
+    "exclude": []
+  }
+}
