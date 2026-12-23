@@ -669,8 +669,8 @@ company nu chhe te) vanche chhe; te tool ma kai badlatu nathi.
 - **Kai app kai company ni** (`companyList`, `cloudflare/logins.mjs`): pehla te app je company ma nondhayeli hoy te, nahi to tena
   developer nu naam je company na chakasela (approved) account ma hoy te. Baaki ni app par kai lakhatu nathi.
 - **Kevi rite**: login karela manas nu page `/logins/companies.json` mange chhe. Worker **playstorespy-logins** tool no database (D1) khali vanche
-  chhe (kalak ma vadhu ma vadhu ek vaar) ane chhelli yaadi potani D1 ma (`kept`) rakhe chhe: tool jawab na aape to te chale. Tool ma
-  kai badlo to 1–2 kalak ma panel ma dekhay.
+  chhe (tena timer thi, kalak ma vadhu ma vadhu ek vaar) ane chhelli yaadi potani D1 ma (`kept`) rakhe chhe: tool jawab na aape to te
+  chale. Tool ma kai badlo to 1–2 kalak ma panel ma dekhay.
 - **Aa yaadi khangi chhe**: naam, account ke tool nu sarnamu aa repo ma ke Bunny par kyay nathi; khali login pachhi male chhe. Program
   mukti vakhte database nu naam aapvu: `COMPANIES_DB=<naam> cloudflare/deploy.py logins` (ek vaar aapya pachhi fari na aapo to pan
   rahe chhe). Tool na hoy to panel pehla jevi j chale chhe.

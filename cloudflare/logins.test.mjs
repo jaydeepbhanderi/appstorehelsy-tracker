@@ -319,4 +319,15 @@ test('companies: for anyone signed in, from the owner\'s tool at most once an ho
   assert.deepEqual([s2, y.c, asked], [200, ['Acme Group', 'Bold'], 3]);
   env.DB.prepare('DELETE FROM kept').all();
   assert.equal((await get('/logins/companies.json', friend))[0], 502);
+  // the timer has it ready: nobody waits for the tool; and one that does not answer does not stop the timer
+  down = false;
+  await worker.scheduled({}, env);
+  const n = asked;
+  assert.deepEqual([(await get('/logins/companies.json', friend))[1].c, asked], [['Acme Group', 'Bold'], n]);
+  await worker.scheduled({}, env);
+  assert.equal(asked, n); // not over an hour old yet
+  old();
+  down = true;
+  await worker.scheduled({}, env);
+  assert.deepEqual([(await get('/logins/companies.json', friend))[1].c, asked], [['Acme Group', 'Bold'], n + 2]);
 });

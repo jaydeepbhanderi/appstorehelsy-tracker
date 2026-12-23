@@ -217,7 +217,8 @@ async function answerAsk(x, env, now = Date.now()) {
 // another program of the same Cloudflare account. Of its tables only this is read, and nothing is ever written there: the
 // companies' names, the accounts that the owner confirmed, and the apps noted for a company (without those of accounts
 // that the owner left out, or did not confirm yet and that only an ad led to: as that tool shows them itself).
-// The answer is kept here and made again when it is over an hour old. When the tool does not answer, the last one stays.
+// The answer is kept here and made again when it is over an hour old (by the timer, or for the person who asks). When the
+// tool does not answer, the last one stays.
 const FRESH = 36e5;
 const COMPANY_SQL = [
   'SELECT id AS c, name AS n FROM companies',
@@ -300,5 +301,7 @@ export default {
     const old = india(now - KEEP * DAY);
     await env.DB.batch([...['used', 'opened'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(old)), env.DB.prepare('DELETE FROM asks WHERE t < ?').bind(now - KEEP * DAY)]);
     console.log(`logins: ${await copyLogins(env)} in Cloudflare's record`);
+    // the list of companies too: nobody has to wait for the owner's tool, and a copy is there when it stops answering
+    if (env.COMPANIES) console.log(`logins: list of companies ${(await companies(env, now)).status}`);
   },
 };
