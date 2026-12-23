@@ -146,6 +146,7 @@ jobs:
           exit 1
 
       - name: Upload page to Bunny
+        id: upload
         if: always() && steps.build.outcome == 'success'
         env:
           BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
@@ -168,6 +169,16 @@ jobs:
           sync || true
           node scripts/upload.mjs
           if sync; then node scripts/upload.mjs; fi
+
+      # The room the panel takes on Bunny Storage, for the owner's "Storage & cost" (u.json there): Bunny's file lists added
+      # up, a few seconds. A problem is only a warning and never holds up the run.
+      - name: Storage used on Bunny
+        if: always() && steps.upload.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+        run: node scripts/usage.mjs
 
       # Last: a run whose collect failed is marked failed, after it did the rest of its work: the full run (22:17), its
       # backup (04:17), a code push and a run by hand, as before quick passes could collect. A quick pass that took over

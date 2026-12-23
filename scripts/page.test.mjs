@@ -799,3 +799,100 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   assert.deepEqual([...new Set(js.match(/\bageF=(?!=)[\w.]*/g))].sort(), ['ageF=AGE0', 'ageF=g.dataset.g']);
   assert.match(x('ageF=AGE0;xAges()'), /data-g="30" aria-pressed="true">≤ 30 /);
 });
+
+// ---- Storage & cost (scripts/usage.mjs writes u.json), in the owner's login only.
+const S = vm.createContext({ ANSWER: null });
+vm.runInContext(
+  [
+    ...['esc', 'fmt', 'trim', 'p2', 'MON', 'DAY', 'pct', 'dstr', 'when', 'dHead', 'stat', 'CU', 'CDP', 'bsz', 'usd', 'cdnLoad', 'cdnHtml'].map(decl),
+    "const XI='x',ask=async u=>{ANSWER.url=u;if(ANSWER.fail)throw Error('no network');return{ok:ANSWER.status===200,status:ANSWER.status,json:async()=>JSON.parse(ANSWER.body)}};let DV=null,n=0;const dRender=()=>n++;",
+  ].join('\n'),
+  S
+);
+const cdn = (u) => {
+  S.U = u;
+  return vm.runInContext('CU=U;cdnHtml()', S);
+};
+const U = (o) => ({
+  at: Date.parse('2026-12-23T09:00:00Z'), b: 113179091, n: 6506, gb: 0.01,
+  k: { m: [60000000, 1200], mb: [40000000, 8], icons: [12145272, 1978], t: [1000000, 6], h: [33819, 1518] },
+  d: [['2026-12-23', 113179091, 6506]],
+  tr: { from: '2026-12-01', to: '2026-12-23', b: 67704075, usd: 0.00164615 },
+  ...o,
+});
+
+test('page: Storage & cost: sizes and small amounts of money are said plainly', () => {
+  const s = (code) => vm.runInContext(code, S);
+  assert.deepEqual([113179091, 1.04e9, 25.3e9, 1156281, 10020000, 185595, 999499, 999500, 812, 0].map((b) => s(`bsz(${b})`).replace('\u00a0', ' ')), ['113 MB', '1.04 GB', '25.3 GB', '1.16 MB', '10 MB', '186 KB', '999 KB', '1 MB', '812 bytes', '0 bytes']);
+  assert.deepEqual([0.00113179, 0.00164615, 0.000004, 0, 0.0094, 0.0095, 0.05, 1, 12.345].map((v) => s(`usd(${v})`)), ['$0.001', '$0.002', '$0.000004', '$0', '$0.009', '$0.01', '$0.05', '$1', '$12.35']);
+});
+
+test('page: Storage & cost: what is used, what it costs, its parts, and the traffic as a number of its days', () => {
+  const h = cdn(U()), t = text(h);
+  assert.match(t, /Storage used 113 MB 6,506 files/);
+  assert.match(t, /Storage cost \$0\.001 a month Less than 1 cent: 0\.113 GB × \$0\.01/);
+  assert.match(t, /Traffic cost \$0\.002 1–23 Dec 2026: 67\.7 MB What/);
+  assert.match(t, /67\.7 MB is what Bunny counted for this panel \(1–23 Dec 2026\); this number does not update by itself/);
+  assert.match(t, /Traffic is billed apart from storage, by the GB\./);
+  // (not "of all files": Cloudflare keeps no copies of the JSON files)
+  assert.match(t, /Cloudflare keeps copies of the app icons and of the page's code, so Bunny has less to send\./);
+  assert.match(t, /100 GB would cost \$1 a month/);
+  assert.match(t, /not the bill of your whole Bunny account/);
+  // the parts, biggest first, the widest bar full
+  assert.deepEqual([...h.matchAll(/<li title="([^"]*)"><span>([^<]*)<\/span><i style="width:([\d.]+)%"><\/i><b>([^<]*)<\/b>/g)].map((m) => m.slice(1).map((v) => v.replace('\u00a0', ' '))), [
+    ['1,200 files, 53% of the storage', 'Market: lists and numbers', '100.0', '60 MB'],
+    ['8 files, 35% of the storage', 'Market: saved data and its 7 daily copies', '66.7', '40 MB'],
+    ['1,978 files, 11% of the storage', 'App icons', '20.2', '12.1 MB'],
+    ['6 files, 1% of the storage', 'Topics', '1.7', '1 MB'],
+    ['1,518 files, <1% of the storage'.replace('<', '&#60;'), 'Daily installs history', '0.1', '33.8 KB'],
+  ]);
+  assert.match(t, /Day by day Counted since 23 Dec 2026\. From the second day on/);
+  // bigger amounts, another year, no price or traffic known
+  assert.match(text(cdn(U({ b: 250e9 }))), /Storage used 250 GB .* Storage cost \$2\.50 a month 250 GB × \$0\.01/);
+  assert.match(text(cdn(U({ tr: { from: '2026-12-20', to: '2027-01-05', b: 1e9, usd: 0.03 } }))), /Traffic cost \$0\.03 20 Dec 2026–5 Jan 2027: 1 GB What the storage/);
+  const less = text(cdn(U({ gb: undefined, tr: undefined })));
+  assert.doesNotMatch(less, /\$|Traffic/);
+  assert.match(less, /Storage used 113 MB/);
+});
+
+test('page: Storage & cost day by day: the change, a gap for a day without a count, at most 30 columns', () => {
+  const day = (i) => new Date(Date.parse('2026-12-23') - i * 864e5).toISOString().slice(0, 10);
+  const two = cdn(U({ d: [[day(1), 110e6, 6400], [day(0), 113179091, 6506]] }));
+  assert.match(text(two), /Day by day \+3\.18 MB since 22 Dec 22 Dec 23 Dec Numbers Day Storage Change Files 23 Dec 113 MB \+3\.18 MB 6,506 22 Dec 110 MB — 6,400/);
+  assert.equal(two.match(/<span data-d=/g).length, 2);
+  const many = cdn(U({ d: Array.from({ length: 50 }, (_, i) => [day(49 - i), 50e6 + i * 1e6, 6000 + i]).filter((r) => r[0] !== day(4)) }));
+  assert.match(text(many), /\+1 MB since 22 Dec · \+29 MB since 24 Nov/);
+  assert.equal(many.match(/<span data-d=/g).length, 30);
+  assert.match(many, /data-d="19 Dec" data-v="Not counted" data-o=""><\/span>/);
+  assert.match(many, /data-d="23 Dec" data-v="99\u00a0MB" data-o="6,049 files"><i style="height:100\.0%">/);
+  // the day 30 days ago is not counted: from the first one after it
+  assert.match(text(cdn(U({ d: [[day(40), 1e6, 1], [day(20), 100e6, 5], [day(1), 113179000, 6], [day(0), 113179091, 6]] }))), /\+91 bytes since 22 Dec · \+13\.2 MB since 3 Dec/);
+  // not counted for more than 30 days: only since the count before
+  assert.match(text(cdn(U({ d: [[day(40), 1e8, 5], [day(0), 1e8, 6]] }))), /Day by day no change since 13 Nov 24 Nov 23 Dec Numbers .* 23 Dec 100 MB no change 6 13 Nov 100 MB — 5/);
+  assert.match(text(cdn(U({ d: [[day(1), 120e6, 7], [day(0), 113179091, 6]] }))), /−6\.82 MB since 22 Dec/);
+});
+
+test('page: Storage & cost: loading, never counted, trouble, and data that cannot be right', async () => {
+  assert.match(text(cdn(null)), /Loading…/);
+  const load = async (a) => {
+    S.ANSWER = a;
+    await vm.runInContext("DV={k:'cdn'};n=0;cdnLoad()", S);
+    return [vm.runInContext('typeof CU===\'string\'?CU:CU&&CU.n', S), text(vm.runInContext('cdnHtml()', S)), vm.runInContext('n', S)];
+  };
+  const none = await load({ status: 404, body: '' });
+  assert.deepEqual([none[0], none[2]], ['none', 1]);
+  assert.match(none[1], /Not counted yet/);
+  for (const a of [{ status: 500, body: '' }, { fail: 1 }, { status: 200, body: '<html>' }, { status: 200, body: '{"at":1,"b":"x","n":2,"k":{}}' }, { status: 200, body: 'null' }]) {
+    const [cu, t] = await load(a);
+    assert.equal(cu, 'err');
+    assert.match(t, /Could not load the numbers/);
+  }
+  assert.equal((await load({ status: 200, body: JSON.stringify(U()) }))[0], 6506);
+  assert.match(S.ANSWER.url, /^u\.json\?t=\d+$/);
+  // nothing of the file is ever read as HTML, and wrong rows are left out
+  const X = '<img src=x onerror=1>';
+  const bad = cdn(U({ gb: X, k: { m: [5e6, 3], [X]: [9e9, 1], t: [X, X], constructor: [1, 1], h: null }, d: [[X, 1, 1], [`2026-12-22${X}`, 5e6, 2], ['2026-12-23', X, 1], null, ['2026-12-23', 6e6, 3]], tr: { from: X, to: X, b: X, usd: X } }));
+  assert.doesNotMatch(bad, /<img|onerror/);
+  assert.equal(bad.match(/<li title=/g).length, 1);
+  assert.match(text(bad), /\+1 MB since 22 Dec/);
+});

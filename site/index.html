@@ -39,7 +39,7 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .acm{position:absolute;right:0;top:calc(100% + 6px);z-index:40;box-sizing:border-box;width:264px;max-width:calc(100vw - 28px);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.14);font-size:12.5px;line-height:1.45;color:var(--mut)}
 .acm p{margin:0 0 8px}.acb+p{margin-top:8px}.acm p:last-child{margin-bottom:0}
 .acm b{display:block;color:var(--ink);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
-.acb{display:flex;gap:8px}
+.acb{display:flex;flex-wrap:wrap;gap:8px}
 .acb [hidden]{display:none}
 /* Logins (the owner's list): people, then every login by day */
 .lg h4{font-size:13px;font-weight:600;margin:16px 0 4px}
@@ -91,6 +91,15 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .ua a{text-decoration:none}.ua a:hover{text-decoration:underline}
 @media(max-width:600px){.uo{grid-template-columns:minmax(0,1fr)}.ug h5,.ud{padding-inline:6px}}
 @media(max-width:380px){.uf .sg>button{padding:0 8px}}
+/* Storage & cost (the owner's): what this panel uses on BunnyCDN */
+.cd .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.cd .st>b span{color:var(--mut);font-size:13px;font-weight:500}
+.cd .ub b{white-space:nowrap}
+.cdg{margin:0 0 10px;color:var(--ink2)}.cdg b{color:var(--ink);font-weight:600}
+.cd .uc{height:72px}.cd .uc i{max-width:28px}
+.cda{display:flex;justify-content:space-between;margin:3px 0 0;color:var(--mut);font-size:12px}
+.cd details{margin-top:8px;font-size:12.5px}.cd summary{width:max-content;color:var(--acc);font-weight:500;cursor:pointer}
+.cdn{margin:0;padding-left:16px;color:var(--mut);font-size:12.5px}.cdn li{margin:0 0 4px}
+@media(max-width:600px){.cd .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cd .st:nth-child(3):last-child{grid-column:1/-1}}
 /* Main switch: the topics, the Market (body.mk: its own bar, no topic cards, no topic buttons) or Search (body.sx: its search box) */
 .mode{display:flex;gap:2px;padding:3px;background:var(--zone2);border:1px solid var(--line2);border-radius:10px;flex:none}
 .mode a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:30px;padding:0 14px;border-radius:7px;color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
@@ -987,16 +996,17 @@ async function account(){
  if(!m){UC.clear();UO.clear();return}
  const b=$('bAcc'),p=$('acm'),show=on=>{p.hidden=!on;b.setAttribute('aria-expanded',String(on))};
  b.textContent=m[0].toUpperCase();b.title=m;b.setAttribute('aria-label','Signed in as '+m);
- p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><div class="acb"><button type="button" class="btn" id="bLog" title="Who logged in to this panel, and when" hidden>Logins</button><button type="button" class="btn" id="bUse" title="Who clicked how much here, and which types of apps they looked at" hidden>Activity</button><a class="btn" href="/cdn-cgi/access/logout">Log out</a></div><p>Log out also ends your login on the other panels.</p><p>Logins, clicks and opened apps are recorded for the owner of this panel.</p>`;
+ p.innerHTML=`<p>Signed in as<b>${esc(m)}</b></p><p>${u.iat>0?`Since ${when(u.iat*1000)}. `:''}A login lasts 24 hours; then a new email code is asked for.</p><div class="acb"><button type="button" class="btn" id="bLog" title="Who logged in to this panel, and when" hidden>Logins</button><button type="button" class="btn" id="bUse" title="Who clicked how much here, and which types of apps they looked at" hidden>Activity</button><button type="button" class="btn" id="bCdn" title="What this panel uses on BunnyCDN, and what it costs" hidden>Storage &amp; cost</button><a class="btn" href="/cdn-cgi/access/logout">Log out</a></div><p>Log out also ends your login on the other panels.</p><p>Logins, clicks and opened apps are recorded for the owner of this panel.</p>`;
  $('acct').hidden=false;
  b.onclick=()=>show(p.hidden);
  $('bLog').onclick=()=>{b.focus();show(false);dOpen({k:'log'});logLoad()};
  $('bUse').onclick=()=>{b.focus();show(false);dOpen({k:'use'});useLoad()};
+ $('bCdn').onclick=()=>{b.focus();show(false);dOpen({k:'cdn'});cdnLoad()};
  $('acct').addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();e.preventDefault();show(false);b.focus()}});
  document.addEventListener('pointerdown',e=>{if(!p.hidden&&!$('acct').contains(e.target))show(false)},{passive:true});
- // "Logins", "Activity", New topic and Manage: for the owner only (cloudflare/logins.mjs knows who that is). Remembered in this
+ // "Logins", "Activity", "Storage & cost", New topic and Manage: for the owner only (cloudflare/logins.mjs knows who that is). Remembered in this
  // browser, so that the buttons are there at once the next time.
- try{const r=await ask('logins.json?me',{cache:'no-store'});if(r.ok){const o=(await r.json()).owner===true;$('bLog').hidden=$('bUse').hidden=!o;document.body.classList.toggle('own',o);ls.set('pt-own',o?'1':'')}}catch{}
+ try{const r=await ask('logins.json?me',{cache:'no-store'});if(r.ok){const o=(await r.json()).owner===true;$('bLog').hidden=$('bUse').hidden=$('bCdn').hidden=!o;document.body.classList.toggle('own',o);ls.set('pt-own',o?'1':'')}}catch{}
 }
 document.body.classList.toggle('own',ls.get('pt-own')==='1');
 // ---- What this person clicks and looks at here, for the owner's "Activity" (cloudflare/logins.mjs adds it up per day).
@@ -1050,7 +1060,7 @@ async function usend(){
 document.addEventListener('click',e=>{
  // (not in the owner's lists themselves; a click on a label comes a second time, from its box)
  const x=e.target,l=x.closest?.('label');
- if(!e.isTrusted||UON===false||DV?.k==='log'||DV?.k==='use'||l?.control&&x!==l.control||!x.closest?.('a,button,input,select,summary,tr[data-h]'))return;
+ if(!e.isTrusted||UON===false||['log','use','cdn'].includes(DV?.k)||l?.control&&x!==l.control||!x.closest?.('a,button,input,select,summary,tr[data-h]'))return;
  if(UP)usee(); // the click before this one: for the screen it opened
  UP++;setTimeout(usee,80);
 },true);
@@ -3373,7 +3383,7 @@ function dRender(keep){
  const a=document.activeElement,fid=keep&&a&&dlg.contains(a)?a.id||a.dataset?.dact+'|'+a.dataset?.t:'';
  dlg.classList.toggle('wide',v.k==='man'||v.k==='use');
  const y=keep?dlg.querySelector('.dlb')?.scrollTop:0;
- $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():v.k==='use'?useHtml():doneHtml(v);
+ $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():v.k==='use'?useHtml():v.k==='cdn'?cdnHtml():doneHtml(v);
  if(y)dlg.querySelector('.dlb').scrollTop=y;
  if(keep){const f=fid&&(document.getElementById(fid)||dlg.querySelector(`[data-dact="${CSS.escape(fid.split('|')[0])}"][data-t="${CSS.escape(fid.split('|')[1]||'')}"]`));(f||$('dlgT'))?.focus({preventScroll:true});return}
  (v.k==='new'?$('nt-name'):$('dlgT'))?.focus();
@@ -3483,6 +3493,46 @@ function useTip(e){
  t.innerHTML=`${esc(s.dataset.d)}<b>${esc(s.dataset.v)}</b>${esc(s.dataset.o)}`;
  const w=c.clientWidth-t.offsetWidth;
  t.style.left=Math.round(Math.min(w,Math.max(0,s.offsetLeft+(s.offsetWidth-t.offsetWidth)/2)))+'px';
+}
+// Storage & cost: what this panel uses on BunnyCDN (scripts/usage.mjs counts it after every data run), in the owner's login only.
+// CU: null while it loads, 'none' (never counted), 'err', or u.json { at, b: bytes, n: files, k: { part: [bytes, files] }, d: [[day
+// (India), bytes, files], …] oldest first, gb: $ per GB a month, tr: { from, to, b, usd } the traffic, read by hand on its last day }.
+let CU=null;
+const CDP={m:'Market: lists and numbers',mb:'Market: saved data and its 7 daily copies',icons:'App icons',l:'Store listings',t:'Topics',h:'Daily installs history',p:'The page and other files'};
+const bsz=b=>{const[v,u]=b>=999.5e6?[b/1e9,'GB']:b>=999.5e3?[b/1e6,'MB']:b>=1e3?[b/1e3,'KB']:[b,'bytes'];return(u==='bytes'?fmt(v):v>=99.5?fmt(Math.round(v)):trim(v.toFixed(v>=9.95?1:2)))+'\u00a0'+u};
+// (below 1 cent: its first digit)
+const usd=v=>'$'+(v>=.0095?v.toFixed(2).replace(/\.00$/,''):v>0?trim(Number(v.toPrecision(1)).toFixed(9)):'0'),cent=v=>v<.0095;
+async function cdnLoad(){
+ CU=null;
+ let x='err';
+ try{const r=await ask('u.json?t='+Date.now(),{cache:'no-store'});if(r.status===404)x='none';else if(r.ok){const j=await r.json();if([j?.at,j?.b,j?.n].every(Number.isFinite)&&j.k)x=j}}catch{}
+ CU=x;if(DV?.k==='cdn')dRender(true);
+}
+function cdnHtml(){
+ const x=CU,box=h=>`${dHead('Storage &amp; cost')}<div class="dlb lg cd">${h}</div>`;
+ if(!x)return box('<p>Loading…</p>');
+ if(x==='err')return box('<p role="alert">Could not load the numbers. Close this and try again in a little while.</p>');
+ if(x==='none')return box('<p>Not counted yet. The storage is counted after every data run, about every 3 hours: look again later today.</p>');
+ const num=(...n)=>n.every(v=>Number.isFinite(v)&&v>=0),gb=num(x.gb)&&x.gb>0?x.gb:null,cost=gb&&x.b/1e9*gb;
+ const tr=x.tr&&num(x.tr.b,x.tr.usd)&&[x.tr.from,x.tr.to].every(d=>dstr(d)!=='—')?x.tr:null,f=d=>dstr(d).split(' '),span=tr&&(([a,b,c],[u,v,w])=>`${a}${c!==w?` ${b} ${c}`:b!==v?' '+b:''}–${u} ${v} ${w}`)(f(tr.from),f(tr.to));
+ const parts=Object.entries(x.k).filter(([k,v])=>Object.hasOwn(CDP,k)&&Array.isArray(v)&&num(v[0],v[1])).sort((a,b)=>b[1][0]-a[1][0]),pm=Math.max(1,...parts.map(p=>p[1][0]));
+ // day by day: the last 30 days up to the latest count, on one scale from 0
+ const D=(Array.isArray(x.d)?x.d:[]).filter(r=>dstr(r?.[0])!=='—'&&num(r[1],r[2])),last=D.at(-1),at=new Map(D.map(r=>[r[0],r])),dd=d=>dstr(d).slice(0,-5);
+ const cols=last?Array.from({length:30},(_,i)=>new Date(Date.parse(last[0])+(i-29)*DAY).toISOString().slice(0,10)).filter(d=>d>=D[0][0]):[],mx=Math.max(1,...cols.map(d=>at.get(d)?.[1]||0));
+ const dif=(a,b)=>{const n=b[1]-a[1];return n?(n>0?'+':'−')+bsz(Math.abs(n)):'no change'},prev=D.at(-2),old=at.get(cols[0])||D.find(r=>r[0]>=cols[0]);
+ const days=D.length<2?`<p class="hint">Counted since ${esc(dstr(last?.[0]))}. From the second day on, the growth day by day shows here.</p>`:
+`<p class="cdg"><b>${dif(prev,last)}</b> since ${esc(dd(prev[0]))}${old!==prev&&old!==last?` · <b>${dif(old,last)}</b> since ${esc(dd(old[0]))}`:''}</p>
+<div class="uc" aria-hidden="true">${cols.map(d=>{const r=at.get(d);return `<span data-d="${esc(dd(d))}" data-v="${r?esc(bsz(r[1])):'Not counted'}" data-o="${r?esc(fmt(r[2])+' files'):''}">${r?`<i style="height:${(r[1]/mx*100).toFixed(1)}%"></i>`:''}</span>`}).join('')}</div>
+<p class="cda" aria-hidden="true"><span>${esc(dd(cols[0]))}</span><span>${esc(dd(cols.at(-1)))}</span></p>
+<details><summary>Numbers</summary><table class="dt"><thead><tr><th scope="col">Day</th><th scope="col" class="n">Storage</th><th scope="col" class="n">Change</th><th scope="col" class="n">Files</th></tr></thead><tbody>${D.map((r,i)=>[r,D[i-1]]).slice(-30).reverse().map(([r,p])=>`<tr><td>${esc(dd(r[0]))}</td><td class="n">${esc(bsz(r[1]))}</td><td class="n">${p?dif(p,r):'—'}</td><td class="n">${esc(fmt(r[2]))}</td></tr>`).join('')}</tbody></table></details>`;
+ return box(`<p>What this panel uses on BunnyCDN. Only your login shows this.</p>
+<div class="stats">${stat('Storage used',esc(bsz(x.b)),esc(fmt(x.n))+' files')}${gb?stat('Storage cost',`${usd(cost)} <span>a month</span>`,`${cent(cost)?'Less than 1 cent: ':''}${esc(trim((x.b/1e9).toFixed(x.b<1e10?3:1)))}\u00a0GB × ${usd(gb)}`):''}${tr?stat('Traffic cost',usd(tr.usd),`${esc(span)}: ${esc(bsz(tr.b))}`):''}</div>
+<h4>What the storage is made of</h4><ul class="ub">${parts.map(([k,[b,n]])=>`<li title="${esc(`${fmt(n)} files, ${pct(b/(x.b||1))} of the storage`)}"><span>${CDP[k]}</span><i style="width:${(b/pm*100).toFixed(1)}%"></i><b>${esc(bsz(b))}</b></li>`).join('')}</ul>
+<h4>Day by day</h4>${days}
+<h4>How it is counted</h4><ul class="cdn"><li>Storage: Bunny's own file lists, added up on ${esc(when(x.at))}. Counted again after every data run, about every 3 hours.</li>
+${gb?`<li>Bunny's price: ${usd(gb)} per GB a month (Standard storage, one region: Singapore). 100 GB would cost ${usd(100*gb)} a month.</li>`:''}
+${tr?`<li>Traffic is billed apart from storage, by the GB. ${esc(bsz(tr.b))} is what Bunny counted for this panel (${esc(span)}); this number does not update by itself. Cloudflare keeps copies of the app icons and of the page's code, so Bunny has less to send.</li>`:''}
+<li>This is this panel's part only, not the bill of your whole Bunny account.</li></ul>`);
 }
 const noRepo=()=>repo()?'':'<p class="err" role="alert">The tracker\'s GitHub repository is not set (config.json "repo"), so requests can\'t be sent from this page.</p>';
 function ntHtml(){

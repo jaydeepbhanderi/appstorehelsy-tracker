@@ -170,7 +170,11 @@
   "bunny": {
     "storageHost": "sg.storage.bunnycdn.com",
     "storageZone": "appstorehelsy-tracker",
-    "siteUrl": "https://appstore.helsyreports.com/"
+    "siteUrl": "https://appstore.helsyreports.com/",
+    "usage": {
+      "usdPerGbMonth": 0.01,
+      "traffic": { "from": "2026-12-01", "to": "2026-12-23", "bytes": 67704075, "usd": 0.00164615 }
+    }
   },
   "market": {
     "show": 200,

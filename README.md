@@ -494,7 +494,8 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe, khali badleli file (Bunny no SHA-256 checksum); `index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`. `scripts/upload.test.mjs` |
 | `scripts/geo.mjs` | Desh pramane install no andaaj; `scripts/geo.test.mjs` tena test (`npm test`) |
 | `scripts/market.mjs` | Market: roj ek vaar 22 desh na chart (overall ane 52 category) ane ~54,000 apps na aankda, tena list ane page file (`m/` Bunny par, category ni `m/c/`, removed apps ni `m/r/`); `scripts/market.test.mjs` |
-| `scripts/bunny.mjs` | Market no data Bunny par vanche ane lakhe |
+| `scripts/bunny.mjs` | Bunny par file vanche ane lakhe, folder ni file list (Market ane `usage.mjs` mate) |
+| `scripts/usage.mjs` | Aa panel Bunny par ketli jagya vapre chhe (`u.json`, malik na "Storage & cost" mate); `scripts/usage.test.mjs` |
 | `scripts/play.mjs` | Google Play ne puchhvani rit: app na aankda ane listing, search, account (Market ane Search banne vapre chhe) |
 | `cloudflare/search.mjs` | Search no program (Cloudflare Worker): live search, account, ek app, 24 kalak sachavvu, roj rate install ganva, removed apps ni nondh; `cloudflare/search.test.mjs` |
 | `cloudflare/logins.mjs` | Logins ane Activity no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
@@ -558,6 +559,13 @@ hatu, pachhi email umerya; dom nu list badlay to aa nathi badlatu). Email umervu
   chhe; program tene te j D1 ma (`used`, `opened`) divas, email ane type pramane sarvala kare chhe. Email page nathi
   moklatu: Cloudflare na login ni sahi mathi levay chhe. Search ma lakhela shabdo nondhata nathi. Divas = India no divas.
   Data ek varsh rahe chhe. Badha ne gol button ni pate ma ek line dekhay chhe ke aa nondh thay chhe.
+- **Ketlo storage ane kharch (Storage & cost)**: gol button → **Storage & cost** (khali malik na login ma dekhay): aa panel
+  BunnyCDN par ketli jagya vapre chhe, tena mahine ketla dollar thay (GB × $0.01: Bunny na Standard storage no bhav, ek
+  region Singapore), shema ketli jagya jaay chhe ane divas pramane ketlu vadhyu. Darek data run pachhi `scripts/usage.mjs`
+  Bunny ni potani file list no sarvalo kari ne `u.json` ma lakhe chhe (400 divas na aankda); navi key ke password nathi.
+  Traffic no kharch alag chhe ane Bunny te khali account ni key ne kahe chhe, je ahi rakhi nathi: etle te hathe vanchelo
+  aankdo chhe, tarikh sathe (1–23 Dec 2026: 67.7 MB = $0.002). Bhav ane traffic `config.json` → `bunny.usage` ma chhe.
+  Aa khali aa panel no bhag chhe, aakha Bunny account nu bill nahi.
 
 **Juno address bandh.** (Aa be niyam juna naam "Play Tracker" thi j chhe.) Cloudflare na request header niyam
 "Play Tracker: mark requests ..." darek request ma
