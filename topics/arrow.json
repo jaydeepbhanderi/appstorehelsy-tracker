@@ -4,45 +4,121 @@
   "on": true,
   "track": "daily",
   "order": 7,
-  "about": "Apps with \"arrow game\" in their name (Google Play search: arrow game). Apps older than 30 days only from 100,000 installs.",
+  "about": "Arrow games: games with \"arrow\" in their name, and the arrow puzzles that are called something else (\"Amaze GO!\", \"Point Out\") when their app id and description say so. Not included: bow and arrow (archery) games. Games older than 30 days only from 100,000 installs.",
   "find": {
     "seedTerms": [
       "arrow game",
+      "arrow puzzle",
+      "arrows",
       "arrow games",
-      "arrow games offline 3d",
-      "arrow games that pay money",
-      "arrow games free"
+      "arrow escape",
+      "arrow out",
+      "arrow maze",
+      "arrow go",
+      "arrow tap away",
+      "arrow puzzle 3d",
+      "arrow cash game",
+      "arrow games offline 3d"
     ],
     "suggestFrom": [
-      "arrow game"
+      "arrow game",
+      "arrow"
     ],
+    "suggestWord": "arrow",
+    "termExclude": "\\bbank|fitness|\\bvpn\\b|\\bvideo|\\bgirls?\\b|\\bhot\\b|\\blaw\\b|\\bapp\\b|\\bshooting\\b",
     "modifiers": false,
-    "local": [],
+    "local": [
+      [
+        "jogo de setas",
+        "br",
+        "pt"
+      ],
+      [
+        "quebra cabeça setas",
+        "br",
+        "pt"
+      ],
+      [
+        "juego de flechas",
+        "mx",
+        "es"
+      ],
+      [
+        "rompecabezas de flechas",
+        "es",
+        "es"
+      ],
+      [
+        "стрелки головоломка",
+        "ru",
+        "ru"
+      ],
+      [
+        "矢印 パズル",
+        "jp",
+        "ja"
+      ],
+      [
+        "화살표 퍼즐",
+        "kr",
+        "ko"
+      ],
+      [
+        "ok bulmaca",
+        "tr",
+        "tr"
+      ],
+      [
+        "game mũi tên",
+        "vn",
+        "vi"
+      ],
+      [
+        "لعبة الاسهم",
+        "eg",
+        "ar"
+      ]
+    ],
     "rankTerm": "arrow game",
     "coreTerms": [
-      "arrow game"
+      "arrow game",
+      "arrow puzzle"
     ],
     "quickTerms": [
-      "arrow game"
+      "arrow game",
+      "arrow puzzle",
+      "arrows"
     ],
     "chartCategories": [
-      "TOOLS"
+      "GAME_PUZZLE",
+      "GAME_CASUAL"
     ],
-    "suggestMax": 30
+    "suggestMax": 100
   },
   "rules": {
-    "genres": [
-      "Puzzle"
-    ],
-    "is": "\\barrow[ -]?game",
+    "games": true,
+    "is": "\\barrow|\\bsetas?\\b|\\bflechas?\\b|стрелк|矢印|やじるし|화살표|mũi tên|أسهم|الأسهم|الاسهم",
+    "byId": {
+      "id": "(?:^|[^a-z])arrow",
+      "min": 2
+    },
     "lead": {
       "chars": 400,
-      "yes": "\\barrow[ -]?game",
-      "vetoMin": 4,
+      "yes": "puzzle|\\bmazes?\\b|escape|\\btap|\\blogic|\\bbrain",
+      "vetoMin": 3,
       "vetoRatio": 2
     },
-    "not": {},
-    "allow": [],
+    "not": {
+      "archery": {
+        "title": "\\barch(?:er|ery)|\\bbows?\\b|\\bbow(?:man|men|masters?)\\b|\\barcos?\\b|\\bhunt(?:er|ing)?\\b|\\bwars?\\b|\\bguerra\\b|\\brpg\\b|roguelike|\\bdefen[cs]e\\b",
+        "lead": "\\barch(?:er|ery)|\\bbows?\\b|\\bbow(?:man|men|masters?)\\b|\\bshoot(?:er|ing)?\\b|\\benem(?:y|ies)\\b|\\bcastle\\b|\\bweapons?\\b|\\bhunt(?:er|ing)?\\b|\\barmy\\b|\\btower defen[cs]e\\b"
+      }
+    },
+    "allow": [
+      "com.red.arrows.android",
+      "com.openmygame.games.android.arrows",
+      "com.htech.arrow.puzzle"
+    ],
     "block": []
   },
   "follow": {
@@ -59,7 +135,7 @@
       "arrow game"
     ],
     "must": [
-      "arrow game"
+      "arrow"
     ],
     "exclude": []
   }

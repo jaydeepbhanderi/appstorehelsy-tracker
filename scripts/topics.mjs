@@ -23,6 +23,10 @@
 // and more often than other things (soft.other); a chart or search row (no description yet) is kept, so its app page
 // is fetched and judged. A topic file's "first" (not a rule: changing it judges nothing again) sets the order in the
 // topic's list: apps whose title names nothing of first.not come first, the others after them (isFirst).
+// Games: every topic leaves out Google Play's games, unless its rules say "games": true (arrow): such a topic takes
+// games only, of any game category. rules.byId (arrow) = { id, min }: a title without a topic word ("Amaze GO!") is kept
+// when the app's id names the topic (com.oakever.arrows) and its description does too, at least min times (default 2)
+// and more often than an exclude group's words; a chart or search row (no description yet) is kept, so its page is read.
 // Play descriptions are untrusted text: they are only counted with these patterns, never saved in data/ or shown
 // on the page, and a verdict's "why" never quotes them (scripts/fixtures keeps the first 400 characters of the
 // hand-labelled apps as test data only).
@@ -107,6 +111,7 @@ export function compile(topic) {
   const hybrids = r.hybrids === 'drop' ? 'drop' : 'keep';
   return {
     id: topic.id,
+    games: r.games === true,
     genres: r.genres ? new Set(r.genres) : null,
     split: RX(r.nameSplit || SPLIT, 'gi'),
     is: RX(r.is),
@@ -129,9 +134,34 @@ export function compile(topic) {
     soft: r.soft
       ? { title: RX(r.soft.title), genres: r.soft.genres ? new Set(r.soft.genres) : null, not: RX(r.soft.not), yes: RX(r.soft.yes), other: RX(r.soft.other), min: r.soft.min ?? 2 }
       : null,
+    byId: r.byId?.id ? { id: RX(r.byId.id), min: r.byId.min ?? 2 } : null,
     first: topic.first?.not ? { not: RX(topic.first.not) } : null,
   };
 }
+
+// Google Play's game categories: name -> chart category id. A chart or search row carries only the name, an app page also the
+// id. "Sports" is an app category too: a row can't tell them apart, the app page does.
+export const GAMES = {
+  Action: 'GAME_ACTION',
+  Adventure: 'GAME_ADVENTURE',
+  Arcade: 'GAME_ARCADE',
+  Board: 'GAME_BOARD',
+  Card: 'GAME_CARD',
+  Casino: 'GAME_CASINO',
+  Casual: 'GAME_CASUAL',
+  Educational: 'GAME_EDUCATIONAL',
+  Music: 'GAME_MUSIC',
+  Puzzle: 'GAME_PUZZLE',
+  Racing: 'GAME_RACING',
+  'Role Playing': 'GAME_ROLE_PLAYING',
+  Simulation: 'GAME_SIMULATION',
+  Sports: 'GAME_SPORTS',
+  Strategy: 'GAME_STRATEGY',
+  Trivia: 'GAME_TRIVIA',
+  Word: 'GAME_WORD',
+};
+// true = a game, false = an app, null = not known (a row without a category).
+export const isGame = (app) => (app?.genreId ? String(app.genreId).startsWith('GAME') : app?.genre ? Object.hasOwn(GAMES, app.genre) : null);
 
 // Order in the topic's list (topic file "first", see the top): true = one of the topic's main apps (always, for a topic
 // without "first"), false = an app that only has the topic as an extra ("Video Downloader & Player").
@@ -147,7 +177,7 @@ export function classify(app, T, ctx = {}) {
   const id = app.appId ?? app.id;
   if (T.block.has(id)) return out(false, 'DROP-other', 'blocked by id', [], { hard: true });
   if (T.allow.has(id)) return out(true, 'KEEP', 'allowed by id');
-  if (String(app.genreId || '').startsWith('GAME')) return out(false, 'DROP-other', 'game');
+  if (T.games ? isGame(app) === false : String(app.genreId || '').startsWith('GAME')) return out(false, 'DROP-other', T.games ? 'not a game' : 'game');
   if (T.genres && app.genre && !T.genres.has(app.genre)) return out(false, 'DROP-other', `genre ${app.genre}`);
   const title = norm(app.title ?? app.t).trim();
   // 1. hard words anywhere in the title (calculator vault, app lock, wallpaper, period tracker, ...)
@@ -173,6 +203,13 @@ export function classify(app, T, ctx = {}) {
   const [topG, topS] = Object.entries(score).sort((a, b) => b[1] - a[1])[0] || ['', 0];
   const oneSided = hasLead && topS >= T.vetoMin && topS >= T.vetoRatio * Math.max(1, yes);
   if (idx < 0 && T.soft && T.soft.title.test(title)) return softVerdict(app, title, lead, hasLead, T.soft, out);
+  if (idx < 0 && T.byId?.id.test(String(id ?? ''))) {
+    if (!hasLead) return out(true, 'KEEP', 'the app id names the topic (description not checked)', ['unchecked', 'by-id']);
+    const n = count(T.is, `${stripHtml(app.summary)} ${stripHtml(app.description ?? app.desc)}`);
+    if (oneSided) return out(false, `DROP-${topG}`, `no topic word; description is about ${topG} (${topS} vs ${yes})`);
+    if (n < T.byId.min) return out(false, 'DROP-other', `no topic word; only the app id names the topic (${n} in the description)`);
+    return out(true, 'KEEP', `no topic word, but the app id and the description name the topic (${n})`, ['by-id']);
+  }
   if (idx < 0) {
     if (!T.isSoft || !T.isSoft.test(title)) return out(false, 'DROP-other', 'no topic word in the title');
     const r = ctx.coreRank;

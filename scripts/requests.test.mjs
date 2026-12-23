@@ -6,6 +6,8 @@ import {
   QUICK_PASSES,
   clean,
   dailyMinutes,
+  gameBase,
+  idRuleOf,
   makeTopic,
   md,
   minutesOf,
@@ -212,6 +214,48 @@ test('pickGenres: genres and chart categories of the apps with a must word', () 
   const g2 = pickGenres(many, rules);
   assert.deepEqual(g2.genres, ['Tools']); // 1 of 21: not a genre of the topic
   assert.deepEqual(g2.cats, ['TOOLS']);
+});
+
+test('topics of games: "arrow game" looks for "arrow" and takes games only; "game booster" stays an app topic', () => {
+  for (const [w, b] of [['arrow game', 'arrow'], ['Arrow Games', 'arrow'], ['games for kids', 'kids'], ['bus simulator game', 'bus simulator'], ['arrow puzzle', 'arrow puzzle'], ['free games', 'free games'], ['game', 'game']]) assert.equal(gameBase(w), b, w);
+  const row = (appId, title, genre) => ({ appId, title, genre, lang: 'en' });
+  const arrows = [row('com.a', 'Arrows – Puzzle Escape', 'Puzzle'), row('com.b', 'Arrow Puzzle', 'Puzzle'), row('com.c', 'Arrow Rush', 'Casual'), row('com.d', 'Tiny Archers', 'Action'), row('com.e', 'Arrow Launcher', 'Tools')];
+  const add = (o) => parseFields({ action: 'add', name: 'arrow', search: 'arrow game', track: 'daily', ...o }).req;
+  // what the owner typed on 23 Dec 2026: no game has "arrow game" in its name
+  const { topic, n } = makeTopic(add(), { id: 'arrow', rows: arrows, suggestions: ['arrow puzzle', 'arrows', 'arrow out', 'arrow bank', 'archery'], now: 1 });
+  assert.equal(n, 3);
+  assert.equal(topic.rules.games, true);
+  assert.equal(topic.rules.is, '\\barrow');
+  assert.equal('genres' in topic.rules, false);
+  assert.deepEqual(topic.made.must, ['arrow']);
+  assert.deepEqual(topic.find.chartCategories, ['GAME_PUZZLE', 'GAME_CASUAL']);
+  assert.deepEqual(topic.find.seedTerms, ['arrow game', 'arrow', 'arrow puzzle', 'arrows', 'arrow out', 'arrow bank']);
+  assert.deepEqual([topic.find.rankTerm, topic.find.suggestWord], ['arrow game', 'arrow']);
+  assert.match(topic.about, /^Games with "arrow" in their name, or in their app id and description /);
+  const T = compile(topic);
+  const said = { summary: 'Tap the arrows', description: 'Clear every arrow off the board.' };
+  assert.equal(classify({ appId: 'com.a', title: 'Arrows – Puzzle Escape', genre: 'Puzzle', genreId: 'GAME_PUZZLE', ...said }, T).keep, true);
+  assert.equal(classify({ appId: 'com.oakever.arrows', title: 'Amaze GO!', genre: 'Puzzle', genreId: 'GAME_PUZZLE', ...said }, T).keep, true);
+  assert.equal(classify({ appId: 'com.e', title: 'Arrow Launcher', genre: 'Tools', genreId: 'TOOLS' }, T).keep, false);
+  // "arrows" finds "Arrow Puzzle" too; the title words the owner gives are taken as they are, and then decide alone
+  assert.equal(makeTopic(add({ search: 'arrows' }), { id: 'x', rows: arrows }).topic.rules.is, '\\barrow');
+  const own = makeTopic(add({ must: 'arrow puzzle game' }), { id: 'x', rows: arrows }).topic;
+  assert.deepEqual([own.made.must, own.rules.games, 'byId' in own.rules], [['arrow puzzle'], true, false]);
+  // apps with "game" in what they are called
+  const boost = [row('com.g', 'Game Booster 4x Faster', 'Tools'), row('com.h', 'Game Booster: Launcher', 'Tools'), row('com.i', 'Speed Booster', 'Tools'), row('com.j', 'Booster Car Race', 'Racing')];
+  const b = makeTopic(add({ name: 'Game booster', search: 'game booster' }), { id: 'x', rows: boost });
+  assert.deepEqual([b.topic.made.must, 'games' in b.topic.rules, b.topic.rules.genres, b.topic.find.chartCategories, b.n], [['game booster'], false, ['Tools'], ['TOOLS'], 2]);
+  // an app topic counts no game among its apps; "Sports" can be both: games only when they were asked for
+  const cric = [row('com.k', 'Cricket Live Score', 'Sports'), row('com.l', 'Cricket League', 'Sports'), row('com.m', 'Cricket Quiz', 'Trivia')];
+  assert.equal(makeTopic(add({ name: 'Cricket', search: 'cricket' }), { id: 'x', rows: cric }).topic.rules.games, undefined);
+  assert.equal(makeTopic(add({ name: 'Cricket', search: 'cricket' }), { id: 'x', rows: cric }).n, 2);
+  const cg = makeTopic(add({ name: 'Cricket games', search: 'cricket' }), { id: 'x', rows: cric }).topic;
+  assert.deepEqual([cg.rules.games, cg.find.chartCategories], [true, ['GAME_SPORTS', 'GAME_TRIVIA']]);
+  // app ids: words of Latin letters and digits, of 4 letters or more
+  assert.equal(new RegExp(idRuleOf(['water sort']).id).test('com.gma.water.sort.puzzle'), true);
+  assert.equal(new RegExp(idRuleOf(['water sort']).id).test('com.gma.watersort'), true);
+  assert.equal(new RegExp(idRuleOf(['arrow']).id).test('com.goodday.sparrow'), false);
+  assert.equal(idRuleOf(['c++', 'car', 'ફાઇલ']), null);
 });
 
 test('pickSuggest: suggestions with a must word, no exclude word, new', () => {

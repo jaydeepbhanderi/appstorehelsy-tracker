@@ -419,6 +419,11 @@ request mokle chhe (niche "Topic requests" juo).
    GitHub minute. Test (19 Dec, "File manager"): 139 apps, 350 Google Play request, 2.5 minute; GitHub na machine par
    list request lagbhag 1.6 gana dhima chhe.
 
+**Games no topic** (jem ke "arrow game"): Google na jawab ma mota bhag ni games hoy to topic khali games le chhe
+(`rules.games`), nahi to khali apps. "game" shabd naam ma hovo jaruri nathi: "arrow game" lakho to "Arrows" ane "Arrow Puzzle"
+aave chhe; ane jena naam ma shabd na hoy pan app id ane description ma hoy ("Amaze GO!") te pan (`rules.byId`). "game booster"
+jeva shabd (apps) app no j topic rahe chhe.
+
 **Ek vaar (Once)**: khali hamna ni maahiti mate (temporary). Roj na run ma nathi aavto, etle roj na GitHub minute nathi
 vaparta. Page par "Refresh" thi navi look thay chhe; be look vachche Google e install no aankdo badlyo hoy to roj na
 install dekhay chhe, nahi to andaaj (kul install / umar).
@@ -450,6 +455,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 2. Claude `topics/<id>.json` banavshe (shodh na shabd, niyam, size), ane Google Play par **dry run** karshe
    (`node scripts/topic-check.mjs <id>`, koi file badlatu nathi): kai apps aave ane kai bahar jaay, mota udaharan sathe.
    Tame list joi ne "OK" kaho.
+   Games no topic hoy to `rules` ma `"games": true` (te vagar badhi games bahar rahe chhe); udaharan: `topics/arrow.json`.
 3. Pachhi file ma `"on": true` ane `"track": "daily"` (`"once"` hoy to topic roj na run ma nathi). Pehlo moto run te
    topic ni hamna ni apps ne "base" tarike umere chhe (te "Found today" ma nathi ganati), pachhi navi apps roj ganay chhe.
 4. Darek nava roj na topic thi moto run lambo thay chhe (niche juo; public repo ma minute mafat chhe).

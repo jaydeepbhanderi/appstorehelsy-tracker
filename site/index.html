@@ -957,10 +957,11 @@ const flag=c=>/^[a-z]{2}$/i.test(c||'')?c.toUpperCase().replace(/./g,ch=>String.
 const own=(o,k)=>o&&Object.hasOwn(o,k)?o[k]:undefined;
 const CN={us:'United States',in:'India',br:'Brazil',id:'Indonesia',de:'Germany',gb:'United Kingdom',mx:'Mexico',tr:'Turkey',vn:'Vietnam',ph:'Philippines',jp:'Japan',eg:'Egypt',pk:'Pakistan',bd:'Bangladesh',ng:'Nigeria',sa:'Saudi Arabia',ru:'Russia',fr:'France',it:'Italy',es:'Spain',th:'Thailand',kr:'South Korea'};
 // Play Store chart names: short for chips, full for headings.
-const CAT={APPLICATION:'All apps',PHOTOGRAPHY:'Photography',PRODUCTIVITY:'Productivity',TOOLS:'Tools',VIDEO_PLAYERS:'Video Players',PERSONALIZATION:'Personalization',LIFESTYLE:'Lifestyle',BUSINESS:'Business',EDUCATION:'Education',BOOKS_AND_REFERENCE:'Books',EVENTS:'Events'};
+const CAT={APPLICATION:'All apps',GAME:'All games',PHOTOGRAPHY:'Photography',PRODUCTIVITY:'Productivity',TOOLS:'Tools',VIDEO_PLAYERS:'Video Players',PERSONALIZATION:'Personalization',LIFESTYLE:'Lifestyle',BUSINESS:'Business',EDUCATION:'Education',BOOKS_AND_REFERENCE:'Books',EVENTS:'Events'};
 const CATL={...CAT,VIDEO_PLAYERS:'Video Players & Editors',BOOKS_AND_REFERENCE:'Books & Reference'};
 const cname=c=>own(CN,c)||String(c).toUpperCase();
-const catL=c=>own(CATL,c)||String(c??'');
+// (other categories by their id: GAME_ROLE_PLAYING = "Role Playing games", MUSIC_AND_AUDIO = "Music & Audio")
+const catL=c=>own(CATL,c)||(/^[A-Z]+(_[A-Z]+)*$/.test(c??'')?c.replace(/^GAME_(.+)$/,'$1_games').split('_').map(w=>w==='AND'?'&':w==='games'?w:w[0]+w.slice(1).toLowerCase()).join(' '):String(c??''));
 // In running text: "in the United States".
 const CNA={us:'the United States',gb:'the United Kingdom',ph:'the Philippines'};
 const cin=c=>own(CNA,c)||cname(c);
@@ -3921,7 +3922,7 @@ function ntHtml(){
 ${q?`<p class="rqf"><b>Asked for by ${esc(q[2])}</b>${q[4]?`: ${esc(q[4])}`:''}</p>`:''}
 <p>The tracker searches Google Play for your words, keeps the apps that match and shows them as a new tab: new apps (last 30 days) of any size, older apps from 100,000 installs.</p>
 ${f('nt-name','name','Topic name',false,'','e.g. File manager')}
-${f('nt-search','search','Search words',false,'What you would type in the Play Store, separated by commas (1–8).','e.g. file manager, file explorer')}
+${f('nt-search','search','Search words',false,'What you would type in the Play Store, separated by commas (1–8). For games write “arrow game”, for example: then only games come in.','e.g. file manager, file explorer')}
 ${f('nt-must','must','Title must contain',true,"Words an app's name must have, separated by commas. Leave empty to use the search words.",'e.g. file, explorer')}
 ${f('nt-ex','exclude','Leave out apps with',true,'Apps with one of these words are left out, separated by commas.','e.g. cleaner, vpn')}
 <fieldset class="fld" aria-describedby="nt-tr-h"><legend>Tracking</legend><div class="ch">

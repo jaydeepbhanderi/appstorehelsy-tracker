@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { classify, compile, followOf, followOk, isFirst, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, topicKeys } from './topics.mjs';
+import { classify, compile, followOf, followOk, isFirst, isGame, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -256,6 +256,37 @@ test('rules.all, rules.soft and "first": video players, also without "video" in 
   assert.ok(first);
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'));
   assert.deepEqual(topicKeys(topic, cfg), topicKeys(plain, cfg));
+});
+
+test('rules.games: games only, of any game category; rules.byId: arrow puzzles with another name', () => {
+  const T = compile(JSON.parse(fs.readFileSync(path.join(ROOT, 'topics/arrow.json'), 'utf8')));
+  const puzzle = { genre: 'Puzzle', genreId: 'GAME_PUZZLE' };
+  const v = (title, o = {}) => classify({ appId: 'com.x.y', title, ...puzzle, ...o }, T);
+  const said = { summary: 'Tap the arrows to clear the board.', description: 'Every arrow flies off in its direction. A relaxing logic puzzle to train your brain.' };
+  for (const t of ['Arrows – Puzzle Escape', 'Arrow Puzzle: Tap Puzzle Games', 'ArrowOut: Grid Puzzle', 'Cash Arrows', 'Arrow Maze : Tower Guard', 'Quebra-cabeça de Setas']) assert.equal(v(t, said).keep, true, t);
+  for (const [genre, genreId] of [['Casual', 'GAME_CASUAL'], ['Casino', 'GAME_CASINO'], ['Sports', 'GAME_SPORTS']]) assert.equal(v('Arrow Rush', { genre, genreId }).keep, true, genre);
+  // an app is no game, also when its category has a game's name; a list row of that category waits for the app's page
+  assert.equal(v('Arrows', { genre: 'Sports', genreId: 'SPORTS' }).why, 'not a game');
+  assert.equal(v('Arrow Launcher', { genre: 'Tools', genreId: 'TOOLS' }).keep, false);
+  assert.equal(prefilter('Arrows', 'Sports', T, { appId: 'com.x.y' }), true);
+  assert.equal(prefilter('Arrow Launcher', 'Tools', T, { appId: 'com.x.y' }), false);
+  // bow and arrow games, by their name or by their description; "Sparrow" is no arrow
+  for (const t of ['Love Archer: Cupids Arrow', 'Merge Archers: Bow and Arrow', 'Arrow War', 'Arrow Quest: Idle defense RPG', 'Hunter: Master of Arrows', 'Sparrow Mahjong']) assert.equal(v(t, said).keep, false, t);
+  assert.equal(v('Arrow Legend', { summary: 'Shoot enemies with your bow', description: 'An archer defends the castle. Shoot arrows at the enemies, upgrade your bow.' }).cls, 'DROP-archery');
+  // another name: the app id says arrow, and the description does too (a list row without it is kept until its page is read)
+  const go = { appId: 'com.oakever.arrows', title: 'Amaze GO!™', ...puzzle };
+  assert.deepEqual(classify(go, T).fl, ['unchecked', 'by-id']);
+  assert.deepEqual(classify({ ...go, ...said }, T).fl, ['by-id']);
+  assert.equal(classify({ ...go, summary: 'Match the colours', description: 'Swipe the arrow and match tiles, build a garden and decorate it.' }, T).keep, false);
+  assert.equal(classify({ ...go, appId: 'com.goodday.sparrow', ...said }, T).keep, false, 'an id with "sparrow"');
+  assert.equal(prefilter('Amaze GO!™', 'Puzzle', T, { appId: 'com.oakever.arrows' }), true);
+  assert.equal(prefilter('Amaze GO!™', 'Puzzle', T, { appId: 'com.oakever.maze' }), false);
+  // every other topic goes on leaving games out
+  const G = compile({ id: 'g', rules: { is: '\\barrow' } });
+  assert.equal(classify({ title: 'Arrow Puzzle', ...puzzle }, G).why, 'game');
+  assert.equal(isGame({ genre: 'Role Playing' }), true);
+  assert.equal(isGame({ genre: 'Music & Audio' }), false);
+  assert.equal(isGame({}), null);
 });
 
 test('memberStep: joins on one keep, leaves after 3 drops in a row, at once when blocked', () => {

@@ -2,9 +2,13 @@
 // over countries using Top Free chart positions (last 7 days), the phone language of recent reviews and each
 // country's Google Play size. Settings: config.json "geo". Pure functions only (no files, no network), so every
 // number can be checked by scripts/geo.test.mjs. collect.mjs uses the review helpers, build.mjs everything else.
+import { GAMES } from './topics.mjs';
+
 export const DAY = 864e5;
 // Play genre -> the chart category used in hist.ranks / hist.chartFail keys ("country|CATEGORY").
+const { Sports: _, ...GAME_CATS } = GAMES; // ("Sports" is an app category too)
 export const CAT = {
+  ...GAME_CATS,
   Photography: 'PHOTOGRAPHY',
   Tools: 'TOOLS',
   Productivity: 'PRODUCTIVITY',

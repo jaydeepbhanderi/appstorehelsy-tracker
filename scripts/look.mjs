@@ -18,11 +18,11 @@ export class LookError extends Error {}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// o: { topic (topic file), cfg, prev (data/once file or null), client, now, maxMinutes = 20, pagesCap = 400,
+// o: { topic (topic file), cfg, prev (data/once file or null), client, now, maxMinutes = 20, pagesCap = 800,
 //      iconDir (null: no icons), log, listGapMs = 400, pageGapMs = 250, pauseMs = 60000 (tests: shorter) }.
 // Returns { data (new data/once file), stat }.
 export async function runLook(o) {
-  const { topic, cfg, prev = null, maxMinutes = 20, pagesCap = 400, iconDir = null, listGapMs = 400, pageGapMs = 250, pauseMs = 60e3 } = o;
+  const { topic, cfg, prev = null, maxMinutes = 20, pagesCap = 800, iconDir = null, listGapMs = 400, pageGapMs = 250, pauseMs = 60e3 } = o;
   const log = o.log || (() => {});
   const client = o.client || playClient();
   const now = o.now ?? Date.now();

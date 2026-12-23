@@ -17,7 +17,7 @@
 import crypto from 'node:crypto';
 import { isFixedSearch, searchJobs } from './discover.mjs';
 import { listingCfg } from './listing.mjs';
-import { SPLIT_PARTS, compile, isDaily, prefilter } from './topics.mjs';
+import { GAMES, SPLIT_PARTS, compile, isDaily, isGame, prefilter } from './topics.mjs';
 
 export const ACTIONS = { add: 'New topic', refresh: 'Refresh', 'daily-on': 'Track daily', 'daily-off': 'Stop daily', remove: 'Remove' };
 const BY_TITLE = Object.fromEntries(Object.entries(ACTIONS).map(([k, v]) => [v.toLowerCase(), k]));
@@ -200,6 +200,47 @@ export function mustFrom(terms) {
   return out.slice(0, LIMITS.must);
 }
 
+// Topics of games. "arrow game" is what people type, but the games are called "Arrows" or "Arrow Puzzle", and Google Play's
+// category already says that they are games: the word "game" is taken out of the title words (gameBase), and the topic
+// then takes games only (rules.games). It is a topic of games when most apps of the first searches with the other words in
+// their name are games (mostlyGames): "arrow game" is, "game booster" is not (it stays as typed).
+const GAME_WORD = /^(?:games?|gaming)$/;
+export const hasGameWord = (w) => clean(w).toLowerCase().split(' ').some((x) => GAME_WORD.test(x));
+// "arrow game" -> "arrow", "games for kids" -> "kids"; a phrase of nothing else ("free games") stays as it is.
+export function gameBase(w) {
+  const t = clean(w).toLowerCase();
+  if (!hasGameWord(t)) return t;
+  const left = t.split(' ').filter((x) => !GAME_WORD.test(x));
+  while (left.length && STOP.has(left[0])) left.shift();
+  while (left.length && STOP.has(left.at(-1))) left.pop();
+  const b = left.join(' ');
+  return len(b) >= LIMITS.word[0] ? b : t;
+}
+// rows: search rows; rules: rulesOf() of the words without "game"; asked: "game" was typed. "Sports" is the name of an app
+// and of a game category: it counts as games only when games were asked for.
+export function mostlyGames(rows, rules, asked = false) {
+  const T = compile({ id: 'x', rules: { ...rules, games: false, genres: null } });
+  const seen = new Set();
+  let g = 0;
+  let a = 0;
+  let s = 0;
+  for (const r of rows) {
+    if (!r?.appId || seen.has(r.appId) || (r.lang || 'en') !== 'en' || !r.genre) continue;
+    seen.add(r.appId);
+    if (!prefilter(r.title, r.genre, T, { appId: r.appId })) continue;
+    if (r.genre === 'Sports') s++;
+    else if (isGame({ genre: r.genre })) g++;
+    else a++;
+  }
+  return asked ? g + s > 0 && g + s >= a : g > a + s;
+}
+// rules.byId for title words of Latin letters and digits: the app's id has them ("com.oakever.arrows", "water.sort"), and
+// its description names them twice or more. null for other words.
+export function idRuleOf(ws) {
+  const ok = ws.map((w) => clean(w).toLowerCase()).filter((w) => /^[a-z][a-z0-9]*(?: [a-z0-9]+)*$/.test(w) && w.length >= 4);
+  return ok.length ? { id: `(?:^|[^a-z])(?:${ok.map((w) => w.split(' ').join('[^a-z0-9]?')).join('|')})`, min: 2 } : null;
+}
+
 // rules.nameSplit for title words with a separator in them ("c++", "black and white", "photo & video", "notes
 // (offline)"): the topic engine cuts titles into parts at these separators and looks for the words in each part, so
 // the parts that a word contains are left out of its topic's split. null = the usual split (scripts/topics.mjs SPLIT).
@@ -256,14 +297,15 @@ export const CATS = {
 
 // Rules of a requested topic (no genre check yet): is = must words, not.other = exclude words (title anywhere, or a
 // description that is mostly about them).
-export function rulesOf({ must, exclude }) {
+export function rulesOf({ must, exclude, games = false, byId = null }) {
   const is = wordsRx(must);
   const not = exclude.length ? { other: { title: wordsRx(exclude), lead: wordsRx(exclude) } } : {};
   const split = nameSplitFor(must.map((w) => clean(w).toLowerCase()));
-  return { genres: null, is, ...(split ? { nameSplit: split } : {}), lead: { chars: 400, yes: is, vetoMin: 4, vetoRatio: 2 }, not, allow: [], block: [] };
+  return { ...(games ? { games: true } : {}), genres: null, is, ...(byId ? { byId } : {}), ...(split ? { nameSplit: split } : {}), lead: { chars: 400, yes: is, vetoMin: 4, vetoRatio: 2 }, not, allow: [], block: [] };
 }
 
-// Genres of the apps that the first searches return and that pass the title check (search rows of English pages).
+// Genres of the apps that the first searches return and that pass the title check (search rows of English pages); games only
+// for a topic of games, else no games.
 // Returns { genres: [...] for rules.genres, cats: [...] chart categories (at most 3), n: matching apps }.
 export function pickGenres(rows, rules) {
   const T = compile({ id: 'x', rules: { ...rules, genres: null } });
@@ -272,6 +314,7 @@ export function pickGenres(rows, rules) {
   for (const r of rows) {
     if (!r?.appId || seen.has(r.appId) || (r.lang || 'en') !== 'en' || !r.genre) continue;
     seen.add(r.appId);
+    if (!rules.games && r.genre !== 'Sports' && isGame({ genre: r.genre })) continue;
     if (!prefilter(r.title, r.genre, T, { appId: r.appId })) continue;
     by.set(r.genre, (by.get(r.genre) || 0) + 1);
   }
@@ -280,9 +323,10 @@ export function pickGenres(rows, rules) {
   // a genre with at least 2 apps (or 5% of them) counts; small samples keep every genre
   const genres = sorted.filter(([, c], i) => i === 0 || n < 8 || c >= Math.max(2, 0.05 * n)).map(([g]) => g).slice(0, 8);
   // chart categories: genres with at least 15% of the apps (at least the biggest one), at most 3
+  const ids = rules.games ? GAMES : CATS;
   const cats = sorted
-    .filter(([g, c], i) => CATS[g] && (i === 0 || c >= 0.15 * n))
-    .map(([g]) => CATS[g])
+    .filter(([g, c], i) => Object.hasOwn(ids, g) && (i === 0 || c >= 0.15 * n))
+    .map(([g]) => ids[g])
     .slice(0, 3);
   return { genres, cats, n };
 }
@@ -305,16 +349,31 @@ export function pickSuggest(sugg, { search, must, exclude }, max = 4) {
   return out;
 }
 
+// The title words of a request and whether its topic is one of games (see mostlyGames): { must, games }. For games the
+// words from the search terms lose a last "s" ("arrows" finds "Arrow Puzzle" too: a word is looked for at its start).
+const stem = (w) => (/^[a-z0-9 ]*[a-z0-9]{3}[^s]s$/.test(w) ? w.slice(0, -1) : w);
+export function wordsOf(req, rows) {
+  const typed = req.must.length ? req.must : mustFrom(req.search);
+  const base = [...new Set(req.must.length ? req.must.map(gameBase) : mustFrom(req.search.map((s) => stem(gameBase(s)))))];
+  const asked = [req.name, ...req.search, ...req.must].some((w) => hasGameWord(w ?? ''));
+  const games = mostlyGames(rows, rulesOf({ must: base, exclude: req.exclude }), asked);
+  return { must: games ? base : typed, games };
+}
+
 // topics/<id>.json of a requested topic. req: parseFields().req; o: { id, order, rows (search rows for the genres),
 // suggestions, issue, now }. Returns { topic, n (apps the first searches found with a must word) }.
 export function makeTopic(req, { id, order = 99, rows = [], suggestions = [], issue = null, now = Date.now() }) {
-  const must = req.must.length ? req.must : mustFrom(req.search);
+  const { must, games } = wordsOf(req, rows);
   const exclude = req.exclude;
-  const rules = rulesOf({ must, exclude });
+  // games whose name has none of the words, but whose app id and description do (not when the owner gave the title words)
+  const byId = games && !req.must.length ? idRuleOf(must) : null;
+  const rules = rulesOf({ must, exclude, games, byId });
   const g = pickGenres(rows, rules);
-  const sugg = pickSuggest(suggestions, { search: req.search, must, exclude });
-  const terms = req.search.map((s) => s.toLowerCase());
+  // a topic of games has many names for the same game: more of Google's suggestions, also for the words without "game"
+  const terms = [...new Set([...req.search.map((s) => s.toLowerCase()), ...(games ? req.search.map(gameBase) : [])])].slice(0, LIMITS.search[1]);
+  const sugg = pickSuggest(suggestions, { search: terms, must, exclude }, games ? 8 : 4);
   const q = (ws) => ws.map((w) => `"${w}"`).join(', ');
+  const what = games ? 'Games' : 'Apps';
   const topic = {
     id,
     label: req.name,
@@ -322,22 +381,24 @@ export function makeTopic(req, { id, order = 99, rows = [], suggestions = [], is
     track: req.track,
     order,
     about:
-      `Apps with ${q(must)} in their name (Google Play search: ${terms.join(', ')}).` +
-      (exclude.length ? ` Not included: apps with ${q(exclude)} in their name.` : '') +
-      ' Apps older than 30 days only from 100,000 installs.',
+      `${what} with ${q(must)} in their name${byId ? ', or in their app id and description' : ''} (Google Play search: ${terms.join(', ')}).` +
+      (exclude.length ? ` Not included: ${what.toLowerCase()} with ${q(exclude)} in their name.` : '') +
+      ` ${what} older than 30 days only from 100,000 installs.`,
     find: {
       seedTerms: [...terms, ...sugg],
       suggestFrom: terms.slice(0, 2),
+      ...(games && gameBase(terms[0]) !== terms[0] ? { suggestWord: gameBase(terms[0]) } : {}),
       ...(exclude.length ? { termExclude: wordsRx(exclude) } : {}),
       modifiers: false,
       local: [],
       rankTerm: terms[0],
       coreTerms: terms.slice(0, 2),
       quickTerms: terms.slice(0, 3),
-      chartCategories: g.cats.length ? g.cats : ['TOOLS'],
+      chartCategories: g.cats.length ? g.cats : [games ? 'GAME' : 'TOOLS'],
       suggestMax: 30,
     },
-    rules: { ...rules, genres: g.genres.length ? g.genres : null },
+    // a topic of games takes every game category: its words decide
+    rules: { ...rules, genres: g.genres.length && !games ? g.genres : null },
     follow: { newDays: 30, minInstallsOld: 100000, risingMinDaily: 2000 },
     preinstalled: [],
     made: { by: 'request', issue: issue ?? null, at: now, search: req.search, must, exclude },

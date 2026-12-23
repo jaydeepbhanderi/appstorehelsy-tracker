@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCheck, changeAt, countDue, dailyOf, DAY, foundAfter, googleActive, lastCheck, newTicks, observe, prune, stepDays, updatesOf, wholeDays } from './ticks.mjs';
+import { addCheck, changeAt, countDue, dailyOf, DAY, foundAfter, googleActive, lastCheck, newTicks, observe, prune, seedLook, stepDays, updatesOf, wholeDays } from './ticks.mjs';
 
 const H = 3600e3;
 const T0 = Date.UTC(2026, 11, 18, 5, 27);
@@ -23,6 +23,23 @@ test('observe keeps one row per count value, with first and last time seen', () 
     [1000, 50, 2000],
     [3000, 60, 3000],
   ]);
+});
+
+test("seedLook: the counts of a topic's look stand before the first daily run's own", () => {
+  const t = newTicks();
+  const now = T0 + 100 * H;
+  // the look of an hour ago saw the count before Google's update: the first daily run already knows the step
+  seedLook(t, 'a', [[now - 1 * H, 1000]], now);
+  observe(t, 'a', now, 1600);
+  assert.deepEqual(t.apps.a, [[now - 1 * H, 1000, now - 1 * H], [now, 1600, now]]);
+  assert.equal(dailyOf(t.apps.a, now).d1, 600);
+  // looks older than 3 days say nothing about today, and counts the tracker has are never touched
+  seedLook(t, 'b', [[now - 80 * H, 10], [now - 2 * H, 30], [now - 9 * H, 20]], now);
+  assert.deepEqual(t.apps.b, [[now - 9 * H, 20, now - 9 * H], [now - 2 * H, 30, now - 2 * H]]);
+  seedLook(t, 'a', [[now + 1, 5]], now);
+  assert.equal(t.apps.a.length, 2);
+  seedLook(t, 'c', undefined, now);
+  assert.equal(t.apps.c, undefined);
 });
 
 test('updatesOf: change time is the middle of the gap; steps within 8 hours are one update', () => {

@@ -53,7 +53,7 @@ import {
 } from './discover.mjs';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 import { backupSkip, isRerun, searchSlots, slotLooks } from './slots.mjs';
-import { addCheck, newTicks, observe, prune } from './ticks.mjs';
+import { addCheck, newTicks, observe, prune, seedLook } from './ticks.mjs';
 import { iconIdsOf } from './once.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
 import { foundStep, missOpen, missStep, removedDue, removedForget, tooManyMissing } from './gone.mjs';
@@ -917,6 +917,7 @@ fs.writeFileSync(STATE_FILE, JSON.stringify(stateOut, null, 1));
 try {
   const ticks = readJson(TICKS_FILE, null) || newTicks();
   if (!ticks.apps || typeof ticks.apps !== 'object') throw new Error('no "apps" in it');
+  for (const id of new Set(tickObs.map((x) => x[0]))) seedLook(ticks, id, Object.values(lookOf).flatMap((L) => L[id]?.c || []), now);
   for (const [id, t, v] of tickObs.sort((x, y) => x[1] - y[1])) observe(ticks, id, t, v);
   addCheck(ticks, Date.now());
   // Google's update steps are kept for good in data/series.json (scripts/series.mjs), before old rows are pruned

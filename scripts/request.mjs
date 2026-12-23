@@ -7,7 +7,8 @@
 //   add        validate, make topics/<id>.json from the inputs (genres and chart categories from the first searches),
 //              then a one-time look now (scripts/look.mjs) -> data/once/<id>.json. "daily": the topic is also in the
 //              next daily run; the page shows the look until then.
-//   refresh    a new look of a one-time topic (the last 2 looks' counts give its installs a day)
+//   refresh    a new look of a one-time topic (the last 2 looks' counts give its installs a day), or of a daily topic that
+//              still waits for its first daily run (its first look found nothing, or its rules were changed since)
 //   daily-on   "track": "daily" (the next daily run starts it; its look stays the page's view until then)
 //   daily-off  "track": "once"; the topic's current daily view is saved as its look (data/once/<id>.json), so it stays
 //              on the page, frozen. Its apps keep their history in data/apps.json (tracking can resume).
@@ -25,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeGate, playClient } from './discover.mjs';
 import { LookError, runLook } from './look.mjs';
 import { freezeDaily, lookSummary } from './once.mjs';
-import { LIMITS, makeTopic, md, minutesOf, parseFields, parseIssue, refOf, setTrackText, slug } from './requests.mjs';
+import { LIMITS, gameBase, makeTopic, md, minutesOf, parseFields, parseIssue, refOf, setTrackText, slug, wordsOf } from './requests.mjs';
 import { compile, isDaily, loadTopics } from './topics.mjs';
 import { lastCheck } from './ticks.mjs';
 
@@ -116,8 +117,9 @@ export async function runRequest(req, ctx) {
     const id = slug(req.topic || req.name);
     const same = all.find((t) => t.id === id || String(t.label).toLowerCase() === req.name.toLowerCase());
     if (same) return refused(same.id, `a topic named "${md(same.label)}" already exists (${link(same.id)}).`);
-    // 1. The first searches: which genres the apps with the must words have (rules.genres, chart categories), and a
-    // few of Google's suggestions as extra search terms.
+    // 1. The first searches: are they games or apps (requests.mjs wordsOf), which genres the apps with the must words have
+    // (rules.genres, chart categories), and a few of Google's suggestions as extra search terms (for a topic of games also
+    // those for its words without "game": "arrow" gives "arrow puzzle", "arrows", "arrow out").
     const gate = makeGate({ n: 1, gapMs: ctx.look?.listGapMs ?? 400, pauses: 2, pauseMs: ctx.look?.pauseMs ?? 60e3 });
     const probes = [[req.search[0], 'us'], [req.search[0], 'in'], ...(req.search[1] ? [[req.search[1], 'us']] : [])];
     const rows = [];
@@ -129,10 +131,12 @@ export async function runRequest(req, ctx) {
       } catch {}
     }
     if (!answered) return failed(id, `Google Play did not answer the first search${gate.stop ? ` (${md(gate.stop)}: too many requests)` : ''}. Nothing was changed. Please try again in a few hours.`);
-    let sugg = [];
-    try {
-      sugg = await gate.ask(() => client.suggest(req.search[0], 'us', 'en'));
-    } catch {}
+    const sugg = [];
+    for (const term of new Set([...(wordsOf(req, rows).games ? [gameBase(req.search[0])] : []), req.search[0].toLowerCase()])) {
+      try {
+        sugg.push(...(await gate.ask(() => client.suggest(term, 'us', 'en'))));
+      } catch {}
+    }
     const order = Math.max(0, ...all.map((t) => (Number.isFinite(t.order) ? t.order : 0))) + 1;
     const { topic, n } = makeTopic(req, { id, order, rows, suggestions: sugg, issue: ctx.issue, now });
     if (!n) {
@@ -166,7 +170,7 @@ export async function runRequest(req, ctx) {
     }
     const kept = Object.keys(data.apps || {}).length;
     const mustW = (topic.made.must || []).map((w) => `"${md(w)}"`).join(', ');
-    const noneWhy = `the first searches found ${fmt(n)} ${n === 1 ? 'app' : 'apps'} with ${mustW} in the name, but none of them is in the topic after its checks: apps released more than 30 days ago need at least 100,000 installs, and games or apps whose Play description is about something else are left out.`;
+    const noneWhy = `the first searches found ${fmt(n)} ${n === 1 ? 'app' : 'apps'} with ${mustW} in the name, but none of them is in the topic after its checks: apps released more than 30 days ago need at least 100,000 installs, and ${topic.rules.games ? 'apps that are not games' : 'games'} or apps whose Play description is about something else are left out.`;
     if (!kept && topic.track === 'once') {
       // an empty one-time topic would only be an empty tab: nothing is saved
       fs.rmSync(topicPath(id), { force: true });
@@ -192,7 +196,7 @@ export async function runRequest(req, ctx) {
       topic.track === 'daily' ? `**Done: "${md(topic.label)}" was added and will be tracked daily.**` : `**Done: "${md(topic.label)}" was added as a one-time topic.**`,
       '',
       ...lookLines(data, topic),
-      `- Search terms: ${topic.find.seedTerms.map((s) => `"${md(s)}"`).join(', ')}; apps must have ${(topic.made.must || []).map((w) => `"${md(w)}"`).join(', ')} in their name${topic.made.exclude?.length ? `; left out: ${topic.made.exclude.map((w) => `"${md(w)}"`).join(', ')}` : ''}.`,
+      `- Search terms: ${topic.find.seedTerms.map((s) => `"${md(s)}"`).join(', ')}; ${topic.rules.games ? 'games only, with' : 'apps must have'} ${(topic.made.must || []).map((w) => `"${md(w)}"`).join(', ')} in their name${topic.rules.byId ? ' (or in their app id and description)' : ''}${topic.made.exclude?.length ? `; left out: ${topic.made.exclude.map((w) => `"${md(w)}"`).join(', ')}` : ''}.`,
       topic.track === 'daily'
         ? `- Daily tracking starts with the next daily run (about 03:47 India time); until then the page shows this look.\n${minutesLine(planWith(topic, kept), id)}`
         : '- Not tracked daily. "Refresh" on the page makes a new look; "Track daily" adds it to the daily runs.',
@@ -203,7 +207,8 @@ export async function runRequest(req, ctx) {
 
   const id = T.id;
   if (req.action === 'refresh') {
-    if (isDaily(T)) return refused(id, `"${label}" is tracked daily: its numbers update by themselves every day.`);
+    const st = readJson(path.join(root, 'data/topics-state.json'), {})?.[id];
+    if (isDaily(T) && (!T.on || (st?.start && !st.off))) return refused(id, `"${label}" is tracked daily: its numbers update by themselves every day.`);
     const prev = readJson(oncePath(id), null);
     let data;
     try {

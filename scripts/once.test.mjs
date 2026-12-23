@@ -405,7 +405,8 @@ test('requests "refresh", "daily-on", "daily-off", "remove"', async () => {
   assert.deepEqual(r1.files, ['data/once/file-manager.json', 'site/icons']);
   assert.equal(readJ(dir, 'data/once/file-manager.json').looks, 2);
   assert.match(r1.answer, /New since the previous look/);
-  // refresh of a daily topic: refused
+  // refresh of a daily topic: refused once its daily runs have begun
+  fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ gallery: { start: NOW - DAY } }));
   assert.equal((await runRequest({ action: 'refresh', topic: 'gallery' }, { root: dir, cfg, client: stub(), look: FAST })).result, 'refused');
   // unknown topic
   assert.equal((await runRequest({ action: 'remove', topic: 'nope' }, { root: dir, cfg, client: stub() })).result, 'refused');
@@ -436,6 +437,56 @@ test('requests "refresh", "daily-on", "daily-off", "remove"', async () => {
   assert.deepEqual(rm.files, ['topics/file-manager.json', 'data/once/file-manager.json']);
   assert.ok(!fs.existsSync(path.join(dir, 'topics/file-manager.json')));
   assert.ok(!fs.existsSync(path.join(dir, 'data/once/file-manager.json')));
+});
+
+test('a topic of games: "arrow game" finds the arrow games; a daily topic without its first daily run can be looked at again', async () => {
+  const dir = mkRoot();
+  const G = {
+    'com.ecf.arrows': ['Arrows – Puzzle Escape', 'Puzzle', 'GAME_PUZZLE', 120_000_000, 500],
+    'com.new.arrow': ['Arrow Out 3D', 'Casual', 'GAME_CASUAL', 40, 3],
+    'com.oak.arrows': ['Amaze GO!', 'Puzzle', 'GAME_PUZZLE', 90_000_000, 300],
+    'com.arrow.launcher': ['Arrow Launcher', 'Personalization', 'PERSONALIZATION', 9_000_000, 900],
+    'com.small.arrow': ['Arrow Maze', 'Puzzle', 'GAME_PUZZLE', 900, 200],
+  };
+  const rowOf = (id) => ({ appId: id, title: G[id][0], genre: G[id][1], installs: null, dev: 'Dev', lang: 'en' });
+  const asked = [];
+  const client = (ids) => ({
+    ...stub(),
+    async search(term, cc) {
+      asked.push(`${term}|${cc}`);
+      return ids.map(rowOf);
+    },
+    async chart(coll, cat, cc) {
+      asked.push(`${coll}|${cat}|${cc}`);
+      return coll === 'topselling_free' && cat === 'GAME_PUZZLE' ? [rowOf('com.ecf.arrows')] : [];
+    },
+    async app(id) {
+      const [title, genre, genreId, maxInstalls, days] = G[id];
+      return { title, genre, genreId, summary: 'Tap the arrows away', description: 'Every arrow has one way out: a logic puzzle.', released: relStr(days), maxInstalls, installs: '1+', developer: 'Dev', developerId: 'Dev', updated: NOW - DAY, score: 4.5, ratings: 10, icon: null };
+    },
+    suggest: async (term) => [`${term} escape`, `${term} vpn`],
+  });
+  const req = parseFields({ action: 'add', name: 'arrow', search: 'arrow game', track: 'daily' }).req;
+  const r = await runRequest(req, { root: dir, cfg, client: client(Object.keys(G)), now: NOW, look: FAST });
+  assert.equal(r.result, 'done', r.answer);
+  assert.match(r.answer, /games only, with "arrow" in their name \(or in their app id and description\)/);
+  const t = readJ(dir, 'topics/arrow.json');
+  assert.deepEqual([t.rules.games, t.made.must, t.find.seedTerms], [true, ['arrow'], ['arrow game', 'arrow', 'arrow escape', 'arrow vpn', 'arrow game escape', 'arrow game vpn']]);
+  const look = readJ(dir, 'data/once/arrow.json');
+  assert.deepEqual(Object.keys(look.apps).sort(), ['com.ecf.arrows', 'com.new.arrow', 'com.oak.arrows']);
+  assert.deepEqual(look.apps['com.ecf.arrows'].ranks.in, { c: 'GAME_PUZZLE', p: 1 });
+  assert.ok(asked.includes('topselling_new_free|GAME|in') && !asked.includes('topselling_new_free|APPLICATION|in'));
+  // looked at again while it waits for its first daily run; not any more after it
+  const again = await runRequest({ action: 'refresh', topic: 'arrow' }, { root: dir, cfg, client: client(['com.ecf.arrows']), now: NOW + DAY, look: FAST });
+  assert.equal(again.result, 'done', again.answer);
+  assert.equal(readJ(dir, 'data/once/arrow.json').looks, 2);
+  assert.equal(readJ(dir, 'topics/arrow.json').track, 'daily');
+  fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ arrow: { start: NOW } }));
+  const late = await runRequest({ action: 'refresh', topic: 'arrow' }, { root: dir, cfg, client: client([]), now: NOW + DAY, look: FAST });
+  assert.match(late.answer, /tracked daily/);
+  // no game fits: the answer says what was left out
+  const none = await runRequest(parseFields({ action: 'add', name: 'maze game', search: 'maze game', track: 'daily' }).req, { root: dir, cfg, client: client(['com.small.arrow']), now: NOW, look: FAST });
+  assert.match(none.answer, /apps that are not games or apps whose Play description/);
 });
 
 test('request "add": a look that keeps no app -> once refused (nothing saved); daily kept without an empty look', async () => {

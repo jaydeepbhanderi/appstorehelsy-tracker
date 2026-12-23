@@ -98,6 +98,20 @@ test('quick pass lists: new-apps chart first, union of categories, quick and loc
   assert.deepEqual(listJobs(TOPICS, cfg, { charts: false, searches: false }), []);
 });
 
+test('topics of games: the new-apps chart of all games, suggestions for the word without "game"', () => {
+  const C = { countries: { newChart: ['in', 'us'], movers: ['us'], quickSearch: ['us'] }, discovery: { extraNewChartCategories: ['APPLICATION'] } };
+  const game = { id: 'arrow', find: { chartCategories: ['GAME_PUZZLE'], rankTerm: 'arrow game', suggestWord: 'arrow', suggestFrom: ['arrow game'] }, rules: { games: true, is: 'x' } };
+  const app = { id: 'gallery', find: { chartCategories: ['PHOTOGRAPHY'], rankTerm: 'gallery' }, rules: { is: 'x' } };
+  const cats = (T) => listJobs(T, C, { searches: false }).filter((j) => j.kind === 'newchart' && j.cc === 'in').map((j) => j.cat);
+  assert.deepEqual(cats([game]), ['GAME_PUZZLE', 'GAME']);
+  assert.deepEqual(cats([app]), ['PHOTOGRAPHY', 'APPLICATION']);
+  assert.deepEqual(cats([app, game]), ['PHOTOGRAPHY', 'GAME_PUZZLE', 'APPLICATION', 'GAME']);
+  const terms = suggestJobs(game, C).map((j) => j[0]);
+  assert.equal(terms[0], 'arrow game');
+  assert.ok(terms.includes('arrow p') && !terms.includes('arrow game p'));
+  assert.ok(suggestJobs(app, C).some((j) => j[0] === 'gallery p'));
+});
+
 test('candidates: title check, already in the topic, seen cache, renamed and grown apps', () => {
   const ctx = ctxOf();
   assert.deepEqual(rowTopics(row('g.lumi', 'Lumi Gallery - Photo Album'), ctx), { pass: ['gallery'], todo: ['gallery'] });

@@ -37,6 +37,14 @@ export function observe(ticks, id, t, inst) {
   else rows.push([t, inst, t]);
 }
 
+// An app without a count here yet, but with counts from its topic's looks (data/once "c": [[time, count], ...], at most 3
+// days old): they stand before its first count here, so its first daily number comes a day sooner.
+export function seedLook(ticks, id, counts, now) {
+  if (ticks.apps[id]?.length) return;
+  const c = (counts || []).filter(([t]) => now - t <= 3 * DAY && t <= now);
+  for (const [t, v] of c.sort((x, y) => x[0] - y[0])) observe(ticks, id, t, v);
+}
+
 // A check that looked at (almost) every app.
 export function addCheck(ticks, t) {
   ticks.checks = [...(ticks.checks || []), t].slice(-200);

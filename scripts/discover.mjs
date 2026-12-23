@@ -249,7 +249,10 @@ export function listJobs(topics, cfg, { charts = true, searches = true, extra = 
   const cats = topicCats(topics);
   const jobs = [];
   if (charts) {
-    const newCats = [...new Set([...cats, ...(cfg.discovery?.extraNewChartCategories || [])])];
+    // besides the topics' own categories: the new-apps chart of all apps (extraNewChartCategories), and for topics of games
+    // the one of all games
+    const more = [...(topics.every((t) => t.rules?.games) ? [] : cfg.discovery?.extraNewChartCategories || []), ...(topics.some((t) => t.rules?.games) ? ['GAME'] : [])];
+    const newCats = [...new Set([...cats, ...more])];
     for (const cc of C.newChart || []) for (const cat of newCats) jobs.push({ kind: 'newchart', coll: 'topselling_new_free', cat, cc });
     for (const cc of C.movers || []) for (const cat of cats) jobs.push({ kind: 'movers', coll: 'movers_shakers', cat, cc });
   }
@@ -340,7 +343,9 @@ export function suggestJobs(topic, cfg) {
   const jobs = [];
   for (const t of f.suggestFrom || []) for (const cc of cfg.countries?.quickSearch || ['us']) jobs.push([t, cc, 'en']);
   for (const [t, cc, lang] of f.local || []) jobs.push([t, cc, lang || 'en']);
-  if (f.rankTerm) for (const ch of 'abcdefghijklmnopqrstuvwxyz') jobs.push([`${lc(f.rankTerm)} ${ch}`, 'us', 'en']);
+  // (suggestWord: a topic of games asks for "arrow a", not "arrow game a")
+  const word = lc(f.suggestWord || f.rankTerm);
+  if (word) for (const ch of 'abcdefghijklmnopqrstuvwxyz') jobs.push([`${word} ${ch}`, 'us', 'en']);
   return jobs;
 }
 
