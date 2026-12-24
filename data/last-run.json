@@ -10,324 +10,214 @@
     "video-player": "video player",
     "arrow": "arrow game"
   },
-  "date": "2026-12-23",
-  "at": 1798024477727,
-  "terms": 228,
-  "search": 569,
+  "date": "2026-12-24",
+  "at": 1798079820080,
+  "terms": 393,
+  "search": 517,
   "searchFail": 1,
-  "searchHits": 14693,
+  "searchHits": 13115,
   "chart": 264,
   "chartFail": 0,
-  "chartHits": 52766,
-  "similar": 54,
+  "chartHits": 52785,
+  "similar": 63,
   "similarFail": 0,
-  "developers": 61,
+  "developers": 72,
   "developersFail": 4,
-  "details": 2306,
-  "detailsFail": 7,
-  "removed": 0,
-  "newApps": 283,
-  "newIcons": 283,
+  "details": 2171,
+  "detailsFail": 6,
+  "removed": 1,
+  "newApps": 67,
+  "newIcons": 51,
   "topics": {
     "gallery": {
-      "search": 131,
+      "search": 119,
       "searchFail": 0,
-      "searchHits": 2920,
-      "members": 302,
-      "joined": 0,
-      "found": 0,
-      "left": 0,
-      "jobs": 131,
-      "terms": 59
-    },
-    "calendar": {
-      "search": 122,
-      "searchFail": 0,
-      "searchHits": 3397,
-      "members": 536,
-      "joined": 5,
-      "found": 5,
-      "left": 0,
-      "jobs": 122,
-      "terms": 58
-    },
-    "message": {
-      "search": 51,
-      "searchFail": 0,
-      "searchHits": 1368,
-      "members": 189,
-      "joined": 0,
-      "found": 0,
-      "left": 0,
-      "jobs": 51,
-      "terms": 14
-    },
-    "short-drama": {
-      "search": 53,
-      "searchFail": 0,
-      "searchHits": 1571,
-      "members": 417,
+      "searchHits": 2737,
+      "members": 307,
       "joined": 3,
       "found": 3,
-      "left": 0,
-      "jobs": 53,
-      "terms": 12
+      "left": 1,
+      "jobs": 187,
+      "terms": 103
     },
-    "alarm": {
+    "calendar": {
+      "search": 105,
+      "searchFail": 0,
+      "searchHits": 2864,
+      "members": 538,
+      "joined": 3,
+      "found": 3,
+      "left": 4,
+      "jobs": 196,
+      "terms": 104
+    },
+    "message": {
       "search": 58,
       "searchFail": 0,
-      "searchHits": 1532,
-      "members": 99,
-      "joined": 4,
-      "found": 4,
+      "searchHits": 1554,
+      "members": 193,
+      "joined": 2,
+      "found": 2,
       "left": 0,
-      "jobs": 58,
-      "terms": 19
+      "jobs": 92,
+      "terms": 26
+    },
+    "short-drama": {
+      "search": 58,
+      "searchFail": 0,
+      "searchHits": 1613,
+      "members": 441,
+      "joined": 15,
+      "found": 10,
+      "left": 0,
+      "jobs": 109,
+      "terms": 31
+    },
+    "alarm": {
+      "search": 52,
+      "searchFail": 0,
+      "searchHits": 1159,
+      "members": 99,
+      "joined": 0,
+      "found": 0,
+      "left": 0,
+      "jobs": 80,
+      "terms": 22
     },
     "video-player": {
-      "search": 59,
-      "searchFail": 0,
-      "searchHits": 1570,
-      "members": 177,
-      "joined": 2,
-      "found": 0,
-      "left": 0,
-      "jobs": 59,
-      "terms": 15
+      "search": 57,
+      "searchFail": 1,
+      "searchHits": 1600,
+      "members": 181,
+      "joined": 4,
+      "found": 3,
+      "left": 1,
+      "jobs": 97,
+      "terms": 28
     },
     "arrow": {
-      "search": 95,
-      "searchFail": 1,
-      "searchHits": 2335,
-      "members": 269,
-      "joined": 269,
-      "found": 0,
-      "left": 0,
-      "jobs": 101,
-      "terms": 51
+      "search": 68,
+      "searchFail": 0,
+      "searchHits": 1588,
+      "members": 325,
+      "joined": 40,
+      "found": 22,
+      "left": 4,
+      "jobs": 177,
+      "terms": 79
     }
   },
   "ci": true,
-  "event": "push",
+  "event": "schedule",
   "listing": {
-    "snaps": 1434,
+    "snaps": 2078,
     "miss": 0,
-    "changed": 5,
-    "apps": 1988,
+    "changed": 9,
+    "sweep": {
+      "due": 1495,
+      "apps": 76,
+      "req": 1000,
+      "ok": 998,
+      "fail": 0,
+      "na": 2,
+      "dropped": 0,
+      "changed": 0,
+      "stop": "request limit (1000)",
+      "zz": 94,
+      "zzMain": 90,
+      "late": 0,
+      "min": 6.4
+    },
+    "icons": {
+      "pairs": 4,
+      "same": 0,
+      "diff": 4,
+      "fail": 0
+    },
+    "dropped": 9,
+    "apps": 2084,
     "wrote": true
   },
-  "base": [
-    "arrow"
-  ],
+  "base": [],
   "settle": [
-    "video-player"
+    "arrow"
   ],
   "disc": {
     "v": 1,
-    "at": 1798060751530,
-    "mode": "quick",
+    "at": 1798079820116,
+    "mode": "daily",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25018
+        "rows": 25240
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13020
-      },
-      "search": {
-        "req": 93,
-        "ok": 93,
-        "fail": 0,
-        "rows": 2491
-      },
-      "similar": {
-        "req": 8,
-        "ok": 8,
-        "fail": 0,
-        "rows": 117
-      },
-      "dev": {
-        "req": 8,
-        "ok": 8,
-        "fail": 0,
-        "rows": 30
+        "rows": 13118
       }
     },
-    "rows": 15917,
-    "cands": 47,
-    "pages": 47,
+    "rows": 15472,
+    "cands": 45,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "video-player": 1,
-      "short-drama": 10,
-      "arrow": 6,
-      "gallery": 2,
-      "calendar": 2,
-      "message": 2
-    },
-    "found": [
-      [
-        "com.orghero.hero",
-        "video-player"
-      ],
-      [
-        "com.dramastream.short.movies",
-        "short-drama"
-      ],
-      [
-        "com.hurseygame.arrowclear",
-        "arrow"
-      ],
-      [
-        "com.city.arrows.tycoon",
-        "arrow"
-      ],
-      [
-        "com.phototagapp",
-        "gallery"
-      ],
-      [
-        "com.urdu.islamiccalendar2021",
-        "calendar"
-      ],
-      [
-        "com.dthlivetv",
-        "short-drama"
-      ],
-      [
-        "com.ultrahindi.android",
-        "short-drama"
-      ],
-      [
-        "com.softtech.intrend",
-        "short-drama"
-      ],
-      [
-        "com.matchgame.colorarrows.tapmaze.clear",
-        "arrow"
-      ],
-      [
-        "com.jgame.ArrowPath",
-        "arrow"
-      ],
-      [
-        "com.varrowpuzzles.game",
-        "arrow"
-      ],
-      [
-        "messenger.text.now",
-        "message"
-      ],
-      [
-        "com.reelflip.shortdrama.series",
-        "short-drama"
-      ],
-      [
-        "com.colorburst.arrowlock",
-        "arrow"
-      ],
-      [
-        "com.calendar.eventsplanner.agenda.meetingsreminder",
-        "calendar"
-      ],
-      [
-        "com.umi.movie.reels_movie",
-        "short-drama"
-      ],
-      [
-        "com.sst.sproutshorts",
-        "short-drama"
-      ],
-      [
-        "com.short.drama.monireels",
-        "short-drama"
-      ],
-      [
-        "com.play.dramatv.drama.shorts.film",
-        "short-drama"
-      ],
-      [
-        "com.shortdrama.reels.movieseries",
-        "short-drama"
-      ],
-      [
-        "com.bkgstudiomedia.galeri",
-        "gallery"
-      ],
-      [
-        "com.messagewave.sms.texting",
-        "message"
-      ]
-    ],
+    "added": {},
+    "found": [],
     "stop": null,
-    "cut": "lists",
-    "ms": 555716,
-    "req": 397,
-    "slots": {
-      "groups": [
-        4,
-        5
-      ],
-      "done": [],
-      "searches": 217,
-      "asked": 3
-    }
+    "cut": null,
+    "ms": 170832,
+    "req": 240
   },
-  "suggest": 44,
   "searchCut": [
+    "gallery",
+    "calendar",
+    "message",
+    "short-drama",
+    "alarm",
+    "video-player",
     "arrow"
   ],
   "listStop": "HTTP 429",
   "listPauses": 4,
-  "listMin": 30.3,
-  "candidates": 576,
+  "listMin": 25.8,
+  "candidates": 146,
+  "droppedNotInTopic": 10,
   "graphNew": {
-    "apps": 124,
-    "req": 232,
-    "cands": 32,
+    "apps": 33,
+    "req": 72,
+    "cands": 4,
     "stop": null
   },
   "pageStop": null,
   "pagePauses": 0,
-  "missing": 7,
-  "seen": 2418,
-  "followed": 1988,
+  "missing": 6,
+  "seen": 2205,
+  "followed": 2083,
   "reviews": {
-    "apps": 87,
-    "req": 1218,
+    "apps": 86,
+    "req": 1204,
     "fail": 0,
     "stop": null
   },
   "slots": {
     "groups": [
-      2,
-      3
+      4,
+      5,
+      0,
+      6,
+      7
     ],
     "done": [
-      2
+      4
     ],
-    "searches": 238,
-    "asked": 232
+    "searches": 601,
+    "asked": 180
   },
   "series": {
-    "added": 281,
+    "added": 238,
     "dropped": 0
-  },
-  "quick": {
-    "at": 1798060751516,
-    "apps": 2027,
-    "due": 1969,
-    "later": 58,
-    "ok": 1446,
-    "fail": 8,
-    "stop": "time limit (17 min)",
-    "missing": 6,
-    "pauses": 0,
-    "series": 595
   }
 }
