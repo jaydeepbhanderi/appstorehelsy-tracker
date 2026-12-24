@@ -62,6 +62,8 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
   na ketla % install lye chhe ane temni ketli apps chhe, ane shu khas chhe (niche "Developer na account no desh" juo). Upar
   **Companies** dabavo to e j badhu company pramane (niche "Company na naam" juo).
 - **Company nu naam**: malik ni yaadi ni company ni app hoy to card ni niche jambli patti ma company nu naam (niche "Company na naam" juo).
+- **After call ni nishani**: call puro thay tyare potani screen kholti app na icon ni baju ma laal nishani ane "After call" (niche
+  "After call ni nishani" juo).
 - Banne vibhag ma desh na tab (🌍 All countries, 🇮🇳 India, ...) ane desh pramane install no andaaj (niche juo).
   Desh na tab ma te desh na chart/search ma dekhati apps, ane tracker e je apps te desh na chart ke search ma shodhi te.
 - Gallery app jema vault feature pan hoy (naam gallery, vault khali tagline ma) te **"+ vault"** nana tag sathe dekhay chhe.
@@ -380,6 +382,7 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 | 03:47 | 22:17 | Roj no moto run: badhi apps, chart, search, review ane install aankda |
 | 09:47 | 04:17 | Navi apps + install aankda. Jo aagla divas na 16:17 UTC pachhi moto run na thayo hoy (04:17 pehla na 12 kalak) to aa moto run kare chhe (backup) |
 | 06:07 | 00:37 | Market (alag kaam: ~3 minute overall, pachhi ~10-15 minute badhi category). Pachhi dar kalake 17:07 (11:37 UTC) sudhi ane topic na darek run pachhi: tapas baki hoy to kare, pachhi khali modi apps (~2 minute); kai karvanu na hoy to turant puru |
+| topics na darek run pachhi | | After call ni tapas (alag kaam: saamanya rite adadhi minute) |
 | 06:00 | 00:30 | Search ma mali apps na install (Cloudflare par, GitHub vagar); modi apps 3-3 kalake fari, 17:30 sudhi |
 | 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda. Jo chhella 24 kalak ma moto run na thayo hoy to aa moto run kare chhe |
 
@@ -511,6 +514,8 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/bunny.mjs` | Bunny par file vanche ane lakhe, folder ni file list (Market ane `usage.mjs` mate) |
 | `scripts/usage.mjs` | Aa panel Bunny par ketli jagya vapre chhe (`u.json`, malik na "Storage & cost" mate); `scripts/usage.test.mjs` |
 | `scripts/country.mjs` | Developer na Play Console account no desh, topics ni badhi apps mate (`data/dev-country.json`), divas ma ek vaar; `scripts/country.test.mjs` |
+| `scripts/aftercall.mjs` | Kai app ma after call screen chhe tena niyam (permission, description, screenshot na shabdo); `scripts/aftercall.test.mjs` |
+| `scripts/aftercall-job.mjs` | Te tapas nu roj nu kaam, topics ane Market ni badhi apps mate (`ac/` Bunny par) |
 | `scripts/play.mjs` | Google Play ne puchhvani rit: app na aankda ane listing, search, account (Market ane Search banne vapre chhe) |
 | `cloudflare/search.mjs` | Search no program (Cloudflare Worker): live search, account, ek app, 24 kalak sachavvu, roj rate install ganva, removed apps ni nondh; `cloudflare/search.test.mjs` |
 | `cloudflare/logins.mjs` | Logins, Activity, Topic requests ane company na naam no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
@@ -526,6 +531,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `data/archive/` | Topic niyam pachhi bahar kadheli gallery apps no juno data (jarur pade to paachhu laavi shakay) |
 | `.github/workflows/daily.yml` | Roj nu ane dar 3 kalak nu automatic kaam (page na data file `site/t` git ma roj ek vaar save thay chhe) |
 | `.github/workflows/market.yml` | Market nu roj nu kaam (24 kalak ma ek vaar) |
+| `.github/workflows/aftercall.yml` | After call ni tapas, topics na darek run pachhi |
 | `.github/workflows/topic.yml` | Page parthi aavela topic request (issue): navo topic, Refresh, Track daily, Stop daily, Remove; jawab issue par |
 | `scripts/request.mjs` | Ek topic request chalave (issue vanche, tapase, files lakhe); `scripts/requests.mjs` request na niyam ane navo topic file banave |
 | `scripts/look.mjs` | Ek topic par ek vaar ni look (search, chart, app page), vadhu ma vadhu 20 minute |
@@ -674,6 +680,33 @@ company nu chhe te) vanche chhe; te tool ma kai badlatu nathi.
 - **Aa yaadi khangi chhe**: naam, account ke tool nu sarnamu aa repo ma ke Bunny par kyay nathi; khali login pachhi male chhe. Program
   mukti vakhte database nu naam aapvu: `COMPANIES_DB=<naam> cloudflare/deploy.py logins` (ek vaar aapya pachhi fari na aapo to pan
   rahe chhe). Tool na hoy to panel pehla jevi j chale chhe.
+
+## After call ni nishani
+
+Ghani apps (tools, dialer, message, gallery, calendar ...) phone call puro thay tyare potani screen khole chhe (call ni vigat,
+shortcut, ads): "after call", "caller end" ke "call end" screen. Panel aavi app na icon ni baju ma laal nishani batave chhe.
+
+- **Kya dekhay chhe**: Topics, Market, Search ane account na page par icon ni baju ma laal phone ane "After call"; Details table ma ane
+  bija nana icon na khune nani nishani. App na page par **After call** bhag: description nu vakya jema teno ullekh chhe, screenshot jema
+  te dekhay chhe, ane chhella version ni permission.
+- **After call button** (search box ni baju ma, Topics ane Market ma): with / without / not in the latest version. Search box ma "after
+  call" lakho to pan te apps aave. Aavi ek pan app na hoy te list ma button nathi.
+- **AI analysis → After call**: topic ma ketli apps ma chhe, te ketla % install lye chhe, ane te vagar ni apps sathe sarkhamani (roj na
+  install, rating, ads, navi apps); **All topics** = darek topic ma ketli.
+- **Kevi rite khabar pade chhe** (`scripts/aftercall.mjs`): Google Play aa kahetu nathi. Be vaat sathe joye: (1) chhella version pase phone
+  call jovani permission chhe ("read phone status and identity", Google Play aa list chhella version ni aape chhe); te vagar koi app ne
+  khabar j na pade ke call puro thayo; (2) app pote kahe chhe: description ma, ke koi screenshot ma (tena shabdo tesseract naam no
+  mafat program vanche chhe). Khali permission thi nishani nathi lagti: evi ghani apps ma aa screen hoti nathi.
+- **Update ma kadhi nakhe to**: chhella version ma permission na rahe, "What's new" ma kadhi nakhyu lakhyu hoy, ke description ane screenshot
+  banne mathi ullekh nikli jaay, to nishani pote nikli jaay chhe ane app na page par "Not in the latest version" ane tarikh aave chhe. Fari
+  laave to nishani pachhi aave chhe. Version badlayu na hoy to be divas ni tapas pachhi j nikle chhe.
+- **Maryada**: je app description ke screenshot kyay teno ullekh nathi karti te pakdati nathi. Desh pramane alag listing nathi vanchatu:
+  khali mukhya listing (English).
+- **Kyare** (`scripts/aftercall-job.mjs`, `.github/workflows/aftercall.yml`): topics na darek run ane darek topic request pachhi. Topics ni
+  badhi apps roj ek vaar; Market ni app teno update aave tyare (ane 10 thi 17 divase ek vaar); nishani vali apps 3 divase ek vaar to
+  khari j. Ek request ma 50 app; badli hoy te j screenshot vanchay chhe. Saamanya rite adadhi minute; pehlo run (ke niyam badlo
+  tyare, `RULES`) lagbhag ek kalak. Koi AI token nathi vaprato, repo ma kai save nathi thatu: badhu Bunny par `ac/` ma chhe
+  (`ac/marks.json` page mate, `ac/state.json.gz` yaad).
 
 ## Desh pramane install no andaaj (estimate)
 

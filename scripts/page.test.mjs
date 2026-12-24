@@ -751,9 +751,9 @@ test('page: New apps open with the apps released in the last 30 days, and every 
       "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
       'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
-      'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
+      'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},acSel=b=>{OUT.ac=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
       // (PAGE: with it AGE0, what the filter opens with; DAY: with it istDay)
-      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges'].map(decl),
+      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -798,6 +798,19 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   assert.equal(r.lead, 'Gallery apps released in the last 30 days, and gallery apps the tracker found in the last 7 days, most daily installs first.');
   r = run("ageF='7';fnd='7d'");
   assert.deepEqual([r.on, r.list], [['7'], ['new.today']]);
+  // only the apps with after call: the list, the country tabs and the numbers on the buttons follow; the after-call and the company
+  // button go on offering the whole section, the numbers on top the whole topic
+  ctx.M = { 'new.today': { y: 1 }, 'old.found.today': { y: 1 }, 'new.start': { y: 0 } };
+  r = run("ageF='30';fnd='';AC=M;ACF='y'");
+  assert.deepEqual([r.list, r.tabs, r.n, r.sel, J(x('OUT.ac'))], [['new.today'], ['new.today'], [['today', 1], ['yday', 0], ['7d', 1]], ['new.start', 'new.today', 'new.gone'], ['new.start', 'new.today', 'new.gone']]);
+  assert.match(text(el.kpi.innerHTML), /8 apps tracked .* 2 with after call /);
+  assert.deepEqual([run("ACF='n'").list, run("ACF='r'").list], [['new.start', 'new.gone'], ['new.start']]);
+  // none in the list: said so, with the way back to all apps
+  r = run("ACF='y';cur='br'");
+  assert.deepEqual([r.list, r.empty.includes('No app with after call here. <button type="button" class="btn lnk" data-acf="">All apps</button>')], [[], true]);
+  assert.equal(run("cur='';__el('q').value='start'").empty, 'No app with after call matches "start".');
+  assert.match(run("__el('q').value='old.found'").empty, /^No app with after call released in the last 30 days matches "old\.found"\. <button [^>]*data-g="">Any release date \(1\)<\/button>$/);
+  run("ACF='';AC=null;__el('q').value=''");
   // the filter is set only to that default, by its buttons and by Back; Search has the same default
   const js = lines.join('\n');
   assert.deepEqual([...new Set(js.match(/\bageF=(?!=)[\w.]*/g))].sort(), ['ageF=AGE0', 'ageF=g.dataset.g']);
@@ -833,9 +846,9 @@ test("page: a topic's first two days: an app without a daily number yet shows it
   vm.runInContext(
     [
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
-      'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{};',
+      'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{};',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
-      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO'].map(decl),
+      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -959,7 +972,7 @@ const C = vm.createContext({});
 vm.runInContext(
   [
     "let RT={t:'gallery',s:'',app:''},D={topic:{id:'gallery',label:'Gallery'}},TI={topics:[]};const EST_DAYS=60,XI='',icon=a=>'<i class=\"ic\"></i>',cache=new Map(),ICO={rocket_launch:'M1',trophy:'M2',group:'M3'},Q={value:''},$=()=>Q;",
-    ...['esc', 'own', 'fmt', 'trim', 'sh', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'CO', 'coI', 'coN', 'COV', 'coOne', 'coChip', 'coLine', 'coAsk', 'coFind', 'coBar', 'AI', 'isLook', 'fresh', 'aiApps', 'aiSum', 'aPct', 'cF', 'oN', 'aiO', 'aiL', 'aiNotes', 'coNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll'].map(decl),
+    ...['esc', 'own', 'fmt', 'trim', 'sh', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'CO', 'coI', 'coN', 'COV', 'coOne', 'coChip', 'coLine', 'coAsk', 'coFind', 'coBar', 'AI', 'isLook', 'fresh', 'aiApps', 'aiSum', 'aPct', 'cF', 'oN', 'aiO', 'aiL', 'aiNotes', 'coNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll', 'MON', 'p2', 'when', 'dstr', 'isO', 'LRE', 'IMG', 'LIA', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo', 'ACTX', 'acMark', 'acBdg', 'acSec', 'acZ', 'acPer', 'acOne', 'acAll'].map(decl),
     lines.slice(lines.findIndex((l) => l.startsWith('const AIC=')), lines.findIndex((l) => l.startsWith('rocket:ICO.rocket_launch')) + 1).join('\n'),
   ].join('\n'),
   C
@@ -1221,6 +1234,119 @@ test("page: the list of companies: only one of the right shape is taken; one of 
   // the answer fails later: the list stays
   status = 502;
   assert.deepEqual(await load({ cache: 'no-cache' }), [['no-cache'], 0, ['Old']]);
+});
+
+// ---- After call: ac/marks.json (scripts/aftercall-job.mjs), { <appId>: { y, why, v, u, q, w, s, k, ov, on, off } }.
+const MARKS = {
+  'b.one': { y: 1, v: '1.4', u: '2026-12-20', q: 'Smart after call screen: see your photos & notes.', w: 'after call screen', ov: 1, on: '2026-12-20' },
+  'b.two': { y: 1, v: '', u: '', s: [3, 5], k: ['abc_-1/x', 'bad key"'] },
+  'i.n0': { y: 0, why: 'p', v: '2.0', u: '2026-12-01', q: 'With after call screen.', w: 'after call screen' },
+  'i.n1': { y: 0, why: 't', v: '3', u: '2026-12-10', off: '2026-12-10' },
+  'gone.one': { y: 1, v: '1', u: '2026-01-01', q: 'After call.', w: 'After call' },
+  constructor: { y: 1 },
+};
+const withMarks = (m, f) => { C.MM = m; c('AC=MM;RT={t:"gallery",s:"",app:""}'); try { return f(); } finally { c("AC=null;ACAT=0;ACF='';aiBy('c');Object.assign(AI,{v:'one',w:'all',m:'d',np:0,open:null,more:0})"); } };
+
+test('page: the after-call mark: only for apps whose latest version has it, in the grid, the table and on the app page; no list: nothing of it', () => {
+  const all = (id) => c(`acMark({id:'${id}'})+acBdg({id:'${id}'})+acSec({id:'${id}'})`);
+  assert.equal(all('b.one'), '');
+  withMarks(MARKS, () => {
+    const mark = c("acMark({id:'b.one'})");
+    assert.equal(text(mark), 'After call');
+    assert.match(mark, /class="cem" title="After call: it opens a screen of its own when a phone call ends \(version 1\.4\)"/);
+    assert.match(c("acMark({id:'b.two'})"), /when a phone call ends"/);
+    assert.equal(text(c("acBdg({id:'b.one'})")), 'After call');
+    for (const id of ['i.n0', 'i.n1', 'x.unknown', 'toString']) assert.equal(c(`acMark({id:'${id}'})+acBdg({id:'${id}'})`), '', id);
+    // the filter: with, without (the ones that had it before are without it), not in the latest version any more
+    const fit = (k) => J(c(`ACF='${k}';['b.one','b.two','i.n0','x'].filter(i=>acIn({id:i}))`));
+    assert.deepEqual([fit('y'), fit('n'), fit('r'), fit('')], [['b.one', 'b.two'], ['i.n0', 'x'], ['i.n0'], ['b.one', 'b.two', 'i.n0', 'x']]);
+  });
+});
+
+test('page: after call on an app page: how it is known, or why the latest version has it no more; every text of a listing as text', () => {
+  const sec = (id) => c(`acSec({id:'${id}'})`);
+  withMarks(MARKS, () => {
+    assert.equal(sec('x.unknown'), '');
+    assert.equal(text(sec('b.one')), 'After call Yes, in the latest version version 1.4 · updated 20 Dec 2026 The description names it “Smart after call screen : see your photos &#38; notes.” The latest version can do it Version 1.4 has permission to see when a phone call ends, and to open over other apps. It opens a screen of its own when a phone call ends. It came with the update of 20 Dec 2026. Checked again with every update of the app.');
+    // only its screenshots show it, no version known; a picture's address that cannot be right is left out
+    const two = sec('b.two');
+    assert.equal(text(two), 'After call Yes, in the latest version The description does not name it Only its screenshots show it. Screenshots 3 and 5 show it The words were read from the picture. The latest version can do it The latest version has permission to see when a phone call ends. It opens a screen of its own when a phone call ends. Checked again with every update of the app.');
+    assert.deepEqual([...two.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]), ['https://play-lh.googleusercontent.com/abc_-1/x=h440-rw']);
+    assert.match(text(sec('i.n0')), /^After call Not in the latest version version 2\.0 · updated 1 Dec 2026 The description still names it “With after call screen \.” The latest version cannot do it Version 2\.0 has no permission to see phone calls, so the screen cannot open\. The mark on its icon comes back when an update brings it back\.$/);
+    assert.match(text(sec('i.n1')), /Nothing names it any more The description and the screenshots of version 3 do not show it\. It went away with the update of 10 Dec 2026\. The mark/);
+  });
+  // a state the page does not know (a later file): nothing
+  withMarks({ a: { y: 2, q: 'After call' }, b: { q: 'After call' } }, () => assert.equal(sec('a') + sec('b') + c("acMark({id:'a'})+acBdg({id:'a'})"), ''));
+  withMarks({ a: { y: 0, why: 'n', v: '4', u: '2026-12-11', off: '2026-12-11' } }, () => assert.match(text(sec('a')), /The latest version removed it The developer says so in "What's new" of version 4\. It went away/));
+  const X = '"><img src=x onerror=1>';
+  withMarks({ a: { y: 1, v: X, u: X, q: X + ' after call ' + X, w: X, s: [X, 2], k: [X, 'x"onerror=1'], on: X, off: X }, b: { y: 0, why: X, v: X, u: X, q: 5, w: {}, s: X, k: X, off: X }, c: X, d: null }, () => {
+    const h = ['a', 'b', 'c', 'd'].map((i) => c(`acSec({id:'${i}'})+acMark({id:'${i}'})`)).join('');
+    assert.ok(h.length > 1500);
+    assert.doesNotMatch(h, /<img src=x|onerror=1>|"onerror/);
+  });
+});
+
+test('page: the after-call button: the number of apps with it in the open list, its choices, and no button where there is none', () => {
+  const cls = new Set(), sel = { value: '' };
+  const box = { hidden: true, innerHTML: '', classList: { toggle: (k, on) => (on ? cls.add(k) : cls.delete(k)) }, lastChild: sel };
+  const x = vm.createContext({ box, L: TOPIC.apps, MM: MARKS });
+  vm.runInContext(['const $=()=>box;', ...['esc', 'fmt', 'own', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acSel'].map(decl)].join('\n'), x);
+  const run = (k, l = 'L') => { vm.runInContext(`ACF='${k}';acSel(${l})`, x); return [box.hidden, cls.has('on'), text(box.innerHTML.replace(/<select[\s\S]*/, '')), [...box.innerHTML.matchAll(/<option value="(\w*)">([^<]*)</g)].map((m) => m[1] + ':' + m[2]), sel.value]; };
+  assert.equal(run('')[0], true); // no marks (yet)
+  vm.runInContext('AC=MM', x);
+  const opts = [':All apps (22)', 'y:With after call (3)', 'n:Without after call (19)', 'r:Not in the latest version (2)'];
+  assert.deepEqual(run(''), [false, false, 'After call 3', opts, '']);
+  assert.deepEqual([run('y'), run('n'), run('r')], [[false, true, 'After call 3', opts, 'y'], [false, true, 'Without after call 19', opts, 'n'], [false, true, 'After call: gone 2', opts, 'r']]);
+  // a list without any: no button; but while the filter is on it stays, so that it can be taken off
+  assert.equal(run('', 'L.slice(-3,-1)')[0], true);
+  assert.deepEqual(run('y', 'L.slice(-3,-1)').slice(0, 3), [false, true, 'After call 0']);
+});
+
+test('page: the analysis by after call: the apps with it against the others, and all topics; removed apps are not counted', () => {
+  C.T = { ...TOPIC, apps: TOPIC.apps.map((a) => (a.id === 'b.one' ? { ...a, score: 4.6, ratings: 900, ads: true } : a.id === 'b.two' ? { ...a, score: 4.4, ratings: 60, age: 3 } : a.id === 'n.one' ? { ...a, score: 3, ratings: 10 } : a)) };
+  withMarks(MARKS, () => {
+    c("D=T;A=T.apps;aiBy('a')");
+    const [head, body] = J(c('acOne()'));
+    assert.equal(text(head), '2 of 20 apps in Gallery have after call They get 65% of all daily installs (without preinstalled apps).');
+    assert.match(text(body), /Share of apps 10% Share of installs 65% With after call Without Apps 2 18 Installs a day per app 1K 61 Average rating 4\.5 ★ — Apps that show ads 50% 0% New apps \(30 days or younger\) 1 5 Apps with after call App b\.one Dev b\.one 1\.1K\/day App b\.two Dev b\.two 900\/day Show all 3 in the list Not in the latest version any more App i\.n\d Dev i\.n\d (since 10 Dec 2026|update of 1 Dec 2026) App i\.n\d/);
+    assert.match(body, /data-acf="y"/);
+    // only new apps, total installs
+    c("AI.w='new';AI.m='n'");
+    assert.match(text(c('acOne()[0]')), /^1 of 6 apps in Gallery have after call They get \d+% of all total installs/);
+    c("AI.w='all';AI.m='d';TI={topics:[{id:'gallery',label:'Gallery'},{id:'x',label:'Other <b>'},{id:'later',label:'Not loaded'}]};cache.set('gallery',T);cache.set('x',{topic:{id:'x'},apps:[]});ACAT=Date.now()");
+    const all = J(c('acAll()'));
+    assert.equal(text(all[0]), '2 of 20 apps have after call Most in Gallery : 65% of its daily installs.');
+    assert.match(text(all[1]), /Topic Apps Of its apps Of its installs Gallery 2 10% 65% Other &#60;b&#62; 0 0% 0% After call = the app opens a screen of its own when a phone call ends\. .+; checked \d+ \w+, \d\d:\d\d\. An app that names it nowhere is not found\./);
+    c("cache.delete('x')");
+  });
+  // none in the topic: said so, no empty table
+  withMarks({}, () => {
+    c("D=T;A=T.apps;aiBy('a')");
+    const h = J(c('acOne()'));
+    assert.match(text(h[0]), /^No app with after call in Gallery No description or screenshot names it\.$/);
+    assert.doesNotMatch(h[1], /<table/);
+  });
+});
+
+test('page: the after-call marks: taken only in their right shape, asked for again in time, drawn again only when something is new', async () => {
+  let now = 1e12, answer = '', status = 200;
+  const asked = [], drawn = [];
+  const x = vm.createContext({ Date: { now: () => now }, ask: async (u) => { asked.push(u); if (status === 'down') throw new Error('net'); return new Response(answer, { status }); }, TI: { topics: [{ id: 'gallery' }] }, xAgain: () => drawn.push('list'), aiDraw: () => drawn.push('ai') });
+  vm.runInContext(['isO', 'AC', 'acLoad'].map(decl).join('\n'), x);
+  const load = async () => { asked.length = drawn.length = 0; await vm.runInContext('acLoad()', x); return [drawn.length, J(vm.runInContext('AC&&Object.keys(AC)', x))]; };
+  for (const [st, a] of [[404, 'x'], ['down', ''], [200, '<html>'], [200, 'null'], [200, '{"v":2,"a":{}}'], [200, '{"v":1}'], [200, '{"v":1,"a":[1]}']]) {
+    [status, answer] = [st, a];
+    assert.deepEqual(await load(), [0, null], String(a));
+  }
+  assert.deepEqual(asked, ['ac/marks.json?t=1666666']);
+  [status, answer] = [200, JSON.stringify({ v: 1, at: 5, a: { 'a.b': { y: 1 } } })];
+  assert.deepEqual(await load(), [2, ['a.b']]);
+  assert.deepEqual(await load(), [0, ['a.b']]); // the same again
+  now += 36e5;
+  answer = JSON.stringify({ v: 1, at: 6, a: { 'a.b': { y: 0 }, 'c.d': { y: 1 } } });
+  assert.deepEqual([await load(), asked], [[2, ['a.b', 'c.d']], ['ac/marks.json?t=1666672']]);
+  status = 502;
+  assert.deepEqual(await load(), [0, ['a.b', 'c.d']]); // a failure later: the marks stay
 });
 
 // ---- Topic requests: the other people of the panel ask the owner for a new topic (cloudflare/logins.mjs keeps them).
