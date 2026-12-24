@@ -696,7 +696,8 @@ shortcut, ads): "after call", "caller end" ke "call end" screen. Panel aavi app 
 - **Kevi rite khabar pade chhe** (`scripts/aftercall.mjs`): Google Play aa kahetu nathi. Be vaat sathe joye: (1) chhella version pase phone
   call jovani permission chhe ("read phone status and identity", Google Play aa list chhella version ni aape chhe); te vagar koi app ne
   khabar j na pade ke call puro thayo; (2) app pote kahe chhe: description ma, ke koi screenshot ma (tena shabdo tesseract naam no
-  mafat program vanche chhe). Khali permission thi nishani nathi lagti: evi ghani apps ma aa screen hoti nathi.
+  mafat program vanche chhe). Khali permission thi nishani nathi lagti: evi ghani apps ma aa screen hoti nathi. Je apps ma potana
+  call hoy chhe (English shikhvani, dating, doctor ...) tema "after every call" jevu vakya ganatu nathi: te potana call vishe hoy chhe.
 - **Update ma kadhi nakhe to**: chhella version ma permission na rahe, "What's new" ma kadhi nakhyu lakhyu hoy, ke description ane screenshot
   banne mathi ullekh nikli jaay, to nishani pote nikli jaay chhe ane app na page par "Not in the latest version" ane tarikh aave chhe. Fari
   laave to nishani pachhi aave chhe. Version badlayu na hoy to be divas ni tapas pachhi j nikle chhe.
@@ -705,7 +706,7 @@ shortcut, ads): "after call", "caller end" ke "call end" screen. Panel aavi app 
 - **Kyare** (`scripts/aftercall-job.mjs`, `.github/workflows/aftercall.yml`): topics na darek run ane darek topic request pachhi. Topics ni
   badhi apps roj ek vaar; Market ni app teno update aave tyare (ane 10 thi 17 divase ek vaar); nishani vali apps 3 divase ek vaar to
   khari j. Ek request ma 50 app; badli hoy te j screenshot vanchay chhe. Saamanya rite adadhi minute; pehlo run (ke niyam badlo
-  tyare, `RULES`) lagbhag ek kalak. Koi AI token nathi vaprato, repo ma kai save nathi thatu: badhu Bunny par `ac/` ma chhe
+  tyare, `RULES`) lagbhag ek kalak; niyam khali kadak thaya hoy (`ALL` em j rakho) to fakt nishani vali apps, thodi minute. Koi AI token nathi vaprato, repo ma kai save nathi thatu: badhu Bunny par `ac/` ma chhe
   (`ac/marks.json` page mate, `ac/state.json.gz` yaad).
 
 ## Desh pramane install no andaaj (estimate)

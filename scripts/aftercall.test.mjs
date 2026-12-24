@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { judge, named, permsCall, permsOf, shown, tookOut, worthReading } from './aftercall.mjs';
+import { judge, named, ownCalls, permsCall, permsOf, shown, tookOut, worthReading } from './aftercall.mjs';
 import { askApps, dueApps, forget, load, marksOf, newState, picture, pictures, readPictures, reader, run, saveAll, take, today, unpack, wanted } from './aftercall-job.mjs';
 import { DAY } from './play.mjs';
 
@@ -86,8 +86,8 @@ test("tookOut: \"What's new\" says that it was removed (not that something of it
 });
 
 test('shown: the words read from a screenshot: the name of the screen, or one call that is over, with its length or what to do next', () => {
-  for (const w of ['AFTER CALL SCREEN 10:41', 'Smart Features After Every Call', 'POST CALL FEATURE', 'Call Ended 00:12', 'Private Number e Duration: 02:00 Themes', 'Unknown number 0:32 Duration']) assert.equal(shown(w), true, w);
-  for (const w of ['Incoming call John Smith', 'Duration 3:20 of the video', 'After party Call us', 'Private vault', '']) assert.equal(shown(w), false, w);
+  for (const w of ['AFTER CALL SCREEN 10:41', 'Smart Features After Every Call', 'POST CALL FEATURE', 'Smart Call End Screen', 'Call Ended Unknown Number 00:12', 'Call is over. Send a message', 'Private Number e Duration: 02:00 Themes', 'Unknown number 0:32 Duration']) assert.equal(shown(w), true, w);
+  for (const w of ['Incoming call John Smith', 'Duration 3:20 of the video', 'After party Call us', 'Private vault', 'Call Ended 00:12', '']) assert.equal(shown(w), false, w);
   // (real ones, with the mistakes of the reading)
   for (const w of [
     'Caller ID John Smith +1555-123-4567 Duration: 02:05 Incoming call 12 Mar 18:45 ak od = he a 4 WY wS',
@@ -107,7 +107,20 @@ test('shown: the words read from a screenshot: the name of the screen, or one ca
     'Block Unwanted Messages Blocked Contacts Unknown Number Yesterday Calls from blocked sender only. Send message',
     'Call summary Get the call summary and recording',
     'Block this number? Yes No',
+    // (a call of the app itself is over)
+    'Call ended Q Thanks for talking You talked for 1:55. Your feedback helps make the next conversation better. 2] How was your conversation? 0/1000 Duration',
+    'Rate your partner after every call and earn coins',
   ]) assert.equal(shown(w), false, w);
+  // in an app with calls of its own a sentence is about those: only the name of the screen counts there, or the call of a private number
+  for (const w of [
+    "Know where you're lacking After every call, see your mistakes Do great > Doing great",
+    'You said this. Say it like this. After each call, every sentence of yours said better, and why.',
+    'Call Ended Unknown Number 00:12',
+    'Client John Smith +1555-123-4567 Duration: 02:05 Incoming call 12 Mar 18:45',
+    'After call feedback How was the doctor?',
+  ]) assert.equal(shown(w, true), false, w);
+  for (const w of ['After Call Screen Instant actions Smart caller ID', 'AFTER CALL FEATURES Private Number 2 Completed Call', 'BT After-Call Menu', 'Private Number Duration: 00:10']) assert.equal(shown(w, true), true, w);
+  assert.deepEqual([{ g: 'Education' }, { g: 'Business' }, { g: 'Action', gm: 1 }, { g: 'Tools' }, { g: 'Communication' }, {}].map(ownCalls), [true, true, true, false, false, false]);
   // read are only the pictures of apps that could have it, or whose text names it
   assert.deepEqual([{ phone: 1, over: 2 }, { phone: 1, over: 0 }, { phone: 0, over: 2 }, { t: {} }, {}].map(worthReading), [true, false, false, true, false]);
 });
@@ -365,6 +378,29 @@ test('run: changed rules read every app and picture again, and no mark is lost m
   assert.ok(unpack(S.files.get('ac/state.json.gz')).todo['mar.shown']);
   await start(P, S, fresh(), { at: T0 + 2 * 36e5 });
   assert.deepEqual([S.marks().a['mar.shown'].y, S.marks().a['mar.shown'].s], [1, [2]]);
+});
+
+test('run: rules that only find less: just the apps with a mark are read again; and the kind of an app counts for its pictures', async () => {
+  const every = { d: 'Speak better.', phone: 1, over: 1, sh: ['w1', 'w2'] };
+  const P = { ...world(), 'mar.learn': { ...every, g: 'Education' }, 'mar.game': { ...every, g: 'Word', gm: 1 }, 'mar.tool': every };
+  const S = memory({ 'm/index.json': JSON.stringify({ at: 1 }) });
+  const read = async (b) => ({ w2: 'After every call, see what to do', p2: 'Private number Duration: 01:00' })[String(b)] || 'nice';
+  const s = await start(P, S, fresh(), { read });
+  assert.deepEqual(['mar.learn', 'mar.game', 'mar.tool'].map((id) => S.marks().a[id]?.s), [undefined, undefined, [2]]);
+  // (what the state keeps of it: nothing more once the pictures are read)
+  assert.deepEqual(Object.values(s.a).filter((e) => 'own' in e || 'r' in e || 'pu' in e), []);
+  // one that the rules before marked by the same picture
+  Object.assign(s.a['mar.learn'], { y: 1, s: [[2, 'w2']] });
+  await saveAll(S, { ...s, r: s.r - 1 }, T0);
+  const st = fresh();
+  await start(P, S, st, { at: T0 + 36e5, read: async (b) => (st.read.push(String(b)), read(b)) });
+  assert.deepEqual([st.asked.filter((x) => x[0] === 'Ws7gDc').map((x) => x[2]), st.market, st.read.sort()], [[5], undefined, ['p1', 'p2', 'w1', 'w1', 'w2', 'w2']]);
+  assert.match(st.log.join('\n'), /every app with a mark is read again/);
+  assert.deepEqual(Object.entries(S.marks().a).map(([id, x]) => [id, x.y]), [['mar.old', 0], ['mar.shown', 1], ['mar.tool', 1], ['top.named', 1]]);
+  // and the next run has nothing to do
+  const after = fresh();
+  await start(P, S, after, { at: T0 + 2 * 36e5, read });
+  assert.deepEqual(after.asked, []);
 });
 
 test('run: a mark that only the older rules gave goes away without a word: the app never had the screen', async () => {

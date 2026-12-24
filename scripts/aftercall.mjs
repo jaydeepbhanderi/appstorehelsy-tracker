@@ -65,6 +65,7 @@ const ELSE =
 // kinds of apps with calls of their own (video chat, a doctor, a bank): there such a sentence is about those
 const OWN =
   /^(?:Social|Dating|Education|Medical|Business|Finance|Entertainment|Sports|Events|Parenting|Food & Drink|Shopping|Comics|Beauty|Auto & Vehicles|House & Home|News & Magazines|Books & Reference|Art & Design|Travel & Local|Libraries & Demo|Lifestyle)$/;
+export const ownCalls = ({ g = '', gm = 0 }) => !!gm || OWN.test(g);
 const FAKE = /\b(?:prank|fake)/iu; // calls that are none
 const END = /[\n.!?•✔✓]/u;
 
@@ -102,6 +103,7 @@ function quote(text, i, w) {
 // sentence of something after calls }. x: { t: title, s: short description, d: description, g: category, gm: 1 for a game }
 export function named({ t = '', s = '', d = '', g = '', gm = 0 }) {
   if (FAKE.test(t)) return null;
+  const own = ownCalls({ g, gm });
   const text = `${s}\n${d}`;
   const hits = [];
   for (const [rx, sure] of [[NAME, 1], [HEAD, 1], [PLACE, 1], [SAID, 0]])
@@ -111,7 +113,7 @@ export function named({ t = '', s = '', d = '', g = '', gm = 0 }) {
       const [a, b] = around(text, i, w.length);
       const line = text.slice(a, b);
       if (NONE.test(text.slice(a, i)) || FAKE.test(line)) continue;
-      if ((!sure || rx === PLACE) && (gm || OWN.test(g) || ELSE.test(line))) continue;
+      if ((!sure || rx === PLACE) && (own || ELSE.test(line))) continue;
       hits.push({ i, w, sure, n: line.trim().length });
     }
   if (!hits.length) return null;
@@ -126,9 +128,12 @@ const OUT = /\b(?:remov\w+|delet\w+|discontinu\w+|no longer|without|disabled|eli
 export const tookOut = (news) => OUT.test(String(news ?? ''));
 
 // ---- Its screenshots
-// The words a program read from a picture (with its mistakes): the name of the screen …
-const PNAME = /\bafter\W{0,3}(?:the\W|every\W|each\W|phone\W|your\W|a\W)?\W{0,2}calls?\b|\bcall(?:er)?\W{0,3}end(?:ed)?\b|\bpost\W{0,2}call\b|\bcall\W{1,3}(?:is\W{1,2})?over\b|\baftercall/i;
+// The words a program read from a picture (with its mistakes). The name of the screen …
+const PNAME = /\bafter\W{0,3}(?:phone\W{1,3})?calls?\b|\baftercall|\bpost\W{0,2}call\b|\bcaller\W{0,3}end\b|\bcall\W{0,3}end\W{1,3}(?:screens?|actions?|features?|menus?|options?|info)\b/gi;
+// … or a sentence of it ("Quick actions after every call") …
+const PSAID = /\bafter\W{0,3}(?:the|every|each|your|a)\W{1,3}calls?\b/gi;
 // … or the screen itself: one call that is over, with its length, or with what such a screen offers next.
+const OVER = /\bcall\W{0,3}end(?:ed)?\b|\bcall\W{1,3}(?:is\W{1,2})?over\b/gi;
 const WHO = /(private|unknown)\W{0,3}number/i;
 const CALL = /(?:incoming|outgoing|missed|completed)\W{0,3}call\b/i; // (one: "Missed Calls" is a call list or a statistic)
 const LENGTH = /duration/i;
@@ -138,11 +143,17 @@ const BLOCK = /block this number\W{0,2}\?/i;
 const SUMMARY = /\bcall\W{1,3}summary\b/i; // (alone it can be the notes of a call)
 const NEXT = /\b(?:send|schedule)\W{0,3}(?:a\W)?messages?\b|\bquick\W{1,3}(?:repl(?:y|ies)|actions?|messages?)\b/i;
 const LOG = /\b(?:incoming|outgoing|missed)\W{1,4}\p{L}{3,9}\W{1,3}\d{1,2}:\d\d\W{0,2}[ap]m\W{1,4}\d{1,2}:\d\d/iu; // "Outgoing Today, 9:29 AM - 0:15"
-export function shown(words) {
+// is it there, and nothing right beside it says that something else happens after the call ("Call ended. How was your conversation?")
+const beside = (words, rx) => [...words.matchAll(rx)].some((m) => !ELSE.test(words.slice(Math.max(0, m.index - 60), m.index + m[0].length + 60)));
+// own: the app has calls of its own (ownCalls). "After every call, see your mistakes" is said of those: there only the name of the
+// screen counts, or a call of a number that is not known, with its length.
+export function shown(words, own = false) {
   const has = (rx) => rx.test(words);
-  if (has(PNAME) || has(LOG)) return true;
   const who = WHO.exec(words)?.[1].toLowerCase();
   if (who && has(LENGTH)) return true;
+  if (own) return beside(words, PNAME);
+  if (words.search(PNAME) >= 0 || beside(words, PSAID) || has(LOG)) return true;
+  if ((who || has(LENGTH) || has(NUMBER) || has(NEXT)) && beside(words, OVER)) return true;
   // (a bare call screen says no more than a name, the kind of the call and its length)
   if (has(CALL) && has(LENGTH) && !has(GOING) && (has(NUMBER) || (words.match(/\p{L}{3,}/gu) || []).length >= 12)) return true;
   if (has(BLOCK) && (who || has(CALL) || has(SUMMARY))) return true;

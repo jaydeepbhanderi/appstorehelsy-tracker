@@ -25,7 +25,8 @@
 //              it was removed, h: the pictures that were read (hash), s: [[number, picture], …] those that show it, pu: the
 //              update date before (while pictures are to be read), y, why, b: date of the update that brought the permission,
 //              off, f: 1 = the latest look at the same version did not find it any more: a second look decides, r: 1 = marked by
-//              older rules, and its pictures are still to be read by those of now }
+//              older rules, and its pictures are still to be read by those of now, own: 1 = an app with calls of its own
+//              (ownCalls; both only while pictures are to be read) }
 // Texts and words of pictures are untrusted: they are only compared with fixed patterns; the page escapes what it shows.
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -34,7 +35,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { judge, named, permsCall, permsOf, shown, tookOut, worthReading } from './aftercall.mjs';
+import { judge, named, ownCalls, permsCall, permsOf, shown, tookOut, worthReading } from './aftercall.mjs';
 import { bunnyStore } from './bunny.mjs';
 import { followed } from './country.mjs';
 import { APP, DAY, FIELDS, LISTING, detailsCall, detailsOf, listingOf, playPost } from './play.mjs';
@@ -46,8 +47,10 @@ const FORGET = 60; // days an app in no list any more is kept
 const KEEP_GONE = 90; // days a "not any more" stays when nothing names it any more
 const PICS = 12; // pictures of an app that are read
 const MINUTES = 75; // of a run
-// Raise this number after a change of the rules in aftercall.mjs: then every app is read again, its pictures too.
-const RULES = 2;
+// Raise RULES after a change of the rules in aftercall.mjs: then every app is read again, its pictures too. When the new rules only
+// find less than those before, leave ALL as it is: then only the apps with a mark are read again (a minute instead of an hour).
+const RULES = 3;
+const ALL = 2;
 const PIC = /^[A-Za-z0-9_-][A-Za-z0-9_\-/]{0,400}$/;
 const DATE = /^\d{4}-\d\d-\d\d$/;
 
@@ -82,7 +85,7 @@ export function dueApps(state, want, day) {
 
 // ---- One app
 
-// An app just read into what is known of it. x: { u, v, perm: permsOf(), t: named(), out: tookOut(), sh: [picture, …] }
+// An app just read into what is known of it. x: { u, v, perm: permsOf(), t: named(), out: tookOut(), sh: [picture, …], own: ownCalls() }
 // -> { e: its new entry, read: [pictures] to read (null: none) }
 export function take(was, x, day) {
   const sh = x.sh.filter((k) => PIC.test(k)).slice(0, PICS);
@@ -107,6 +110,7 @@ export function take(was, x, day) {
       read = sh;
       e.s = (was?.s || []).filter(([, k]) => sh.includes(k)).map(([, k]) => [sh.indexOf(k) + 1, k]);
       if (was) e.pu = was.pu ?? was.u;
+      if (x.own) e.own = 1;
     }
   }
   if (x.t || e.s?.length || was?.y != null || read) e.v = String(x.v || '').slice(0, 40);
@@ -131,7 +135,7 @@ export function settle(e, was, day, wait = false) {
 }
 // Its pictures are read. hits: [[number, picture], …] those that show it
 export function pictures(was, keys, hits, day) {
-  const { pu, r, ...e } = { ...was, h: hash(keys), s: hits };
+  const { pu, r, own, ...e } = { ...was, h: hash(keys), s: hits };
   return settle(e, was, day);
 }
 
@@ -198,7 +202,7 @@ export async function askApps(list, { post, state, day, minutes = MINUTES, lanes
           }
           const L = listingOf(d);
           const t = named({ t: a.t, s: L.s, d: L.d, g: a.g, gm: a.gm });
-          const r = take(was, { u: a.upd, v: L.ver, perm: permsOf(got[1].get(i + 1)), t, out: tookOut(L.nw), sh: L.sh.map(([k]) => k) }, day);
+          const r = take(was, { u: a.upd, v: L.ver, perm: permsOf(got[1].get(i + 1)), t, out: tookOut(L.nw), sh: L.sh.map(([k]) => k), own: ownCalls(a) }, day);
           state.a[id] = cc === 'us' ? r.e : { ...r.e, cc };
           if (r.read) state.todo[id] = r.read;
           else delete state.todo[id];
@@ -284,7 +288,7 @@ export async function readPictures({ state, want, day, top = false, load = pictu
             break;
           }
           st.pics++;
-          if (words && shown(words)) hits.push([i + 1, k]);
+          if (words && shown(words, !!state.a[id]?.own)) hits.push([i + 1, k]);
         }
         // (a picture could not be loaded or read: the next run tries again)
         if (!all) {
@@ -376,9 +380,10 @@ export async function run({ store, apps, looks, market, post, picture: getPic = 
   const minutes = () => Math.max(1, (o.minutes || MINUTES) - (now() - t0) / 60e3);
   const state = (await load(store, log)) || newState();
   if (state.r !== RULES) {
-    log('The rules changed: every app is read again.');
-    for (const e of Object.values(state.a)) Object.assign(e, { c: 0, h: undefined, ...(e.y === 1 ? { r: 1 } : {}) });
-    Object.assign(state, { r: RULES, mv: null });
+    const all = !(state.r >= ALL);
+    log(`The rules changed: every app${all ? '' : ' with a mark'} is read again.`);
+    for (const e of Object.values(state.a)) if (all || e.y != null) Object.assign(e, { c: 0, h: undefined, ...(e.y === 1 ? { r: 1 } : {}) });
+    Object.assign(state, { r: RULES, ...(all ? { mv: null } : {}) });
   }
   const before = new Map(Object.entries(state.a).map(([id, e]) => [id, e.y ?? null]));
   const save = () => saveAll(store, state, now());
