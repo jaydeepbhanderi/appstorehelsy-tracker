@@ -110,31 +110,30 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 2078,
+    "snaps": 1198,
     "miss": 0,
-    "changed": 9,
+    "changed": 5,
     "sweep": {
-      "due": 1495,
-      "apps": 76,
-      "req": 1000,
-      "ok": 998,
+      "due": 566,
+      "apps": 16,
+      "req": 200,
+      "ok": 200,
       "fail": 0,
-      "na": 2,
+      "na": 0,
       "dropped": 0,
       "changed": 0,
-      "stop": "request limit (1000)",
-      "zz": 94,
-      "zzMain": 90,
+      "stop": "request limit (200)",
+      "zz": 22,
+      "zzMain": 22,
       "late": 0,
-      "min": 6.4
+      "min": 1
     },
     "icons": {
-      "pairs": 4,
+      "pairs": 3,
       "same": 0,
-      "diff": 4,
+      "diff": 3,
       "fail": 0
     },
-    "dropped": 9,
     "apps": 2084,
     "wrote": true
   },
@@ -144,32 +143,138 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798079820116,
-    "mode": "daily",
+    "at": 1798097169469,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25240
+        "rows": 24934
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13118
+        "rows": 13205
+      },
+      "search": {
+        "req": 131,
+        "ok": 131,
+        "fail": 0,
+        "rows": 3534
+      },
+      "similar": {
+        "req": 10,
+        "ok": 10,
+        "fail": 0,
+        "rows": 168
+      },
+      "dev": {
+        "req": 10,
+        "ok": 10,
+        "fail": 0,
+        "rows": 117
       }
     },
-    "rows": 15472,
-    "cands": 45,
-    "pages": 0,
+    "rows": 16492,
+    "cands": 34,
+    "pages": 34,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "video-player": 2,
+      "arrow": 5,
+      "message": 2,
+      "short-drama": 8,
+      "gallery": 1
+    },
+    "found": [
+      [
+        "com.dmr.videoplayer.hdplay",
+        "video-player"
+      ],
+      [
+        "com.coreline.arrowflowapp",
+        "arrow"
+      ],
+      [
+        "com.directchat.message.app",
+        "message"
+      ],
+      [
+        "com.ambition.message.chat.textmessage.textsmsorganizer.technologies",
+        "message"
+      ],
+      [
+        "com.tstopdroid.shdrse",
+        "short-drama"
+      ],
+      [
+        "com.arrow.puzzle.arrowpuzzle.puzzlegame.tappuzzle.logicgame",
+        "arrow"
+      ],
+      [
+        "com.sycompany.dramait",
+        "short-drama"
+      ],
+      [
+        "com.vionyx.reelvia.shortdrama",
+        "short-drama"
+      ],
+      [
+        "com.dramahit.short.reels",
+        "short-drama"
+      ],
+      [
+        "com.nh.flicksy.short.drama.reels.show",
+        "short-drama"
+      ],
+      [
+        "com.mt.velo.drama.watch.short.reels",
+        "short-drama"
+      ],
+      [
+        "com.personal.photo.video.album.media.manager.khodiyar",
+        "gallery"
+      ],
+      [
+        "com.btplay.pfxplayer",
+        "video-player"
+      ],
+      [
+        "com.popdramas.top",
+        "short-drama"
+      ],
+      [
+        "puzzle.arrow.escape3d",
+        "arrow"
+      ],
+      [
+        "com.zogambo.puzzle001",
+        "arrow"
+      ],
+      [
+        "com.netty.cliff",
+        "short-drama"
+      ],
+      [
+        "com.arrowone.rush",
+        "arrow"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 170832,
-    "req": 240
+    "cut": "lists",
+    "ms": 576282,
+    "req": 426,
+    "slots": {
+      "groups": [
+        5,
+        0
+      ],
+      "done": [],
+      "searches": 168,
+      "asked": 1
+    }
   },
   "searchCut": [
     "gallery",
@@ -219,5 +324,17 @@
   "series": {
     "added": 238,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1798097169456,
+    "apps": 2101,
+    "due": 1211,
+    "later": 890,
+    "ok": 1200,
+    "fail": 11,
+    "stop": null,
+    "missing": 6,
+    "pauses": 0,
+    "series": 151
   }
 }
