@@ -2,10 +2,9 @@
  "v": 1,
  "groups": 8,
  "since": 1797709831042,
- "last": [1798132524048,1798010019234,1798024477727,1798037636363,1798079820080,1798111698830,1797992269762,1798010019234],
- "part": {"6":[[1798132524048,["gallery hd|tr|en","gallery hd|vn|en","photo viewer|in|en","gallery new app|us|en","gallery new app|in|en","gallery for android|us|en","gallery for android|in|en","gallery pro|in|en","photo album app|us|en","galeria de fotos e vídeos|br|pt","galeri foto tanpa iklan|id|id","album foto offline|id|id","fotoğraf galerisi indir|tr|tr","fotoğraf galerisi ve albüm|tr|tr","fotoğraf galerisini indir|tr|tr","album ảnh xiaomi|vn|vi","fotogalerie apps kostenlos deutsch|de|de","ギャラリー 広告なし|jp|ja","갤러리아몰|kr|ko","گیلری لاک ایپس|pk|ur","gallery app for android|us|en","calendar widget|us|en","calendar widget|gb|en","calendar widget|vn|en","calendar widget|jp|en","shared calendar|id|en","shared calendar|de|en","shared calendar|eg|en","calendar planner|ph|en","calendar planner|jp|en","hijri calendar|in|en","hijri calendar|vn|en","panchang|in|en","panchang|gb|en","shift calendar|vn|en","calendar lite|in|en","calendar ios style|us|en","calendar for android|in|en","calendar free|us|en","calendar fast|us|en","calendar samsung|us|en","calendar apps for android free|us|en","calendar apple|us|en","calendar app 2026|in|en","kalender jawa|id|id","تقويم هجري|eg|ar","التقويم الميلادي 2027|eg|ar","캘린더 앱|kr|ko","캘린더 네이버|kr|ko","ক্যালেন্ডার বাংলা|bd|bn","کیلنڈر 2026|pk|ur","calendar alarm|us|en","calendar business|us|en","calendar date|us|en","sms|gb|en","sms|tr|en","sms|jp|en","messages samsung|in|en","messages backup|de|en","messages backup|jp|en","messages sms|us|en","messages app samsung|us|en","messages cleaner|us|en","messages export|us|en","messages emoji|us|en","reels|us|en","shorts blocker|in|en","shorts blocker|br|en","shorts blocker|mx|en","shortswave|br|en","shortswave|de|en","shortswave|ph|en","shorts app|us|en","shorts app|in|en","shorts app|id|en","shorts app|eg|en","shortstop|id|en","shortstop|mx|en","shorts reels|in|en","drama shorts|us|en","drama story app|in|en","shorts ai photo|us|en","alarm clock for free|gb|en","alarm clock samsung|vn|en","alarm clock samsung|jp|en","alarm clock for heavy sleepers|jp|en","alarm clock xtreme|vn|en","alarm clock xtreme|eg|en","alarm clock app|in|en","stopwatch for study|in|en","mp4 player|in|en","video player apps|vn|en","video player for android|us|en","video player for android|id|en","video player for android|mx|en","video player for android|vn|en","video player samsung|us|en","video player samsung|mx|en","video player downloader|jp|en","media player classic|us|en","media player vlc|in|en","video player best|us|en","video player converter|us|en","arrows|jp|en","arrows|eg|en","arrow games|in|en","arrow games|gb|en","arrow games|jp|en","arrow escape|gb|en","arrow out|in|en"]]]},
+ "last": [1798132524048,1798010019234,1798024477727,1798037636363,1798079820080,1798111698830,1798154840157,1798010019234],
+ "part": {"1":[[1798154840157,["gallery hd|in|en","gallery hd|mx|en","photo viewer|de|en","photo viewer|ph|en","gallery offline|in|en","gallery fast|in|en","photo albums|us|en","album foto dan video|id|id","galerie app|de|de","ギャラリー アプリ|jp|ja","ギャラリーアプリ無料|jp|ja","写真 アルバム 無料|jp|ja","写真 アルバム アプリ|jp|ja","গ্যালারি অ্যাপ|bd|bn","گیلری لاک|pk|ur","gallery coloring book and decor|us|en","gallery download|us|en","shared calendar|us|en","hijri calendar|br|en","panchang|tr|en","panchang|ph|en","shift calendar|mx|en","reels|in|en","xx video player|in|en"]]]},
  "runs": [
-  [1797785368845,"daily",[3,4,5],[3,4,5],120,120],
   [1797788989132,"quick",[],[],0,0],
   [1797792843294,"daily",[],[],0,0],
   [1797805288928,"quick",[6,7],[6],132,112],
@@ -28,6 +27,7 @@
   [1798079820080,"daily",[4,5,0,6,7],[4],601,180],
   [1798097169456,"quick",[5,0],[],168,1],
   [1798111698830,"quick",[5,0],[5],170,150],
-  [1798132524048,"quick",[0,6],[0],150,130]
+  [1798132524048,"quick",[0,6],[0],150,130],
+  [1798154840157,"quick",[6,1],[6],127,44]
  ]
 }
