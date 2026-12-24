@@ -1,0 +1,56 @@
+name: PlayStoreSPY after call
+
+# Which apps open a screen of their own when a phone call ends (scripts/aftercall-job.mjs), for the red mark next to their
+# icons: read from the latest version's permissions, the description and the screenshots on Google Play. A job of its own: its
+# own queue and its own files (the ac/ folder on Bunny). It commits nothing and never touches the data of the topics or the
+# Market, so neither can hold up the other. Mostly it ends after half a minute: every app is asked for once a day at most
+# (the topics' apps), the Market's when they have an update. The very first run, and one after a change of the rules, reads
+# everything: about an hour, most of it the words on the screenshots.
+on:
+  # After every run of the topics (8 a day and more) and every topic request, so a new topic's apps have their marks minutes
+  # later. The Market's new data is worked off by the first run after its daily check.
+  workflow_run:
+    workflows: ['PlayStoreSPY data', 'PlayStoreSPY topic request']
+    types: [completed]
+  workflow_dispatch:
+  push:
+    # A change of the rules or of the job.
+    branches: [main]
+    paths:
+      - 'scripts/aftercall.mjs'
+      - 'scripts/aftercall-job.mjs'
+      - '.github/workflows/aftercall.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aftercall
+  cancel-in-progress: false
+
+jobs:
+  aftercall:
+    # (an issue that is no request skips its job: nothing to do here either)
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped')
+    runs-on: ubuntu-latest
+    # the script ends by itself after 75 minutes; the next run goes on with the rest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # (the program that reads the screenshots, tesseract, is installed by the script when there are pictures to read)
+      - name: Look which apps have an after-call screen and update the marks on the page
+        env:
+          BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+        run: node scripts/aftercall-job.mjs
