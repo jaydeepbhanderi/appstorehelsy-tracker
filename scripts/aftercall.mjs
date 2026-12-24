@@ -126,11 +126,28 @@ const OUT = /\b(?:remov\w+|delet\w+|discontinu\w+|no longer|without|disabled|eli
 export const tookOut = (news) => OUT.test(String(news ?? ''));
 
 // ---- Its screenshots
-// The words a program read from a picture (with its mistakes): the name of the screen, or the screen itself, a caller and the
-// length of the call.
+// The words a program read from a picture (with its mistakes): the name of the screen …
 const PNAME = /\bafter\W{0,3}(?:the\W|every\W|each\W|phone\W|your\W|a\W)?\W{0,2}calls?\b|\bcall(?:er)?\W{0,3}end(?:ed)?\b|\bpost\W{0,2}call\b|\bcall\W{1,3}(?:is\W{1,2})?over\b|\baftercall/i;
-const PCARD = /(?:private|unknown)\W{0,3}number|(?:incoming|outgoing|missed)\W{0,3}call/i;
-export const shown = (words) => PNAME.test(words) || (PCARD.test(words) && /duration/i.test(words));
+// … or the screen itself: one call that is over, with its length, or with what such a screen offers next.
+const WHO = /(private|unknown)\W{0,3}number/i;
+const CALL = /(?:incoming|outgoing|missed|completed)\W{0,3}call\b/i; // (one: "Missed Calls" is a call list or a statistic)
+const LENGTH = /duration/i;
+const NUMBER = /\+?\d[\d\s()X*.-]{7,}/i;
+const GOING = /\b(?:mute|speaker|keypad|hold)\b/i; // a call that still goes on
+const BLOCK = /block this number\W{0,2}\?/i;
+const SUMMARY = /\bcall\W{1,3}summary\b/i; // (alone it can be the notes of a call)
+const NEXT = /\b(?:send|schedule)\W{0,3}(?:a\W)?messages?\b|\bquick\W{1,3}(?:repl(?:y|ies)|actions?|messages?)\b/i;
+const LOG = /\b(?:incoming|outgoing|missed)\W{1,4}\p{L}{3,9}\W{1,3}\d{1,2}:\d\d\W{0,2}[ap]m\W{1,4}\d{1,2}:\d\d/iu; // "Outgoing Today, 9:29 AM - 0:15"
+export function shown(words) {
+  const has = (rx) => rx.test(words);
+  if (has(PNAME) || has(LOG)) return true;
+  const who = WHO.exec(words)?.[1].toLowerCase();
+  if (who && has(LENGTH)) return true;
+  // (a bare call screen says no more than a name, the kind of the call and its length)
+  if (has(CALL) && has(LENGTH) && !has(GOING) && (has(NUMBER) || (words.match(/\p{L}{3,}/gu) || []).length >= 12)) return true;
+  if (has(BLOCK) && (who || has(CALL) || has(SUMMARY))) return true;
+  return has(SUMMARY) ? has(NEXT) || has(CALL) : who === 'private' && has(NEXT);
+}
 // Are its pictures worth reading? Only an app that could have the screen, or one whose text names it.
 export const worthReading = ({ phone, over, t }) => !!t || !!(phone && over);
 

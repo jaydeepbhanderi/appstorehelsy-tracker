@@ -85,9 +85,29 @@ test("tookOut: \"What's new\" says that it was removed (not that something of it
   for (const s of ['Added after call screen', 'Fixed a crash in the after call screen', 'Removed ads. Bug fixes.', 'After call\nRemoved old themes', '', null, undefined]) assert.equal(tookOut(s), false, String(s));
 });
 
-test('shown: the words read from a screenshot: the name of the screen, or a caller with the length of the call', () => {
+test('shown: the words read from a screenshot: the name of the screen, or one call that is over, with its length or what to do next', () => {
   for (const w of ['AFTER CALL SCREEN 10:41', 'Smart Features After Every Call', 'POST CALL FEATURE', 'Call Ended 00:12', 'Private Number e Duration: 02:00 Themes', 'Unknown number 0:32 Duration']) assert.equal(shown(w), true, w);
   for (const w of ['Incoming call John Smith', 'Duration 3:20 of the video', 'After party Call us', 'Private vault', '']) assert.equal(shown(w), false, w);
+  // (real ones, with the mistakes of the reading)
+  for (const w of [
+    'Caller ID John Smith +1555-123-4567 Duration: 02:05 Incoming call 12 Mar 18:45 ak od = he a 4 WY wS',
+    '= 11:02 Missed call Duration: 00:04 Send Message Send Message to anyone with easy! View Message View Unread Message by just one tap! Good morning! Today, the sun rises at 6:56 AM',
+    'Call Summary 1143 all> = Amelia Jones nc ning call @ Just now (10:26 AM) A > Q © Block this number? inbox Julia Hunt 1 mi Hey, | am waiting for you outside.',
+    'Call Summary 9:41 as e@ Jordan Miller Mobile, 629 o Q Choose a quick action Send a quick reply oO l nkno youll get back soon Schedule a message',
+    'Private Number 12:00 L Send Messages Te 1 1 t ges schedule Messa: Mis e SS WS',
+    'Smart Call Timer Automatically end calls with a custom timer e 9:30 Outgoing Call © x Outgoing Thu, 9:29 AM - 0:15, os HH QUICK TIMERS 15min 30 min',
+  ]) assert.equal(shown(w), true, w);
+  // statistics, a call list, a call that goes on, a message app's list, the notes of a call
+  for (const w of [
+    'Get Call Statistics Insights Call Statistics Ue @ Incoming © Cutgoing Missed Calls Unanswered Cal Duration &G 03320 Gj 0203 & _ incoming Calls + — & utgcing ca Z',
+    'John Miller Mobile +1415 555 018 6 Recent Call 24 Outgoing Calls 14 Incoming 10 Total Duration 4h 32m',
+    'om e a Noah Call outgoing call Duration 10:20 ,',
+    'Incoming call John Smith +1 555 123 4567 Duration 00:12 Mute Keypad Speaker',
+    'Track Recent Call History 9:41 Recent All Missed Fiona Mehta Incoming Call + 04:10 AM Quinn Dai Missed Call Yesterday +1 (202) 555-0171',
+    'Block Unwanted Messages Blocked Contacts Unknown Number Yesterday Calls from blocked sender only. Send message',
+    'Call summary Get the call summary and recording',
+    'Block this number? Yes No',
+  ]) assert.equal(shown(w), false, w);
   // read are only the pictures of apps that could have it, or whose text names it
   assert.deepEqual([{ phone: 1, over: 2 }, { phone: 1, over: 0 }, { phone: 0, over: 2 }, { t: {} }, {}].map(worthReading), [true, false, false, true, false]);
 });
@@ -343,6 +363,25 @@ test('run: changed rules read every app and picture again, and no mark is lost m
   assert.equal(st.asked.reduce((n, x) => n + (x[0] === 'Ws7gDc' ? x[2] : 0), 0), 5);
   assert.equal(S.marks().a['mar.shown'].y, 1); // (its pictures are still to be read again)
   assert.ok(unpack(S.files.get('ac/state.json.gz')).todo['mar.shown']);
+  await start(P, S, fresh(), { at: T0 + 2 * 36e5 });
+  assert.deepEqual([S.marks().a['mar.shown'].y, S.marks().a['mar.shown'].s], [1, [2]]);
+});
+
+test('run: a mark that only the older rules gave goes away without a word: the app never had the screen', async () => {
+  const P = { ...world(), 'mar.stats': { d: 'A dialer.', phone: 1, over: 1, sh: ['q1', 'q3'] }, 'mar.bare': { d: 'Weather.', phone: 0, over: 0 } };
+  const S = memory({ 'm/index.json': JSON.stringify({ at: 1 }) });
+  const s = await start(P, S, fresh());
+  assert.deepEqual([S.marks().a['mar.stats'], S.marks().a['mar.bare']], [undefined, undefined]);
+  Object.assign(s.a['mar.stats'], { y: 1, s: [[2, 'q3']] });
+  Object.assign(s.a['mar.bare'], { y: 1 });
+  await saveAll(S, { ...s, r: 1 }, T0);
+  // (its pictures are still to be read: it stays)
+  await start(P, S, fresh(), { at: T0 + 36e5, read: null });
+  assert.deepEqual([S.marks().a['mar.stats'].y, S.marks().a['mar.bare']], [1, undefined]);
+  await start(P, S, fresh(), { at: T0 + 2 * 36e5 });
+  const e = unpack(S.files.get('ac/state.json.gz')).a['mar.stats'];
+  assert.deepEqual([S.marks().a['mar.stats'], e.y, e.r, e.off], [undefined, undefined, undefined, undefined]);
+  assert.deepEqual([S.marks().a['top.named'].y, S.marks().a['mar.old'].y, S.marks().a['mar.shown'].y], [1, 0, 1]);
 });
 
 test('askApps: 50 apps in a request, by country, the first of the list first; it stops when its minutes are over', async () => {

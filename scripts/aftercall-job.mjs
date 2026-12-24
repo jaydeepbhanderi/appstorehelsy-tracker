@@ -24,7 +24,8 @@
 //              over other apps (left out: not known), v: version, t: [sentence, words of it, sure], o: 1 = "What's new" says that
 //              it was removed, h: the pictures that were read (hash), s: [[number, picture], …] those that show it, pu: the
 //              update date before (while pictures are to be read), y, why, b: date of the update that brought the permission,
-//              off, f: 1 = the latest look at the same version did not find it any more: a second look decides }
+//              off, f: 1 = the latest look at the same version did not find it any more: a second look decides, r: 1 = marked by
+//              older rules, and its pictures are still to be read by those of now }
 // Texts and words of pictures are untrusted: they are only compared with fixed patterns; the page escapes what it shows.
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -46,7 +47,7 @@ const KEEP_GONE = 90; // days a "not any more" stays when nothing names it any m
 const PICS = 12; // pictures of an app that are read
 const MINUTES = 75; // of a run
 // Raise this number after a change of the rules in aftercall.mjs: then every app is read again, its pictures too.
-const RULES = 1;
+const RULES = 2;
 const PIC = /^[A-Za-z0-9_-][A-Za-z0-9_\-/]{0,400}$/;
 const DATE = /^\d{4}-\d\d-\d\d$/;
 
@@ -109,14 +110,16 @@ export function take(was, x, day) {
     }
   }
   if (x.t || e.s?.length || was?.y != null || read) e.v = String(x.v || '').slice(0, 40);
+  if (read && was?.r) e.r = 1;
   settle(e, was, day, !!read);
   // The same version cannot lose it: this answer may be an old one, or one of two listings on trial. A second look decides.
   if (was?.y === 1 && e.y === 0 && was.u === e.u && was.v === e.v && !was.f) return { e: { ...was, c: day, f: 1 }, read: null };
   return { e, read };
 }
-// Has it the screen? wait: its pictures are still to be read
+// Has it the screen? wait: its pictures are still to be read. was.r: marked by older rules; when those of now find nothing, it was a
+// mistake: it is not shown as one that had the screen before.
 export function settle(e, was, day, wait = false) {
-  const { y, why } = judge({ phone: e.p == null ? null : e.p & 1, t: e.t && { sure: e.t[2] }, out: e.o, s: wait && !e.s?.length ? null : e.s || [] }, was?.y ?? null);
+  const { y, why } = judge({ phone: e.p == null ? null : e.p & 1, t: e.t && { sure: e.t[2] }, out: e.o, s: wait && !e.s?.length ? null : e.s || [] }, was?.r && !wait ? null : was?.y ?? null);
   for (const k of ['y', 'why', 'off']) delete e[k];
   if (y == null) return e;
   if (y === 1) return Object.assign(e, { y });
@@ -128,7 +131,7 @@ export function settle(e, was, day, wait = false) {
 }
 // Its pictures are read. hits: [[number, picture], …] those that show it
 export function pictures(was, keys, hits, day) {
-  const { pu, ...e } = { ...was, h: hash(keys), s: hits };
+  const { pu, r, ...e } = { ...was, h: hash(keys), s: hits };
   return settle(e, was, day);
 }
 
@@ -374,7 +377,7 @@ export async function run({ store, apps, looks, market, post, picture: getPic = 
   const state = (await load(store, log)) || newState();
   if (state.r !== RULES) {
     log('The rules changed: every app is read again.');
-    for (const e of Object.values(state.a)) Object.assign(e, { c: 0, h: undefined });
+    for (const e of Object.values(state.a)) Object.assign(e, { c: 0, h: undefined, ...(e.y === 1 ? { r: 1 } : {}) });
     Object.assign(state, { r: RULES, mv: null });
   }
   const before = new Map(Object.entries(state.a).map(([id, e]) => [id, e.y ?? null]));
