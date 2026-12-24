@@ -110,31 +110,31 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 2077,
+    "snaps": 1253,
     "miss": 0,
-    "changed": 15,
+    "changed": 5,
     "sweep": {
-      "due": 1409,
-      "apps": 12,
-      "req": 161,
-      "ok": 160,
+      "due": 599,
+      "apps": 15,
+      "req": 200,
+      "ok": 200,
       "fail": 0,
-      "na": 1,
+      "na": 0,
       "dropped": 0,
       "changed": 0,
-      "stop": "time limit",
-      "zz": 16,
+      "stop": "request limit (200)",
+      "zz": 18,
       "zzMain": 16,
       "late": 0,
-      "min": 0.6
+      "min": 0.8
     },
     "icons": {
-      "pairs": 2,
-      "same": 0,
-      "diff": 2,
+      "pairs": 11,
+      "same": 5,
+      "diff": 6,
       "fail": 0
     },
-    "apps": 2094,
+    "apps": 2113,
     "wrote": true
   },
   "base": [],
@@ -143,162 +143,179 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798111698843,
+    "at": 1798132524059,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25050
+        "rows": 25251
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13235
+        "rows": 13253
       },
       "search": {
         "req": 147,
         "ok": 147,
         "fail": 0,
-        "rows": 4030
+        "rows": 4037
       },
       "rot": {
-        "req": 147,
-        "ok": 147,
+        "req": 124,
+        "ok": 124,
         "fail": 0,
-        "rows": 3433
+        "rows": 2970
       },
       "similar": {
-        "req": 13,
-        "ok": 11,
-        "fail": 2,
-        "rows": 185
+        "req": 14,
+        "ok": 13,
+        "fail": 1,
+        "rows": 159
       },
       "dev": {
-        "req": 13,
-        "ok": 13,
+        "req": 14,
+        "ok": 14,
         "fail": 0,
-        "rows": 140
+        "rows": 53
       }
     },
-    "rows": 17370,
-    "cands": 67,
-    "pages": 67,
+    "rows": 17129,
+    "cands": 72,
+    "pages": 72,
     "pageFail": 0,
     "added": {
-      "video-player": 2,
-      "gallery": 2,
-      "short-drama": 1,
-      "calendar": 3,
-      "arrow": 13,
-      "alarm": 1
+      "video-player": 1,
+      "message": 1,
+      "short-drama": 2,
+      "calendar": 6,
+      "alarm": 1,
+      "arrow": 14,
+      "gallery": 1
     },
     "found": [
       [
-        "com.homereel.iptvplayer.app",
+        "com.vplayer.media",
         "video-player"
       ],
       [
-        "com.ayman.gallerypro",
-        "gallery"
+        "com.phone.call.messages.smschat.dialer",
+        "message"
       ],
       [
-        "com.vexo.video.app",
-        "video-player"
-      ],
-      [
-        "com.feather.boomdrama",
+        "com.dramivon.app",
         "short-drama"
       ],
       [
-        "io.demirbag.rotaquill",
+        "dev.licham.app",
         "calendar"
       ],
       [
-        "com.grandgames.arrowjam",
-        "arrow"
-      ],
-      [
-        "com.bytestudio.arrowpuzzle",
-        "arrow"
-      ],
-      [
-        "nil.arrow.puzzle.tap.clear",
-        "arrow"
-      ],
-      [
-        "com.brahamanand.arrowescape",
-        "arrow"
-      ],
-      [
-        "com.vnovagames.voxvane",
-        "arrow"
-      ],
-      [
-        "com.tapas_app.arrowalbum",
-        "arrow"
-      ],
-      [
-        "com.distsoftware.albumtracker3",
-        "gallery"
-      ],
-      [
-        "com.sky.icyarrow",
-        "arrow"
-      ],
-      [
-        "com.kinesic.paths.casual",
-        "arrow"
-      ],
-      [
-        "com.smallant.arrow.puzzle.game",
-        "arrow"
-      ],
-      [
-        "com.mindgame.arrow.puzzle.game",
-        "arrow"
-      ],
-      [
-        "com.arrowninja.puzzle",
-        "arrow"
-      ],
-      [
-        "com.arrow.out.daily.puzzle.game",
-        "arrow"
-      ],
-      [
-        "com.minno.shift_calendar_work_schedule",
-        "calendar"
-      ],
-      [
-        "com.zeynovia.shiftelia",
-        "calendar"
-      ],
-      [
-        "br.dornelles.alphacronometro",
+        "com.adrianillo.alarmClock",
         "alarm"
       ],
       [
-        "com.tapas_app.allup",
+        "com.uprising.fireflypath",
+        "arrow"
+      ],
+      [
+        "com.hwyk.arrowrush",
+        "arrow"
+      ],
+      [
+        "com.pixenium.arrownium",
+        "arrow"
+      ],
+      [
+        "com.green.play.arrows.escape.tap.real.money",
+        "arrow"
+      ],
+      [
+        "com.ig.arrow.away",
+        "arrow"
+      ],
+      [
+        "com.mammothparker.arrowaway",
+        "arrow"
+      ],
+      [
+        "com.arrowdrift.onetwoseven.gp",
+        "arrow"
+      ],
+      [
+        "io.github.borealsolution.arrowdrift",
+        "arrow"
+      ],
+      [
+        "com.khalid.arrowdrift",
+        "arrow"
+      ],
+      [
+        "com.arrowdrift.escapegame",
+        "arrow"
+      ],
+      [
+        "com.saver.gphotossaver",
+        "gallery"
+      ],
+      [
+        "com.itbenefit.android.calendar.key",
+        "calendar"
+      ],
+      [
+        "ws.xsoh.taqwemee",
+        "calendar"
+      ],
+      [
+        "com.tech4stead.bdcalendar",
+        "calendar"
+      ],
+      [
+        "com.bengalicalendar",
+        "calendar"
+      ],
+      [
+        "com.abtechdatavision.businesscalendar",
+        "calendar"
+      ],
+      [
+        "com.luni.android.freedrama.app",
+        "short-drama"
+      ],
+      [
+        "io.apex.apps.studio.arrow.out.tap.escape.puzzle",
+        "arrow"
+      ],
+      [
+        "id.wilik.android.arrowsout",
+        "arrow"
+      ],
+      [
+        "com.arrowout.tap.escape.puzzle",
+        "arrow"
+      ],
+      [
+        "arrow.puzzle.arrows.out",
         "arrow"
       ]
     ],
     "stop": null,
     "cut": "lists",
-    "ms": 539613,
-    "req": 629,
+    "ms": 532188,
+    "req": 612,
     "slots": {
       "groups": [
-        5,
-        0
+        0,
+        6
       ],
       "done": [
-        5
+        0
       ],
-      "searches": 170,
-      "asked": 150
+      "searches": 150,
+      "asked": 130
     }
   },
   "searchCut": [
@@ -351,15 +368,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798111698830,
-    "apps": 2123,
-    "due": 2090,
-    "later": 33,
-    "ok": 2076,
-    "fail": 14,
+    "at": 1798132524048,
+    "apps": 2149,
+    "due": 1270,
+    "later": 879,
+    "ok": 1255,
+    "fail": 15,
     "stop": null,
     "missing": 6,
     "pauses": 0,
-    "series": 267
+    "series": 934
   }
 }
