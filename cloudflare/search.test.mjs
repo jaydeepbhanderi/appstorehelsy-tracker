@@ -12,8 +12,8 @@ const HOUR = 36e5;
 const b64 = (x) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
 const ours = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
 const jwk = { ...(await crypto.subtle.exportKey('jwk', ours.publicKey)), kid: 'k1' };
-async function token(now) {
-  const p = `${b64({ alg: 'RS256', kid: 'k1' })}.${b64({ iss: 'https://team.example', aud: ['panel-app'], email: 'friend@example.com', nbf: now / 1000 - 60, exp: now / 1000 + 9e6 })}`;
+async function token(now, email = 'friend@example.com') {
+  const p = `${b64({ alg: 'RS256', kid: 'k1' })}.${b64({ iss: 'https://team.example', aud: ['panel-app'], email, nbf: now / 1000 - 60, exp: now / 1000 + 9e6 })}`;
   return `${p}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', ours.privateKey, Buffer.from(p))).toString('base64url')}`;
 }
 const TABLES = /SEARCH_TABLES = """([^]*?)"""/.exec(fs.readFileSync(new URL('deploy.py', import.meta.url), 'utf8'))[1]; // the real ones
@@ -118,7 +118,11 @@ const setup = (o) => {
       Date.now = real;
     }
   };
-  const timer = async () => worker.scheduled({}, env, {}, t);
+  const timer = async () => {
+    const later = [];
+    await worker.scheduled({}, env, { waitUntil: (p) => later.push(p) }, t);
+    await Promise.all(later);
+  };
   const q = (sql, ...a) => env.DB.db.prepare(sql).all(...a);
   return { w, env, get, clock, timer, q, now: () => t };
 };
@@ -514,4 +518,59 @@ test('once a day a small search of its own says whether Google Play answers this
   clock(23);
   await timer();
   assert.match(last().err, /google HTTP 403/);
+});
+
+test("the button for an app's Google ads (read.mjs): the owner alone, only from the panel's page", need, async () => {
+  const { env, q, now, clock, timer } = setup();
+  const ask = async (path, { email = 'owner@example.com', body, method = body ? 'POST' : 'GET', ...h } = {}) => {
+    const headers = { 'sec-fetch-site': 'same-origin', ...(method === 'POST' ? { origin: 'https://panel.example' } : {}), ...(email ? { 'cf-access-jwt-assertion': await token(now(), email) } : {}), ...h };
+    const real = Date.now;
+    Date.now = now;
+    try {
+      const r = await worker.fetch(new Request('https://panel.example' + path, { method, headers, body: body && (typeof body === 'string' ? body : JSON.stringify(body)) }), env, { waitUntil() {} });
+      const x = await r.json();
+      return [r.status, x.error || x.st, x];
+    } finally {
+      Date.now = real;
+    }
+  };
+  const go = { body: { id: 'com.sample.app' } };
+  const see = '/search/read.json?id=com.sample.app';
+  // nobody is the owner as long as none is set
+  assert.deepEqual((await ask(see, { email: '' })).slice(0, 2), [403, 'login']);
+  assert.deepEqual((await ask(see)).slice(0, 2), [403, 'owner']);
+  env.OWNER = 'Owner@example.com ';
+  for (const [path, o] of [[see, {}], ['/search/read', go]]) {
+    assert.deepEqual((await ask(path, { ...o, email: 'friend@example.com' })).slice(0, 2), [403, 'owner']);
+    assert.deepEqual((await ask(path, { ...o, email: '' })).slice(0, 2), [403, 'login']);
+    assert.deepEqual((await ask(path, { ...o, 'sec-fetch-site': 'cross-site' })).slice(0, 2), [403, 'other']);
+  }
+  for (const origin of ['https://evil.example', '']) assert.deepEqual((await ask('/search/read', { ...go, origin })).slice(0, 2), [403, 'other']);
+  assert.deepEqual((await ask('/search/read')).slice(0, 2), [405, 'method']);
+  assert.deepEqual((await ask('/search/read.json', go)).slice(0, 2), [405, 'method']);
+  assert.deepEqual((await ask('/search/read.json?id=no')).slice(0, 2), [400, 'id']);
+  for (const body of ['no JSON', '[]', { id: 7 }, { id: 'a b.c' }, { id: "com.x'y.z" }]) assert.deepEqual((await ask('/search/read', { body })).slice(0, 2), [400, 'id'], JSON.stringify(body));
+  // no tool: no button
+  assert.deepEqual(await ask(see), [200, '', { id: 'com.sample.app', st: '' }]);
+  assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [404, 'none']);
+  // an app that nobody opened there; then one that somebody did
+  const L = [{ id: 'AR0000001', l: 'Sample Works Limited', c: 'IN', k: 1, ok: 1, co: 'Sample group', m: 9 }];
+  env.COMPANIES = { prepare: (sql) => { assert.match(sql, /^SELECT /); return { all: async () => ({ results: L }) }; } };
+  assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [404, 'none']);
+  env.DB.db.prepare("INSERT INTO ads VALUES ('com.sample.app', 1, 9e15, 1, '', '', ?)").run(JSON.stringify({ id: 'com.sample.app', g: { in: 0, n: 0 }, p: { t: 'Sample', dev: 'Sample dev', legal: 'SAMPLE WORKS LTD' }, w: null }));
+  const [status, st, x] = await ask('/search/read', go);
+  assert.deepEqual([status, st, x.out, x.co, x.ok, x.names], [200, 'done', 'known', 'Sample group', 1, ['SAMPLE WORKS LTD', 'Sample dev']]);
+  assert.deepEqual((await ask(see))[2], x);
+  // the tool does not answer: it waits, and can be stopped
+  env.COMPANIES = { prepare: () => { throw new Error('D1_ERROR'); } };
+  assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [200, 'wait']);
+  const [, , y] = await ask('/search/read', { body: { id: 'com.sample.app', stop: 1 } });
+  assert.deepEqual([y.st, y.out], ['done', 'stop']);
+  // what is over goes after 60 days
+  clock(24 * 59);
+  await timer();
+  assert.equal(q('SELECT COUNT(*) AS n FROM reads')[0].n, 1);
+  clock(24 * 2);
+  await timer();
+  assert.equal(q('SELECT COUNT(*) AS n FROM reads')[0].n, 0);
 });

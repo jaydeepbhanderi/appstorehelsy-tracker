@@ -8,7 +8,9 @@
 //      how the company was found when it is not (see byName), n: ads, r: running, m: new in 30 days, f, z: first and last day
 //      shown (s), k: { v, i, t }: how many videos, pictures, texts, adv: [advertiser accounts], mo: [[month, new ads]], v:
 //      [videos], i: [pictures], t: [texts], pl: [[place, ads]], lg: [[language, ads]], ms: [[line, ads]], cc: [[country, ads]],
-//      ccn: ads whose countries are known }. null = there is no such tool.
+//      ccn: ads whose countries are known }. null = there is no such tool. Of a company that is not in the list: read once for the
+//      owner (read.mjs), with once: ms when, part: 1 = it is still being read, and sn, su, sp, cut: see keep() there (missing when it was
+//      another app of this company that the owner asked for)
 //   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website }
 //   w  who earns with its ads, from app-ads.txt on the developer's website (a file made for machines: IAB Tech Lab): { L: the AdMob
 //      accounts that it names as the developer's own, each { pub: number, name, dom: its holder and website in Google's public list
@@ -19,6 +21,7 @@
 //      only ads of exactly this app
 //   e  { l: its "Events & offers" on Google Play now }
 //   no: [parts that did not answer this time: an older one stands in for them, or null]
+import { TEMP } from './logins.mjs';
 import { ADDRESS, DAY, FIELDS, accountOf, behindOf, detailsCall, detailsOf, devCountryOf, eventsCall, eventsOf } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
@@ -31,8 +34,8 @@ const EACH = 4; // apps a run of the timer reads again
 const PER_HOUR = 150; // readings an hour at most, all people together
 const NEVER = 9e15;
 
-const text = (s, max) => String(typeof s === 'string' ? s : '').replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, max);
-const fail = (code, why) => Object.assign(new Error(why || code), { code });
+export const text = (s, max) => String(typeof s === 'string' ? s : '').replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, max);
+export const fail = (code, why) => Object.assign(new Error(why || code), { code });
 
 // ---- Names of companies
 
@@ -45,6 +48,8 @@ export const nameKey = (s) => {
   const k = core(s).replace(/ /g, '');
   return k.length >= 5 ? k : '';
 };
+// The same company by these names (a short one only when it is written the same)
+export const sameName = (a, b) => (!!nameKey(a) && nameKey(a) === nameKey(b)) || (!!bare(a) && bare(a) === bare(b));
 
 // ---- The language of an ad's text: by its letters, else by the small words that only some of these languages have, else by the word
 // on its button. '' = not clear.
@@ -107,11 +112,13 @@ const PIC = `CASE WHEN ${SIM} THEN CASE WHEN instr(a.image_url, '?') THEN substr
 // where it is shown: a video (in YouTube's videos and in other apps), YouTube Shorts, YouTube's start page, Google Discover, a picture (on
 // websites and in other apps), a text ad (Google Search and Google Play), or Google's own name of another place
 const PLACE = `CASE WHEN a.layout IN ('uac_youtube_video_v2', 'youtube_player_media_mobile', 'youtube_video') THEN 'video' WHEN a.layout = 'youtube_vertical_player_media_mobile' THEN 'shorts' WHEN a.layout = 'youtube_home' THEN 'home' WHEN a.layout <> '' THEN a.layout WHEN a.yt_id <> '' THEN 'video' WHEN ${SIM} THEN 'picture' WHEN a.headline <> '' THEN 'text' ELSE '' END`;
+// (read.mjs gives a company an entry there for a short time: it is none of the list)
+const ENTRY = `o.name LIKE '${TEMP}%'`;
 export const SQL = {
   // (as the tool itself shows its apps: not those of accounts the owner left out, or did not confirm and that only an ad led to)
-  app: "SELECT p.company_id AS k, o.name AS co FROM apps p JOIN companies o ON o.id = p.company_id LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE p.pkg = ?1 AND (a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads'))",
+  app: `SELECT p.company_id AS k, o.name AS co FROM apps p JOIN companies o ON o.id = p.company_id LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE p.pkg = ?1 AND NOT ${ENTRY} AND (a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads'))`,
   sum: `${M} SELECT COUNT(*) AS n, SUM(o) AS r, SUM(f >= ?2 - 2592000) AS m, MIN(f) AS f, MAX(z) AS z, (SELECT COUNT(DISTINCT a.yt_id) ${A} WHERE a.yt_id <> '') AS kv, (SELECT COUNT(DISTINCT ${PIC}) ${A} WHERE ${SIM}) AS ki, (SELECT COUNT(*) FROM (SELECT 1 ${A} WHERE a.headline <> '' AND ifnull(a.layout, '') = '' AND NOT ifnull(${SIM}, 0) GROUP BY a.headline, a.description)) AS kt, (SELECT COUNT(*) FROM m AS q WHERE EXISTS (SELECT 1 FROM creative_regions r WHERE r.cr_id = q.cr)) AS ccn FROM m`,
-  adv: `${M} SELECT m.ar AS id, v.legal_name AS n, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, MAX(v.last_scan_at) AS t, COUNT(*) AS ads, SUM(m.o) AS r, MIN(m.f) AS f, MAX(m.z) AS z FROM m LEFT JOIN advertisers v ON v.ar_id = m.ar LEFT JOIN companies o ON o.id = v.company_id GROUP BY m.ar ORDER BY ads DESC, id LIMIT 30`,
+  adv: `${M} SELECT m.ar AS id, v.legal_name AS n, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, ifnull(${ENTRY}, 0) AS tmp, MAX(v.last_scan_at) AS t, COUNT(*) AS ads, SUM(m.o) AS r, MIN(m.f) AS f, MAX(m.z) AS z FROM m LEFT JOIN advertisers v ON v.ar_id = m.ar LEFT JOIN companies o ON o.id = v.company_id GROUP BY m.ar ORDER BY ads DESC, id LIMIT 30`,
   mon: `${M} SELECT strftime('%Y-%m', f, 'unixepoch') AS m, COUNT(*) AS n FROM m WHERE f > 0 GROUP BY 1 ORDER BY 1 DESC LIMIT 60`,
   vid: `${M} SELECT a.yt_id AS y, ${COUNTS} ${A} WHERE a.yt_id <> '' GROUP BY a.yt_id ORDER BY n DESC, z DESC, y LIMIT 150`,
   // the text shown with a video: the one that most of its ads have
@@ -133,7 +140,7 @@ const line = (s, max) => text(String(s ?? '').replace(/(?:\s*!@~)+\s*/g, ' – '
 export function googleAds(R, now) {
   const s = R.sum[0] || {};
   const count = (x) => ({ n: x.n, r: x.r || 0, f: x.f || null, z: x.z || null, x: adOf(x.x) });
-  const adv = R.adv.filter((x) => AR.test(x.id || '')).map((x) => ({ id: x.id, n: text(x.n, 120), c: /^[A-Z]{2}$/i.test(x.c || '') ? x.c.toLowerCase() : '', ...(x.co && x.ok === 1 ? { co: text(x.co, 60) } : {}), k: x.ads, r: x.r || 0, f: x.f || null, z: x.z || null }));
+  const adv = R.adv.filter((x) => AR.test(x.id || '')).map((x) => ({ id: x.id, n: text(x.n, 120), c: /^[A-Z]{2}$/i.test(x.c || '') ? x.c.toLowerCase() : '', ...(x.co && x.ok === 1 && !x.tmp ? { co: text(x.co, 60) } : {}), k: x.ads, r: x.r || 0, f: x.f || null, z: x.z || null }));
   // which text stands with a picture, and the ads that are nothing but text
   const with_ = new Map();
   const texts = [];
@@ -147,10 +154,12 @@ export function googleAds(R, now) {
     } else if (h && !x.l) texts.push({ ...count(x), h, d, l: l === '-' ? '' : l });
   }
   const say = new Map(R.say.map((x) => [x.y, { d: line(x.d, 300), c: line(x.c, 40) }]));
-  const co = [...new Set((R.app.length ? R.app : R.adv.filter((x) => x.ok === 1)).map((x) => text(x.co, 60)).filter(Boolean))];
+  const co = [...new Set((R.app.length ? R.app : R.adv.filter((x) => x.ok === 1 && !x.tmp)).map((x) => text(x.co, 60)).filter(Boolean))];
+  const once = !R.app.length && R.adv.length > 0 && R.adv.every((x) => x.tmp);
   return {
     at: Math.max(0, ...R.adv.map((x) => x.t || 0)) * 1000 || now,
-    in: R.app.length || s.n ? 1 : 0,
+    ...(once ? { once: now, part: 1 } : {}),
+    in: !once && (R.app.length || s.n) ? 1 : 0,
     co,
     ks: [...new Set(R.app.map((x) => x.k))],
     n: s.n || 0,
@@ -171,7 +180,7 @@ export function googleAds(R, now) {
     ccn: s.ccn || 0,
   };
 }
-async function googleOf(env, id, now) {
+export async function googleOf(env, id, now) {
   if (!env.COMPANIES) return null;
   const keys = Object.keys(SQL);
   const got = await env.COMPANIES.batch(keys.map((k) => env.COMPANIES.prepare(SQL[k]).bind(...(k === 'app' ? [id] : [id, Math.floor(now / 1000)]))));
@@ -184,10 +193,10 @@ async function googleOf(env, id, now) {
 // several accounts in its app-ads.txt (file). And that company's advertiser accounts at Google, or one with exactly such a name.
 // -> the number of the AdMob account that told it
 const SURE = ['dev', 'legal', 'seller'];
-const NAMES = [
-  'SELECT a.company_id AS k, o.name AS co, a.name AS n, a.dev_legal AS l FROM accounts a JOIN companies o ON o.id = a.company_id WHERE a.approved = 1',
-  'SELECT l.company_id AS k, o.name AS co, l.name AS l FROM legal_names l JOIN companies o ON o.id = l.company_id',
-  'SELECT v.ar_id AS id, v.legal_name AS l, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, v.ads_max AS m FROM advertisers v LEFT JOIN companies o ON o.id = v.company_id',
+export const NAMES = [
+  `SELECT a.company_id AS k, o.name AS co, a.name AS n, a.dev_legal AS l FROM accounts a JOIN companies o ON o.id = a.company_id WHERE a.approved = 1 AND NOT ${ENTRY}`,
+  `SELECT l.company_id AS k, o.name AS co, l.name AS l FROM legal_names l JOIN companies o ON o.id = l.company_id WHERE NOT ${ENTRY}`,
+  `SELECT v.ar_id AS id, v.legal_name AS l, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, v.ads_max AS m FROM advertisers v LEFT JOIN companies o ON o.id = v.company_id WHERE o.name IS NULL OR NOT ${ENTRY}`,
 ];
 async function byName(env, id, g, p, w) {
   const [accounts, legal, adv] = (await env.COMPANIES.batch(NAMES.map((q) => env.COMPANIES.prepare(q)))).map((x) => x.results);
@@ -419,16 +428,20 @@ async function read(env, id, old, now, ask) {
     if (!ask) throw fail('busy');
     return f();
   };
-  const [g, p1, e] = await Promise.all([part('g', () => googleOf(env, id, now)), part('p', () => google(() => playOf(ask, id, now))), part('e', () => google(() => eventsNow(ask, id, now)))]);
+  let [g, p1, e] = await Promise.all([part('g', () => googleOf(env, id, now)), part('p', () => google(() => playOf(ask, id, now))), part('e', () => google(() => eventsNow(ask, id, now)))]);
   const p = p1 || old?.p || null; // (not on Google Play any more: as it was)
+  // (what was read once for the owner stays until the tool itself has ads of the app, or its company)
+  const had = old?.g?.once ? old.g : null;
+  if (had && g && (g.once || (had.n && !g.n))) g = had;
   if (!old && !p && !g?.in) throw fail(no.includes('p') ? (ask ? 'google' : 'busy') : 'none');
   const names = [...(g?.adv || []).filter((x) => x.k).sort((x, y) => y.r - x.r).slice(0, 2).map((x) => x.n), p?.legal, p?.dev].filter(Boolean);
   const [f, s] = await Promise.all([part('w', () => (p?.web ? accountsOf(p.web, old?.w, now) : null)), part('s', () => snapOf(id, names, String(p?.t || '').split(/ [-–—|] |[:™®]/)[0], old?.s, now))]);
   const own = (pub) => f && ownOf(f, [p?.legal, p?.dev, ...(g?.adv || []).map((x) => x.n), ...(g?.co || [])], pub);
   let w = own();
-  if (g && !g.n && !no.includes('g')) {
+  if (g && !g.n && !g.once && !no.includes('g')) {
     const pub = await byName(env, id, g, p, w).catch((x) => console.error(`ads: names: ${x.message}`));
     if (!w?.pub) w = own(pub);
+    if (had && !g.in && !g.co.length) g = had;
   }
   if (g) delete g.ks;
   return { id, at: now, g, p, w, s, e, no };

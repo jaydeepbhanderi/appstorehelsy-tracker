@@ -132,7 +132,7 @@ const num = (n, max) => (Number.isInteger(n) && n > 0 ? Math.min(n, max) : 0);
 const is = (re, s) => typeof s === 'string' && re.test(s);
 
 // What the page sent, or null. Only the panel's own page may send something here (see fetch).
-async function sent(request) {
+export async function sent(request) {
   try {
     const s = +request.headers.get('content-length') > 3e4 ? '' : await request.text();
     return s.length <= 3e4 ? JSON.parse(s) : null;
@@ -220,8 +220,10 @@ async function answerAsk(x, env, now = Date.now()) {
 // The answer is kept here and made again when it is over an hour old (by the timer, or for the person who asks). When the
 // tool does not answer, the last one stays.
 const FRESH = 36e5;
+// (the names of the entries that read.mjs gives a company there for a short time begin with this: none of the list)
+export const TEMP = 'PlayStoreSPY (temporary)';
 const COMPANY_SQL = [
-  'SELECT id AS c, name AS n FROM companies',
+  `SELECT id AS c, name AS n FROM companies WHERE name NOT LIKE '${TEMP}%'`,
   'SELECT company_id AS c, name AS k FROM accounts WHERE approved = 1',
   "SELECT p.company_id AS c, p.pkg AS k, p.account_name AS d FROM apps p LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads')",
 ];

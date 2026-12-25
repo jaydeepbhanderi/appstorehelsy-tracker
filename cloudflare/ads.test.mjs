@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { SQL, ads, again, googleAds, langOf, nameKey, pubsOf, sellerOf, snapAd } from './ads.mjs';
+import { TEMP } from './logins.mjs';
 import worker from './search.mjs';
 import { DAY, playPost } from '../scripts/play.mjs';
 
@@ -311,6 +312,37 @@ test('an app that is not in the list: its company by the names behind it, or by 
   assert.deepEqual(await g('app.legal', NOW + 2 * DAY), [undefined, [], []]);
   assert.deepEqual(await g('app.site', NOW + 2 * DAY), [undefined, [], []]);
   assert.equal(await timer(NOW + 2 * DAY), 4);
+});
+
+test("read once for the owner (read.mjs): no company of the list; it stays until the tool itself has the app's ads", need, async () => {
+  const { env, open, timer } = setup({ play: { [ID]: { ...ONE[ID], legal: 'Newcomer Games Limited', web: '' }, 'com.new.other': { t: 'Other', dev: 'Newcomer Games', legal: 'NEWCOMER GAMES LTD', web: '' } } });
+  const t = env.COMPANIES;
+  const run = (sql, ...a) => t.db.prepare(sql).run(...a);
+  // the entry that it makes there, with an ad of the app
+  run(`INSERT INTO companies VALUES (9, '${TEMP} – Newcomer Games Limited')`);
+  run("INSERT INTO legal_names VALUES (9, 'Newcomer Games Limited')");
+  run("INSERT INTO advertisers VALUES ('AR0000099', 9, 'Newcomer Games Limited', 'HK', 5, 9, 1, NULL)");
+  run("INSERT INTO apps VALUES (9, ?, NULL, 'Photos', 0)", ID);
+  t.ad(ID, 'CR0000099', 'AR0000099', 10, 0, [{ y: 'ccccccccccc' }], [2356]);
+  const v = await open(ID, NOW);
+  assert.deepEqual([v.g.in, v.g.co, v.g.n, v.g.once, v.g.part, v.g.by, v.g.adv], [0, [], 1, NOW, 1, undefined, [{ id: 'AR0000099', n: 'Newcomer Games Limited', c: 'hk', k: 1, r: 1, f: v.g.f, z: v.g.z }]]);
+  // another app of this company: the entry tells no company, for its ads were not looked for
+  const o = await open('com.new.other', NOW);
+  assert.deepEqual([o.g.in, o.g.co, o.g.n, o.g.once, o.g.by, o.g.adv], [0, [], 0, undefined, undefined, []]);
+  // read.mjs has ended: the entry is gone there, and the ads stay here, on every later day
+  const g = { ...v.g, sn: 60, su: 0, sp: 0 };
+  delete g.part;
+  env.DB.db.prepare("UPDATE ads SET v = json_set(v, '$.g', json(?)) WHERE id = ?").run(JSON.stringify(g), ID);
+  for (const x of ['companies WHERE id = 9', 'legal_names WHERE company_id = 9', 'advertisers WHERE company_id = 9', 'apps WHERE company_id = 9', "creatives WHERE ar_id = 'AR0000099'", "creative_packages WHERE cr_id = 'CR0000099'", "creative_assets WHERE cr_id = 'CR0000099'", "creative_regions WHERE cr_id = 'CR0000099'"]) run(`DELETE FROM ${x}`);
+  assert.equal(await timer(NOW + DAY), 2);
+  const b = await open(ID, NOW + DAY);
+  assert.deepEqual([b.at, b.g], [NOW + DAY, g]);
+  // the owner adds the company to the list: its own numbers from then on
+  run("INSERT INTO companies VALUES (5, 'Newcomer')");
+  run("INSERT INTO advertisers VALUES ('AR0000099', 5, 'Newcomer Games Limited', 'HK', 5, 9, 1, ?)", NOW / S);
+  t.ad(ID, 'CR0000098', 'AR0000099', 10, 0, [{ y: 'ccccccccccc' }], [2356]);
+  const c = await open(ID, NOW + DAY + HOUR, true);
+  assert.deepEqual([c.g.in, c.g.co, c.g.n, c.g.once, c.g.sn, c.g.adv[0].co], [1, ['Newcomer'], 1, undefined, undefined, 'Newcomer']);
 });
 
 test("app-ads.txt with several accounts: which one is the developer's is told by its holder, never by its place", need, async () => {

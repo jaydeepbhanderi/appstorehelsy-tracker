@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Puts one of the panel's Cloudflare programs into the account. Safe to run again.
 
-  CF_EMAIL=... CF_KEY=... OWNER=<email that sees the lists> python3 -I cloudflare/deploy.py logins
-  CF_EMAIL=... CF_KEY=...                                    python3 -I cloudflare/deploy.py search
+  CF_EMAIL=... CF_KEY=... python3 -I cloudflare/deploy.py logins
+  CF_EMAIL=... CF_KEY=... python3 -I cloudflare/deploy.py search
 
 logins  the owner's "Logins" and "Activity" lists, the topic requests and the companies' names (cloudflare/logins.mjs), at
         /logins* of the panel
-search  the panel's Search and the account pages (cloudflare/search.mjs) and the apps' marketing sources (cloudflare/ads.mjs),
-        at /search* of the panel
+search  the panel's Search and the account pages (cloudflare/search.mjs) and the apps' marketing sources (cloudflare/ads.mjs, with
+        the owner's button in cloudflare/read.mjs), at /search* of the panel
 
-COMPANIES_DB=<name of a D1 database>, for both: the tables of the owner's own tool with the list of companies and their ads (only
-read). Needed the first time only: later without it, what is there stays.
+For both, needed the first time only (later without them, what is there stays):
+OWNER=<email>  who sees the lists and has the button
+COMPANIES_DB=<name of a D1 database>  the tables of the owner's own tool with the list of companies and their ads: only read,
+        except for what the button puts there for a short time and takes away again. May be missing.
 
 It reads the program's files from the folder above its own. Makes, when they are not there: the program's tables (a D1
 database with the program's name), the program (a Worker), its timer and its address; for logins also a key that can only
@@ -44,11 +46,12 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT RO
 CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, t INTEGER NOT NULL, site TEXT NOT NULL, co TEXT NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ads_due ON ads (due);
 CREATE INDEX IF NOT EXISTS ads_t ON ads (t);
-CREATE INDEX IF NOT EXISTS ads_site ON ads (site);"""
+CREATE INDEX IF NOT EXISTS ads_site ON ads (site);
+CREATE TABLE IF NOT EXISTS reads (id TEXT PRIMARY KEY, at INTEGER NOT NULL, t INTEGER NOT NULL, st TEXT NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;"""
 # files: the first one is the program, the others are the modules it uses (their names in the account: the same paths)
 PROGRAMS = {
     'logins': {'files': ['cloudflare/logins.mjs'], 'tables': TABLES, 'cron': '11,41 * * * *', 'path': '/logins*'},
-    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/ads.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
+    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/ads.mjs', 'cloudflare/read.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
 }
 
 
@@ -110,17 +113,22 @@ bindings = [
     {'type': 'plain_text', 'name': 'HOST', 'text': HOST},
 ]
 script = acc + '/workers/scripts/' + NAME
+had = {b.get('name'): b for b in (cf('GET', script + '/settings', missing_ok=True) or {}).get('bindings') or []}
+owner = os.environ.get('OWNER') or had.get('OWNER', {}).get('text')
+if not owner:
+    sys.exit('OWNER is needed the first time: the program stays as it was')
+bindings.append({'type': 'plain_text', 'name': 'OWNER', 'text': owner})
 tool = os.environ.get('COMPANIES_DB')
 if tool:
     ids = [d['uuid'] for d in cf('GET', acc + '/d1/database?name=' + tool) if d['name'] == tool]
     if not ids:
         sys.exit('no D1 database with the name of COMPANIES_DB: the program stays as it was')
 else:
-    ids = [b.get('id') or b.get('database_id') for b in (cf('GET', script + '/settings', missing_ok=True) or {}).get('bindings') or [] if b.get('name') == 'COMPANIES']
+    ids = [b.get('id') or b.get('database_id') for n, b in had.items() if n == 'COMPANIES']
 bindings += [{'type': 'd1', 'name': 'COMPANIES', 'id': i} for i in ids]
 print('list of companies: ' + ('yes' if ids else 'none'))
 if which == 'logins':
-    bindings += [{'type': 'plain_text', 'name': 'OWNER', 'text': os.environ['OWNER']}, {'type': 'plain_text', 'name': 'ACCOUNT', 'text': zone['account']['id']}]
+    bindings.append({'type': 'plain_text', 'name': 'ACCOUNT', 'text': zone['account']['id']})
     if not any(s.get('name') == 'TOKEN' for s in cf('GET', script + '/secrets', missing_ok=True) or []):
         group = [g['id'] for g in cf('GET', '/user/tokens/permission_groups') if g['name'] == 'Access: Audit Logs Read']
         key = cf('POST', '/user/tokens', {'name': KEY_NAME, 'policies': [{'effect': 'allow', 'resources': {'com.cloudflare.api.account.' + zone['account']['id']: '*'}, 'permission_groups': [{'id': group[0]}]}]})

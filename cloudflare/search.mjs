@@ -16,6 +16,7 @@
 //                         left Google Play the last one read, with at: ms when; null: none was read) }
 //   GET /search/ads.json?id=<app id>[&new=1]   where and how the app is advertised (ads.mjs): read when somebody opens it, for
 //                         that app alone; new = read again now
+//   POST /search/read, GET /search/read.json   the owner alone: the button "Get its Google ads" and how far it is (read.mjs)
 //   Errors: { error: a word of ERR }, with its status.
 //
 // Nothing here says who searched for what: the lists are kept under their words alone, and the program's log has no words.
@@ -30,7 +31,7 @@
 // once a month). An app no list has shown for FOLLOW days is counted once a month only. To know all apps of the developers that
 // matter here, the timer reads the accounts of all apps in the panel's topics (TOPICS) by itself, each one once a week.
 //
-// Set when it is deployed (deploy.py): TEAM, AUD, HOST (see logins.mjs), COMPANIES (ads.mjs; may be missing) and DB, the tables:
+// Set when it is deployed (deploy.py): TEAM, AUD, HOST, OWNER (see logins.mjs), COMPANIES (ads.mjs; may be missing) and DB, the tables:
 //   lists { k: "q|<cc|ww>|<words>", "d|<account>" or "i|<app id>", t: ms when Google was asked, v: JSON }
 //   apps  { id, seen: ms when a list last had it, due: ms of its next count, v: JSON, details + history (play.mjs addCount) +
 //         acc: its account, cc: the country that showed it, and when Google Play does not show it: gone: ms of the first check
@@ -38,8 +39,10 @@
 //   meta  { k, v: JSON }
 //   ads   (ads.mjs) { id, seen: ms when somebody last opened it, due: ms when it is read again, t: ms when it was read, site:
 //         its developer's website, co: JSON, the names of its companies (only when they are sure), v: JSON, the answer }
+//   reads (read.mjs)
 import { ads, again } from './ads.mjs';
-import { signedIn } from './logins.mjs';
+import { sent, signedIn } from './logins.mjs';
+import { start, step, stop, timer, view } from './read.mjs';
 import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
@@ -58,7 +61,7 @@ const PAUSE = 5 * 60e3; // after Google asked to slow down
 const WORLD = ['us', 'in', 'br', 'id'];
 // the panel's countries (config.json "countries", CN on the page)
 export const COUNTRIES = ['us', 'in', 'br', 'id', 'de', 'gb', 'mx', 'tr', 'vn', 'ph', 'jp', 'eg', 'pk', 'bd', 'ng', 'sa', 'ru', 'fr', 'it', 'es', 'th', 'kr'];
-const ERR = { words: 400, id: 400, country: 400, login: 403, other: 403, none: 404, path: 404, method: 405, many: 429, google: 502, busy: 503 };
+const ERR = { words: 400, id: 400, country: 400, login: 403, other: 403, owner: 403, none: 404, path: 404, method: 405, many: 429, google: 502, busy: 503 };
 
 const answer = (o, status = 200) =>
   new Response(JSON.stringify(o), {
@@ -367,14 +370,25 @@ async function accountById(env, id, now) {
 
 async function get(request, env, ctx, now) {
   const u = new URL(request.url);
-  const what = /^\/search\/(q|dev|app|ads)\.json$/.exec(u.pathname)?.[1];
+  const press = u.pathname === '/search/read';
+  const what = press || /^\/search\/(q|dev|app|ads|read)\.json$/.exec(u.pathname)?.[1];
   if (!what) throw fail('path');
-  if (request.method !== 'GET') throw fail('method');
+  if (request.method !== (press ? 'POST' : 'GET')) throw fail('method');
   // (another site could make a signed-in browser ask here)
   const from = request.headers.get('sec-fetch-site');
   if (from && from !== 'same-origin') throw fail('other');
-  if (!(await signedIn(request, env, now))) throw fail('login');
+  const email = await signedIn(request, env, now);
+  if (!email) throw fail('login');
   const p = (k) => u.searchParams.get(k) || '';
+  if (press || what === 'read') {
+    // (it makes the owner's own tool work: nobody else has it)
+    if (email !== String(env.OWNER || '').trim().toLowerCase()) throw fail('owner');
+    if (press && request.headers.get('origin') !== `https://${env.HOST}`) throw fail('other');
+    const x = press ? await sent(request) : { id: p('id') };
+    if (typeof x?.id !== 'string' || !APP.test(x.id)) throw fail('id');
+    await (press ? (x.stop ? stop : start)(env, x.id, now) : step(env, now));
+    return view(env, x.id, now);
+  }
   if (what === 'q') {
     const q = wordsOf(p('q'));
     if (!q) throw fail('words');
@@ -433,6 +447,7 @@ async function clean(env, now) {
     // (the last listing of a removed app stays)
     env.DB.prepare(`DELETE FROM lists WHERE t < ? AND NOT EXISTS (SELECT 1 FROM apps WHERE apps.id = substr(lists.k, 3) AND ${lasting})`).bind(now - KEEP_APP),
     env.DB.prepare(`DELETE FROM apps WHERE id IN (SELECT id FROM apps WHERE NOT (${lasting}) ORDER BY seen LIMIT max(0, (SELECT COUNT(*) FROM apps) - ?))`).bind(MAX_APPS),
+    env.DB.prepare("DELETE FROM reads WHERE st = 'done' AND at < ?").bind(now - KEEP_APP),
   ]);
 }
 // The apps of the panel's topics, read once a day: followed like the apps of a search. Their accounts go to the table meta.
@@ -504,6 +519,8 @@ export default {
     }
   },
   async scheduled(event, env, ctx, now = Date.now()) {
+    // (beside the others: it waits between its steps)
+    ctx.waitUntil(timer(env).catch((e) => console.error(`read: ${e.message}`)));
     await trial(env, now);
     const r = await count(env, now);
     if (r.n || r.err) await meta(env, 'count', { t: now, ...r }).run();

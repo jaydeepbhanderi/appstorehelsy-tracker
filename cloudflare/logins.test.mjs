@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import worker, { addAsk, addUse, companyList, copyLogins, signedIn } from './logins.mjs';
+import worker, { TEMP, addAsk, addUse, companyList, copyLogins, signedIn } from './logins.mjs';
 
 const { DatabaseSync } = (await import('node:sqlite').catch(() => ({}))) ?? {};
 const NOW = Date.now();
@@ -287,9 +287,9 @@ test('companies: for anyone signed in, from the owner\'s tool at most once an ho
   const tool = new DatabaseSync(':memory:');
   tool.exec(`CREATE TABLE companies (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE accounts (company_id INTEGER, name TEXT, approved INTEGER, found_via TEXT, email TEXT);
     CREATE TABLE apps (company_id INTEGER, pkg TEXT, account_name TEXT);
-    INSERT INTO companies VALUES (1, 'Acme'), (2, 'Bold');
+    INSERT INTO companies VALUES (1, 'Acme'), (2, 'Bold'), (3, '${TEMP} – Newcomer Ltd');
     INSERT INTO accounts VALUES (1, 'Acme Studio', 1, 'ads', 'secret@example.com'), (1, 'Waiting Ads', 0, 'ads', ''), (1, 'Waiting Play', 0, 'play', ''), (2, 'Left Out', -1, 'play', ''), (2, 'Bold Apps', 1, 'play', '');
-    INSERT INTO apps VALUES (1, 'a.studio', 'Acme Studio'), (1, 'a.ads', 'Waiting Ads'), (1, 'a.play', 'Waiting Play'), (2, 'b.left', 'Left Out'), (2, 'b.none', 'No Such Account');`);
+    INSERT INTO apps VALUES (3, 'n.app', NULL), (1, 'a.studio', 'Acme Studio'), (1, 'a.ads', 'Waiting Ads'), (1, 'a.play', 'Waiting Play'), (2, 'b.left', 'Left Out'), (2, 'b.none', 'No Such Account');`);
   let asked = 0, down = false;
   env.COMPANIES = {
     prepare: (sql) => { assert.match(sql, /^SELECT /); assert.doesNotMatch(sql, /;|email/); return sql; },
@@ -301,6 +301,7 @@ test('companies: for anyone signed in, from the owner\'s tool at most once an ho
   const [status, x, res] = await get('/logins/companies.json', friend);
   assert.equal(status, 200);
   assert.ok(Math.abs(x.at - Date.now()) < 5000);
+  // (the entry that read.mjs makes for a short time is no company of the list)
   assert.deepEqual([x.c, x.a, x.p], [['Acme', 'Bold'], { 'Acme Studio': 0, 'Bold Apps': 1 }, { 'a.play': 0, 'b.none': 1 }]);
   assert.doesNotMatch(JSON.stringify(x), /secret/);
   assert.match(res.headers.get('cache-control'), /^private, max-age=86400$/);
