@@ -1596,7 +1596,7 @@ test("page: Marketing sources: the owner's button for an app whose company is no
   assert.deepEqual(steps(box(none, far('open', { adv, n: 9, o: 5, u: 0, i: 4 }))).slice(2), [['ok', '100', 'Opening the ads', '5 of 5'], ['no', '0', 'Countries', '4 pictures to look up']]);
   for (const st of ['find', 'list', 'open']) assert.deepEqual(presses(box(none, far(st))), ['stop: Stop']);
   // nothing came for a while: what the owner can do
-  assert.match(says(none, far('list', { quiet: 9 * 6e4 })), /Nothing new for 9 minutes\. Open the Google tab of your competitor panel's helper in Chrome: it reads there\. Stop/);
+  assert.match(says(none, far('list', { quiet: 9 * 6e4 })), /Nothing new for 9 minutes\. See the top right of your competitor panel: if its helper is stopped, click there to start it; if it is resting, just wait\. Stop/);
   assert.doesNotMatch(says(none, far('open', { quiet: 9 * 6e4 })), /Nothing new/);
   assert.match(says(none, far('open', { quiet: 16 * 6e4 })), /Nothing new for 16 minutes\. It goes on by itself\./);
   assert.match(says(none, far('open', { er: 1 })), /Your competitor panel does not answer\. It is tried again by itself\./);

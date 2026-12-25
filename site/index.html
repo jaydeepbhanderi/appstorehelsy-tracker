@@ -2224,7 +2224,7 @@ const RDO={
  none:j=>`Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}. Its ads may run under the name of another company.`,
  known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}`,
  stop:j=>j.a?'The last reading was stopped early, so the older one stays.':'Stopped before an ad for this app was found.',
- late:()=>"Nothing came for two days, so it ended. Is the Google tab of your competitor panel's helper open in Chrome?",
+ late:()=>"Nothing came for two days, so it ended. Is your competitor panel's helper on? The top right of that panel tells.",
  fail:()=>"Google's ad library did not answer.",
 };
 function rdBox(J,W){
@@ -2240,7 +2240,7 @@ function rdBox(J,W){
   const st=(i,t,s,p,ok)=>`<li${ok?' class="ok"':i>at?' class="no"':''}><i style="--p:${ok?100:p}%"></i><b>${t}</b><span>${s}</span></li>`;
   const pc=(x,y)=>y?Math.min(100,Math.max(4,Math.round(x/y*100))):4;
   return box(`<b>Getting the Google ads of ${rdQ(j.adv[0]?.n||j.names[0]||'')}</b>`,[j.a?`${adPl(j.a,'ad')} for this app so far.`:"Small companies take about 5 minutes, large ones up to half an hour.",
-    late?`!Nothing new for ${Math.round(j.quiet/6e4)} minutes. ${at<2?"Open the Google tab of your competitor panel's helper in Chrome: it reads there.":'It goes on by itself.'}`:"Keep the Google tab of your competitor panel's helper open in Chrome. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
+    late?`!Nothing new for ${Math.round(j.quiet/6e4)} minutes. ${at<2?'See the top right of your competitor panel: if its helper is stopped, click there to start it; if it is resting, just wait.':'It goes on by itself.'}`:"Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
    `<ol class="rds">${[
     st(0,'Advertiser',at?`${esc(j.adv[0]?.n||'')}${DCO(j.adv[0]?.c)?`, ${esc(adC(j.adv[0].c))}`:''}${j.adv.length>1?` + ${j.adv.length-1}`:''}`:`Searching ${rdQ(j.names[j.k]||'')}`,40,at>0),
     st(1,'List of its ads',at<1?'':`${fmt(j.n)}${at>1?'':' so far'}`,pc(j.n,1e3),at>1),
@@ -2250,7 +2250,7 @@ function rdBox(J,W){
  const end=j?.out&&!['ok','zero','kept'].includes(j.out)?own(RDO,j.out)?.(j):'',tidy=j?.st==='tidy';
  // (read, but this page does not have its ads yet: they are on their way)
  const got=!!j?.out&&!end&&!once;
- const s=tidy?['The temporary entry in your competitor panel goes away by itself in a few minutes.']:once?['Not refreshed by itself. Read it again to see what is new, or add the company in your competitor panel to follow it.']:end||got?[]:["Read once through your competitor panel's helper: keep its Google tab open in Chrome. The company does not become a competitor."];
+ const s=tidy?['The temporary entry in your competitor panel goes away by itself in a few minutes.']:once?['Not refreshed by itself. Read it again to see what is new, or add the company in your competitor panel to follow it.']:end||got?[]:["Read once by your competitor panel's helper, which has to be on. The company does not become a competitor."];
  const b=tidy||j?.out==='known'?'':btn('go',once||got?'Read again':end&&j.out!=='stop'?'Try again':'Get its Google ads',once||end||got?'':' pri');
  return box(once||end||(got?'<b>Its Google ads were read.</b>':`<b>No Google ads here yet:</b> ${rdQ(rdNames(J)[0]||'its company')} is not in your competitor panel.`),once&&end?[...s,`!${end}`]:s,b);
 }
