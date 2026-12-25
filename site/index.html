@@ -1035,6 +1035,21 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .msa button{height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--acc);font:inherit;line-height:1.45;white-space:normal}
 .msa button:hover{background:none;text-decoration:underline}
 .msk{margin-top:10px!important}
+/* the owner's button: Google's ads of a company that is not in the competitor panel */
+.rdb{margin-top:12px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.rdb.on{border-color:#93b4f5;background:linear-gradient(180deg,#f5f9ff,#fff)}
+.rdh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.rdh>div{flex:1 1 340px;min-width:0;overflow-wrap:anywhere}
+.rdh b,.rds b{color:var(--ink);font-weight:600}
+.rdb small{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--mut)}
+.rdb small.w{color:#92400e;font-weight:500}
+.rds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;margin:13px 0 2px;padding:0;list-style:none}
+.rds i{display:block;height:4px;margin-bottom:7px;border-radius:2px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p,0%) 100% no-repeat var(--zone2)}
+.rds .ok i{background:#10b981}
+.rds b{display:block;font-size:13px;line-height:1.35}
+.rds span{display:block;font-size:12.5px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
+.rds .no b{color:var(--mut);font-weight:500}
+.rdb .btn[aria-disabled=true]{opacity:.55;cursor:default}
 /* who is behind it */
 .sec .msl{overflow-wrap:anywhere;margin:6px 0 12px;font-size:16px;font-weight:600;line-height:1.45;letter-spacing:-.005em;max-width:none}
 .msw{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:0 26px;margin:0}
@@ -1144,6 +1159,7 @@ h3 .msp{vertical-align:2px;margin-left:4px}
  .dh .msb{height:42px}
  .msh .ic img,.msh .ic .ph{width:46px;height:46px;border-radius:11px}.msh h2{font-size:19px}.msh>div:nth-child(2){flex:1 1 0}
  .msu{flex:1 1 100%;justify-content:space-between;text-align:left}
+ .rds{grid-template-columns:repeat(2,minmax(0,1fr))}.rdh>.btn{height:36px}
  .msg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.msc{padding:10px}.msc .t b{font-size:13.5px}.msc>small{margin-bottom:5px}.msc strong{font-size:17px}
  .msf,.msw{grid-template-columns:minmax(0,1fr)}.sec .msl{font-size:15px}
  .msx{grid-template-columns:92px minmax(0,1fr);max-width:none}.msx .mam{height:163px}
@@ -2011,6 +2027,9 @@ const adBtn=()=>`<p><a class="msb" href="#${esc(RT.t)}/app/${esc(encodeURICompon
 const ADC=new Map();
 const ADF0={id:'',k:'',on:false,s:'n',n:0};
 let ADF={...ADF0},ADL={},AV=null;
+// ADO: when the Google ads of the open page ran: 'now', or 'on <day>' for those that were read once (g.once), two days later
+let ADO='now';
+const adNow=g=>g?.once&&Date.now()-g.once>2*DAY?'on '+adD(g.once/1e3):'now';
 async function adLoad(id,re){
  const c=ADC.get(id)||{};if(c.w)return;
  ADC.set(id,{j:c.j,w:1});
@@ -2056,16 +2075,17 @@ const ADK={v:['Videos','video'],i:['Pictures','picture'],t:['Texts','text'],s:['
 const ADS={n:(x,y)=>y.n-x.n||y.r-x.r,l:(x,y)=>!x.r-!y.r||(x.r?x.f-y.f:(y.z-y.f)-(x.z-x.f)),f:(x,y)=>y.f-x.f||y.n-x.n};
 // ---- What the numbers say, by fixed rules. -> { st: [its state, colour], lead, F: [[icon, name, text]], best: its most used ad }
 function adPlan(J){
- const g=J.g,L=J.s?.ads||[],n=g?.n||0,r=g?.r||0,m=g?.m||0,ev=J.e?.l?.length||0,now=J.at/1e3,F=[],P=adAll(J);
+ const g=J.g,L=J.s?.ads||[],n=g?.n||0,r=g?.r||0,m=g?.m||0,ev=J.e?.l?.length||0,now=J.at/1e3,F=[],P=adAll(J),day=adNow(g),d30=day==='now'?'in the last 30 days':'in the 30 days before';
  let st=null,lead='';
  const best=[...P.v,...P.i].sort((x,y)=>y.r-x.r||y.n-x.n)[0]||[...P.s].sort((x,y)=>y.n-x.n)[0]||null;
  if(n){
   const last=g.mo.at(-1),lm=last?`${MON[last[0].slice(5)-1]} ${last[0].slice(0,4)}`:'';
   if(!r){st=['Stopped',''];lead=`None of its ${fmt(n)} Google ads has been shown since ${adD(g.z)}: it has stopped advertising there.`}
-  else if(now-g.f<45*86400){st=['Just started','on'];lead=`It started on ${adD(g.f)}: ${adPl(n,'Google ad')} so far, ${fmt(r)} running now.`}
-  else if(m){st=['Pushing now','on'];lead=`${adPl(r,'Google ad')} running now, and ${fmt(m)} new ${m===1?'one':'ones'} in the last 30 days: it is pushing.`}
-  else if(r<n*.1){st=['Slowing down','lo'];lead=`Only ${fmt(r)} of its ${fmt(n)} Google ads still ${r===1?'runs':'run'}, and none is new in the last 30 days: it is slowing down.`}
-  else{st=['Keeps going','ac'];lead=`${adPl(r,'Google ad')} running now, but none is new in the last 30 days: it lives on the ads it has.`}
+  else if((g.once?g.once/1e3:now)-g.f<45*86400){st=['Just started','on'];lead=`It started on ${adD(g.f)}: ${adPl(n,'Google ad')} so far, ${fmt(r)} running ${day}.`}
+  else if(m){st=['Pushing now','on'];lead=`${adPl(r,'Google ad')} running ${day}, and ${fmt(m)} new ${m===1?'one':'ones'} ${d30}: it is pushing.`}
+  else if(r<n*.1){st=['Slowing down','lo'];lead=`Only ${fmt(r)} of its ${fmt(n)} Google ads ${day==='now'?r===1?'still runs':'still run':'ran '+day}, and none is new ${d30}: it is slowing down.`}
+  else{st=['Keeps going','ac'];lead=`${adPl(r,'Google ad')} running ${day}, but none is new ${d30}: it lives on the ads it has.`}
+  if(day!=='now'&&r)st=['Read '+day,''];
   const pl=g.pl.filter(([k])=>own(ADP,k)).slice(0,4),cc=g.cc,lg=g.lg.filter(([l])=>l!=='-'),k=g.k;
   F.push(['hub','Channels',`<b>Google</b> ${fmt(r)} of ${adPl(n,'ad')} running${L.length?` · <b>Snapchat</b> ${adPl(L.length,'ad')}`:''}${ev?` · <b>Google Play</b> ${adPl(ev,'event')}`:''}`]);
   F.push(['place','Places',pl.length?pl.map(([k,c],i)=>`${i?ADP[k]:`<b>${ADP[k]}</b>`} ${fmt(c)}`).join(' · '):'—']);
@@ -2102,12 +2122,13 @@ function adWho(J,a){
  return{pay,adv,co,by:g?.by,sure:!!g?.in||co.length>0&&['dev','legal','seller'].includes(g.by),p,w,names:adUniq([...adv.map(x=>x.n),w.name,p.legal,...co]),find:adUniq([adName(a.t),pay[0]?.n||w.name||p.legal,p.dev||a.dev]).slice(0,3)};
 }
 function adWhere(J,W){
- const g=J.g,n=g?.n||0,r=g?.r||0,L=J.s?.ads||[],on=L.filter(x=>x.on).length,E=J.e?.l||[];
+ const g=J.g,n=g?.n||0,r=g?.r||0,L=J.s?.ads||[],on=L.filter(x=>x.on).length,E=J.e?.l||[],day=adNow(g);
  const card=(k,c,[pc,pt],n,u,x)=>`<li class="msc ${c}"><div class="t">${adT(k)}<b>${ADN[k][0]}</b><span class="msp ${pc}">${pt}</span></div><small>${ADN[k][1]}</small>${n!==''?`<strong>${n}${u?` <small>${u}</small>`:''}</strong>`:''}${x}</li>`;
  const go=L=>`<p class="msa">${L.join('')}</p>`,find=(f,L)=>go(L.map(q=>adOut(f(q),`“${esc(q)}”`)));
  const C=[...new Set(L.flatMap(x=>x.cc.map(([c])=>c)))];
  return `<ul class="msg">${[
-  n?card('google',r?'on':'',r?['on','Active']:['','Stopped'],fmt(r||n),r?r===1?'ad running now':'ads running now':'ads, none running',`<p>${r?`${adPl(n,'ad')} since ${adD(g.f)}`:`${adD(g.f)} – ${adD(g.z)}`}${g.cc.length?` · ${adPl(g.cc.length,'countr'+(g.cc.length===1?'y':'ie'))}`:''}</p>`)
+  n?card('google',r&&day==='now'?'on':'',!r?['','Stopped']:day==='now'?['on','Active']:['','Read once'],fmt(r||n),r?`${r===1?'ad':'ads'} running ${day}`:'ads, none running',`<p>${r?`${adPl(n,'ad')} since ${adD(g.f)}`:`${adD(g.f)} – ${adD(g.z)}`}${g.cc.length?` · ${adPl(g.cc.length,'countr'+(g.cc.length===1?'y':'ie'))}`:''}</p>`)
+   :g?.once?card('google','',['','None'],'No','ads',`<p>No Google ad of its company leads to this app.</p>${go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),W.adv.length>1?esc(x.n):"All its company's ads")))}`)
    :W.sure&&W.adv.length?card('google','',['','None'],'No','ads',`<p>No Google ad of its company leads to this app.</p>${go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),W.adv.length>1?esc(x.n):"All its company's ads")))}`)
    :card('google','eg',['eg','Open to see'],'','',`<p>${!W.co.length?'Its company is not in the competitor panel.':W.adv.length?`Its company is probably ${esc(W.co.join(', '))}.`:'No advertiser account of its company is known yet.'} ${W.adv.length?'Its ads at Google:':'Google shows its ads by name:'}</p>${W.adv.length?go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),esc(x.n)))):W.names.length?go(W.names.slice(0,2).map(q=>`<button type="button" data-adn="${esc(q)}" title="Copies the name and opens Google's ad library: paste it there">Copy “${esc(q)}” and open ↗</button>`)):go([adOut(adLib(''),"Google's ad library")])}`),
   card('meta','eg',['eg','Open to see'],'','',`<p>Meta shows ads only on its own page. Open it, already searched for:</p>${find(adMeta,W.find)}`),
@@ -2158,7 +2179,7 @@ function adMedia(x,big){
  return `<span class="mam" data-no="${y?'This video is not public any more.':x.k==='i'?'Picture not shown. An ad blocker in this browser can hide it.':'Not shown. The library may have taken it down.'}">${x.k==='s'&&mv?`<video data-src="${esc(x.u)}#t=1" preload="metadata" muted playsinline tabindex="-1"></video>`:im(' class="bl"')+im()}${mv?`<span class="pl">${adI('play')}</span>`:''}</span>`;
 }
 const adHow=x=>x.k==='s'?`<b>${sh(x.n)}</b> views`:x.n===1?'in <b>1</b> ad':`in <b>${fmt(x.n)}</b> ads`;
-const adRun=x=>x.r?`<span class="up">●</span> ${x.k==='s'||x.n===1?'running':x.r===x.n?'all running':fmt(x.r)+' running'}`:'not running';
+const adRun=x=>x.k!=='s'&&ADO!=='now'?`last seen ${adD(x.z)}`:x.r?`<span class="up">●</span> ${x.k==='s'||x.n===1?'running':x.r===x.n?'all running':fmt(x.r)+' running'}`:'not running';
 function adCard(x,i){
  const s=x.h||x.d;
  return `<li><button type="button" class="mad" data-ad="${x.k}:${i}">${adMedia(x)}<span class="mdt"><span class="so">${adT(x.k==='s'?'snap':'google')}${x.k==='s'?'Snapchat':'Google'}<span class="cc">${x.f?`since ${adD(x.f)}`:''}</span></span>${x.k!=='t'&&s?`<b dir="auto">${esc(s)}</b>`:''}${x.cta?`<span class="mct">${esc(x.cta)}</span>`:''}<span class="mdn"><span>${adHow(x)}</span><span>${adRun(x)}</span></span></span></button></li>`;
@@ -2173,16 +2194,100 @@ function adMat(J){
  const sg=(k,l,O)=>`<div class="sg" role="group" aria-label="${l}">${O.map(([v,t])=>`<button type="button" data-ads="${k}" data-v="${v}" aria-pressed="${ADF[k]===v}">${t}</button>`).join('')}</div>`;
  const grp=k=>{
   const L=ADL[k],m=ADF.k?Math.max(48,ADF.n):few,w=ADK[k][1];
-  return `<div class="msy">${ADF.k||ks.length<2?'':`<h4>${ADK[k][0]} <span class="mut">${fmt(only?L.length:n(k))}</span></h4>`}${L.length?`<ul class="msm${k==='t'?' txt':''}">${L.slice(0,m).map(adCard).join('')}</ul>`:`<p class="mut">No ${w} is running now.</p>`}${L.length>m?`<button type="button" class="btn msv" data-ads="${ADF.k?'n':'k'}" data-v="${ADF.k?m+48:k}">${ADF.k?`Show more (${L.length-m} left)`:`All ${fmt(L.length)} ${k==='s'?'Snapchat ads':w+'s'}`}</button>`:''}${ADF.k&&!only&&n(k)>L.length?`<p class="mut">The ${fmt(L.length)} most used of its ${fmt(n(k))} ${w}s.</p>`:''}</div>`;
+  return `<div class="msy">${ADF.k||ks.length<2?'':`<h4>${ADK[k][0]} <span class="mut">${fmt(only?L.length:n(k))}</span></h4>`}${L.length?`<ul class="msm${k==='t'?' txt':''}">${L.slice(0,m).map(adCard).join('')}</ul>`:`<p class="mut">No ${w} ${ADO==='now'?'is':'was'} running ${ADO}.</p>`}${L.length>m?`<button type="button" class="btn msv" data-ads="${ADF.k?'n':'k'}" data-v="${ADF.k?m+48:k}">${ADF.k?`Show more (${L.length-m} left)`:`All ${fmt(L.length)} ${k==='s'?'Snapchat ads':w+'s'}`}</button>`:''}${ADF.k&&!only&&n(k)>L.length?`<p class="mut">The ${fmt(L.length)} most used of its ${fmt(n(k))} ${w}s.</p>`:''}</div>`;
  };
- return `<section class="sec" aria-labelledby="h-msm"><div class="shd"><h3 id="h-msm" tabindex="-1">Ad material <span class="mut">${fmt(tot)}</span></h3><div class="mso">${ks.length>1?sg('k','Kind',[['','All'],...ks.map(k=>[k,`${ADK[k][0]} <b>${fmt(n(k))}</b>`])]):''}${run?`<button type="button" class="btn mon" data-ads="on" aria-pressed="${only}"><span class="up">●</span>Running now <b>${fmt(run)}</b></button>`:''}${sg('s','Order',[['n',ks.length===1&&ks[0]==='s'?'Most views':'Most used'],['l','Longest running'],['f','Newest']])}</div></div>
+ return `<section class="sec" aria-labelledby="h-msm"><div class="shd"><h3 id="h-msm" tabindex="-1">Ad material <span class="mut">${fmt(tot)}</span></h3><div class="mso">${ks.length>1?sg('k','Kind',[['','All'],...ks.map(k=>[k,`${ADK[k][0]} <b>${fmt(n(k))}</b>`])]):''}${run?`<button type="button" class="btn mon" data-ads="on" aria-pressed="${only}"><span class="up">●</span>Running ${ADO} <b>${fmt(run)}</b></button>`:''}${sg('s','Order',[['n',ks.length===1&&ks[0]==='s'?'Most views':'Most used'],['l','Longest running'],['f','Newest']])}</div></div>
 ${(ADF.k?[ADF.k]:ks).map(grp).join('')}</section>`;
 }
 // ---- The page
 const ADE={google:'Google Play did not answer.',busy:'Google Play asks us to slow down. Please wait about 5 minutes.',many:'Too many apps were read in one hour. Please wait a little; apps that were opened before still open.',none:'Google Play shows no app with this ID.',net:'Could not reach the program. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>',off:"This works only at the panel's own address."};
 const ADW={g:'Google ads',p:'Google Play',s:'Snapchat',e:'Google Play events',w:'AdMob'};
-// (for the owner only) why an app has no Google ads here, and what to do
-const adAdd=W=>{const n=W.names[0],d=W.p.dev;return `<p class="mut msk"><b>No Google ads here yet:</b> its company${n?` “${esc(n)}”`:''} is not in your competitor panel. Add it there${d&&adKey(d)!==adKey(n||'')?` (Play Store account “${esc(d)}”)`:''}, and its ads show here by themselves after that panel's next daily update.</p>`};
+// ---- "Get its Google ads" (#rd): the owner's button for an app whose company is not in the competitor panel. That panel then reads the company's
+// ads once, without the company becoming one of its list (cloudflare/read.mjs: how far it is, j below).
+// RDC: app -> { j, err: why there is none, t: when it came, w: what is on its way (get, go, stop), q: what was clicked in the meantime, f: failures
+// in a row, a / at: the ads of the app that the page shows so far, and since when }
+const RDC=new Map();let RDT=0;
+const RDE={none:'The panel does not know a company name for this app.',many:'Five apps wait already, or 20 were read today. Please try again later.',net:'Could not reach the program. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>'};
+const rdOn=j=>!!j&&!['','tidy','done'].includes(j.st);
+const rdQ=x=>`“${esc(x)}”`;
+const rdWho=L=>L.length?rdQ(L[0].n)+(L.length>1?` and ${adPl(L.length-1,'more advertiser')} of this name`:''):'its company';
+const rdNames=J=>adUniq([J.p?.legal,J.w?.name,J.p?.dev]);
+// (the owner can have it for this app)
+const rdFor=(J,W)=>isOwn()&&!!J.g&&!J.g.in&&!W.sure&&(rdNames(J).length>0||!!J.g.once);
+// What was read once, for everybody
+const rdOnce=g=>{
+ const w=rdWho(g.adv),more=[g.su?`${adPl(g.su,'ad')} ${g.su===1?'was':'were'} not opened`:'',g.sp?`${adPl(g.sp,'picture ad')} ${g.sp===1?'does':'do'} not tell which app`:''].filter(Boolean).join(', and ');
+ return `Google's ads were read once, on ${adD(g.once/1e3)}: ${g.sn===undefined?`${adPl(g.n,'ad')} for this app`:g.sn?`${g.n?`<b>${fmt(g.n)}</b>`:'none'} of the ${g.cut?'newest ':''}${adPl(g.sn,'ad')} of ${w} ${g.n>1?'are':'is'} for this app`:more?`none of the ads of ${w} is known to be for this app`:`${w} has no ads there`}${more?` (${more})`:''}.`;
+};
+// How it ended, when it brought nothing
+const RDO={
+ none:j=>`Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}. Its ads may run under the name of another company.`,
+ known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}`,
+ stop:j=>j.a?'The last reading was stopped early, so the older one stays.':'Stopped before an ad for this app was found.',
+ late:()=>"Nothing came for two days, so it ended. Is the Google tab of your competitor panel's helper open in Chrome?",
+ fail:()=>"Google's ad library did not answer.",
+};
+function rdBox(J,W){
+ const g=J.g,once=g?.once&&!g.part?rdOnce(g):'';
+ if(!rdFor(J,W))return g?.once?`<p class="mut msk">${once?once+' Not refreshed by itself.':'Its Google ads are being read right now: more of them come in the next minutes.'}</p>`:'';
+ const c=RDC.get(J.id)||{},j=c.j,say=c.err&&(c.f>2||c.k)?own(RDE,c.err)||'Could not reach your competitor panel. Please try again in a minute.':'';
+ const btn=(k,t,x='')=>`<button type="button" id="rdGo" class="btn${x}" data-rd="${k}"${['go','stop'].includes(c.w)||c.q?' aria-disabled="true"':''}>${t}</button>`;
+ const box=(t,s,b,x='',m='')=>`<div class="rdb${x}"><div class="rdh"><div>${t}${s.concat(say&&`!${say}`).filter(Boolean).map(l=>l[0]==='!'?`<small class="w">${l.slice(1)}</small>`:`<small>${l}</small>`).join('')}</div>${b}</div>${m}</div>`;
+ if(j?.st==='wait')return box(`<b>Waiting:</b> the ads for ${rdQ(j.first||'another app')} are read first.`,['It starts by itself. You can leave this page.'],btn('stop','Cancel'),' on');
+ if(rdOn(j)){
+  const at=['find','list','open'].indexOf(j.st),op=j.o-j.u,cc=j.l+j.w,late=j.quiet>(at<2?4:15)*6e4;
+  // (the last two run side by side: the countries of the ads that are found)
+  const st=(i,t,s,p,ok)=>`<li${ok?' class="ok"':i>at?' class="no"':''}><i style="--p:${ok?100:p}%"></i><b>${t}</b><span>${s}</span></li>`;
+  const pc=(x,y)=>y?Math.min(100,Math.max(4,Math.round(x/y*100))):4;
+  return box(`<b>Getting the Google ads of ${rdQ(j.adv[0]?.n||j.names[0]||'')}</b>`,[j.a?`${adPl(j.a,'ad')} for this app so far.`:"Small companies take about 5 minutes, large ones up to half an hour.",
+    late?`!Nothing new for ${Math.round(j.quiet/6e4)} minutes. ${at<2?"Open the Google tab of your competitor panel's helper in Chrome: it reads there.":'It goes on by itself.'}`:"Keep the Google tab of your competitor panel's helper open in Chrome. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
+   `<ol class="rds">${[
+    st(0,'Advertiser',at?`${esc(j.adv[0]?.n||'')}${DCO(j.adv[0]?.c)?`, ${esc(adC(j.adv[0].c))}`:''}${j.adv.length>1?` + ${j.adv.length-1}`:''}`:`Searching ${rdQ(j.names[j.k]||'')}`,40,at>0),
+    st(1,'List of its ads',at<1?'':`${fmt(j.n)}${at>1?'':' so far'}`,pc(j.n,1e3),at>1),
+    st(2,'Opening the ads',j.o?`${fmt(op)} of ${fmt(j.o)}${at>1&&j.u>80?`, about ${Math.ceil(j.u/40)} minutes left`:''}`:'',j.o?pc(op,j.o):0,at>1&&!j.u),
+    st(3,'Countries',cc?`${j.l} of ${adPl(cc,'ad')}`:j.i&&at>1?`${j.i} pictures to look up`:'',cc?pc(j.l,cc):0,false)].join('')}</ol>`);
+ }
+ const end=j?.out&&!['ok','zero','kept'].includes(j.out)?own(RDO,j.out)?.(j):'',tidy=j?.st==='tidy';
+ // (read, but this page does not have its ads yet: they are on their way)
+ const got=!!j?.out&&!end&&!once;
+ const s=tidy?['The temporary entry in your competitor panel goes away by itself in a few minutes.']:once?['Not refreshed by itself. Read it again to see what is new, or add the company in your competitor panel to follow it.']:end||got?[]:["Read once through your competitor panel's helper: keep its Google tab open in Chrome. The company does not become a competitor."];
+ const b=tidy||j?.out==='known'?'':btn('go',once||got?'Read again':end&&j.out!=='stop'?'Try again':'Get its Google ads',once||end||got?'':' pri');
+ return box(once||end||(got?'<b>Its Google ads were read.</b>':`<b>No Google ads here yet:</b> ${rdQ(rdNames(J)[0]||'its company')} is not in your competitor panel.`),once&&end?[...s,`!${end}`]:s,b);
+}
+// Asked for, or a click (k: go, stop)
+async function rdAsk(id,k='get'){
+ const c=RDC.get(id)||{};RDC.set(id,c);
+ if(c.w){if(k!=='get')c.q=k;return}
+ c.w=k;if(k!=='get')rdDraw(id);
+ const was=c.j;
+ let j=null,err='net';
+ try{
+  const r=k==='get'?await ask('search/read.json?id='+encodeURIComponent(id),{cache:'no-store'}):await askSend('search/read',{id,...(k==='stop'?{stop:1}:{})});
+  j=await r.json().catch(()=>null);
+  if(!r.ok||!isO(j)||typeof j.st!=='string'){err=String(r.status===401?'login':j?.error||'off');j=null}
+ }catch{}
+ Object.assign(c,{w:'',t:Date.now(),k:k!=='get'},j?{j,err:'',f:0}:{err,f:(c.f||0)+1});
+ // (its ads: the last ones, and every now and then those so far)
+ if(j&&was&&(['ok','zero','kept'].includes(j.out)?was.st!==j.st:rdOn(j)&&j.a&&j.a!==c.a&&c.t-(c.at||0)>9e4)){c.a=j.a;c.at=c.t;adLoad(id)}
+ rdDraw(id);
+ const q=c.q;c.q='';
+ if(q)return rdAsk(id,q);
+ rdNext();
+}
+// While something is read the page asks every few seconds, which also takes it a step further; else the program goes on by itself once a minute
+function rdNext(){
+ clearTimeout(RDT);
+ const L=[...RDC].filter(([,c])=>c.j&&!['','done'].includes(c.j.st)).sort((x,y)=>x[1].t-y[1].t);
+ if(L.length)RDT=setTimeout(()=>document.hidden?rdNext():rdAsk(L[0][0]),L.some(([,c])=>rdOn(c.j)&&!c.err&&c.j.quiet<6e5)?12e3:3e4);
+}
+function rdDraw(id){
+ const e=$('rd'),J=ADC.get(id)?.j;if(!e||!RT.x||RT.app!==id||!J)return;
+ const h=rdBox(J,adWho(J,adApp(J.p))),f=e.contains(document.activeElement);
+ if(e.h===h)return;
+ e.h=h;e.innerHTML=h;
+ $('rdS').textContent=[...e.querySelector('.rdh>div')?.childNodes||[]].filter(x=>x.nodeName!=='SMALL').map(x=>x.textContent).join('');
+ if(f)($('rdGo')||$('dh'))?.focus({preventScroll:true});
+}
 function adPage(){
  const id=RT.app,main=$('main'),c=ADC.get(id);
  if(XID.test(id)&&(!c||!c.w&&!c.err&&(!c.j||Date.now()-c.j.at>DAY&&Date.now()-c.t>3e5)))adLoad(id);
@@ -2191,30 +2296,34 @@ function adPage(){
  document.title=`Marketing sources · ${a.t} · PlayStoreSPY`;
  const head=(r='')=>`<div class="msh">${a.ic}<div><h2 id="dh" tabindex="-1">${adI('campaign')}Marketing sources</h2><p><b>${esc(a.t)}</b>${a.dev?' · '+esc(a.dev):''}${a.day?` · <b>${esc(a.day)}</b> installs a day`:''}</p></div>${r}</div>`;
  if(!J){main.innerHTML=`<article class="dp ms" data-id="${esc(id)}">${bk}${head()}${C.w?`<div class="empty msz" role="status"><b>Reading its ads…</b><p>Google's and Snapchat's ad libraries, Google Play and its developer's website, for this app alone. The first time this takes 2 to 15 seconds; after that it opens at once.</p></div><ul class="msm skl" aria-hidden="true">${'<li></li>'.repeat(6)}</ul>`:`<div class="empty"><p>${own(ADE,C.err)||'Could not read its marketing sources right now.'}</p>${['login','off','none'].includes(C.err)?'':'<p><button type="button" class="btn" data-xr>Try again</button></p>'}</div>`}</article>`;return}
- const W=adWho(J,a),S=adPlan(J),b=S.best,E=J.e?.l||[],now=J.at/1e3;
+ ADO=adNow(J.g);
+ const W=adWho(J,a),S=adPlan(J),b=S.best,E=J.e?.l||[],now=ADO==='now'?J.at/1e3:J.g.once/1e3;
  // (its store listing in the countries and its places in the charts: known for the apps of the topics)
  if(RT.t!=='market'&&RT.t!=='search'&&a.a&&!LC.has(id))lLoad(id).then(()=>{if(RT.x&&RT.app===id&&LC.has(id))xAgain()}).catch(()=>{});
  const l=LC.get(id)?.l,cu=l?.C?l.C.filter(r=>r.k!=='M'&&!r.na):[],rk=a.a&&isO(a.a.ranks)?Object.entries(a.a.ranks).sort((x,y)=>x[1].p-y[1].p):[];
  const lines=[l?.C?`<li><b>Store listing:</b> ${cu.length?`custom listings in ${adPl(cu.length,'countr'+(cu.length===1?'y':'ie'))}`:'the same in all checked countries'}</li>`:'',rk.length?`<li><b>Top Free chart${rk[0][1].c?` (${esc(catL(rk[0][1].c))})`:''}:</b> in ${adPl(rk.length,'countr'+(rk.length===1?'y':'ie'))}, best #${rk[0][1].p} in ${esc(cname(rk[0][0]))}</li>`:''].join('');
- const miss=J.no.filter(k=>own(ADW,k)).map(k=>ADW[k]+(J[k]?` (from ${when(J[k].at)})`:'')),old=J.g?.n&&J.at-J.g.at>3*DAY;
+ const miss=J.no.filter(k=>own(ADW,k)).map(k=>ADW[k]+(J[k]?` (from ${when(J[k].at)})`:'')),old=J.g?.n&&!J.g.once&&J.at-J.g.at>3*DAY;
  main.innerHTML=`<article class="dp ms" data-id="${esc(id)}">${bk}
 ${head(`<div class="msu"><p role="status">${C.w?'Reading again…':`Read ${esc(when(J.at))}${C.same?', still fresh':''}`}<br>Refreshed by itself once a day</p><button type="button" class="btn" data-adr${C.w?' disabled':''}>Refresh now</button></div>`)}
 ${C.err?`<div class="info"><span>${own(ADE,C.err)||'Could not read it again right now.'} This is what was read before.</span></div>`:''}${miss.length||old?`<div class="info"><span>${[miss.length?`Did not answer this time: ${esc(miss.join(', '))}. Asked again in a few hours.`:'',old?`Google's ads are from ${esc(when(J.g.at))}.`:''].filter(Boolean).join(' ')}</span></div>`:''}
-<section class="sec" aria-labelledby="h-msw"><h3 id="h-msw">Where it is advertised</h3>${adWhere(J,W)}${J.g&&!J.g.n&&!J.g.in&&!W.co.length&&document.body.classList.contains('own')?adAdd(W):''}</section>
+<section class="sec" aria-labelledby="h-msw"><h3 id="h-msw">Where it is advertised</h3>${adWhere(J,W)}<div id="rd">${rdBox(J,W)}</div><span id="rdS" class="sr" role="status"></span></section>
 ${adBehind(W)}
 ${S.lead?`<section class="sec" aria-labelledby="h-mss"><h3 id="h-mss">Its strategy in short <span class="msp ${S.st[1]}">${S.st[0]}</span></h3><div class="mst${b?'':' one'}"><div><p class="msl">${esc(S.lead)}</p><dl class="msf">${S.F.map(([i,t,d])=>`<div>${adI(i)}<dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></div>
-${b?`<button type="button" class="msx" data-ad="${b.k}:b">${adMedia(b)}<span><span class="k">${adI('star')}${b.k==='s'?'Its best ad':`Its most used ${ADK[b.k][1]}`}</span><b>${b.k==='s'?`${sh(b.n)} views`:adPl(b.n,'ad')}</b><span class="s">${b.k==='s'?'':b.r?`${fmt(b.r)} running now<br>`:'None running now<br>'}${b.f?`Since ${adD(b.f)}${b.r?`, ${fmt(adDays(b.f,now))} days`:''}`:''}${b.h||b.d?`<br><span dir="auto">“${esc(b.h||b.d)}”</span>`:''}</span></span></button>`:''}</div>${adMore(J.g)}</section>`:''}
+${b?`<button type="button" class="msx" data-ad="${b.k}:b">${adMedia(b)}<span><span class="k">${adI('star')}${b.k==='s'?'Its best ad':`Its most used ${ADK[b.k][1]}`}</span><b>${b.k==='s'?`${sh(b.n)} views`:adPl(b.n,'ad')}</b><span class="s">${b.k==='s'?'':`${b.r?fmt(b.r):'None'} running ${ADO}<br>`}${b.f?`Since ${adD(b.f)}${b.r?`, ${fmt(adDays(b.f,now))} days`:''}`:''}${b.h||b.d?`<br><span dir="auto">“${esc(b.h||b.d)}”</span>`:''}</span></span></button>`:''}</div>${adMore(J.g)}</section>`:''}
 ${adMat(J)}
 ${E.length||lines?`<section class="sec" aria-labelledby="h-mse"><h3 id="h-mse">On Google Play</h3>${E.length?`<ul class="mse">${E.map(e=>`<li><a href="https://play.google.com/store/apps/eventdetails/${esc(e.id)}" target="_blank" rel="noopener noreferrer">${LRE.path.test(e.ic||'')?`<img src="${IMG}${esc(e.ic)}=w296-h166-n-rw" alt="" width="148" height="83" ${LIA}>`:'<i></i>'}<span><b>${esc(e.t)}</b><small>${esc(e.w)} ↗</small></span></a></li>`).join('')}</ul>`:''}${lines?`<ul class="msn">${lines}</ul>`:''}</section>`:''}
-<p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the companies in the competitor panel. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
+<p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the companies in the competitor panel, and of those that were read once for the admin. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
 </article>`;
  main.querySelectorAll('.mam>video').forEach(v=>adEye.observe(v));
+ if(rdFor(J,W)&&!RDC.has(id))rdAsk(id);
 }
 // ---- One ad, big (#av). AV = { L: the list it is in, i: its place }. The browser's Back closes it (as with the screenshots, #pv).
+// (the same one, also in a list that was made anew)
+const adSame=(a,b)=>a===b||a.k===b.k&&(a.k==='v'?a.y===b.y:a.k==='i'?a.i===b.i:a.k==='t'?a.h===b.h&&a.d===b.d:a.id===b.id);
 function adOpen(s,play){
  const[k,i]=s.split(':'),J=ADC.get(RT.app)?.j,d=$('av');if(!J||d.open)return;
  let L=ADL[k]||[],at=+i;
- if(i==='b'){const b=adPlan(J).best,same=x=>k==='v'?x.y===b.y:k==='i'?x.i===b.i:x.id===b.id;at=L.findIndex(same);if(at<0){L=[b];at=0}}
+ if(i==='b'){const b=adPlan(J).best;at=L.findIndex(x=>adSame(x,b));if(at<0){L=[b];at=0}}
  if(!L[at])return;
  AV={L,i:-1,s,p:play};
  try{history.pushState({i:HI,av:1},'')}catch{}
@@ -2244,11 +2353,11 @@ function adPromo(a){
 function adShow(i){
  const x=AV?.L[i],J=ADC.get(RT.app)?.j;if(!x||!J&&x.k!=='p')return;
  AV.i=i;
- const d=$('av'),n=AV.L.length,g=x.k!=='s',pr=x.k==='p',V=g?0:J.s.ads.reduce((t,y)=>t+y.n,0),had=d.contains(document.activeElement)&&document.activeElement.dataset?.avd;
+ const d=$('av'),n=AV.L.length,g=x.k!=='s',pr=x.k==='p',old=g&&!pr&&ADO!=='now',V=g?0:J.s.ads.reduce((t,y)=>t+y.n,0),had=d.contains(document.activeElement)&&document.activeElement.dataset?.avd;
  const R=[],row=(k,v)=>v&&R.push(`<dt>${k}</dt><dd>${v}</dd>`);
  row('Headline',x.h&&`<b dir="auto">${esc(x.h)}</b>`);row('Text',x.d&&`<span dir="auto">${esc(x.d)}</span>`);row('Button',esc(x.cta||''));
- if(g&&!pr)row('Used in',`<b>${adPl(x.n,'ad')}</b>${x.r?`, ${x.r===x.n?'all':fmt(x.r)} running now`:', none running now'}`);
- row(x.r?'Running':'Shown',x.f?x.r?`since ${adD(x.f)} (${fmt(adDays(x.f,J.at/1e3))} days)`:`${adD(x.f)}${x.z?' – '+adD(x.z):''}`:'');
+ if(g&&!pr)row('Used in',`<b>${adPl(x.n,'ad')}</b>${x.r?`, ${x.r===x.n?'all':fmt(x.r)} running ${ADO}`:`, none running ${ADO}`}`);
+ row(x.r&&!old?'Running':'Shown',x.f?x.r&&!old?`since ${adD(x.f)} (${fmt(adDays(x.f,J.at/1e3))} days)`:`${adD(x.f)}${x.z?' – '+adD(x.z):''}`:'');
  if(!g){
   row('Views',`<b>${fmt(x.n)}</b>${V?` · ${pct(x.n/V)} of all its views`:''}${x.cc.slice(0,5).map(([c,v])=>`<span class="mut">${esc(adC(c))} ${pct(v/x.n)}</span><span class="bar1"><i style="width:${Math.round(v/x.n*100)}%"></i></span>`).join('')}`);
   row('Shown to',esc([x.age?`Age ${x.age}+`:'',x.os.map(o=>o+' or newer').join(', ')].filter(Boolean).join(', ')));
@@ -2257,7 +2366,7 @@ function adShow(i){
  if(x.l&&typeof x.l==='string')row('Language',esc(adL(x.l)));
  const u=x.k==='i'?adPic(x):!g?x.u:'',yt=adYu(x),tx=[x.h,x.d].filter(Boolean).join('\n');
  d.innerHTML=`<div class="avm k-${x.k}${yt&&AV.p&&n>1?' nx':''}">${adBig(x,AV.p)}</div>${n>1?`<button type="button" class="avn p" data-avd="-1" aria-label="Ad before"${i?'':' disabled'}>‹</button><button type="button" class="avn n" data-avd="1" aria-label="Next ad"${i<n-1?'':' disabled'}>›</button>`:''}
-<div class="avi"><h3 id="avT" tabindex="-1">${pr?'Promo video':`${adT(g?'google':'snap')}${ADN[g?'google':'snap'][0]} <span class="msp ${x.r?'on':''}">${x.r?'Active':'Not running'}</span>`}</h3><button type="button" class="x" data-avd="x" aria-label="Close">${XI}</button>${n>1?`<p class="mut">${fmt(i+1)} of ${fmt(n)} ${g?ADK[x.k][1]+'s':'ads'}</p>`:''}
+<div class="avi"><h3 id="avT" tabindex="-1">${pr?'Promo video':`${adT(g?'google':'snap')}${ADN[g?'google':'snap'][0]} <span class="msp ${x.r&&!old?'on':''}">${old?'Read '+ADO:x.r?'Active':'Not running'}</span>`}</h3><button type="button" class="x" data-avd="x" aria-label="Close">${XI}</button>${n>1?`<p class="mut">${fmt(i+1)} of ${fmt(n)} ${g?ADK[x.k][1]+'s':'ads'}</p>`:''}
 <dl>${R.join('')}</dl>
 ${yt?`<p class="mut avs">If you play it here, YouTube can show the name of this site (${esc(location.hostname)}) to the video's owner. With the copied link it cannot.</p>`:''}<div class="be">${u?`<button type="button" class="btn pri" data-avd="s">Download ${x.m==='v'?'video':'picture'}</button>`:''}${yt?'<button type="button" class="btn pri" data-avd="y">Copy YouTube link</button>':''}${tx?'<button type="button" class="btn" data-avd="c">Copy text</button>':''}${yt?adOut(yt,'Open on YouTube','btn'):''}${x.x?adOut(adLib(x.x),"In Google's ad library",'btn'):''}</div></div>`;
  (d.querySelector(`[data-avd="${had}"]:not([disabled])`)||$('avT')).focus({preventScroll:true});
@@ -2291,6 +2400,7 @@ function adBind(){
  m.addEventListener('click',async e=>{
   const o=e.target.closest('[data-ad]');if(o)return adOpen(o.dataset.ad,!!e.target.closest('.pl')); // (its play sign: at once)
   if(e.target.closest('[data-adr]')){adLoad(RT.app,true);adPage();$('dh')?.focus({preventScroll:true});return}
+  const rd=e.target.closest('[data-rd]');if(rd){if(rd.getAttribute('aria-disabled')!=='true')rdAsk(RT.app,rd.dataset.rd);return}
   const n=e.target.closest('[data-adn]');
   if(n){const t=n.textContent,ok=copyTxt(n.dataset.adn);window.open(adLib(''),'_blank','noopener,noreferrer');if(await ok){n.textContent='Copied: paste it there';setTimeout(()=>{if(n.isConnected)n.textContent=t},4000)}return}
   const f=e.target.closest('[data-ads]');if(!f)return;
@@ -2315,7 +2425,7 @@ function adBind(){
  d.addEventListener('close',()=>{
   const x=AV?.L[AV.i],s=AV?.s||'',el=AV?.el;AV=null;d.innerHTML='';
   if(history.state?.av)history.back();
-  const i=x?(ADL[x.k]||[]).indexOf(x):-1;
+  const i=x?(ADL[x.k]||[]).findIndex(y=>adSame(y,x)):-1;
   (el?.isConnected?el:m.querySelector(s.endsWith(':b')?`[data-ad="${s}"]`:`[data-ad="${x?.k}:${i}"]`)||$('dh'))?.focus({preventScroll:true});
  });
  addEventListener('popstate',()=>{if(d.open)d.close()});
@@ -3641,7 +3751,7 @@ async function xAsk(url){
  else if(RT.app&&url===xOne(RT.app)){nPut();if(RT.t==='market')xLst()}
 }
 // Another page, or "Try again": what did not load is asked for again, and the box shows the words of the open search.
-const xRetry=()=>{XB=null;for(const[k,c]of XC)if(c.err)XC.delete(k);for(const[k,c]of ADC)if(c.err&&!c.j)ADC.delete(k)};
+const xRetry=()=>{XB=null;for(const[k,c]of XC)if(c.err)XC.delete(k);for(const[k,c]of ADC)if(c.err&&!c.j)ADC.delete(k);for(const[k,c]of RDC)if(c.err&&!c.j&&!c.w)RDC.delete(k)};
 // The latest searches, in this browser only.
 const xLate=()=>{const L=store.get('pt-find',[]);return Array.isArray(L)?L.filter(x=>typeof x==='string'&&xWords(x)===x).slice(0,12):[]};
 const xSave=q=>store.set('pt-find',[q,...xLate().filter(x=>x!==q)].slice(0,12));
