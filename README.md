@@ -729,7 +729,8 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     koi company ni firm nu hoy;
   - *"probably"*: khali manas nu naam sarkhu hoy (bija nu pan hoy shake); ek j website koi bija kholela app ni hoy jeni company pakki
     chhe (ek company na ghana account ni website ghani vaar ek j hoy chhe); ke `app-ads.txt` ma lakhela ghana account mathi ek te company nu hoy.
-  - AdMob account developer ni website par ni jaher `app-ads.txt` file mathi, ane tena malik nu naam Google ni jaher seller list mathi.
+  - AdMob account developer ni website par ni jaher `app-ads.txt` file mathi, ane tena malik nu naam Google ni jaher seller list mathi
+    (ek file na pela 100 account na naam, mahina ma ek vaar).
     E file ma ad partner na account pan "DIRECT" lakhela hoy chhe, etle potanu account tyare j kahevay chhe jyare malik nu naam ke website
     app sathe male, ke file ma ek j account hoy (`ownOf`); bija badha naam khali yaadi tarike dekhay chhe.
   - Company male to Google ma teni badhi ads ni link; nahi to "Copy name and open" button Google ni ad library khole chhe. Te company tool

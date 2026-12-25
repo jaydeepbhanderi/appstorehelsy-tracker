@@ -12,8 +12,9 @@
 //   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website }
 //   w  who earns with its ads, from app-ads.txt on the developer's website (a file made for machines: IAB Tech Lab): { L: the AdMob
 //      accounts that it names as the developer's own, each { pub: number, name, dom: its holder and website in Google's public list
-//      of sellers, conf: 1 = the holder keeps the name private }, own: the owner's website as the file names it }; ad partners stand
-//      in L too. The one that is the developer's, when it can be told: pub, name, dom, conf, and k: how (see ownOf)
+//      of sellers, conf: 1 = the holder keeps the name private }, n: how many the file names, when that is more than were looked up,
+//      own: the owner's website as the file names it }; ad partners stand in L too. The one that is the developer's, when it can be
+//      told: pub, name, dom, conf, and k: how (see ownOf)
 //   s  its Snapchat ads: { ads }, from Snapchat's open library (ads shown in the EU in the last 12 months), by the company's name;
 //      only ads of exactly this app
 //   e  { l: its "Events & offers" on Google Play now }
@@ -25,7 +26,7 @@ const KEEP = 60 * DAY;
 const AGAIN = 10 * 60e3; // "Refresh now": at most every 10 minutes
 const WEEK = 7 * DAY; // an app without ads in Snapchat's library, and a website that had no app-ads.txt
 const MONTH = 30 * DAY; // app-ads.txt and the names of the AdMob accounts
-const ACCOUNTS = 30; // of one app-ads.txt that are looked up
+const ACCOUNTS = 100; // of one app-ads.txt that are looked up (2 or 3 pieces of the list each: about 4 seconds, once a month)
 const EACH = 4; // apps a run of the timer reads again
 const PER_HOUR = 150; // readings an hour at most, all people together
 const NEVER = 9e15;
@@ -326,13 +327,14 @@ async function accountsOf(web, old, now) {
     for (const pub of pubsOf(s)) P.add(pub);
   }
   w.L = await Promise.all([...P].slice(0, ACCOUNTS).map(async (pub) => ({ pub, ...(await sellerOf(pub)) })));
+  if (P.size > ACCOUNTS) w.n = P.size;
   return w;
 }
 // Which of them is the developer's: the one that told the company (pub: a number, see byName), or whose holder has one of the names behind
 // the app (k: name) or the same website (site), or the only one there is (only). Else it is not said: the others are mostly ad
 // partners, whose accounts developers are asked to put there as their own.
-function ownOf({ at, web, own, L = [] }, names, pub) {
-  const w = { at, web, ...(own ? { own } : {}), L };
+function ownOf({ at, web, own, n, L = [] }, names, pub) {
+  const w = { at, web, ...(own ? { own } : {}), ...(n ? { n } : {}), L };
   const K = new Set(names.map(nameKey).filter(Boolean));
   const S = [siteOf(web).replace(/^(www|m)\./, ''), own].filter(Boolean);
   const by = { list: (x) => x.pub === pub, name: (x) => K.has(nameKey(x.name)), site: (x) => x.dom && S.some((s) => s === x.dom || s.endsWith(`.${x.dom}`)), only: () => L.length === 1 };

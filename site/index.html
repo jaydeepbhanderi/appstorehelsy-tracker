@@ -2126,8 +2126,8 @@ function adBehind(W){
  if(adv.length>4)R.push(row('More advertisers',esc(adv.slice(4,12).map(x=>x.n).join(', ')),adv.length>12?`and ${adv.length-12} more`:''));
  if(p.dev)R.push(row('Play Console account',`<b>${esc(p.dev)}</b>`,[p.legal&&!same(p.legal,p.dev)?esc(p.legal):'',DCO(p.dc)?esc(adC(p.dc)):''].filter(Boolean).join(' · ')));
  if(w.pub)R.push(row('AdMob account (ad income)',w.name?`<b>${esc(w.name)}</b>`:w.conf?'Keeps its name private':"Not in Google's public list",`pub-${esc(w.pub)}${w.dom?' · '+esc(w.dom):''}`));
- const L=(w.L||[]).filter(x=>x.pub!==w.pub),nm=adUniq(L.map(x=>x.name)),nn=L.filter(x=>!x.name).length;
- if(nm.length)R.push(row(w.pub?'More AdMob accounts':'AdMob accounts',`<details class="msd"><summary>${L.length} in its app-ads.txt</summary><p>${nm.map(esc).join(', ')}${nn?`, and ${nn} without a public name`:''}</p></details>`,'Its own or of ad partners: the file does not tell'));
+ const L=(w.L||[]).filter(x=>x.pub!==w.pub),nm=adUniq(L.map(x=>x.name)),nn=L.filter(x=>!x.name).length,mo=Math.max(0,(w.n|0)-(w.L||[]).length);
+ if(nm.length)R.push(row(w.pub?'More AdMob accounts':'AdMob accounts',`<details class="msd"><summary>${fmt(L.length+mo)} in its app-ads.txt</summary><p>${nm.map(esc).join(', ')}${nn?`, and ${nn} without a public name`:''}${mo?`; ${fmt(mo)} more not looked up`:''}</p></details>`,'Its own or of ad partners: the file does not tell'));
  const host=/^https?:\/\/([^/?#]+)/i.exec(p.web||'')?.[1];
  if(host)R.push(row('Website',adOut(p.web,esc(host.replace(/^www\./i,''))),w.own&&!('.'+host.toLowerCase()).endsWith('.'+w.own)?`Its owner's website: ${esc(w.own)}`:''));
  return t||R.length?`<section class="sec" aria-labelledby="h-msb"><h3 id="h-msb">Who is behind it</h3>${t?`<p class="msl">${t.replace(/(<img[^>]*>)([.,])/g,'<span class="msj">$1$2</span>')}</p>`:''}<dl class="msw">${R.join('')}</dl></section>`:'';

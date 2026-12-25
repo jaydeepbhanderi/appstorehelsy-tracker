@@ -324,6 +324,7 @@ test("app-ads.txt with several accounts: which one is the developer's is told by
       'app.many': app('many.example'),
       'app.list': app('list.example'),
       'app.two': app('two.example'),
+      'app.long': app('long.example', { legal: 'SELLER 1095 LLP' }),
     },
     sites: {
       'name.example': file(4321, 57, 99),
@@ -332,6 +333,7 @@ test("app-ads.txt with several accounts: which one is the developer's is told by
       'many.example': file(4321, 99, 60),
       'list.example': file(4321, 700),
       'two.example': file(700, 800),
+      'long.example': file(...Array.from({ length: 107 }, (_, i) => 1001 + i)),
     },
   });
   const run = (sql) => env.COMPANIES.db.exec(sql);
@@ -349,7 +351,11 @@ test("app-ads.txt with several accounts: which one is the developer's is told by
   // one of them has the name of a company in the list; of two companies: neither
   assert.deepEqual(await of('app.list'), ['list', 'Seller 700 Ltd', 2, 'file', ['Third'], ['AR0000055']]);
   assert.deepEqual(await of('app.two'), [undefined, undefined, 2, undefined, [], []]);
-  assert.deepEqual(kept().map((x) => [x.id, x.site, x.co]), [['app.list', 'list.example', ''], ['app.many', 'many.example', ''], ['app.name', 'name.example', ''], ['app.owner', 'seller59.example', ''], ['app.site', 'games.seller58.example', ''], ['app.two', 'two.example', '']]);
+  // a long file: the first 100 are looked up, and it is said how many there are
+  const long = await open('app.long', NOW);
+  assert.deepEqual([long.w.k, long.w.name, long.w.L.length, long.w.n, w.n], ['name', 'Seller 1095 Ltd', 100, 107, undefined]);
+  assert.deepEqual((await open('app.long', NOW + DAY)).w, long.w);
+  assert.deepEqual(kept().map((x) => [x.id, x.site, x.co]), [['app.list', 'list.example', ''], ['app.long', 'long.example', ''], ['app.many', 'many.example', ''], ['app.name', 'name.example', ''], ['app.owner', 'seller59.example', ''], ['app.site', 'games.seller58.example', ''], ['app.two', 'two.example', '']]);
 });
 
 test('Snapchat: only the ads of exactly this app, from all pages of its company', need, async () => {

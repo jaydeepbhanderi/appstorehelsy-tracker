@@ -1498,6 +1498,7 @@ test('page: Marketing sources: who pays, and how the company was found when it i
   assert.match(who({ w: { at, web: '', ...L[0], L } }), /AdMob account of Example Media Ltd, .+ More AdMob accounts 2 in its app-ads\.txt Partner ApS, and 1 without a public name Its own or of ad partners: the file does not tell/);
   assert.match(who({ w: { at, web: '', pub: '', L } }), /^Who is behind it Company behind the app: Some Person\. .+ AdMob accounts 3 in its app-ads\.txt Example Media Ltd, Partner ApS, and 1 without a public name Its own/);
   assert.doesNotMatch(who({ w: { at, web: '', pub: '', L: L.slice(2) } }), /AdMob accounts/); // (nothing to read there)
+  assert.match(who({ w: { at, web: '', ...L[0], L, n: 1203 } }), /More AdMob accounts 1,202 in its app-ads\.txt Partner ApS, and 1 without a public name; 1,200 more not looked up Its own/);
   assert.match(who({ w: { at, web: '', pub: '', L: [], own: 'owner.example' } }), /Website example\.com ↗ Its owner's website: owner\.example$/);
   assert.match(who({ w: { at, web: '', pub: '', L: [], own: 'example.com' } }), /Website example\.com ↗$/);
   assert.match(who({ w: { at, web: '', pub: '1234567890123456', conf: 1 } }), /Company behind the app: Some Person\. .+ Keeps its name private pub-/);
