@@ -110,32 +110,31 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 2217,
+    "snaps": 1243,
     "miss": 0,
-    "changed": 1,
+    "changed": 3,
     "sweep": {
-      "due": 1514,
-      "apps": 78,
-      "req": 1000,
-      "ok": 998,
+      "due": 511,
+      "apps": 16,
+      "req": 200,
+      "ok": 197,
       "fail": 0,
-      "na": 2,
+      "na": 3,
       "dropped": 0,
-      "changed": 1,
-      "stop": "request limit (1000)",
-      "zz": 102,
-      "zzMain": 100,
+      "changed": 0,
+      "stop": "request limit (200)",
+      "zz": 18,
+      "zzMain": 16,
       "late": 0,
-      "min": 5.9
+      "min": 0.7
     },
     "icons": {
-      "pairs": 2,
-      "same": 1,
+      "pairs": 1,
+      "same": 0,
       "diff": 1,
       "fail": 0
     },
-    "dropped": 13,
-    "apps": 2226,
+    "apps": 2227,
     "wrote": true
   },
   "base": [],
@@ -144,32 +143,146 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798166030373,
-    "mode": "daily",
+    "at": 1798184366581,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25276
+        "rows": 24876
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13175
+        "rows": 13275
+      },
+      "search": {
+        "req": 147,
+        "ok": 147,
+        "fail": 0,
+        "rows": 4034
+      },
+      "rot": {
+        "req": 133,
+        "ok": 133,
+        "fail": 0,
+        "rows": 3176
+      },
+      "similar": {
+        "req": 10,
+        "ok": 9,
+        "fail": 1,
+        "rows": 109
+      },
+      "dev": {
+        "req": 10,
+        "ok": 9,
+        "fail": 1,
+        "rows": 96
       }
     },
-    "rows": 15522,
-    "cands": 18,
-    "pages": 0,
+    "rows": 17262,
+    "cands": 41,
+    "pages": 41,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "short-drama": 5,
+      "gallery": 1,
+      "arrow": 5,
+      "video-player": 2,
+      "calendar": 3,
+      "alarm": 2
+    },
+    "found": [
+      [
+        "com.sunreel.drama.series",
+        "short-drama"
+      ],
+      [
+        "com.drama.shorts.dramareels",
+        "short-drama"
+      ],
+      [
+        "com.dramasteps.app.android",
+        "short-drama"
+      ],
+      [
+        "com.photo.albums.photogallery",
+        "gallery"
+      ],
+      [
+        "com.arrowfantasytales.puzzle.gp",
+        "arrow"
+      ],
+      [
+        "com.meloreels.drama",
+        "short-drama"
+      ],
+      [
+        "com.niyaim.gp.arrow.enhant",
+        "arrow"
+      ],
+      [
+        "com.playmax.vidplay.save",
+        "video-player"
+      ],
+      [
+        "org.xi.omicron.heatdrama",
+        "short-drama"
+      ],
+      [
+        "com.vibecodestudio.licham",
+        "calendar"
+      ],
+      [
+        "com.arrow.puzzle.game.escape.maze.go",
+        "arrow"
+      ],
+      [
+        "com.mynextoff.app",
+        "calendar"
+      ],
+      [
+        "com.ramzlabs.icsviewer",
+        "calendar"
+      ],
+      [
+        "com.suyog.wake",
+        "alarm"
+      ],
+      [
+        "com.simplealarm.stopwatchalarmclock.alarmchallenges",
+        "alarm"
+      ],
+      [
+        "com.aws.arrowmaster.maze.escape.puzzles.games",
+        "arrow"
+      ],
+      [
+        "com.nebulorgames.arrowdrift",
+        "arrow"
+      ],
+      [
+        "com.ramzlabs.davplayer",
+        "video-player"
+      ]
+    ],
     "stop": null,
     "cut": null,
-    "ms": 168641,
-    "req": 240
+    "ms": 486482,
+    "req": 582,
+    "slots": {
+      "groups": [
+        0
+      ],
+      "done": [
+        0
+      ],
+      "searches": 134,
+      "asked": 134
+    }
   },
   "listStop": null,
   "listPauses": 3,
@@ -216,5 +329,17 @@
   "series": {
     "added": 38,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1798184366570,
+    "apps": 2238,
+    "due": 1258,
+    "later": 980,
+    "ok": 1237,
+    "fail": 21,
+    "stop": null,
+    "missing": 9,
+    "pauses": 0,
+    "series": 122
   }
 }
