@@ -2,10 +2,8 @@
  "v": 1,
  "groups": 8,
  "since": 1797709831042,
- "last": [1798132524048,1798010019234,1798024477727,1798037636363,1798079820080,1798111698830,1798154840157,1798010019234],
- "part": {"1":[[1798154840157,["gallery hd|in|en","gallery hd|mx|en","photo viewer|de|en","photo viewer|ph|en","gallery offline|in|en","gallery fast|in|en","photo albums|us|en","album foto dan video|id|id","galerie app|de|de","ギャラリー アプリ|jp|ja","ギャラリーアプリ無料|jp|ja","写真 アルバム 無料|jp|ja","写真 アルバム アプリ|jp|ja","গ্যালারি অ্যাপ|bd|bn","گیلری لاک|pk|ur","gallery coloring book and decor|us|en","gallery download|us|en","shared calendar|us|en","hijri calendar|br|en","panchang|tr|en","panchang|ph|en","shift calendar|mx|en","reels|in|en","xx video player|in|en"]]]},
+ "last": [1798132524048,1798166030330,1798166030330,1798166030330,1798166030330,1798166030330,1798154840157,1798166030330],
  "runs": [
-  [1797788989132,"quick",[],[],0,0],
   [1797792843294,"daily",[],[],0,0],
   [1797805288928,"quick",[6,7],[6],132,112],
   [1797815760405,"daily",[7,0],[7,0],81,81],
@@ -28,6 +26,7 @@
   [1798097169456,"quick",[5,0],[],168,1],
   [1798111698830,"quick",[5,0],[5],170,150],
   [1798132524048,"quick",[0,6],[0],150,130],
-  [1798154840157,"quick",[6,1],[6],127,44]
+  [1798154840157,"quick",[6,1],[6],127,44],
+  [1798166030330,"daily",[1,7,2,3,4,5],[1,7,2,3,4,5],676,676]
  ]
 }
