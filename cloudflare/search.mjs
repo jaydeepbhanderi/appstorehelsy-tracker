@@ -14,6 +14,8 @@
 //   GET /search/app.json?id=<app id>       one app: { at, app: row(), h: { since, d0, v: [installs added per day], q: [[index,
 //                         days]] steps shared over several days }, ls: its store listing (listingOf in play.mjs; of an app that
 //                         left Google Play the last one read, with at: ms when; null: none was read) }
+//   GET /search/ads.json?id=<app id>[&new=1]   where and how the app is advertised (ads.mjs): read when somebody opens it, for
+//                         that app alone; new = read again now
 //   Errors: { error: a word of ERR }, with its status.
 //
 // Nothing here says who searched for what: the lists are kept under their words alone, and the program's log has no words.
@@ -28,12 +30,15 @@
 // once a month). An app no list has shown for FOLLOW days is counted once a month only. To know all apps of the developers that
 // matter here, the timer reads the accounts of all apps in the panel's topics (TOPICS) by itself, each one once a week.
 //
-// Set when it is deployed (deploy.py): TEAM, AUD, HOST (see logins.mjs) and DB, the tables:
+// Set when it is deployed (deploy.py): TEAM, AUD, HOST (see logins.mjs), COMPANIES (ads.mjs; may be missing) and DB, the tables:
 //   lists { k: "q|<cc|ww>|<words>", "d|<account>" or "i|<app id>", t: ms when Google was asked, v: JSON }
 //   apps  { id, seen: ms when a list last had it, due: ms of its next count, v: JSON, details + history (play.mjs addCount) +
 //         acc: its account, cc: the country that showed it, and when Google Play does not show it: gone: ms of the first check
 //         without it, miss: checks in a row without it (one a day), mt: ms of the latest of them }
 //   meta  { k, v: JSON }
+//   ads   (ads.mjs) { id, seen: ms when somebody last opened it, due: ms when it is read again, t: ms when it was read, pub:
+//         its AdMob account, co: JSON, the names of its companies, v: JSON, the answer }
+import { ads, again } from './ads.mjs';
 import { signedIn } from './logins.mjs';
 import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
@@ -108,6 +113,11 @@ async function free(env, now) {
   const [busy, n] = await env.DB.batch([env.DB.prepare("SELECT v FROM meta WHERE k = 'busy'"), env.DB.prepare('SELECT COUNT(*) AS n FROM lists WHERE t > ?').bind(now - HOUR)]);
   if (+busy.results[0]?.v > now) throw fail('busy');
   if (n.results[0].n >= PER_HOUR) throw fail('many');
+}
+// (for ads.mjs)
+async function mayAsk(env, now) {
+  await free(env, now);
+  return google(env, now).ask;
 }
 // Details of apps: Map id -> { ...detailsOf(), acc: its account, dc: the country that account is from ('' = Google gives none;
 // play.mjs countryOf: nothing else of its address is kept), cc: the country that showed the app }. want: [[id, [countries to
@@ -357,7 +367,7 @@ async function accountById(env, id, now) {
 
 async function get(request, env, ctx, now) {
   const u = new URL(request.url);
-  const what = /^\/search\/(q|dev|app)\.json$/.exec(u.pathname)?.[1];
+  const what = /^\/search\/(q|dev|app|ads)\.json$/.exec(u.pathname)?.[1];
   if (!what) throw fail('path');
   if (request.method !== 'GET') throw fail('method');
   // (another site could make a signed-in browser ask here)
@@ -371,9 +381,10 @@ async function get(request, env, ctx, now) {
     if (p('cc') && !COUNTRIES.includes(p('cc'))) throw fail('country');
     return search(env, ctx, q, p('cc'), now);
   }
-  if (what === 'app' || p('app')) {
-    const id = what === 'app' ? p('id') : p('app');
+  if (what !== 'dev' || p('app')) {
+    const id = what === 'dev' ? p('app') : p('id');
     if (!APP.test(id)) throw fail('id');
+    if (what === 'ads') return ads(env, ctx, id, now, () => mayAsk(env, now), p('new') === '1');
     return what === 'app' ? one(env, ctx, id, now) : account(env, ctx, await accountById(env, id, now), now);
   }
   if (!/^\d{1,24}$/.test(p('id'))) throw fail('id');
@@ -501,5 +512,7 @@ export default {
     if (new Date(now).getUTCMinutes() < 5) await clean(env, now);
     await topics(env, now);
     await accounts(env, now);
+    const n = await again(env, now, () => mayAsk(env, now));
+    if (n) await meta(env, 'ads', { t: now, n }).run();
   },
 };

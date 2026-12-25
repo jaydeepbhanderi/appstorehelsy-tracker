@@ -449,3 +449,27 @@ export const devCountryOf = (d) => {
   const a = d?.[1]?.[2];
   return Array.isArray(a) ? countryOf(field(a, ADDRESS)?.[4]?.[2]?.[0]) : '';
 };
+// Of the same answer, for the marketing sources of one app (cloudflare/ads.mjs): the legal name behind the developer's account and
+// the developer's website, both as Google Play shows them on the app's page. Nothing in this repository keeps them.
+export const behindOf = (d) => {
+  const a = d?.[1]?.[2];
+  const f = Array.isArray(a) ? field(a, ADDRESS) : null;
+  const web = str(at(f, [0, 5, 2]), 300);
+  return { legal: str(at(f, [4, 0]), 120).trim(), web: /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(web) ? web : '' };
+};
+
+// ---- "Events & offers" that an app shows on its page now (one request can ask for 10 apps)
+
+export const eventsCall = (id) => JSON.stringify([[null, [[3, [10]], null, null, [184]], [id, 7]]]);
+// -> [{ id, t: title, w: when, in Google's words ("Ends in 6 days"), ic: picture }]
+export function eventsOf(d) {
+  const out = new Map();
+  const walk = (x, deep) => {
+    if (!x || typeof x !== 'object' || deep > 10) return;
+    const id = /\/eventdetails\/(\d{1,24})/.exec(typeof at(x, [7, 4, 2]) === 'string' ? x[7][4][2] : '')?.[1];
+    if (!id) for (const y of Object.values(x)) walk(y, deep + 1);
+    else if (!out.has(id)) out.set(id, { id, t: plain(at(x, [2, 1])).slice(0, 200), w: plain(typeof x[6] === 'string' ? x[6] : '').slice(0, 80), ic: pic(at(x, [4, 3, 2])) });
+  };
+  walk(d, 0);
+  return [...out.values()].filter((x) => x.t).slice(0, 20);
+}

@@ -1,0 +1,436 @@
+// Marketing sources of one app: what the button of that name on an app's page opens (search.mjs answers it as GET
+// /search/ads.json?id=<app id>). Read when somebody opens it, for that app alone, then kept in the table ads and read again
+// once a day by the timer, for KEEP days after somebody last opened it. Only what the ad companies and Google Play show to
+// everybody: no paid service, no key. The parts of an answer, each { at: ms when it was read, … }:
+//
+//   g  its Google ads, from the tables of the owner's own tool (COMPANIES, see logins.mjs; only read), which keeps what Google's
+//      ad library shows of the advertisers of the companies in its list: { co: [companies], in: 1 = the app is in the list, by:
+//      how the company was found when it is not (dev, legal, seller, pub), n: ads, r: running, m: new in 30 days, f, z: first and
+//      last day shown (s), k: { v, i, t }: how many videos, pictures, texts, adv: [advertiser accounts], mo: [[month, new ads]],
+//      v: [videos], i: [pictures], t: [texts], pl: [[place, ads]], lg: [[language, ads]], ms: [[line, ads]], cc: [[country, ads]],
+//      ccn: ads whose countries are known }. null = there is no such tool.
+//   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website }
+//   w  who earns with it: { pub: number of its AdMob account, from app-ads.txt on the developer's website (a file made for
+//      machines: IAB Tech Lab), name, dom: that account's name and website in Google's public list of sellers, conf: 1 = its holder
+//      keeps the name private, own: the owner's website as app-ads.txt names it }
+//   s  its Snapchat ads: { ads }, from Snapchat's open library (ads shown in the EU in the last 12 months), by the company's name;
+//      only ads of exactly this app
+//   e  { l: its "Events & offers" on Google Play now }
+//   no: [parts that did not answer this time: an older one stands in for them, or null]
+import { ADDRESS, DAY, FIELDS, accountOf, behindOf, detailsCall, detailsOf, devCountryOf, eventsCall, eventsOf } from '../scripts/play.mjs';
+
+const HOUR = 36e5;
+const KEEP = 60 * DAY;
+const AGAIN = 10 * 60e3; // "Refresh now": at most every 10 minutes
+const WEEK = 7 * DAY; // an app without ads in Snapchat's library, and a website that had no app-ads.txt
+const MONTH = 30 * DAY; // app-ads.txt and the name of the AdMob account
+const EACH = 4; // apps a run of the timer reads again
+const PER_HOUR = 150; // readings an hour at most, all people together
+const NEVER = 9e15;
+
+const text = (s, max) => String(typeof s === 'string' ? s : '').replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, max);
+const fail = (code, why) => Object.assign(new Error(why || code), { code });
+
+// ---- Names of companies
+
+// A company's name without its legal form, in small letters and digits only: "Example Infotech Pvt. Ltd." and "EXAMPLE INFOTECH LLP"
+// are both exampleinfotech ('' = too short to tell companies apart).
+const FORM = /\b(private|pvt|pte|pty|limited|ltd|ltda|llp|llc|lp|inc|incorporated|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|ag|kg|sa|sas|sarl|srl|spa|bv|nv|oy|ab|as|aps|jsc|joint stock|plc|pt|sdn|bhd|fze|fzco|fz|dmcc|sp z oo|sro|kft|doo|ooo|cong ty|tnhh)\b/g;
+const bare = (s) => text(s, 200).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[.'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const core = (s) => bare(s).replace(FORM, ' ').replace(/ +/g, ' ').trim() || bare(s);
+export const nameKey = (s) => {
+  const k = core(s).replace(/ /g, '');
+  return k.length >= 5 ? k : '';
+};
+
+// ---- The language of an ad's text: by its letters, else by the small words that only some of these languages have, else by the word
+// on its button. '' = not clear.
+const LETTERS = Object.entries({ Arabic: 'ar', Devanagari: 'hi', Bengali: 'bn', Gujarati: 'gu', Gurmukhi: 'pa', Tamil: 'ta', Telugu: 'te', Kannada: 'kn', Malayalam: 'ml', Sinhala: 'si', Thai: 'th', Khmer: 'km', Myanmar: 'my', Lao: 'lo', Hangul: 'ko', Hiragana: 'ja', Katakana: 'ja', Han: 'zh', Cyrillic: 'ru', Greek: 'el', Hebrew: 'he', Georgian: 'ka', Armenian: 'hy', Ethiopic: 'am' })
+  .map(([name, l]) => [new RegExp(`\\p{Script=${name}}`, 'gu'), l]);
+const WORDS = {
+  en: 'the and your you with for of to all get now free best from this is are it in on an new by without every any our more play make easy easily smart keep quickly organize view my photo photos picture pictures gallery search app apps game games puzzle puzzles level levels solve delete download hide private secure simple fast fun top',
+  es: 'el los las una un para con tus tu del en mejor más sin fácil todas todos aplicación galería fotos álbum juego organiza recuerdos rápido y gratis',
+  pt: 'o os as uma um para com suas seus seu sua do da dos das em melhor grátis mais sem fácil todas todos aplicativo galeria fotos álbum jogo organize você não e',
+  fr: 'le la les des une un pour avec vos votre du et en meilleur meilleure gratuit gratuite plus sans facile toutes tous galerie jeu vous est dans mes',
+  de: 'der die das und für mit deine deinen ihre ihr beste kostenlos mehr ohne einfach alle galerie fotos spiel sie ist zu ein eine meine',
+  it: 'il lo gli le una un per con tue tuoi tuo di migliore gratis più senza facile tutte tutti applicazione galleria foto gioco è la mia',
+  id: 'dan untuk dengan foto anda yang aplikasi terbaik gratis tanpa mudah semua kamu galeri lebih cepat kelola ini saya dalam',
+  tr: 've için ile bir en ücretsiz tüm galeri fotoğraf uygulaması daha kolay oyun fotoğrafları albüm',
+  vi: 'và của cho ảnh bạn ứng dụng miễn phí tất cả thư viện trò chơi',
+  pl: 'dla najlepsza bez darmowa wszystkie zdjęć zdjęcia aplikacja gra twoje do na',
+  nl: 'de het een en voor met je uw gratis zonder alle van spel meer',
+  ro: 'și pentru cu tale cel mai fără toate fotografii aplicație galerie joc',
+  cs: 'pro vaše nejlepší bez všechny fotky aplikace galerie hra',
+  hu: 'az és egy legjobb ingyenes fotók galéria alkalmazás',
+  sv: 'och för med din bästa utan alla foton spel',
+  tl: 'ang mga sa ng para iyong',
+};
+const SAYS = new Map(); // word -> the languages that have it
+for (const [l, s] of Object.entries(WORDS)) for (const w of s.split(' ')) (SAYS.get(w) || SAYS.set(w, []).get(w)).push(l);
+const BUTTONS = { install: 'en', download: 'en', descargar: 'es', installer: 'fr', installieren: 'de', installa: 'it', instal: 'id', pasang: 'ms', yükle: 'tr', zainstaluj: 'pl', installeren: 'nl', installera: 'sv', 'cài đặt': 'vi' };
+export function langOf(s, button = '') {
+  const t = String(s ?? '').normalize('NFC');
+  const all = (t.match(/\p{L}/gu) || []).length;
+  if (!all) return '';
+  const [n, l] = LETTERS.map(([re, x]) => [(t.match(re) || []).length, x]).sort((x, y) => y[0] - x[0])[0];
+  if (n / all >= 0.3) {
+    if (l === 'zh' && /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t)) return 'ja';
+    if (l === 'ar') return /[ٹڈڑےں]/.test(t) ? 'ur' : /[پچژگ]/.test(t) ? 'fa' : 'ar';
+    return l === 'ru' && /[іїєґ]/i.test(t) ? 'uk' : l;
+  }
+  const sum = {};
+  for (const w of new Set(t.toLowerCase().match(/\p{L}+/gu))) for (const x of SAYS.get(w) || []) sum[x] = (sum[x] || 0) + 1 / SAYS.get(w).length;
+  const [a, b] = Object.entries(sum).sort((x, y) => y[1] - x[1]);
+  const press = BUTTONS[String(button ?? '').trim().toLowerCase()] || '';
+  if (a && a[1] >= 0.5 && a[1] > (b?.[1] || 0) * 1.2) return a[0] === 'id' && press === 'ms' ? 'ms' : a[0];
+  return press;
+}
+
+// ---- g: its Google ads
+
+// ISO 3166: a country's number and its two letters. Google writes a country as 2000 + its number.
+const ISO =
+  '004af008al010aq012dz016as020ad024ao028ag031az032ar036au040at044bs048bh050bd051am052bb056be060bm064bt068bo070ba072bw074bv076br084bz086io090sb092vg096bn100bg104mm108bi112by116kh120cm124ca132cv136ky140cf144lk148td152cl156cn158tw162cx166cc170co174km175yt178cg180cd184ck188cr191hr192cu196cy203cz204bj208dk212dm214do218ec222sv226gq231et232er233ee234fo238fk239gs242fj246fi248ax250fr254gf258pf260tf262dj266ga268ge270gm275ps276de288gh292gi296ki300gr304gl308gd312gp316gu320gt324gn328gy332ht334hm336va340hn344hk348hu352is356in360id364ir368iq372ie376il380it384ci388jm392jp398kz400jo404ke408kp410kr414kw417kg418la422lb426ls428lv430lr434ly438li440lt442lu446mo450mg454mw458my462mv466ml470mt474mq478mr480mu484mx492mc496mn498md499me500ms504ma508mz512om516na520nr524np528nl531cw533aw534sx535bq540nc548vu554nz558ni562ne566ng570nu574nf578no580mp581um583fm584mh585pw586pk591pa598pg600py604pe608ph612pn616pl620pt624gw626tl630pr634qa638re642ro643ru646rw652bl654sh659kn660ai662lc663mf666pm670vc674sm678st682sa686sn688rs690sc694sl702sg703sk704vn705si706so710za716zw724es728ss729sd732eh740sr744sj748sz752se756ch760sy762tj764th768tg772tk776to780tt784ae788tn792tr795tm796tc798tv800ug804ua807mk818eg826gb831gg832je833im834tz840us850vi854bf858uy860uz862ve876wf882ws887ye894zm983xk';
+const CC = new Map(Array.from({ length: ISO.length / 5 }, (_, i) => [2000 + +ISO.slice(i * 5, i * 5 + 3), ISO.slice(i * 5 + 3, i * 5 + 5)]));
+
+// ?1 = the app, ?2 = now (s). Every ad of the app, with o: 1 = running: shown within the 3 days before the tool last looked at its
+// advertiser (one that it has not looked at for 10 days: within the 3 days before that).
+const M = `WITH m AS (SELECT p.cr_id AS cr, c.ar_id AS ar, c.first_shown AS f, c.last_shown AS z, ifnull(c.last_shown >= max(ifnull(v.last_scan_at, 0), ?2 - 864000) - 259200, 0) AS o FROM creative_packages p JOIN creatives c ON c.cr_id = p.cr_id LEFT JOIN advertisers v ON v.ar_id = c.ar_id WHERE p.pkg = ?1)`;
+const A = 'FROM m JOIN creative_assets a ON a.cr_id = m.cr';
+const COUNTS = "COUNT(DISTINCT m.cr) AS n, COUNT(DISTINCT CASE WHEN m.o THEN m.cr END) AS r, MIN(m.f) AS f, MAX(m.z) AS z, MAX(printf('%012d', ifnull(m.z, 0)) || ' ' || m.ar || ' ' || m.cr) AS x"; // x: the ad that was shown last
+// a picture's number at Google (the same picture comes in several sizes: with a "?" part). Other pictures are the app's own icon.
+const SIM = "a.image_url LIKE 'https://tpc.googlesyndication.com/simgad/%'";
+const PIC = `CASE WHEN ${SIM} THEN CASE WHEN instr(a.image_url, '?') THEN substr(a.image_url, 42, instr(a.image_url, '?') - 42) ELSE substr(a.image_url, 42) END ELSE '' END`;
+// where it is shown: a video (in YouTube's videos and in other apps), YouTube Shorts, YouTube's start page, Google Discover, a picture (on
+// websites and in other apps), a text ad (Google Search and Google Play), or Google's own name of another place
+const PLACE = `CASE WHEN a.layout IN ('uac_youtube_video_v2', 'youtube_player_media_mobile', 'youtube_video') THEN 'video' WHEN a.layout = 'youtube_vertical_player_media_mobile' THEN 'shorts' WHEN a.layout = 'youtube_home' THEN 'home' WHEN a.layout <> '' THEN a.layout WHEN a.yt_id <> '' THEN 'video' WHEN ${SIM} THEN 'picture' WHEN a.headline <> '' THEN 'text' ELSE '' END`;
+export const SQL = {
+  // (as the tool itself shows its apps: not those of accounts the owner left out, or did not confirm and that only an ad led to)
+  app: "SELECT p.company_id AS k, o.name AS co FROM apps p JOIN companies o ON o.id = p.company_id LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE p.pkg = ?1 AND (a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads'))",
+  sum: `${M} SELECT COUNT(*) AS n, SUM(o) AS r, SUM(f >= ?2 - 2592000) AS m, MIN(f) AS f, MAX(z) AS z, (SELECT COUNT(DISTINCT a.yt_id) ${A} WHERE a.yt_id <> '') AS kv, (SELECT COUNT(DISTINCT ${PIC}) ${A} WHERE ${SIM}) AS ki, (SELECT COUNT(*) FROM (SELECT 1 ${A} WHERE a.headline <> '' AND ifnull(a.layout, '') = '' AND NOT ifnull(${SIM}, 0) GROUP BY a.headline, a.description)) AS kt, (SELECT COUNT(*) FROM m AS q WHERE EXISTS (SELECT 1 FROM creative_regions r WHERE r.cr_id = q.cr)) AS ccn FROM m`,
+  adv: `${M} SELECT m.ar AS id, v.legal_name AS n, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, MAX(v.last_scan_at) AS t, COUNT(*) AS ads, SUM(m.o) AS r, MIN(m.f) AS f, MAX(m.z) AS z FROM m LEFT JOIN advertisers v ON v.ar_id = m.ar LEFT JOIN companies o ON o.id = v.company_id GROUP BY m.ar ORDER BY ads DESC, id LIMIT 30`,
+  mon: `${M} SELECT strftime('%Y-%m', f, 'unixepoch') AS m, COUNT(*) AS n FROM m WHERE f > 0 GROUP BY 1 ORDER BY 1 DESC LIMIT 60`,
+  vid: `${M} SELECT a.yt_id AS y, ${COUNTS} ${A} WHERE a.yt_id <> '' GROUP BY a.yt_id ORDER BY n DESC, z DESC, y LIMIT 150`,
+  // the text shown with a video: the one that most of its ads have
+  say: `${M} SELECT y, d, c FROM (SELECT a.yt_id AS y, b.description AS d, b.cta AS c, ROW_NUMBER() OVER (PARTITION BY a.yt_id ORDER BY COUNT(DISTINCT m.cr) DESC, b.description) AS q ${A} JOIN creative_assets b ON b.cr_id = m.cr AND b.layout <> '' AND b.description <> '' WHERE a.yt_id <> '' GROUP BY a.yt_id, b.description, b.cta) WHERE q = 1`,
+  pic: `${M} SELECT ${PIC} AS i, ${COUNTS} ${A} WHERE ${SIM} GROUP BY 1 ORDER BY n DESC, z DESC, i LIMIT 200`,
+  txt: `${M} SELECT ifnull(a.layout, '') AS l, ifnull(a.headline, '') AS h, ifnull(a.description, '') AS d, ifnull(a.cta, '') AS b, ${PIC} AS i, ${COUNTS} ${A} WHERE a.headline <> '' OR a.description <> '' GROUP BY 1, 2, 3, 4, 5 ORDER BY n DESC, z DESC, h, d LIMIT 1500`,
+  top: `${M} SELECT t, COUNT(DISTINCT cr) AS n FROM (SELECT m.cr AS cr, a.headline AS t ${A} WHERE a.headline <> '' UNION ALL SELECT m.cr, a.description ${A} WHERE a.description <> '') GROUP BY t ORDER BY n DESC, t LIMIT 12`,
+  plc: `${M} SELECT ${PLACE} AS p, COUNT(DISTINCT m.cr) AS n ${A} GROUP BY 1 ORDER BY n DESC, p`,
+  reg: `${M} SELECT r.region AS c, COUNT(DISTINCT r.cr_id) AS n FROM m JOIN creative_regions r ON r.cr_id = m.cr GROUP BY r.region ORDER BY n DESC, c LIMIT 260`,
+};
+const AR = /^AR\d{5,30}$/;
+const adOf = (x) => {
+  const [, ar, cr] = String(x ?? '').split(' ');
+  return AR.test(ar || '') && /^CR\d{5,30}$/.test(cr || '') ? `${ar}/creative/${cr}` : '';
+};
+// (the tool keeps some texts with the signs of the code they came in: "l\\'app", "Title!@~!@~Second title")
+const line = (s, max) => text(String(s ?? '').replace(/(?:\s*!@~)+\s*/g, ' – ').replace(/\\+(?=\P{L}|$)/gu, ''), max);
+// The answers of those statements -> g
+export function googleAds(R, now) {
+  const s = R.sum[0] || {};
+  const count = (x) => ({ n: x.n, r: x.r || 0, f: x.f || null, z: x.z || null, x: adOf(x.x) });
+  const adv = R.adv.filter((x) => AR.test(x.id || '')).map((x) => ({ id: x.id, n: text(x.n, 120), c: /^[A-Z]{2}$/i.test(x.c || '') ? x.c.toLowerCase() : '', ...(x.co && x.ok === 1 ? { co: text(x.co, 60) } : {}), k: x.ads, r: x.r || 0, f: x.f || null, z: x.z || null }));
+  // which text stands with a picture, and the ads that are nothing but text
+  const with_ = new Map();
+  const texts = [];
+  const langs = {};
+  for (const x of R.txt) {
+    const [h, d, c] = [line(x.h, 200), line(x.d, 300), line(x.b, 40)];
+    const l = langOf(`${h} ${d}`, c) || '-';
+    langs[l] = (langs[l] || 0) + x.n;
+    if (x.i) {
+      if (!with_.has(x.i)) with_.set(x.i, { h, d, c });
+    } else if (h && !x.l) texts.push({ ...count(x), h, d, l: l === '-' ? '' : l });
+  }
+  const say = new Map(R.say.map((x) => [x.y, { d: line(x.d, 300), c: line(x.c, 40) }]));
+  const co = [...new Set((R.app.length ? R.app : R.adv.filter((x) => x.ok === 1)).map((x) => text(x.co, 60)).filter(Boolean))];
+  return {
+    at: Math.max(0, ...R.adv.map((x) => x.t || 0)) * 1000 || now,
+    in: R.app.length || s.n ? 1 : 0,
+    co,
+    ks: [...new Set(R.app.map((x) => x.k))],
+    n: s.n || 0,
+    r: s.r || 0,
+    m: s.m || 0,
+    f: s.f || null,
+    z: s.z || null,
+    k: { v: s.kv || 0, i: s.ki || 0, t: s.kt || 0 },
+    adv,
+    mo: R.mon.filter((x) => x.m).map((x) => [x.m, x.n]).reverse(),
+    v: R.vid.filter((x) => /^[\w-]{11}$/.test(x.y)).map((x) => ({ y: x.y, ...count(x), ...say.get(x.y) })),
+    i: R.pic.filter((x) => /^[\w-]{4,40}$/.test(x.i)).map((x) => ({ i: x.i, ...count(x), ...with_.get(x.i) })),
+    t: texts.slice(0, 150),
+    pl: R.plc.filter((x) => x.p).map((x) => [text(x.p, 40), x.n]),
+    lg: Object.entries(langs).sort((x, y) => y[1] - x[1]),
+    ms: R.top.map((x) => [line(x.t, 200), x.n]),
+    cc: R.reg.filter((x) => CC.has(x.c)).map((x) => [CC.get(x.c), x.n]),
+    ccn: s.ccn || 0,
+  };
+}
+async function googleOf(env, id, now) {
+  if (!env.COMPANIES) return null;
+  const keys = Object.keys(SQL);
+  const got = await env.COMPANIES.batch(keys.map((k) => env.COMPANIES.prepare(SQL[k]).bind(...(k === 'app' ? [id] : [id, Math.floor(now / 1000)]))));
+  return googleAds(Object.fromEntries(keys.map((k, i) => [k, got[i].results])), now);
+}
+
+// The app is not in the list, or has no ads there. Its company by the names behind it: the account's name, the legal name, the name of its
+// AdMob account; else by another app opened here that earns for the same AdMob account. And that company's advertiser accounts
+// at Google, or one with exactly such a name.
+const NAMES = [
+  'SELECT a.company_id AS k, o.name AS co, a.name AS n, a.dev_legal AS l FROM accounts a JOIN companies o ON o.id = a.company_id WHERE a.approved = 1',
+  'SELECT l.company_id AS k, o.name AS co, l.name AS l FROM legal_names l JOIN companies o ON o.id = l.company_id',
+  'SELECT v.ar_id AS id, v.legal_name AS l, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, v.ads_max AS m FROM advertisers v LEFT JOIN companies o ON o.id = v.company_id',
+];
+async function byName(env, g, p, w) {
+  const [accounts, legal, adv] = (await env.COMPANIES.batch(NAMES.map((q) => env.COMPANIES.prepare(q)))).map((x) => x.results);
+  const ks = new Set(g.ks);
+  const take = (by, rows) => {
+    if (ks.size || !rows.length) return;
+    g.by = by;
+    for (const x of rows) ks.add(x.k);
+    g.co = [...new Set(rows.map((x) => text(x.co, 60)).filter(Boolean))];
+  };
+  const named = [...accounts, ...legal, ...adv.filter((x) => x.ok === 1)];
+  if (p?.dev) take('dev', accounts.filter((x) => x.n === p.dev));
+  const keys = [];
+  for (const [by, n] of [['legal', p?.legal], ['seller', w?.name]]) {
+    const k = nameKey(n);
+    if (!k) continue;
+    keys.push(k);
+    take(by, named.filter((x) => x.co && nameKey(x.l) === k));
+  }
+  if (!ks.size && w?.pub) {
+    const x = await env.DB.prepare("SELECT co FROM ads WHERE pub = ? AND co <> '' LIMIT 1").bind(w.pub).first('co');
+    if (x) {
+      g.by = 'pub';
+      g.co = JSON.parse(x);
+    }
+  }
+  const seen = new Set(g.adv.map((x) => x.id));
+  g.adv.push(
+    ...adv
+      .filter((x) => AR.test(x.id || '') && !seen.has(x.id) && ((x.ok === 1 && ks.has(x.k)) || keys.includes(nameKey(x.l))))
+      .sort((x, y) => (y.m || 0) - (x.m || 0))
+      .slice(0, 12)
+      .map((x) => ({ id: x.id, n: text(x.l, 120), c: /^[A-Z]{2}$/i.test(x.c || '') ? x.c.toLowerCase() : '', k: 0 })),
+  );
+}
+
+// ---- p and e: Google Play
+
+async function playOf(ask, id, now) {
+  const got = await ask('Ws7gDc', '/store/apps/details', 'us', [detailsCall(id, [...FIELDS, ADDRESS])]);
+  let d = got.get(1);
+  // (not offered in the US)
+  if (!detailsOf(d)) d = (await ask('Ws7gDc', '/store/apps/details', 'in', [detailsCall(id, [...FIELDS, ADDRESS])])).get(1);
+  const x = detailsOf(d);
+  return x && { at: now, t: x.t, dev: x.dev, ic: x.ic, acc: accountOf(d), dc: devCountryOf(d), ...behindOf(d) };
+}
+async function eventsNow(ask, id, now) {
+  return { at: now, l: eventsOf((await ask('ZittHe', '/store/apps/details', 'us', [eventsCall(id)])).get(1)) };
+}
+
+// ---- w: who earns with it
+
+async function textOf(url, max = 4e5) {
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; app-ads.txt reader)', accept: 'text/plain, */*;q=0.5' }, signal: AbortSignal.timeout(5000) });
+  if (!r.ok || !r.body) return '';
+  const d = new TextDecoder();
+  const from = r.body.getReader();
+  let s = '';
+  for (let x; s.length < max && !(x = await from.read()).done; ) s += d.decode(x.value, { stream: true });
+  from.cancel().catch(() => {});
+  return s;
+}
+// The developer's own accounts in an app-ads.txt: "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0"
+export const pubsOf = (s) => [...new Set(String(s).split(/[\r\n]+/).map((l) => /^\s*google\.com\s*,\s*(?:ca-app-)?pub-(\d{16})\s*,\s*direct\b/i.exec(l)?.[1]).filter(Boolean))];
+
+// One account in Google's public list of sellers (over 100 MB, in the order of their numbers): only the pieces around its place are read.
+const SELLERS = 'https://storage.googleapis.com/adx-rtb-dictionaries/sellers.json';
+const PIECE = 160000;
+export async function sellerOf(pub) {
+  let [lo, hi] = [0, 107e6]; // its place is between them (hi: as long as the list was in December 2026; the first answer tells)
+  let from = Math.max(0, Math.round((hi * +pub) / 1e16) - PIECE / 2);
+  for (let i = 0; i < 8; i++) {
+    const r = await fetch(SELLERS, { headers: { range: `bytes=${from}-${from + PIECE - 1}` }, cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const long = +/\/(\d+)$/.exec(r.headers.get('content-range') || '')?.[1];
+    if (!i && long) hi = long;
+    if (r.status === 416 && !i && long) {
+      from = Math.max(0, long - PIECE);
+      continue;
+    }
+    if (r.status !== 206) {
+      r.body?.cancel().catch(() => {}); // (never the whole list)
+      throw new Error(`list of sellers: HTTP ${r.status}`);
+    }
+    const s = await r.text();
+    const at = s.indexOf(`"pub-${pub}"`);
+    if (at >= 0) {
+      const o = /^[^{}]*\}/.exec(s.slice(at));
+      if (!o) {
+        from += at - 200; // (cut off at the end of the piece)
+        continue;
+      }
+      const x = JSON.parse(`{"seller_id": ${o[0]}`);
+      return x.name ? { name: text(x.name, 120), dom: /^[a-z0-9.-]{3,100}$/i.test(x.domain || '') ? x.domain.toLowerCase() : '' } : { conf: 1 };
+    }
+    const L = [...s.matchAll(/"pub-(\d{16})"/g)];
+    if (L.length < 2) return {};
+    const [a, z] = [L[0], L.at(-1)];
+    // (all numbers have 16 digits: compared as text)
+    if (pub > a[1] && pub < z[1]) return {}; // it is not in the list
+    if (pub < a[1]) hi = from + a.index;
+    else lo = from + z.index;
+    // the next place: as far as the numbers lie apart here, but between the two
+    const next = from + a.index + ((+pub - +a[1]) * (z.index - a.index)) / (+z[1] - +a[1]) - PIECE / 2;
+    const at2 = Math.round(Math.max(lo - 200, Math.min(next, hi - PIECE / 2), 0));
+    if (at2 === from) return {}; // (before the first one, or after the last one)
+    from = at2;
+  }
+  return {};
+}
+async function earnerOf(web, old, now) {
+  if (old && old.web === web && now - old.at < (old.pub ? MONTH : WEEK)) return old;
+  const w = { at: now, web, pub: '' };
+  let host = '';
+  try {
+    host = new URL(web).hostname.toLowerCase();
+  } catch {}
+  // (pages at Google, Facebook and the like: the file there is not the developer's)
+  if (!host || /(^|\.)(google|facebook|instagram|youtube|twitter|x|linkedin|github|play|t|telegram)\.(com|me)$/.test(host)) return w;
+  const hosts = [...new Set([host.replace(/^(www|m)\./, ''), host])];
+  for (const s of await Promise.all(hosts.map((h) => textOf(`https://${h}/app-ads.txt`).catch(() => '')))) {
+    const own = /^\s*ownerdomain\s*=\s*([a-z0-9.-]{3,100})/im.exec(s)?.[1];
+    if (own) w.own ||= own.toLowerCase();
+    w.pub ||= pubsOf(s)[0] || '';
+  }
+  return w.pub ? { ...w, ...(await sellerOf(w.pub)) } : w;
+}
+
+// ---- s: Snapchat
+
+const SNAP = 'https://adsapi.snapchat.com/v1/ads_library/ads/search';
+const EU = ['at', 'be', 'bg', 'cy', 'cz', 'de', 'dk', 'ee', 'es', 'fi', 'fr', 'hr', 'hu', 'ie', 'it', 'lt', 'lu', 'lv', 'mt', 'nl', 'pl', 'pt', 'ro', 'se', 'si', 'sk'];
+const MEDIA = /^https:\/\/cf-st\.sc-cdn\.net\/\S{10,2000}$/;
+const day = (s) => (/^\d{4}-\d\d-\d\d/.test(s || '') ? s.slice(0, 10) : '');
+export function snapAd(x) {
+  const t = x.targeting_v2 || {};
+  const cc = Object.entries(x.impressions_map || {}).filter(([c, n]) => /^[a-z]{2}$/.test(c) && n > 0).map(([c, n]) => [c === 'el' ? 'gr' : c, n]).sort((a, b) => b[1] - a[1]);
+  const ages = (t.demographics || []).map((y) => +y.min_age).filter((n) => n > 0);
+  const os = [...new Set((t.devices || []).map((y) => [text(y.os_type, 20), text(String(y.os_version_min || ''), 10)].filter(Boolean).join(' ')).filter(Boolean))];
+  const u = x.top_snap_media_download_link;
+  return {
+    id: text(x.id, 60),
+    by: text(x.paying_advertiser_name, 120),
+    nm: text(x.name, 160),
+    on: x.status === 'ACTIVE' ? 1 : 0,
+    h: text(x.headline, 200),
+    c: text(x.call_to_action, 40),
+    l: (Array.isArray(x.languages) ? x.languages : []).filter((l) => /^[a-z]{2,3}$/i.test(l)).slice(0, 5).map((l) => l.toLowerCase()),
+    k: x.top_snap_media_type === 'VIDEO' ? 'v' : 'i',
+    u: MEDIA.test(u || '') ? u : '',
+    a: day(x.start_date),
+    z: day(x.end_date),
+    n: Number.isFinite(x.impressions_total) ? x.impressions_total : 0,
+    cc,
+    age: ages.length ? Math.min(...ages) : 0,
+    os: os.slice(0, 3),
+  };
+}
+async function snapOf(id, names, title, old, now) {
+  // (an app with ads there: every day; without: once a week)
+  if (old && now - old.at < (old.ads.length ? DAY / 2 : WEEK)) return old;
+  const L = new Map();
+  const page = async (n, url) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ paying_advertiser_name: n.slice(0, 60), countries: EU }), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`Snapchat: HTTP ${r.status}`);
+    const j = await r.json();
+    for (const { ad_preview: x } of j.ad_previews || []) if (x?.app_install_preview?.android_app_url === id && x.id) L.set(x.id, snapAd(x));
+    return String(j.paging?.next_link || '').startsWith(SNAP) ? j.paging.next_link : '';
+  };
+  // The first ads of its companies' names (at most 3) and of the app's own name; then the next ones of the companies (the app's name can be
+  // a common word), all together 10 pages or 8 seconds.
+  const by = [...new Set(names.map(core))].filter((n) => n.length >= 4).slice(0, 3);
+  const own = core(title);
+  const [t0, first] = [Date.now(), await Promise.all([...by, ...(own.length >= 4 && !by.includes(own) ? [own] : [])].map((n) => page(n, SNAP).then((next) => [n, next])))];
+  let [left, cut] = [10, false];
+  for (let [n, url] of first.slice(0, by.length)) {
+    while (url && !cut) {
+      if (!left-- || Date.now() - t0 > 8000) cut = true;
+      else url = await page(n, url);
+    }
+  }
+  // (ads it had before and that the library does not show any more: over a year old)
+  if (!cut) for (const x of old?.ads || []) if (!L.has(x.id)) L.set(x.id, { ...x, on: 0 });
+  return { at: now, ads: [...L.values()].sort((x, y) => y.n - x.n).slice(0, 100) };
+}
+
+// ---- All parts of an app. old: what is kept of it; ask: Google Play (search.mjs google().ask), null = not now
+async function read(env, id, old, now, ask) {
+  const no = [];
+  const part = async (k, f) => {
+    try {
+      return await f();
+    } catch (e) {
+      no.push(k);
+      console.error(`ads: ${k}: ${e.message}`);
+      return old?.[k] ?? null;
+    }
+  };
+  const google = async (f) => {
+    if (!ask) throw fail('busy');
+    return f();
+  };
+  const [g, p1, e] = await Promise.all([part('g', () => googleOf(env, id, now)), part('p', () => google(() => playOf(ask, id, now))), part('e', () => google(() => eventsNow(ask, id, now)))]);
+  const p = p1 || old?.p || null; // (not on Google Play any more: as it was)
+  if (!old && !p && !g?.in) throw fail(no.includes('p') ? (ask ? 'google' : 'busy') : 'none');
+  const names = [...(g?.adv || []).filter((x) => x.k).sort((x, y) => y.r - x.r).slice(0, 2).map((x) => x.n), p?.legal, p?.dev].filter(Boolean);
+  const [w, s] = await Promise.all([part('w', () => (p?.web ? earnerOf(p.web, old?.w, now) : null)), part('s', () => snapOf(id, names, String(p?.t || '').split(/ [-–—|] |[:™®]/)[0], old?.s, now))]);
+  if (g && !g.n && !no.includes('g')) await byName(env, g, p, w).catch((x) => console.error(`ads: names: ${x.message}`));
+  if (g) delete g.ks;
+  return { id, at: now, g, p, w, s, e, no };
+}
+const put = (env, id, seen, now, v) =>
+  env.DB.prepare('INSERT INTO ads (id, seen, due, t, pub, co, v) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET seen = max(seen, excluded.seen), due = excluded.due, t = excluded.t, pub = excluded.pub, co = excluded.co, v = excluded.v').bind(
+    id, seen, now + (v.no.length ? 3 * HOUR : DAY), now, v.w?.pub || '', v.g?.co?.length && v.g.by !== 'pub' ? JSON.stringify(v.g.co) : '', JSON.stringify(v));
+
+// The answer for the page. play() -> Google Play's ask, or an error when it may not be asked now; again: "Refresh now".
+export async function ads(env, ctx, id, now, play, again) {
+  const had = await env.DB.prepare('SELECT t, v FROM ads WHERE id = ?').bind(id).first();
+  const old = had ? JSON.parse(had.v) : null;
+  if (had && now - had.t < (again ? AGAIN : DAY)) {
+    ctx.waitUntil(env.DB.prepare('UPDATE ads SET seen = ? WHERE id = ?').bind(now, id).run().catch(() => {}));
+    return old;
+  }
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM ads WHERE t > ?').bind(now - HOUR).first('n');
+  if (n >= PER_HOUR) {
+    if (old) return old;
+    throw fail('many');
+  }
+  const v = await read(env, id, old, now, await play().catch(() => null));
+  ctx.waitUntil(put(env, id, now, now, v).run().catch((e) => console.error(`ads: not saved: ${e.message}`)));
+  return v;
+}
+// The timer: the opened apps whose day is over, a few a run. One that nobody opened for KEEP days waits for the next click.
+export async function again(env, now, play) {
+  const r = await env.DB.prepare('SELECT id, seen, v FROM ads WHERE due <= ? ORDER BY due LIMIT ?').bind(now, EACH).all();
+  if (!r.results.length) return 0;
+  const ask = await play().catch(() => null);
+  let n = 0;
+  for (const x of r.results) {
+    if (now - x.seen > KEEP) {
+      await env.DB.prepare('UPDATE ads SET due = ? WHERE id = ?').bind(NEVER, x.id).run();
+      continue;
+    }
+    try {
+      await put(env, x.id, 0, now, await read(env, x.id, JSON.parse(x.v), now, ask)).run();
+      n++;
+    } catch (e) {
+      console.error(`ads: ${e.message}`);
+      await env.DB.prepare('UPDATE ads SET due = ? WHERE id = ?').bind(now + DAY, x.id).run();
+    }
+  }
+  return n;
+}

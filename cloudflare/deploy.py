@@ -5,9 +5,12 @@
   CF_EMAIL=... CF_KEY=...                                    python3 -I cloudflare/deploy.py search
 
 logins  the owner's "Logins" and "Activity" lists, the topic requests and the companies' names (cloudflare/logins.mjs), at
-        /logins* of the panel. COMPANIES_DB=<name of a D1 database>: the tables of the owner's own tool with the list of
-        companies (only read). Needed the first time only: later without it, what is there stays.
-search  the panel's Search and the account pages (cloudflare/search.mjs), at /search* of the panel
+        /logins* of the panel
+search  the panel's Search and the account pages (cloudflare/search.mjs) and the apps' marketing sources (cloudflare/ads.mjs),
+        at /search* of the panel
+
+COMPANIES_DB=<name of a D1 database>, for both: the tables of the owner's own tool with the list of companies and their ads (only
+read). Needed the first time only: later without it, what is there stays.
 
 It reads the program's files from the folder above its own. Makes, when they are not there: the program's tables (a D1
 database with the program's name), the program (a Worker), its timer and its address; for logins also a key that can only
@@ -37,11 +40,15 @@ CREATE INDEX IF NOT EXISTS lists_t ON lists (t);
 CREATE TABLE IF NOT EXISTS apps (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS apps_due ON apps (due, seen);
 CREATE INDEX IF NOT EXISTS apps_acc ON apps (json_extract(v, '$.acc'));
-CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;"""
+CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, t INTEGER NOT NULL, pub TEXT NOT NULL, co TEXT NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ads_due ON ads (due);
+CREATE INDEX IF NOT EXISTS ads_t ON ads (t);
+CREATE INDEX IF NOT EXISTS ads_pub ON ads (pub);"""
 # files: the first one is the program, the others are the modules it uses (their names in the account: the same paths)
 PROGRAMS = {
     'logins': {'files': ['cloudflare/logins.mjs'], 'tables': TABLES, 'cron': '11,41 * * * *', 'path': '/logins*'},
-    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
+    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/ads.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
 }
 
 
@@ -103,17 +110,17 @@ bindings = [
     {'type': 'plain_text', 'name': 'HOST', 'text': HOST},
 ]
 script = acc + '/workers/scripts/' + NAME
+tool = os.environ.get('COMPANIES_DB')
+if tool:
+    ids = [d['uuid'] for d in cf('GET', acc + '/d1/database?name=' + tool) if d['name'] == tool]
+    if not ids:
+        sys.exit('no D1 database with the name of COMPANIES_DB: the program stays as it was')
+else:
+    ids = [b.get('id') or b.get('database_id') for b in (cf('GET', script + '/settings', missing_ok=True) or {}).get('bindings') or [] if b.get('name') == 'COMPANIES']
+bindings += [{'type': 'd1', 'name': 'COMPANIES', 'id': i} for i in ids]
+print('list of companies: ' + ('yes' if ids else 'none'))
 if which == 'logins':
     bindings += [{'type': 'plain_text', 'name': 'OWNER', 'text': os.environ['OWNER']}, {'type': 'plain_text', 'name': 'ACCOUNT', 'text': zone['account']['id']}]
-    tool = os.environ.get('COMPANIES_DB')
-    if tool:
-        ids = [d['uuid'] for d in cf('GET', acc + '/d1/database?name=' + tool) if d['name'] == tool]
-        if not ids:
-            sys.exit('no D1 database with the name of COMPANIES_DB: the program stays as it was')
-    else:
-        ids = [b.get('id') or b.get('database_id') for b in (cf('GET', script + '/settings', missing_ok=True) or {}).get('bindings') or [] if b.get('name') == 'COMPANIES']
-    bindings += [{'type': 'd1', 'name': 'COMPANIES', 'id': i} for i in ids]
-    print('list of companies: ' + ('yes' if ids else 'none'))
     if not any(s.get('name') == 'TOKEN' for s in cf('GET', script + '/secrets', missing_ok=True) or []):
         group = [g['id'] for g in cf('GET', '/user/tokens/permission_groups') if g['name'] == 'Access: Audit Logs Read']
         key = cf('POST', '/user/tokens', {'name': KEY_NAME, 'policies': [{'effect': 'allow', 'resources': {'com.cloudflare.api.account.' + zone['account']['id']: '*'}, 'permission_groups': [{'id': group[0]}]}]})
