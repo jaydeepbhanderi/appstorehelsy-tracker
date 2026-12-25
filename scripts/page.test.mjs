@@ -1438,3 +1438,115 @@ test("page: the requests' dialogs write every name, note and email as text", () 
   assert.match(text(Q('rqHtml()')), /Loading/);
   assert.equal(Q('askMine()'), '');
 });
+
+// ---- Marketing sources of an app (#…/app/<appId>/ads): its whole part of the script. The answers are made up (their shape: cloudflare/ads.mjs).
+const M = vm.createContext({ document: { body: { classList: { contains: () => false } } }, IntersectionObserver: class { observe() {} }, URL });
+vm.runInContext(
+  [
+    "let RT={t:'gallery',s:'',app:'a.b',x:'/ads'},A=[],MI=null,XC=new Map(),XR=new Map(),innerWidth=1360;const ICO={schedule:'M1',group:'M2'},$=()=>null,ask=null,icon=()=>'<i></i>',dayV=a=>String(a.day),mDayV=dayV,XI='';",
+    ...['own', 'esc', 'fmt', 'trim', 'sh', 'pct', 'isO', 'MON', 'p2', 'dstr', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'LIA', 'IMG', 'LRE', 'mIcon', 'xOne', 'appAt'].map(decl),
+    lines.slice(lines.findIndex((l) => l.startsWith('// ---- Marketing sources of one app')), lines.findIndex((l) => l.startsWith('// ---- App details page'))).join('\n'),
+  ].join('\n'),
+  M
+);
+const m = (code, o) => { M.o = o; return vm.runInContext(code, M); };
+const at = Date.UTC(2026, 11, 25, 12);
+const ago = (d) => at / 1e3 - d * 86400;
+// Google ads: n of them, r running, m new in 30 days, the first one f days ago, the last one shown z days ago
+const goog = (o = {}) => ({ at, in: 1, co: ['Example'], n: 40, r: 30, m: 5, f: ago(400), z: ago(0), k: { v: 2, i: 1, t: 1 }, adv: [{ id: 'AR0000011', n: 'EXAMPLE INFOTECH LLP', c: 'in', co: 'Example', k: 40, r: 30, f: ago(400), z: ago(0) }], mo: [['2025-11', 35], ['2026-12', 5]], v: [{ y: 'abcdefghijk', n: 9, r: 0, f: ago(300), z: ago(50), x: 'AR0000011/creative/CR0000001' }, { y: 'ABCDEFGHIJK', n: 7, r: 7, f: ago(90), z: ago(0), x: '', d: 'All photos', c: 'INSTALL' }], i: [{ i: '1234567890', n: 3, r: 1, f: ago(20), z: ago(0), x: '', h: 'Photos' }], t: [{ n: 2, r: 0, f: ago(200), z: ago(100), x: '', h: 'Gallery', d: 'Free', l: 'en' }], pl: [['video', 20], ['some_new_place', 4], ['text', 2]], lg: [['en', 30], ['es', 2], ['-', 1]], ms: [['All photos', 7], ['Gallery', 2]], cc: [['in', 12], ['de', 3], ['us', 2], ['fr', 1]], ccn: 20, ...o });
+const snap = (id, n, o = {}) => ({ id, by: 'Example UG', nm: 'ad ' + id, on: 1, h: 'Play now', c: 'PLAY', l: ['en'], k: 'v', u: `https://cf-st.sc-cdn.net/d/${id}xxxxxxxx`, a: '2026-10-01', z: '', n, cc: [['de', n]], age: 18, os: ['iOS 15'], ...o });
+const answer = (o = {}) => ({ id: 'a.b', at, g: null, p: { at, t: 'Photos: gallery', dev: 'Some Dev', ic: '', acc: '1', dc: 'in', legal: 'Some Person', web: 'https://www.example.com/x' }, w: { at, web: '', pub: '' }, s: { at, ads: [] }, e: { at, l: [] }, no: [], ...o });
+
+test("page: Marketing sources: an app's own address, in all three sections", () => {
+  assert.deepEqual(['a.b/ads', 'a.b', 'a.b/adsx', '/ads', ''].map((s) => [...m('appAt(o)', s)].join(' ')), ['a.b /ads', 'a.b ', 'a.b/adsx ', '/ads ', ' ']);
+  assert.match(m('adBtn()'), /<a class="msb" href="#gallery\/app\/a\.b\/ads">/);
+});
+
+test('page: Marketing sources: what is said of its strategy follows from its numbers alone', () => {
+  const say = (g, s = []) => { const p = m('adPlan(o)', answer({ g: g && goog(g), s: { at, ads: s } })); return [p.st?.[0], p.lead]; };
+  assert.deepEqual(say({}), ['Pushing now', '30 Google ads running now, and 5 new ones in the last 30 days: it is pushing.']);
+  assert.deepEqual(say({ m: 0 }), ['Keeps going', '30 Google ads running now, but none is new in the last 30 days: it lives on the ads it has.']);
+  assert.deepEqual(say({ m: 0, r: 3 }), ['Slowing down', 'Only 3 of its 40 Google ads still run, and none is new in the last 30 days: it is slowing down.']);
+  assert.deepEqual(say({ m: 0, r: 1 })[1], 'Only 1 of its 40 Google ads still runs, and none is new in the last 30 days: it is slowing down.');
+  assert.deepEqual(say({ m: 0, r: 0, z: ago(60) }), ['Stopped', 'None of its 40 Google ads has been shown since 26 Oct 2026: it has stopped advertising there.']);
+  assert.deepEqual(say({ f: ago(10), m: 40 }), ['Just started', 'It started on 15 Dec 2026: 40 Google ads so far, 30 running now.']);
+  assert.deepEqual(say(null, [snap('a', 300), snap('b', 100)]), ['Active', '2 video ads on Snapchat in Germany, all still running after 86 days.']);
+  assert.match(say(null, [snap('a', 300), snap('b', 100), snap('c', 0, { on: 0, k: 'i' })])[1], /^3 ads on Snapchat in Germany, 2 still running after 86 days\. One of them brings 75% of all views\.$/);
+  assert.match(say({ m: 0 }, [snap('a', 300)])[1], /it lives on the ads it has\. Also 1 video ad on Snapchat in Germany, still running after 86 days\.$/);
+  assert.deepEqual(say(null), [undefined, '']);
+  // six facts; its most used ad is one that still runs, if there is any
+  const p = m('adPlan(o)', answer({ g: goog() }));
+  assert.deepEqual([...p.F].map((f) => [f[1], text(f[2])]), [
+    ['Channels', 'Google 30 of 40 ads running'], ['Places', 'Videos on YouTube and in apps 20 · Google Search and Play 2'], ['Countries', '4 countries · most ads in India, Germany, United States'],
+    ['Message', '“All photos” in 7 ads · English + 1 language'], ['Material', '2 videos · 1 picture · 1 text'], ['Pace', 'First ad 20 Nov 2025 · 5 new in 30 days'],
+  ]);
+  assert.equal(p.best.y, 'ABCDEFGHIJK');
+});
+
+test('page: Marketing sources: who pays, and how the company was found when it is not in the list', () => {
+  const who = (o) => text(m("adBehind(adWho(o,{t:'Photos: gallery',dev:'Some Dev'}))", answer(o))).replace(/ [.,:]/g, (x) => x[1]);
+  assert.match(who({ g: goog() }), /^Who is behind it Its Google ads are paid by EXAMPLE INFOTECH LLP, while the app is on the Play Console account of Some Person\. Company Example From the company list Advertiser at Google EXAMPLE INFOTECH LLP ↗ 40 ads for this app, 30 running · India Play Console account Some Dev Some Person · India Website example\.com ↗$/);
+  // the same company in other words: not said twice
+  assert.match(who({ g: goog(), p: { ...answer().p, legal: 'Example Infotech' } }), /paid by EXAMPLE INFOTECH LLP\. Company/);
+  assert.match(who({ g: goog({ n: 0, in: 0, by: 'legal', adv: [{ id: 'AR0000011', n: 'EXAMPLE INFOTECH LLP', c: 'in', k: 0 }] }) }), /It belongs to Example: the same legal name\. .+ All its ads · India/);
+  assert.match(who({ g: goog({ n: 0, in: 0, by: 'name', adv: [] }) }), /It probably belongs to Example: a person with the same name stands behind one of its accounts\./);
+  assert.match(who({ g: goog({ n: 0, in: 0, by: 'site', adv: [] }) }), /It probably belongs to Example: the same website as another app of this company\./);
+  assert.match(who({ g: goog({ n: 0, in: 0, by: 'file', adv: [] }) }), /It probably belongs to Example: an AdMob account in its app-ads.txt has a name of this company\./);
+  assert.match(who({ w: { at, web: '', pub: '1234567890123456', name: 'Example Media Ltd' } }), /The ads inside the app are sold through the AdMob account of Example Media Ltd, while the app is on the Play Console account of Some Person\. .+ AdMob account \(ad income\) Example Media Ltd pub-1234567890123456/);
+  // several accounts in its app-ads.txt: ad partners stand apart; nobody is named as the one who earns when it is not clear
+  const L = [{ pub: '1234567890123456', name: 'Example Media Ltd' }, { pub: '2234567890123456', name: 'Partner ApS' }, { pub: '3234567890123456', conf: 1 }];
+  assert.match(who({ w: { at, web: '', ...L[0], L } }), /AdMob account of Example Media Ltd, .+ More AdMob accounts 2 in its app-ads\.txt Partner ApS, and 1 without a public name Its own or of ad partners: the file does not tell/);
+  assert.match(who({ w: { at, web: '', pub: '', L } }), /^Who is behind it Company behind the app: Some Person\. .+ AdMob accounts 3 in its app-ads\.txt Example Media Ltd, Partner ApS, and 1 without a public name Its own/);
+  assert.doesNotMatch(who({ w: { at, web: '', pub: '', L: L.slice(2) } }), /AdMob accounts/); // (nothing to read there)
+  assert.match(who({ w: { at, web: '', pub: '', L: [], own: 'owner.example' } }), /Website example\.com ↗ Its owner's website: owner\.example$/);
+  assert.match(who({ w: { at, web: '', pub: '', L: [], own: 'example.com' } }), /Website example\.com ↗$/);
+  assert.match(who({ w: { at, web: '', pub: '1234567890123456', conf: 1 } }), /Company behind the app: Some Person\. .+ Keeps its name private pub-/);
+  assert.equal(m("adBehind(adWho(o,{t:'',dev:''}))", answer({ p: null, w: null })), '');
+});
+
+test('page: Marketing sources: the places: numbers where they are known, a link already searched where only the company itself shows them', () => {
+  const W = (o) => m("adWhere(o,adWho(o,{t:'Photos: gallery',dev:'Some Dev'}))", answer(o)), card = (o, i) => text(W(o).split('<li class="msc').slice(1)[i].replace(/^[^>]*>/, ''));
+  assert.equal(card({ g: goog() }, 0), 'G Google Ads Active YouTube, Search, Play, websites 30 ads running now 40 ads since 20 Nov 2025 · 4 countries');
+  assert.match(card({ g: goog({ r: 0, z: ago(60) }) }, 0), /Stopped .+ 40 ads, none running 20 Nov 2025 – 26 Oct 2026/);
+  assert.match(card({ g: goog({ n: 0, r: 0 }) }, 0), /None .+ No ads No Google ad of its company leads to this app\. All its company's ads ↗$/);
+  assert.match(card({ g: goog({ n: 0, r: 0, in: 0, co: [], adv: [] }) }, 0), /Open to see .+ not in the panel's company list\. Google shows its ads by name: Copy “Some Person” and open ↗$/);
+  // a company that is only probable: no word on whether it has ads or not
+  assert.match(card({ g: goog({ n: 0, r: 0, in: 0, by: 'site', adv: [{ id: 'AR0000011', n: 'EXAMPLE INFOTECH LLP', c: 'in', k: 0 }] }) }, 0), /Open to see .+ Its company is probably Example\. Its ads at Google: EXAMPLE INFOTECH LLP ↗$/);
+  assert.match(card({ s: { at, ads: [snap('a', 1500), snap('b', 100, { on: 0 })] } }, 3), /Active .+ 2 ads 1\.6K views · Germany$/);
+  assert.match(card({}, 3), /None .+ Looked in its public ad library$/);
+  assert.match(card({ s: null, e: null }, 3), /Not read yet/);
+  assert.match(card({ e: { at, l: [{ id: '1', t: 'Winter', w: 'Ends in 6 days', ic: '' }] } }, 4), /Active .+ 1 event now Ends in 6 days$/);
+  // every link of another website: a new tab, that does not learn from where
+  const L = [...W({ g: goog() }).matchAll(/<a [^>]*>/g)].map((x) => x[0]);
+  assert.ok(L.length >= 4 && L.every((a) => a.endsWith('target="_blank" rel="noopener noreferrer">')));
+  assert.ok(L.some((a) => a.includes('https://www.facebook.com/ads/library/?active_status=active&#38;ad_type=all&#38;country=ALL&#38;media_type=all&#38;search_type=keyword_exact_phrase&#38;q=%22Photos%22')));
+  assert.ok(L.some((a) => a.includes('https://library.tiktok.com/ads?region=all&#38;query_type=2') && a.includes('adv_name=EXAMPLE%20INFOTECH%20LLP')));
+  assert.match(html, /<meta name="referrer" content="same-origin">/);
+});
+
+test('page: Marketing sources: the ad material by kind, most used first; only what runs; the longest running; the newest', () => {
+  const J1 = answer({ g: goog(), s: { at, ads: [snap('a', 300)] } });
+  const see = (o) => { m('Object.assign(ADF,o)', o); const h = m('adMat(o)', J1); return [...h.matchAll(/data-ad="([^"]+)"/g)].map((x) => x[1]).map((k) => m(`(([k,i])=>{const x=ADL[k][i];return x.y||x.i||x.h})('${k}'.split(':'))`)); };
+  const all = { id: 'a.b', k: '', on: false, s: 'n', n: 0 };
+  assert.deepEqual(see(all), ['abcdefghijk', 'ABCDEFGHIJK', '1234567890', 'Gallery', 'Play now']);
+  assert.deepEqual(see({ ...all, k: 'v' }), ['abcdefghijk', 'ABCDEFGHIJK']);
+  assert.deepEqual(see({ ...all, k: 'v', s: 'f' }), ['ABCDEFGHIJK', 'abcdefghijk']);
+  assert.deepEqual(see({ ...all, k: 'v', s: 'l' }), ['ABCDEFGHIJK', 'abcdefghijk']); // (one that runs is before one that stopped)
+  assert.deepEqual(see({ ...all, on: true }), ['ABCDEFGHIJK', '1234567890', 'Play now']);
+  assert.match(text(m('adMat(o)', J1)), /Ad material 5 All Videos 2 Pictures 1 Texts 1 Snapchat 1 ● Running now 3 Most used Longest running Newest/);
+  // another app: its filters start anew
+  assert.equal(m('adMat(o),ADF.on', { ...J1, id: 'c.d' }), false);
+  assert.equal(m('adMat(o)', answer({ g: goog({ n: 0, r: 0, k: { v: 0, i: 0, t: 0 }, v: [], i: [], t: [] }) })), '');
+});
+
+test('page: Marketing sources: every name, text and address of an ad is written as text', () => {
+  const X = '"><img src=x onerror=1>';
+  const dirty = (v) => (typeof v === 'string' ? v + X : Array.isArray(v) ? v.map(dirty) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, y]) => [k, dirty(y)])) : v);
+  const J1 = { ...dirty(answer({ g: goog(), w: { at, web: '', pub: '1', name: 'N', dom: 'd' }, s: { at, ads: [snap('a', 300)] }, e: { at, l: [{ id: '1', t: 'T', w: 'W', ic: 'x' }] } })), id: 'a.b' };
+  J1.g.mo = goog().mo;
+  const h = m("(()=>{const W=adWho(o,{t:o.p.t,dev:o.p.dev}),p=adPlan(o);return adWhere(o,W)+adBehind(W)+adMat(o)+adMore(o.g)+p.F.map(f=>f[2]).join('')+['v','i','t','s'].map(k=>adMedia(adAll(o)[k][0],true)).join('')})()", J1);
+  assert.ok(h.length > 9000);
+  assert.doesNotMatch(h, /<img src=x|"onerror| onerror=1>|"">/);
+  // (what is no country has no flag, and no name of its own)
+  assert.doesNotMatch(h, /flags\/[^"]*[^a-z./"]/);
+});

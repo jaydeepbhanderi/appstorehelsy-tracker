@@ -7,6 +7,7 @@
 <title>PlayStoreSPY</title>
 <meta name="claude:search" content="A personal Google Play market tracker with a Market section (Trending, Top Free and Top New Release apps and games, worldwide and per country, updated once a day), a live Search of Google Play (any words, app or developer account: daily installs, total installs, new apps) and topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, store listing with icon, screenshots and custom listings per country, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with country tabs and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="same-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -990,6 +991,163 @@ body.aio main{padding-bottom:96px}
  .aix{padding-left:8px}
 }
 @media(prefers-reduced-motion:reduce){.aib,.aib::before,.aib::after,#ai[open],#ai[open]::backdrop,.air .t i{animation:none;transition:none}}
+/* ---- Marketing sources: the button on an app's page and the page that it opens (.ms) */
+.dh .msb{display:inline-flex;align-items:center;gap:8px;height:38px;margin:9px 0 2px;padding:0 15px 0 11px;border:1px solid var(--acc);border-radius:9px;background:var(--acc);box-shadow:0 1px 2px rgba(15,23,42,.12),0 4px 12px rgba(37,99,235,.2);color:#fff;font-size:14px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap}
+.dh .msb svg{flex:none;width:20px;height:20px;fill:currentColor}
+.dh .msb:hover{background:var(--acc2);border-color:var(--acc2)}
+.ms{overflow-wrap:break-word}
+.msh{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}
+.msh .ic img,.msh .ic .ph{width:56px;height:56px;border-radius:13px;font-size:24px;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
+.msh h2{display:flex;align-items:center;gap:8px;margin:0;font-size:22px}
+.msh h2:focus,#h-msm:focus,#avT:focus{outline:none}
+.msh h2 svg{flex:none;width:24px;height:24px;fill:var(--acc)}
+.msh>div:nth-child(2){flex:1 1 300px;min-width:0}
+.msh p{margin:2px 0 0;color:var(--mut);font-size:13.5px;overflow-wrap:anywhere}.msh p b{color:var(--ink);font-weight:600}
+.msu{display:flex;align-items:center;gap:12px;text-align:right}
+.msu p{font-size:12.5px;line-height:1.45}
+.msz p{max-width:560px;margin:6px auto 0}
+/* a state in a coloured pill */
+.msp{flex:none;align-self:flex-start;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:999px;background:var(--zone2);color:var(--ink2);font-size:11.5px;font-weight:600;line-height:1;letter-spacing:0;white-space:nowrap}
+.msp::before{content:'';width:6px;height:6px;border-radius:50%;background:#94a3b8}
+.msp.on{background:#dcf5e8;color:#065f46}.msp.on::before{background:#10b981}
+.msp.ac{background:var(--accbg);color:var(--acc2)}.msp.ac::before{background:var(--acc)}
+.msp.lo{background:#fef3c7;color:#854d0e}.msp.lo::before{background:#d97706}
+.msp.eg{background:#fff;box-shadow:inset 0 0 0 1px var(--hov)}.msp.eg::before{display:none}
+h3 .msp{vertical-align:2px;margin-left:4px}
+/* where: one card per place */
+.msg{display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.msc{container-type:inline-size;display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.msc.on{border-color:#86d3b0;background:linear-gradient(180deg,#f3fbf7,#fff)}
+.msc.eg{border-style:dashed;border-color:var(--hov);background:var(--zone)}
+.msc .t{display:flex;align-items:center;gap:9px}
+.msc .t b{flex:1 1 auto;min-width:0;font-size:14px;font-weight:650;line-height:1.25}
+.msc .msp{align-self:center}
+@container(max-width:211px){.msc .t{flex-wrap:wrap;gap:7px}.msc .t b{flex-basis:calc(100% - 37px)}}
+.msc>small{margin:4px 0 7px;font-size:12px;color:var(--mut);line-height:1.35}
+.msi{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#fff;font:700 15px/1 Inter,system-ui,sans-serif;background:var(--mut)}
+.msi svg{width:19px;height:19px;fill:currentColor}
+.msi.google{background:#d93025}.msi.meta{background:#0866ff}.msi.tiktok{background:#111}.msi.snap{background:#fffc00;color:#111;box-shadow:inset 0 0 0 1px rgba(15,23,42,.16)}.msi.play{background:#01875f}
+.msc strong{overflow-wrap:anywhere;font-size:19px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+.msc strong small{font-size:13px;font-weight:500;color:var(--ink2);letter-spacing:0}
+.msc p{margin:0;font-size:12.5px;line-height:1.45;color:var(--mut)}
+.msc .msa{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:5px;font-weight:600}
+.msa>*{max-width:100%;overflow-wrap:anywhere;text-align:left}
+.msa button{height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--acc);font:inherit;line-height:1.45;white-space:normal}
+.msa button:hover{background:none;text-decoration:underline}
+.msk{margin-top:10px!important}
+/* who is behind it */
+.sec .msl{overflow-wrap:anywhere;margin:6px 0 12px;font-size:16px;font-weight:600;line-height:1.45;letter-spacing:-.005em;max-width:none}
+.msw{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:0 26px;margin:0}
+.msw>div{min-width:0;padding:9px 0;border-top:1px solid var(--line2)}
+.msw dt{font-size:12px;font-weight:500;color:var(--mut);line-height:1.35}
+.msw dd{margin:1px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}.msw dd b{font-weight:600}
+.msw small{display:block;font-size:12px;color:var(--mut)}
+/* its strategy */
+.mst{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px 26px;align-items:start}
+.mst.one{grid-template-columns:minmax(0,1fr)}
+.msf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin:0}
+.msf>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 11px;align-items:start;align-content:start;padding:11px 0;border-top:1px solid var(--line2)}
+.msf svg{width:30px;height:30px;padding:6px;border-radius:8px;background:var(--accbg);fill:var(--acc);grid-row:1/3}
+.msf dt{font-size:12px;font-weight:500;color:var(--mut);line-height:1.35}
+.msf dd{margin:1px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink2);overflow-wrap:anywhere}.msf dd b{color:var(--ink);font-weight:600}
+.msx{display:grid;grid-template-columns:116px minmax(0,1fr);gap:0 14px;align-items:center;width:100%;height:auto;margin:6px 0 0;padding:12px;border:1px solid #f4d58a;border-radius:12px;background:linear-gradient(180deg,#fffaeb,#fff);text-align:left;white-space:normal;font:inherit;line-height:1.45;box-shadow:none}
+.msx:hover{border-color:#e5b94d;background:linear-gradient(180deg,#fff6db,#fff)}
+.msx .mam{height:204px;border-radius:9px}
+.msx .k{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;color:#92580a}
+.msx .k svg{width:15px;height:15px;fill:#d99100}
+.msx b{display:block;margin:5px 0 2px;font-size:20px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+.msx span.s{display:block;font-size:12.5px;color:var(--ink2);line-height:1.45;overflow-wrap:anywhere}
+.msr{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 34px;margin-top:8px;border-top:1px solid var(--line2)}
+.msr>div{min-width:0}.msr .mut{margin:8px 0 0;font-size:12.5px}
+.msb1{display:grid;grid-template-columns:repeat(var(--n),minmax(0,30px));gap:3px;margin:20px 0 0;padding:0;list-style:none}
+.msb1 li{position:relative;display:grid;grid-template-rows:104px auto;border-radius:4px}
+.msb1 li>i{align-self:end;display:block;position:relative;border-radius:4px 4px 0 0;background:var(--acc)}
+.msb1 li:hover>i,.msb1 li:focus-visible>i{background:var(--acc2)}
+.msb1 li::before{content:'';position:absolute;inset:0 0 auto;height:104px;border-bottom:1px solid #cbd5e1;pointer-events:none}
+.msb1 i>b{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);padding-bottom:1px;font:600 11.5px/1.3 Inter,system-ui,sans-serif;color:var(--ink)}
+.msb1 small{padding-top:4px;font-size:11px;line-height:1.3;color:var(--mut);text-align:center;white-space:nowrap}
+.msb1 li::after{content:attr(data-t);position:absolute;z-index:2;left:0;bottom:calc(100% + 4px);padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;box-shadow:var(--sh2);font-size:12px;color:var(--ink);white-space:nowrap;pointer-events:none;opacity:0}
+.msb1 li.r::after{left:auto;right:0}
+.msb1 li:hover::after,.msb1 li:focus-visible::after{opacity:1}
+.msb2,.msq{margin:2px 0 0;padding:0;list-style:none;font-size:13px}
+.msb2 li{display:grid;grid-template-columns:20px minmax(74px,118px) minmax(0,1fr) auto;gap:8px;align-items:center;line-height:24px}
+.msb2 li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msb2 i{display:block;height:7px;border-radius:0 4px 4px 0}.msb2 i i{background:var(--acc)}
+.msb2 b,.msq b{font-weight:600;font-variant-numeric:tabular-nums}
+.msq li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line2);line-height:1.4}
+.msq li>span{min-width:0;overflow-wrap:anywhere}.msq b{flex:none;color:var(--ink2)}
+.msj{white-space:nowrap}.msd{margin-top:4px;font-size:12.5px}.msd summary{cursor:pointer;color:var(--acc);font-weight:500}.msd p{line-height:1.6;color:var(--mut)}.msd b{color:var(--ink2);font-weight:600}
+/* the ads */
+.mso{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.mon b{color:var(--mut);font-weight:600}.mon[aria-pressed=true]{border-color:#86d3b0;background:#ecfaf3;color:#065f46}.mon[aria-pressed=true] b{color:#065f46}
+.msy+.msy{margin-top:22px}.msy h4{margin:14px 0 0}
+.msv{margin-top:12px}
+.msm{display:grid;grid-template-columns:repeat(auto-fill,minmax(194px,1fr));gap:12px;margin:10px 0 0;padding:0;list-style:none}
+.msm.txt{grid-template-columns:repeat(auto-fill,minmax(262px,1fr))}
+.msm>li{min-width:0}
+.msm.skl li{height:260px;border-radius:12px}
+.mad{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;width:100%;height:100%;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--sh);overflow:hidden;text-align:left;white-space:normal;font:inherit;line-height:1.4;color:var(--ink)}
+.mad:hover{border-color:var(--hov);box-shadow:var(--sh2);background:#fff}
+.mam{position:relative;display:grid;place-items:center;height:290px;background:#e9edf3;overflow:hidden}
+.mam img,.mam video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:none}
+.mam .bl{inset:-16px;width:calc(100% + 32px);height:calc(100% + 32px);object-fit:cover;filter:blur(16px);opacity:.5}
+.mam .pl{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(15,23,42,.72);box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.mam .pl svg{width:28px;height:28px;fill:#fff}
+.mam.wd .bl{transform:scale(1.4)}.mam.wd img:not(.bl){top:50%;height:auto;aspect-ratio:16/9;object-fit:cover;transform:translateY(-50%)}
+.mam.no>*{display:none}.mam.no::after{content:attr(data-no);padding:14px;font-size:12px;line-height:1.5;color:var(--mut);text-align:center}
+.mtx{display:flex;flex-direction:column;gap:3px;padding:12px 13px;background:var(--zone);border-bottom:1px solid var(--line2);min-height:104px}
+.mtx small{font-size:11px;font-weight:600;color:var(--mut)}
+.mtx b{font-size:14.5px;font-weight:600;line-height:1.35;color:#1a4fc4;overflow-wrap:anywhere}
+.mtx span{font-size:12.5px;line-height:1.45;color:var(--ink2);overflow-wrap:anywhere}
+.mdt{display:flex;flex-direction:column;gap:6px;padding:10px 11px 11px;flex:1 1 auto}
+.mdt .so{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);line-height:18px}.mdt .so .msi{width:18px;height:18px;border-radius:5px;font-size:11px}.mdt .so .cc{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdt>b{overflow-wrap:anywhere;font-size:13.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mct{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;border:1px solid var(--accln);border-radius:6px;background:var(--accbg);color:var(--acc2);font-size:11.5px;font-weight:600;line-height:17px}
+.mdn{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.mdn>span{white-space:nowrap}.mdn b{color:var(--ink);font-weight:650;font-size:14px}
+/* on Google Play */
+.mse{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:10px 0 0;padding:0;list-style:none}
+.mse a{display:grid;grid-template-columns:148px minmax(0,1fr);gap:12px;align-items:center;height:100%;padding:9px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none}
+.mse a:hover{border-color:var(--hov);box-shadow:var(--sh2)}
+.mse img,.mse a>i{display:block;width:148px;height:83px;border-radius:8px;object-fit:cover;background:var(--zone2)}
+.mse b{display:block;font-size:13.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.mse small{display:block;margin-top:4px;font-size:12px;color:var(--mut)}
+.msn{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--ink2)}
+.msn b{font-weight:600;color:var(--ink)}.msn li{min-width:0;max-width:100%}
+/* one ad, big */
+#av{width:min(1040px,calc(100vw - 32px));max-width:none;max-height:min(820px,calc(100dvh - 32px));border-radius:14px}
+#av[open]{display:grid;grid-template-columns:minmax(0,1fr) 380px}
+.avm{position:relative;display:grid;place-items:center;height:min(760px,calc(100dvh - 34px));background:#0b1018;overflow:hidden}
+.avm>video,.avm>a,.avm>.mam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.avm .mam{height:100%;background:none}.avm .mam .bl{opacity:.28}
+.avm .mam.no::after{color:#cbd5e1}
+.avm .pl{width:68px;height:68px;margin:-34px 0 0 -34px}.avm .pl svg{width:42px;height:42px}.avm>a:hover .pl{background:var(--acc)}
+.avm.k-t{padding:28px 74px}.avm.k-t .mtx{width:100%;max-width:420px;border:0;border-radius:12px;background:#fff;padding:20px}.avm.k-t .mtx b{font-size:19px}.avm.k-t .mtx span{font-size:14.5px}
+.avn{position:absolute;z-index:1;top:50%;width:44px;height:44px;margin-top:-22px;padding:0 0 4px;border:0;border-radius:50%;background:rgba(30,41,59,.85);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.25);font-size:26px;line-height:1}
+.avn:hover{background:rgba(51,65,85,.95)}.avn:disabled{opacity:.35}
+.avn.p{left:14px}.avn.n{right:394px}
+.avi{position:relative;display:flex;flex-direction:column;gap:0;padding:16px 18px;overflow-y:auto;height:min(760px,calc(100dvh - 34px))}
+.avi h3{display:flex;align-items:center;gap:9px;margin:0 34px 2px 0;font-size:16px}.avi h3 .msp{align-self:center}
+.avi .x{position:absolute;right:12px;top:12px;width:30px;padding:0;border-color:transparent;box-shadow:none;color:var(--mut)}.avi .x:hover{color:var(--ink)}
+.avi>p{margin:0 0 2px}
+.avi dl{display:grid;grid-template-columns:92px minmax(0,1fr);margin:10px 0 0;font-size:13.5px}
+.avi dt,.avi dd{margin:0;padding:8px 0;border-top:1px solid var(--line2);line-height:20px}.avi dt{padding-right:10px;color:var(--mut);font-size:12.5px}.avi dd{color:var(--ink);overflow-wrap:anywhere}.avi dd b{font-weight:600}
+.avi dd .mut{display:block;margin-top:5px;font-size:12.5px;line-height:17px}
+.avi .bar1{display:block;height:6px;border-radius:3px;background:var(--zone2)}.avi .bar1 i{display:block;height:6px;border-radius:3px;background:var(--acc)}
+.avi .be{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:16px}
+@media(max-width:1100px){.mst{grid-template-columns:minmax(0,1fr)}.msx{max-width:420px}}
+@media(max-width:860px){#av[open]{grid-template-columns:minmax(0,1fr) 320px}.avn.n{right:334px}}
+@media(max-width:700px){
+ .dh .msb{height:42px}
+ .msh .ic img,.msh .ic .ph{width:46px;height:46px;border-radius:11px}.msh h2{font-size:19px}.msh>div:nth-child(2){flex:1 1 0}
+ .msu{flex:1 1 100%;justify-content:space-between;text-align:left}
+ .msg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.msc{padding:10px}.msc .t b{font-size:13.5px}.msc>small{margin-bottom:5px}.msc strong{font-size:17px}
+ .msf,.msw{grid-template-columns:minmax(0,1fr)}.sec .msl{font-size:15px}
+ .msx{grid-template-columns:92px minmax(0,1fr);max-width:none}.msx .mam{height:163px}
+ .msm{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.msm.txt{grid-template-columns:minmax(0,1fr)}.mam{height:250px}.mdt .so .cc{display:none}
+ .mso{width:100%}.mse{grid-template-columns:minmax(0,1fr)}.mse a{grid-template-columns:120px minmax(0,1fr)}.mse img,.mse a>i{width:120px;height:68px}
+ #av[open]{display:block;overflow-y:auto}.avm{height:56dvh}.avm.k-t{height:auto;min-height:220px;padding:28px 60px}.avi{height:auto}
+ .avn{top:28dvh}.avn.n{right:14px}
+}
 </style>
 </head>
 <body>
@@ -1021,6 +1179,7 @@ body.aio main{padding-bottom:96px}
 <dialog id="dlg" aria-labelledby="dlgT"><div id="dlgC"></div></dialog>
 <button type="button" class="aib" id="bAi" hidden aria-haspopup="dialog" aria-label="AI analysis"><i></i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3.2c.9 5.2 3.6 7.9 8.8 8.8-5.2.9-7.9 3.6-8.8 8.8-.9-5.2-3.6-7.9-8.8-8.8 5.2-.9 7.9-3.6 8.8-8.8Z"/><path d="M18.6 1.6c.4 2.4 1.6 3.6 4 4-2.4.4-3.6 1.6-4 4-.4-2.4-1.6-3.6-4-4 2.4-.4 3.6-1.6 4-4Z"/></svg><b>AI</b><span>Analysis</span></button>
 <dialog id="ai" aria-labelledby="aiT"><div id="aiC"></div></dialog>
+<dialog id="av" aria-labelledby="avT"></dialog>
 <dialog id="pv" aria-labelledby="pvt">
 <div class="pvh"><p id="pvt" aria-live="polite"></p><div class="pvb"><button type="button" data-pz="-" aria-label="Zoom out" title="Zoom out (−)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" id="pvp" data-pz="0" aria-label="Fit to the screen" title="Fit to the screen (0)">100%</button><button type="button" data-pz="+" aria-label="Zoom in" title="Zoom in (+)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="pvx" aria-label="Close" title="Close (Esc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <div id="pvs" tabindex="-1"><img id="pvi" alt="" draggable="false" referrerpolicy="no-referrer"></div>
@@ -1131,35 +1290,37 @@ const trk=t=>t?.track==='once'?'once':'daily';
 const onceTip=t=>`One-time look${t?.lookAt?' · '+lk(t.lookAt):''} · not tracked daily`;
 // Address: #<topic> Daily installs (#<topic>/hot Rising, #<topic>/stable Stable, #<topic>/removed apps no longer on
 // Google Play), #<topic>/new New apps,
-// #<topic>/app/<appId> the details page of one app; #market… the Market (see MK). Older addresses (#top, #new, #hot, #stable, #mine) open the same
+// #<topic>/app/<appId> the details page of one app, …/app/<appId>/ads its Marketing sources (x: '/ads', also in the other two); #market… the Market (see MK). Older addresses (#top, #new, #hot, #stable, #mine) open the same
 // section of the default topic. #search… the live search (see XQ).
-let RT={t:'',s:'',app:''};
+let RT={t:'',s:'',app:'',x:''};
+const appAt=s=>/.\/ads$/.test(s)?[s.slice(0,-4),'/ads']:[s,''];
 const OLD={top:'',mine:'',new:'new',hot:'hot',stable:'stable'};
 function route(){
  const ids=TI.topics.map(x=>x.id);
  if(/^#search(\/|$)/.test(location.hash)){
-  const r=location.hash.slice(8),app=r.startsWith('app/')?xDec(r.slice(4)):'',s=app?'':xAddr(xParse(r)),want='#search'+(app?'/app/'+encodeURIComponent(app):s?'/'+s:'');
+  const r=location.hash.slice(8),[app,x]=appAt(r.startsWith('app/')?xDec(r.slice(4)):''),s=app?'':xAddr(xParse(r)),want='#search'+(app?'/app/'+encodeURIComponent(app)+x:s?'/'+s:'');
   if(location.hash!==want)history.replaceState(history.state,'',want);
-  return {t:'search',s,app};
+  return {t:'search',s,app,x};
  }
  let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}
  const p=h.split('/');
- let t=p[0]||'',s=p[1]||'',app='';
- if(s==='app'){app=p.slice(2).join('/');s=''}
+ let t=p[0]||'',s=p[1]||'',app='',x='';
+ if(s==='app'){[app,x]=appAt(p.slice(2).join('/'));s=''}
  if(t==='market'){
   if(!app)s=mAddr(mParse(p.slice(1).join('/')));
-  const want='#market'+(app?'/app/'+encodeURIComponent(app):s?'/'+s:'');
+  const want='#market'+(app?'/app/'+encodeURIComponent(app)+x:s?'/'+s:'');
   if(location.hash!==want)history.replaceState(history.state,'',want);
-  return {t,s,app};
+  return {t,s,app,x};
  }
  const def=ids.includes(TI.def)?TI.def:ids[0];
  if(!ids.includes(t)&&Object.hasOwn(OLD,t)){s=OLD[t];t=def;app=''}
  // No topic in the address: the topic used last time.
  if(!ids.includes(t)){const l=ls.get('pt-topic');t=ids.includes(l)?l:def;app=''}
+ if(!app)x='';
  if(!['','new','hot','stable','removed'].includes(s))s='';
- const want='#'+t+(app?'/app/'+encodeURIComponent(app):s?'/'+s:'');
+ const want='#'+t+(app?'/app/'+encodeURIComponent(app)+x:s?'/'+s:'');
  if(location.hash!==want)history.replaceState(history.state,'',want);
- return {t,s,app};
+ return {t,s,app,x};
 }
 const view=()=>RT.s==='new'?'new':'top';
 const sub=()=>['hot','stable','removed'].includes(RT.s)?RT.s:'all';
@@ -1436,7 +1597,7 @@ function bind(){
   if(old){HI=k;w=HS[k]||null}else{HS.length=++HI;history.replaceState({i:HI},'')}
   RT=route();mcShow(false);xRetry();
   // (its address can have changed since: the first search of a visit, an account opened by one of its apps)
-  if(w&&(w.t!==RT.t||w.app!==RT.app))w=null;
+  if(w&&(w.t!==RT.t||w.app!==RT.app||w.x!==RT.x))w=null;
   // the search box is for one section: empty in the other
   if(RT.t!==prev.t&&[RT.t,prev.t].some(t=>t==='market'||t==='search')){$('q').value='';lastCt=''}
   if(RT.app){
@@ -1460,9 +1621,9 @@ function bind(){
   draw();place();
   if(seg)$('main').querySelector('.seg [aria-current]')?.focus();
  });
- pvBind();aiBind();
+ pvBind();aiBind();adBind();
  // Esc on a details page = Back (not while a panel or the big screenshots are open: there Esc closes them).
- addEventListener('keydown',e=>{if(e.key==='Escape'&&RT.app&&!$('dlg').open&&!$('pv').open&&!$('ai').open&&e.target!==$('sk')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();goBack()}});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&RT.app&&!$('dlg').open&&!$('pv').open&&!$('ai').open&&!$('av').open&&e.target!==$('sk')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();if(RT.x)$('main').querySelector('.bk')?.click();else goBack()}});
  // Country tabs. draw() may rebuild them, so focus goes back to the same tab (keyboard and screen-reader users).
  $('ctabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-c]');if(!b)return;
@@ -1818,6 +1979,319 @@ function cap(lead,ac=A.some(acOn)){
  const w=VW==='list'?['Row stripe','Stripe']:['Tile colour','Colour'];
  const lg=`<div class="lgd"><span class="l" id="lgdl"><span class="lo">${w[0]} = app age</span><span class="so">${w[1]} = age:</span></span><ul aria-labelledby="lgdl">${AGEB.map(([,l,k,t],i)=>`<li title="${esc(t)}"><i class="sw b${i}" aria-hidden="true"></i><span class="lo">${l}</span><span class="so">${k}</span></li>`).join('')}</ul>${A.some(a=>a.gone)?`<span class="lgr" title="${ONCE?'Grey striped = an app Google Play no longer shows (removed, or not found in a look), with its last known numbers':'Grey striped = an app Google Play no longer shows (removed, or not found while the tracker checks again), with its last known numbers'}"><i class="sw rmv" aria-hidden="true"></i><span class="lo">Removed</span><span class="so">Grey striped = no longer on Google Play</span></span>`:''}${ac?`<span class="cel" title="The app opens a screen of its own when a phone call ends (its latest version)">${acD()}After call</span>`:''}</div>`;
  return `<div class="cap"><p class="lead">${lead}${ACF&&RT.t!=='search'?` Only the apps${acW()}.`:''}</p>${lg}</div>`;
+}
+// ---- Marketing sources of one app (#…/app/<appId>/ads), opened by the button on its page: where it is advertised, who pays, its ad material, and what
+// they say of its strategy. The panel's program (cloudflare/ads.mjs) reads them when somebody opens this page, for that app alone, keeps them and
+// reads them again once a day. Its answer J = { id, at, g: its Google ads, p: the app on Google Play, w: who earns with it, s: its Snapchat ads, e: its
+// events on Google Play, no: [parts that did not answer this time] } (the parts: see there).
+// ADI: icons (Material Symbols, as in ICO)
+const ADI={campaign:'M850-450h-90q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5ZM677-274q8-10 19.83-12 11.82-2 22.17 6l73 54q10 8 12 19.83 2 11.82-6 22.17-8 10-19.83 12-11.82 2-22.17-6l-73-54q-10-8-12-19.83-2-11.82 6-22.17Zm115-460-70 53q-10.35 8-22.17 6Q688-677 680-687q-8-10-6-22t12-20l70-53q10.35-8 22.17-6Q790-786 798-776q8 10 6 22t-12 20ZM210-360h-70q-24.75 0-42.37-17.63Q80-395.25 80-420v-120q0-24.75 17.63-42.38Q115.25-600 140-600h180l155-93q15-9 30-.06 15 8.93 15 26.06v374q0 17.13-15 26.06-15 8.94-30-.06l-155-93h-50v130q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-130Zm350 14v-268q27 24 43.5 58.5T620-480q0 41-16.5 75.5T560-346Z',
+hub:'M153-73q-33-33-33-81t33.25-81q33.25-33 80.75-33 14 0 24.5 2.5T280-258l85-106q-19-23-29-52.5t-5-61.5l-121-41q-15 25-39.5 39T114-466q-47.5 0-80.75-33.25T0-580q0-47.5 33.25-80.75T114-694q47.5 0 80.75 33.25T228-580v4l122 42q18-32 43.5-49t56.5-24v-129q-39-11-61.5-43T366-846q0-47.5 33-80.75T480-960q48 0 81 33.25T594-846q0 35-23 67t-61 43v129q31 7 57 24t44 49l121-42v-4q0-47.5 33.25-80.75T846-694q47.5 0 80.75 33T960-580q0 48-33.25 81T846-466q-32 0-57-14t-39-39l-121 41q5 32-4.5 61.5T595-364l85 106q11-5 21.5-7.5t24.06-2.5Q774-268 807-235t33 81q0 48-33 81t-81 33q-48 0-81-33.25T612-154q0-20 5.5-36t15.5-31l-85-106q-32.13 17-68.56 17Q443-310 411-327l-84 107q10 15 15.5 30.5T348-154q0 47.5-33 80.75T234-40q-48 0-81-33Zm-38.96-453q22.96 0 38.46-15.54 15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5Q91-634 75.5-618.46 60-602.93 60-579.96 60-557 75.54-541.5q15.53 15.5 38.5 15.5ZM272.5-115.54q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54Zm246-692q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM480.5-370q37.5 0 63.5-26.5t26-64q0-37.5-26.1-63.5T480-550q-37 0-63.5 26.1T390-460q0 37 26.5 63.5t64 26.5Zm284 254.46q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54Zm120-426q15.5-15.53 15.5-38.5 0-22.96-15.54-38.46-15.53-15.5-38.5-15.5-22.96 0-38.46 15.54-15.5 15.53-15.5 38.5 0 22.96 15.54 38.46 15.53 15.5 38.5 15.5 22.96 0 38.46-15.54ZM480-846ZM114-580Zm366 120Zm366-120ZM234-154Zm492 0Z',
+place:'m415-328 218-141q7-4.5 7-12.75T633-495L415-636q-8-5-15.5-.5T392-623v282q0 9 7.5 13.5t15.5-.5ZM140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h680q24 0 42 18t18 42v520q0 24-18 42t-42 18H140Zm0-60h680v-520H140v520Zm0 0v-520 520Z',
+public:'M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM437-141v-82q-35 0-59-26t-24-61v-44L149-559q-5 20-7 39.5t-2 39.5q0 130 84.5 227T437-141Zm294-108q44-48 66.5-107.5T820-480q0-106-58-192.5T607-799v18q0 35-24 61t-59 26h-87v87q0 17-13.5 28T393-568h-83v88h258q17 0 28 13t11 30v127h43q29 0 51 17t30 44Z',
+chat:'M240-240 131-131q-14 14-32.5 6.34Q80-132.31 80-152v-668q0-24 18-42t42-18h680q24 0 42 18t18 42v520q0 24-18 42t-42 18H240Zm-26-60h606v-520H140v600l74-80Zm-74 0v-520 520Z',
+movie:'m140-800 58 119q7.73 15.4 22.08 24.2Q234.44-648 251-648q32.5 0 49.25-27.46T303-732l-33-68h89l58 119q7.73 15.4 22.08 24.2Q453.44-648 470-648q32.5 0 49.25-27.46T522-732l-33-68h89l58 119q7.73 15.4 22.08 24.2Q672.44-648 689-648q32.5 0 49.25-27.46T741-732l-33-68h112q24 0 42 18t18 42v520q0 24-18 42t-42 18H140q-24 0-42-18t-18-42v-520q0-24 18-42t42-18Zm0 212v368h680v-368H140Zm0 0v368-368Z',
+star:'M480-269 294-157q-8 5-17 4.5t-16-5.5q-7-5-10.5-13t-1.5-18l49-212-164-143q-8-7-9.5-15.5t.5-16.5q2-8 9-13.5t17-6.5l217-19 84-200q4-9 12-13.5t16-4.5q8 0 16 4.5t12 13.5l84 200 217 19q10 1 17 6.5t9 13.5q2 8 .5 16.5T826-544L662-401l49 212q2 10-1.5 18T699-158q-7 5-16 5.5t-17-4.5L480-269Z',
+play:'M320-258v-450q0-14 9-22t21-8q4 0 8 1t8 3l354 226q7 5 10.5 11t3.5 14q0 8-3.5 14T720-458L366-232q-4 2-8 3t-8 1q-12 0-21-8t-9-22Z'};
+const adI=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${own(ADI,n)||own(ICO,n)}"/></svg>`;
+// The places: name, what is behind it, its letter
+const ADN={google:['Google Ads','YouTube, Search, Play, websites','G'],meta:['Meta Ads','Facebook, Instagram','M'],tiktok:['TikTok Ads','Ads shown in the EU','T'],snap:['Snapchat Ads','Ads shown in the EU','S'],play:['Google Play','Events and offers on its page',adI('play')]};
+const adT=k=>`<i class="msi ${k}" aria-hidden="true">${ADN[k][2]}</i>`;
+// Where Google shows them (pl in g)
+const ADP={video:'Videos on YouTube and in apps',text:'Google Search and Play',picture:'Pictures on websites and in apps',home:'YouTube home',shorts:'YouTube Shorts',discover:'Google Discover'};
+const adBtn=()=>`<p><a class="msb" href="#${esc(RT.t)}/app/${esc(encodeURIComponent(RT.app))}/ads">${adI('campaign')}Marketing sources</a></p>`;
+// ADC: app -> { j: the answer, err: why there is none, w: 1 = on its way, t: when it was asked for, same: "Refresh now" came too early }
+// ADF: the material shown: id = of which app, k = kind (v videos, i pictures, t texts, s Snapchat), on = only what runs now, s = order, n = how many
+// ADL: that material as it stands on the page, by kind; AV: the ad that is open in big (see adOpen)
+const ADC=new Map();
+const ADF0={id:'',k:'',on:false,s:'n',n:0};
+let ADF={...ADF0},ADL={},AV=null;
+async function adLoad(id,re){
+ const c=ADC.get(id)||{};if(c.w)return;
+ ADC.set(id,{j:c.j,w:1});
+ let n;
+ try{
+  const r=await ask('search/ads.json?id='+encodeURIComponent(id)+(re?'&new=1':''),{cache:'no-store'}),j=await r.json().catch(()=>null);
+  n=r.ok&&isO(j)&&Number.isFinite(j.at)?{j,same:re&&j.at===c.j?.at}:{err:String(r.status===401?'login':j?.error||(r.status===404?'off':'net'))};
+ }catch{n={err:'net'}}
+ ADC.set(id,{j:c.j,...n,t:Date.now()});
+ if(RT.x&&RT.app===id){const y=scrollY;xAgain();if(c.j)scrollTo({top:y})}
+}
+const adD=s=>Number.isFinite(+s)&&Math.abs(s)<8e12?dstr(new Date(s*1e3).toISOString()):'';
+const adDays=(f,z)=>Math.max(1,Math.round((z-f)/86400));
+const adDate=s=>Date.parse(s)/1e3;
+const adPl=(n,w)=>fmt(n)+' '+w+(n===1?'':'s');
+const adC=c=>DCO(c)?ccN(c):String(c??'');
+const adL=l=>{try{return new Intl.DisplayNames('en',{type:'language'}).of(l)}catch{return l}};
+// The app's name without what follows it ("Photos: Vault, Album" -> "Photos"); a company's without its legal form, to compare two
+const adName=s=>String(s||'').split(/\s[-–—|:]\s|[:|™®]/)[0].trim();
+const adKey=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/\b(private|pvt|limited|ltd|llp|llc|inc|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|sa|sas|srl|pte|pty|jsc)\b|[^\p{L}\p{N}]+/gu,'');
+const adUniq=L=>{const S=new Set();return L.filter(x=>x&&adKey(x)&&!S.has(adKey(x))&&S.add(adKey(x)))};
+// (no referrer: YouTube tells the owner of a video on which websites it was played, and these ads are other companies'. For the same reason the
+// panel opens a video on YouTube and does not play it in YouTube's player for websites, which does not work without that address.)
+const adOut=(u,t,c='')=>`<a${c&&` class="${c}"`} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
+const adLib=x=>`https://adstransparency.google.com/${x?'advertiser/'+x:''}?region=anywhere`;
+const adMeta=q=>'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&media_type=all&search_type=keyword_exact_phrase&q='+encodeURIComponent(`"${q}"`);
+const adTik=q=>'https://library.tiktok.com/ads?region=all&query_type=2&sort_type=last_shown_date%2Cdesc&adv_name='+encodeURIComponent(q);
+// What the panel knows of the open app: its name, developer, installs a day and icon
+function adApp(p){
+ const id=RT.app;let a=null;
+ if(RT.t==='market'){const d=MI&&mFile('h/'+mShard(id)),x=d&&d!=='err'?own(d,id):null;a=x?mA({...x,id}):null}
+ else if(RT.t==='search'){const x=XC.get(xOne(id))?.j?.app||XR.get(id);a=x?xA({...x,id}):null}
+ else a=A.find(x=>x.id===id)||null;
+ const x=a||{id,t:p?.t||id,dev:p?.dev||'',ic:p?.ic||''};
+ return{a,id,t:String(x.t||id),dev:String(x.dev||''),day:a&&!a.gone&&a.day!=null?(RT.t==='market'||RT.t==='search'?mDayV(a):dayV(a)):'',ic:(a&&a.icon?icon(a,56):mIcon(x,56)).replace(' loading="lazy"','')};
+}
+// Everything one ad of the lists is, in one shape: k kind, n how often (ads, or views on Snapchat), r running, f / z first and last day (s)
+function adAll(J){
+ const g=J.g||{},s=(J.s?.ads||[]).map(x=>({...x,k:'s',m:x.k,r:x.on,f:adDate(x.a)||0,z:x.on?J.at/1e3:adDate(x.z)||0,d:'',cta:x.c}));
+ const of=(k,L)=>(L||[]).map(x=>({...x,k,cta:x.c}));
+ return{v:of('v',g.v),i:of('i',g.i),t:of('t',g.t),s};
+}
+const ADK={v:['Videos','video'],i:['Pictures','picture'],t:['Texts','text'],s:['Snapchat','ad']};
+const ADS={n:(x,y)=>y.n-x.n||y.r-x.r,l:(x,y)=>!x.r-!y.r||(x.r?x.f-y.f:(y.z-y.f)-(x.z-x.f)),f:(x,y)=>y.f-x.f||y.n-x.n};
+// ---- What the numbers say, by fixed rules. -> { st: [its state, colour], lead, F: [[icon, name, text]], best: its most used ad }
+function adPlan(J){
+ const g=J.g,L=J.s?.ads||[],n=g?.n||0,r=g?.r||0,m=g?.m||0,ev=J.e?.l?.length||0,now=J.at/1e3,F=[],P=adAll(J);
+ let st=null,lead='';
+ const best=[...P.v,...P.i].sort((x,y)=>y.r-x.r||y.n-x.n)[0]||[...P.s].sort((x,y)=>y.n-x.n)[0]||null;
+ if(n){
+  const last=g.mo.at(-1),lm=last?`${MON[last[0].slice(5)-1]} ${last[0].slice(0,4)}`:'';
+  if(!r){st=['Stopped',''];lead=`None of its ${fmt(n)} Google ads has been shown since ${adD(g.z)}: it has stopped advertising there.`}
+  else if(now-g.f<45*86400){st=['Just started','on'];lead=`It started on ${adD(g.f)}: ${adPl(n,'Google ad')} so far, ${fmt(r)} running now.`}
+  else if(m){st=['Pushing now','on'];lead=`${adPl(r,'Google ad')} running now, and ${fmt(m)} new ${m===1?'one':'ones'} in the last 30 days: it is pushing.`}
+  else if(r<n*.1){st=['Slowing down','lo'];lead=`Only ${fmt(r)} of its ${fmt(n)} Google ads still ${r===1?'runs':'run'}, and none is new in the last 30 days: it is slowing down.`}
+  else{st=['Keeps going','ac'];lead=`${adPl(r,'Google ad')} running now, but none is new in the last 30 days: it lives on the ads it has.`}
+  const pl=g.pl.filter(([k])=>own(ADP,k)).slice(0,4),cc=g.cc,lg=g.lg.filter(([l])=>l!=='-'),k=g.k;
+  F.push(['hub','Channels',`<b>Google</b> ${fmt(r)} of ${adPl(n,'ad')} running${L.length?` · <b>Snapchat</b> ${adPl(L.length,'ad')}`:''}${ev?` · <b>Google Play</b> ${adPl(ev,'event')}`:''}`]);
+  F.push(['place','Places',pl.length?pl.map(([k,c],i)=>`${i?ADP[k]:`<b>${ADP[k]}</b>`} ${fmt(c)}`).join(' · '):'—']);
+  F.push(['public','Countries',cc.length?`<b>${adPl(cc.length,'countr'+(cc.length===1?'y':'ie'))}</b> · most ads in ${esc(cc.slice(0,3).map(([c])=>adC(c)).join(', '))}`:'—']);
+  F.push(['chat','Message',g.ms[0]?`<b dir="auto">“${esc(g.ms[0][0])}”</b> in ${adPl(g.ms[0][1],'ad')}${lg.length?` · ${esc(adL(lg[0][0]))}${lg.length>1?` + ${adPl(lg.length-1,'language')}`:''}`:''}`:'—']);
+  F.push(['movie','Material',`<b>${adPl(k.v,'video')}</b> · ${adPl(k.i,'picture')} · ${adPl(k.t,'text')}`]);
+  F.push(['schedule','Pace',`First ad ${adD(g.f)} · ${m?`<b>${fmt(m)} new</b> in 30 days`:lm?`last new ones in <b>${lm}</b>`:''}`]);
+ }
+ if(L.length){
+  const N=L.length,V=L.reduce((t,x)=>t+x.n,0),on=L.filter(x=>x.on).length,vid=L.filter(x=>x.k==='v').length,cc={};
+  for(const x of L)for(const[c,v]of x.cc)cc[c]=(cc[c]||0)+v;
+  const C=Object.entries(cc).sort((x,y)=>y[1]-x[1]),S=L.map(x=>x.a).filter(Boolean).sort(),where=C.length>3?adPl(C.length,'countrie'):C.map(([c])=>adC(c)).join(', ');
+  const t=`${adPl(N,vid===N?'video ad':'ad')} on Snapchat${where?` in ${where}`:''}, ${on===N?N===1?'still running':'all still running':`${on} still running`}${S[0]?` after ${fmt(adDays(adDate(S[0]),now))} days`:''}.`;
+  if(n)lead+=` Also ${t}`;
+  else{
+   const top=f=>{const M=new Map();for(const x of L){const v=f(x);if(v)M.set(v,(M.get(v)||0)+1)}return[...M].sort((x,y)=>y[1]-x[1])[0]||['',0]},[h,hn]=top(x=>x.h),[c,cn]=top(x=>x.c),[os]=top(x=>x.os[0]),[ag]=top(x=>x.age),b=Math.max(...L.map(x=>x.n));
+   st=on?['Active','on']:['Stopped',''];
+   lead=t+(N>2&&V?` One of them brings ${pct(b/V)} of all views.`:'');
+   F.push(['hub','Channels',`<b>Snapchat</b> ${on} of ${adPl(N,'ad')} running${ev?` · <b>Google Play</b> ${adPl(ev,'event')}`:''}`]);
+   F.push(['public','Countries',C.length?`${C.slice(0,4).map(([k,v])=>`<b>${esc(adC(k))}</b> ${pct(v/V)}`).join(' · ')} of ${sh(V)} views in the EU`:'—']);
+   F.push(['chat','Message',h?`<b dir="auto">“${esc(h)}”</b> in ${hn} of ${adPl(N,'ad')}${c?` · button “${esc(c)}”${cn<N?' in '+cn:''}`:''}`:'—']);
+   F.push(['movie','Material',`<b>${adPl(vid,'video')}</b>${N>vid?` · ${adPl(N-vid,'picture')}`:''}`]);
+   F.push(['group','People',`<b>${ag?`Age ${ag}+`:'All ages'}</b>${os?` · ${esc(os)} or newer`:''}`]);
+   F.push(['schedule','Pace',S.length?S[0]===S.at(-1)?`<b>All started on ${dstr(S[0])}</b>`:`First ad ${dstr(S[0])} · latest <b>${dstr(S.at(-1))}</b>`:'—']);
+  }
+ }
+ return{st,lead,F,best};
+}
+// ---- The parts of the page
+// Who stands behind it: the advertisers that pay (k: their ads for this app), those of its company (sure, or only probable: ADB), and the
+// names to search for
+function adWho(J,a){
+ const g=J.g,p=J.p||{},w=J.w||{},adv=g?.adv||[],pay=adv.filter(x=>x.k),co=g?.co||[];
+ return{pay,adv,co,by:g?.by,sure:!!g?.in||co.length>0&&['dev','legal','seller'].includes(g.by),p,w,names:adUniq([...adv.map(x=>x.n),w.name,p.legal,...co]),find:adUniq([adName(a.t),pay[0]?.n||w.name||p.legal,p.dev||a.dev]).slice(0,3)};
+}
+function adWhere(J,W){
+ const g=J.g,n=g?.n||0,r=g?.r||0,L=J.s?.ads||[],on=L.filter(x=>x.on).length,E=J.e?.l||[];
+ const card=(k,c,[pc,pt],n,u,x)=>`<li class="msc ${c}"><div class="t">${adT(k)}<b>${ADN[k][0]}</b><span class="msp ${pc}">${pt}</span></div><small>${ADN[k][1]}</small>${n!==''?`<strong>${n}${u?` <small>${u}</small>`:''}</strong>`:''}${x}</li>`;
+ const go=L=>`<p class="msa">${L.join('')}</p>`,find=(f,L)=>go(L.map(q=>adOut(f(q),`“${esc(q)}”`)));
+ const C=[...new Set(L.flatMap(x=>x.cc.map(([c])=>c)))];
+ return `<ul class="msg">${[
+  n?card('google',r?'on':'',r?['on','Active']:['','Stopped'],fmt(r||n),r?r===1?'ad running now':'ads running now':'ads, none running',`<p>${r?`${adPl(n,'ad')} since ${adD(g.f)}`:`${adD(g.f)} – ${adD(g.z)}`}${g.cc.length?` · ${adPl(g.cc.length,'countr'+(g.cc.length===1?'y':'ie'))}`:''}</p>`)
+   :W.sure&&W.adv.length?card('google','',['','None'],'No','ads',`<p>No Google ad of its company leads to this app.</p>${go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),W.adv.length>1?esc(x.n):"All its company's ads")))}`)
+   :card('google','eg',['eg','Open to see'],'','',`<p>${!W.co.length?"Its company is not in the panel's company list.":W.adv.length?`Its company is probably ${esc(W.co.join(', '))}.`:'No advertiser account of its company is known yet.'} ${W.adv.length?'Its ads at Google:':'Google shows its ads by name:'}</p>${W.adv.length?go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),esc(x.n)))):W.names.length?go(W.names.slice(0,2).map(q=>`<button type="button" data-adn="${esc(q)}" title="Copies the name and opens Google's ad library: paste it there">Copy “${esc(q)}” and open ↗</button>`)):go([adOut(adLib(''),"Google's ad library")])}`),
+  card('meta','eg',['eg','Open to see'],'','',`<p>Meta shows ads only on its own page. Open it, already searched for:</p>${find(adMeta,W.find)}`),
+  card('tiktok','eg',['eg','Open to see'],'','',`<p>TikTok shows ads only on its own page. Open it, already searched for:</p>${find(adTik,W.names.slice(0,1).concat(W.find.slice(0,1)))}`),
+  L.length?card('snap',on?'on':'',on?['on','Active']:['','Stopped'],L.length,L.length===1?'ad':'ads',`<p>${sh(L.reduce((t,x)=>t+x.n,0))} views · ${C.length>2?adPl(C.length,'countrie'):C.map(c=>esc(adC(c))).join(', ')}</p>`):card('snap','',J.s?['','None']:['','Not read yet'],J.s?'No':'–','ads',`<p>${J.s?'Looked in its public ad library':'Its library did not answer; asked again soon'}</p>`),
+  E.length?card('play','on',['on','Active'],E.length,E.length===1?'event now':'events now',`<p>${esc(E[0].w)}</p>`):card('play','',['','None now'],'No','events',`<p>${J.e?'No event or offer on its page':'Google Play did not answer; asked again soon'}</p>`),
+ ].join('')}</ul>`;
+}
+const ADB={dev:"its developer's account is in the company list",legal:'the same legal name',seller:'the same name as its AdMob account',name:'a person with the same name stands behind one of its accounts',site:'the same website as another app of this company',file:'an AdMob account in its app-ads.txt has a name of this company'};
+function adBehind(W){
+ const{pay,adv,co,by,sure,p,w}=W,same=(x,y)=>x&&y&&adKey(x)===adKey(y),b=(n,c)=>`<b>${esc(n)}</b>${DCO(c)?` ${fgI(c)}`:''}`;
+ let t='';
+ if(pay.length)t=`Its Google ads are paid by ${b(pay[0].n,pay[0].c)}${pay.length>1?` and ${adPl(pay.length-1,'more advertiser')}`:''}${p.legal&&!pay.some(x=>same(x.n,p.legal))?`, while the app is on the Play Console account of ${b(p.legal,p.dc)}`:''}.`;
+ else if(co.length)t=`It ${sure?'':'probably '}belongs to ${b(co.join(', '))}: ${own(ADB,by)||'it is in the company list'}.`;
+ else if(w.name)t=`The ads inside the app are sold through the AdMob account of ${b(w.name)}${p.legal&&!same(w.name,p.legal)?`, while the app is on the Play Console account of ${b(p.legal,p.dc)}`:''}.`;
+ else if(p.legal)t=`Company behind the app: ${b(p.legal,p.dc)}.`;
+ const row=(k,v,s)=>`<div><dt>${k}</dt><dd>${v}${s?`<small>${s}</small>`:''}</dd></div>`,R=[];
+ if(co.length)R.push(row(sure?'Company':'Probable company',`<b>${esc(co.join(', '))}</b>`,'From the company list'));
+ for(const x of adv.slice(0,4))R.push(row('Advertiser at Google',adOut(adLib(x.id),esc(x.n||x.id)),x.k?`${adPl(x.k,'ad')} for this app, ${fmt(x.r)} running${DCO(x.c)?' · '+esc(adC(x.c)):''}`:`All its ads${DCO(x.c)?' · '+esc(adC(x.c)):''}`));
+ if(adv.length>4)R.push(row('More advertisers',esc(adv.slice(4,12).map(x=>x.n).join(', ')),adv.length>12?`and ${adv.length-12} more`:''));
+ if(p.dev)R.push(row('Play Console account',`<b>${esc(p.dev)}</b>`,[p.legal&&!same(p.legal,p.dev)?esc(p.legal):'',DCO(p.dc)?esc(adC(p.dc)):''].filter(Boolean).join(' · ')));
+ if(w.pub)R.push(row('AdMob account (ad income)',w.name?`<b>${esc(w.name)}</b>`:w.conf?'Keeps its name private':"Not in Google's public list",`pub-${esc(w.pub)}${w.dom?' · '+esc(w.dom):''}`));
+ const L=(w.L||[]).filter(x=>x.pub!==w.pub),nm=adUniq(L.map(x=>x.name)),nn=L.filter(x=>!x.name).length;
+ if(nm.length)R.push(row(w.pub?'More AdMob accounts':'AdMob accounts',`<details class="msd"><summary>${L.length} in its app-ads.txt</summary><p>${nm.map(esc).join(', ')}${nn?`, and ${nn} without a public name`:''}</p></details>`,'Its own or of ad partners: the file does not tell'));
+ const host=/^https?:\/\/([^/?#]+)/i.exec(p.web||'')?.[1];
+ if(host)R.push(row('Website',adOut(p.web,esc(host.replace(/^www\./i,''))),w.own&&!('.'+host.toLowerCase()).endsWith('.'+w.own)?`Its owner's website: ${esc(w.own)}`:''));
+ return t||R.length?`<section class="sec" aria-labelledby="h-msb"><h3 id="h-msb">Who is behind it</h3>${t?`<p class="msl">${t.replace(/(<img[^>]*>)([.,])/g,'<span class="msj">$1$2</span>')}</p>`:''}<dl class="msw">${R.join('')}</dl></section>`:'';
+}
+// New ads a month, the countries, the lines its ads have most
+function adMore(g){
+ if(!g?.n)return'';
+ const M=new Map(g.mo),B=[],d=new Date(),Y=d.getUTCFullYear(),N=d.getUTCMonth()+1,out=[];
+ if(g.mo.length)for(let[y,m]=g.mo[0][0].split('-').map(Number);y<Y||y===Y&&m<=N;m===12?(y++,m=1):m++)B.push([y,m,M.get(`${y}-${p2(m)}`)||0]);
+ const S=B.slice(-24),mx=Math.max(1,...S.map(x=>x[2])),top=S.findIndex(x=>x[2]===mx);
+ if(S.length)out.push(`<div><h4>New Google ads a month</h4><ol class="msb1" style="--n:${S.length}">${S.map(([y,m,v],i)=>`<li${i<S.length/2?'':' class="r"'} tabindex="0" data-t="${MON[m-1]} ${y}: ${adPl(v,'new ad')}"><span class="sr">${MON[m-1]} ${y}: ${v}</span><i style="height:${v?Math.max(2,Math.round(v/mx*100)):0}%">${i===top||i===S.length-1&&v?`<b>${fmt(v)}</b>`:''}</i><small>${S.length<9||(S.length-1-i)%3===0?MON[m-1]:''}${m===1||!i?`<br>${y}`:''}</small></li>`).join('')}</ol>${B.length>S.length?`<p class="mut">${adPl(B.slice(0,-24).reduce((t,x)=>t+x[2],0),'ad')} before ${MON[S[0][1]-1]} ${S[0][0]}</p>`:''}</div>`);
+ if(g.cc.length){const c1=g.cc[0][1];out.push(`<div><h4>Countries</h4><ul class="msb2">${g.cc.slice(0,8).map(([c,v])=>`<li>${fgI(c)}<span>${esc(adC(c))}</span><i><i style="width:${Math.max(2,Math.round(v/c1*100))}%"></i></i><b>${fmt(v)}</b></li>`).join('')}</ul>${g.cc.length>8?`<details class="msd"><summary>All ${g.cc.length} countries</summary><p>${g.cc.map(([c,v])=>`${esc(adC(c))} <b>${fmt(v)}</b>`).join(', ')}</p></details>`:''}<p class="mut">${g.ccn<g.n?`Counted in ${fmt(g.ccn)} of its ${fmt(g.n)} ads`:'Number of ads shown there'}</p></div>`)}
+ if(g.ms.length>1){const lg=g.lg.filter(([l])=>l!=='-');out.push(`<div><h4>What its ads say most</h4><ol class="msq">${g.ms.slice(0,7).map(([s,v])=>`<li><span dir="auto">${esc(s)}</span><b>${fmt(v)}</b></li>`).join('')}</ol>${lg.length>1?`<p class="mut">Languages: ${esc(lg.slice(0,6).map(([l])=>adL(l)).join(', '))}${lg.length>6?` and ${lg.length-6} more`:''}</p>`:''}</div>`)}
+ return out.length?`<div class="msr">${out.join('')}</div>`:'';
+}
+// ---- The ad material
+// A still of a YouTube video: its true shape is there only for upright and square ones, the wide one for all of them (in big for most). data-f = what to
+// try next, data-no = what to say when nothing came (adErr).
+const adYt=(y,f)=>`https://i.ytimg.com/vi/${esc(y)}/${f}.jpg`;
+const adPic=x=>`https://tpc.googlesyndication.com/simgad/${esc(x.i)}`;
+function adMedia(x,big){
+ if(x.k==='t')return `<span class="mtx" dir="auto"><small>Text ad</small><b>${esc(x.h)}</b><span>${esc(x.d)}</span></span>`;
+ const y=x.k==='v',mv=y||x.m==='v',im=(c='')=>y?`<img${c} src="${adYt(x.y,'oar2')}" data-f="${big?'maxresdefault ':''}hqdefault" data-y="${esc(x.y)}" alt="" ${LIA}>`:`<img${c} src="${x.k==='i'?adPic(x):esc(x.u)}" alt="" ${LIA}>`;
+ return `<span class="mam" data-no="${y?'This video is not public any more.':x.k==='i'?'Picture not shown. An ad blocker in this browser can hide it.':'Not shown. The library may have taken it down.'}">${x.k==='s'&&mv?`<video data-src="${esc(x.u)}#t=1" preload="metadata" muted playsinline tabindex="-1"></video>`:im(' class="bl"')+im()}${mv?`<span class="pl">${adI('play')}</span>`:''}</span>`;
+}
+const adHow=x=>x.k==='s'?`<b>${sh(x.n)}</b> views`:x.n===1?'in <b>1</b> ad':`in <b>${fmt(x.n)}</b> ads`;
+const adRun=x=>x.r?`<span class="up">●</span> ${x.k==='s'||x.n===1?'running':x.r===x.n?'all running':fmt(x.r)+' running'}`:'not running';
+function adCard(x,i){
+ const s=x.h||x.d;
+ return `<li><button type="button" class="mad" data-ad="${x.k}:${i}">${adMedia(x)}<span class="mdt"><span class="so">${adT(x.k==='s'?'snap':'google')}${x.k==='s'?'Snapchat':'Google'}<span class="cc">${x.f?`since ${adD(x.f)}`:''}</span></span>${x.k!=='t'&&s?`<b dir="auto">${esc(s)}</b>`:''}${x.cta?`<span class="mct">${esc(x.cta)}</span>`:''}<span class="mdn"><span>${adHow(x)}</span><span>${adRun(x)}</span></span></span></button></li>`;
+}
+function adMat(J){
+ if(ADF.id!==J.id)ADF={...ADF0,id:J.id};
+ const P=adAll(J),ks=Object.keys(ADK).filter(k=>P[k].length),n=k=>k==='s'?P.s.length:Math.max(P[k].length,J.g.k[k]),tot=ks.reduce((t,k)=>t+n(k),0);
+ if(!tot)return'';
+ if(ADF.k&&!ks.includes(ADF.k))ADF.k='';
+ const run=ks.reduce((t,k)=>t+P[k].filter(x=>x.r).length,0),only=ADF.on&&run>0,few=innerWidth<=700?6:12;
+ ADL={};for(const k of ks)ADL[k]=P[k].filter(x=>!only||x.r).sort(ADS[ADF.s]);
+ const sg=(k,l,O)=>`<div class="sg" role="group" aria-label="${l}">${O.map(([v,t])=>`<button type="button" data-ads="${k}" data-v="${v}" aria-pressed="${ADF[k]===v}">${t}</button>`).join('')}</div>`;
+ const grp=k=>{
+  const L=ADL[k],m=ADF.k?Math.max(48,ADF.n):few,w=ADK[k][1];
+  return `<div class="msy">${ADF.k||ks.length<2?'':`<h4>${ADK[k][0]} <span class="mut">${fmt(only?L.length:n(k))}</span></h4>`}${L.length?`<ul class="msm${k==='t'?' txt':''}">${L.slice(0,m).map(adCard).join('')}</ul>`:`<p class="mut">No ${w} is running now.</p>`}${L.length>m?`<button type="button" class="btn msv" data-ads="${ADF.k?'n':'k'}" data-v="${ADF.k?m+48:k}">${ADF.k?`Show more (${L.length-m} left)`:`All ${fmt(L.length)} ${k==='s'?'Snapchat ads':w+'s'}`}</button>`:''}${ADF.k&&!only&&n(k)>L.length?`<p class="mut">The ${fmt(L.length)} most used of its ${fmt(n(k))} ${w}s.</p>`:''}</div>`;
+ };
+ return `<section class="sec" aria-labelledby="h-msm"><div class="shd"><h3 id="h-msm" tabindex="-1">Ad material <span class="mut">${fmt(tot)}</span></h3><div class="mso">${ks.length>1?sg('k','Kind',[['','All'],...ks.map(k=>[k,`${ADK[k][0]} <b>${fmt(n(k))}</b>`])]):''}${run?`<button type="button" class="btn mon" data-ads="on" aria-pressed="${only}"><span class="up">●</span>Running now <b>${fmt(run)}</b></button>`:''}${sg('s','Order',[['n',ks.length===1&&ks[0]==='s'?'Most views':'Most used'],['l','Longest running'],['f','Newest']])}</div></div>
+${(ADF.k?[ADF.k]:ks).map(grp).join('')}</section>`;
+}
+// ---- The page
+const ADE={google:'Google Play did not answer.',busy:'Google Play asks us to slow down. Please wait about 5 minutes.',many:'Too many apps were read in one hour. Please wait a little; apps that were opened before still open.',none:'Google Play shows no app with this ID.',net:'Could not reach the program. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>',off:"This works only at the panel's own address."};
+const ADW={g:'Google ads',p:'Google Play',s:'Snapchat',e:'Google Play events',w:'AdMob'};
+function adPage(){
+ const id=RT.app,main=$('main'),c=ADC.get(id);
+ if(XID.test(id)&&(!c||!c.w&&!c.err&&(!c.j||Date.now()-c.j.at>DAY&&Date.now()-c.t>3e5)))adLoad(id);
+ const C=ADC.get(id)||{err:'none'},J=C.j,a=adApp(J?.p),was=HS[HI-1],back=was&&was.t===RT.t&&was.app===id&&!was.x;
+ const bk=`<a class="bk" href="#${esc(RT.t)}/app/${esc(encodeURIComponent(id))}"${back?' data-hb="1"':''}>← Back to ${esc(a.t)}</a>`;
+ document.title=`Marketing sources · ${a.t} · PlayStoreSPY`;
+ const head=(r='')=>`<div class="msh">${a.ic}<div><h2 id="dh" tabindex="-1">${adI('campaign')}Marketing sources</h2><p><b>${esc(a.t)}</b>${a.dev?' · '+esc(a.dev):''}${a.day?` · <b>${esc(a.day)}</b> installs a day`:''}</p></div>${r}</div>`;
+ if(!J){main.innerHTML=`<article class="dp ms" data-id="${esc(id)}">${bk}${head()}${C.w?`<div class="empty msz" role="status"><b>Reading its ads…</b><p>Google's and Snapchat's ad libraries, Google Play and its developer's website, for this app alone. The first time this takes 2 to 15 seconds; after that it opens at once.</p></div><ul class="msm skl" aria-hidden="true">${'<li></li>'.repeat(6)}</ul>`:`<div class="empty"><p>${own(ADE,C.err)||'Could not read its marketing sources right now.'}</p>${['login','off','none'].includes(C.err)?'':'<p><button type="button" class="btn" data-xr>Try again</button></p>'}</div>`}</article>`;return}
+ const W=adWho(J,a),S=adPlan(J),b=S.best,E=J.e?.l||[],now=J.at/1e3;
+ // (its store listing in the countries and its places in the charts: known for the apps of the topics)
+ if(RT.t!=='market'&&RT.t!=='search'&&a.a&&!LC.has(id))lLoad(id).then(()=>{if(RT.x&&RT.app===id&&LC.has(id))xAgain()}).catch(()=>{});
+ const l=LC.get(id)?.l,cu=l?.C?l.C.filter(r=>r.k!=='M'&&!r.na):[],rk=a.a&&isO(a.a.ranks)?Object.entries(a.a.ranks).sort((x,y)=>x[1].p-y[1].p):[];
+ const lines=[l?.C?`<li><b>Store listing:</b> ${cu.length?`custom listings in ${adPl(cu.length,'countr'+(cu.length===1?'y':'ie'))}`:'the same in all checked countries'}</li>`:'',rk.length?`<li><b>Top Free chart${rk[0][1].c?` (${esc(catL(rk[0][1].c))})`:''}:</b> in ${adPl(rk.length,'countr'+(rk.length===1?'y':'ie'))}, best #${rk[0][1].p} in ${esc(cname(rk[0][0]))}</li>`:''].join('');
+ const miss=J.no.filter(k=>own(ADW,k)).map(k=>ADW[k]+(J[k]?` (from ${when(J[k].at)})`:'')),old=J.g?.n&&J.at-J.g.at>3*DAY;
+ main.innerHTML=`<article class="dp ms" data-id="${esc(id)}">${bk}
+${head(`<div class="msu"><p role="status">${C.w?'Reading again…':`Read ${esc(when(J.at))}${C.same?', still fresh':''}`}<br>Refreshed by itself once a day</p><button type="button" class="btn" data-adr${C.w?' disabled':''}>Refresh now</button></div>`)}
+${C.err?`<div class="info"><span>${own(ADE,C.err)||'Could not read it again right now.'} This is what was read before.</span></div>`:''}${miss.length||old?`<div class="info"><span>${[miss.length?`Did not answer this time: ${esc(miss.join(', '))}. Asked again in a few hours.`:'',old?`Google's ads are from ${esc(when(J.g.at))}.`:''].filter(Boolean).join(' ')}</span></div>`:''}
+<section class="sec" aria-labelledby="h-msw"><h3 id="h-msw">Where it is advertised</h3>${adWhere(J,W)}${J.g&&!J.g.n&&!J.g.in&&!W.co.length&&document.body.classList.contains('own')?`<p class="mut msk">To see its Google ads here, add ${W.names[0]?`the company “${esc(W.names[0])}”`:'its company'} to your company list: they come by themselves after that list's next daily run.</p>`:''}</section>
+${adBehind(W)}
+${S.lead?`<section class="sec" aria-labelledby="h-mss"><h3 id="h-mss">Its strategy in short <span class="msp ${S.st[1]}">${S.st[0]}</span></h3><div class="mst${b?'':' one'}"><div><p class="msl">${esc(S.lead)}</p><dl class="msf">${S.F.map(([i,t,d])=>`<div>${adI(i)}<dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></div>
+${b?`<button type="button" class="msx" data-ad="${b.k}:b">${adMedia(b)}<span><span class="k">${adI('star')}${b.k==='s'?'Its best ad':`Its most used ${ADK[b.k][1]}`}</span><b>${b.k==='s'?`${sh(b.n)} views`:adPl(b.n,'ad')}</b><span class="s">${b.k==='s'?'':b.r?`${fmt(b.r)} running now<br>`:'None running now<br>'}${b.f?`Since ${adD(b.f)}${b.r?`, ${fmt(adDays(b.f,now))} days`:''}`:''}${b.h||b.d?`<br><span dir="auto">“${esc(b.h||b.d)}”</span>`:''}</span></span></button>`:''}</div>${adMore(J.g)}</section>`:''}
+${adMat(J)}
+${E.length||lines?`<section class="sec" aria-labelledby="h-mse"><h3 id="h-mse">On Google Play</h3>${E.length?`<ul class="mse">${E.map(e=>`<li><a href="https://play.google.com/store/apps/eventdetails/${esc(e.id)}" target="_blank" rel="noopener noreferrer">${LRE.path.test(e.ic||'')?`<img src="${IMG}${esc(e.ic)}=w296-h166-n-rw" alt="" width="148" height="83" ${LIA}>`:'<i></i>'}<span><b>${esc(e.t)}</b><small>${esc(e.w)} ↗</small></span></a></li>`).join('')}</ul>`:''}${lines?`<ul class="msn">${lines}</ul>`:''}</section>`:''}
+<p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the advertisers in the company list. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
+</article>`;
+ main.querySelectorAll('.mam>video').forEach(v=>adEye.observe(v));
+}
+// ---- One ad, big (#av). AV = { L: the list it is in, i: its place }. The browser's Back closes it (as with the screenshots, #pv).
+function adOpen(s){
+ const[k,i]=s.split(':'),J=ADC.get(RT.app)?.j,d=$('av');if(!J||d.open)return;
+ let L=ADL[k]||[],at=+i;
+ if(i==='b'){const b=adPlan(J).best,same=x=>k==='v'?x.y===b.y:k==='i'?x.i===b.i:x.id===b.id;at=L.findIndex(same);if(at<0){L=[b];at=0}}
+ if(!L[at])return;
+ AV={L,i:-1,s};
+ try{history.pushState({i:HI,av:1},'')}catch{}
+ d.showModal();adShow(at);
+}
+function adShow(i){
+ const x=AV?.L[i],J=ADC.get(RT.app)?.j;if(!x||!J)return;
+ AV.i=i;
+ const d=$('av'),n=AV.L.length,g=x.k!=='s',V=g?0:J.s.ads.reduce((t,y)=>t+y.n,0),had=d.contains(document.activeElement)&&document.activeElement.dataset?.avd;
+ const R=[],row=(k,v)=>v&&R.push(`<dt>${k}</dt><dd>${v}</dd>`);
+ row('Headline',x.h&&`<b dir="auto">${esc(x.h)}</b>`);row('Text',x.d&&`<span dir="auto">${esc(x.d)}</span>`);row('Button',esc(x.cta||''));
+ if(g)row('Used in',`<b>${adPl(x.n,'ad')}</b>${x.r?`, ${x.r===x.n?'all':fmt(x.r)} running now`:', none running now'}`);
+ row(x.r?'Running':'Shown',x.f?x.r?`since ${adD(x.f)} (${fmt(adDays(x.f,J.at/1e3))} days)`:`${adD(x.f)}${x.z?' – '+adD(x.z):''}`:'');
+ if(!g){
+  row('Views',`<b>${fmt(x.n)}</b>${V?` · ${pct(x.n/V)} of all its views`:''}${x.cc.slice(0,5).map(([c,v])=>`<span class="mut">${esc(adC(c))} ${pct(v/x.n)}</span><span class="bar1"><i style="width:${Math.round(v/x.n*100)}%"></i></span>`).join('')}`);
+  row('Shown to',esc([x.age?`Age ${x.age}+`:'',x.os.map(o=>o+' or newer').join(', ')].filter(Boolean).join(', ')));
+  row('Paid by',esc(x.by));row('Ad name',esc(x.nm));
+ }
+ if(x.l&&typeof x.l==='string')row('Language',esc(adL(x.l)));
+ const u=x.k==='i'?adPic(x):!g?x.u:'',yt=x.k==='v'?'https://www.youtube.com/watch?v='+x.y:'',tx=[x.h,x.d].filter(Boolean).join('\n');
+ const m=yt?`<a href="${esc(yt)}" target="_blank" rel="noopener noreferrer" aria-label="Play this video on YouTube (opens in a new tab)">${adMedia(x,true)}</a>`:!g&&x.m==='v'?`<video src="${esc(u)}" controls autoplay playsinline></video>`:adMedia(x,true);
+ d.innerHTML=`<div class="avm k-${x.k}">${m}</div>${n>1?`<button type="button" class="avn p" data-avd="-1" aria-label="Ad before"${i?'':' disabled'}>‹</button><button type="button" class="avn n" data-avd="1" aria-label="Next ad"${i<n-1?'':' disabled'}>›</button>`:''}
+<div class="avi"><h3 id="avT" tabindex="-1">${adT(g?'google':'snap')}${ADN[g?'google':'snap'][0]} <span class="msp ${x.r?'on':''}">${x.r?'Active':'Not running'}</span></h3><button type="button" class="x" data-avd="x" aria-label="Close">${XI}</button>${n>1?`<p class="mut">${fmt(i+1)} of ${fmt(n)} ${g?ADK[x.k][1]+'s':'ads'}</p>`:''}
+<dl>${R.join('')}</dl>
+<div class="be">${u?`<button type="button" class="btn pri" data-avd="s">Download ${x.m==='v'?'video':'picture'}</button>`:''}${yt?adOut(yt,'Play on YouTube','btn pri'):''}${tx?'<button type="button" class="btn" data-avd="c">Copy text</button>':''}${x.x?adOut(adLib(x.x),"In Google's ad library",'btn'):''}</div></div>`;
+ (d.querySelector(`[data-avd="${had}"]:not([disabled])`)||$('avT')).focus({preventScroll:true});
+}
+// Saves an ad's picture or video as a file (both companies let a page read them); else it opens in a new tab.
+async function adSave(b){
+ const x=AV?.L[AV.i];if(!x)return;
+ const u=x.k==='i'?adPic(x):x.u,t=b.textContent,a=document.createElement('a');
+ b.disabled=true;b.textContent='Downloading…';
+ try{
+  const r=await fetch(u,{referrerPolicy:'no-referrer'});if(!r.ok)throw 0;
+  const f=await r.blob(),e={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov'}[f.type.split(';')[0]]||(x.m==='v'?'mp4':'png');
+  a.href=URL.createObjectURL(f);a.download=`${RT.app}-ad-${String(x.i||x.id).slice(0,20)}.${e}`;setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+ }catch{a.href=u;a.target='_blank';a.rel='noopener'}
+ document.body.appendChild(a);a.click();a.remove();
+ if(b.isConnected){b.disabled=false;b.textContent=t}
+}
+// A picture or video that did not come (YouTube sends a small grey picture then): the next address, else a line instead of it.
+function adErr(e){
+ const m=e.target,b=/^(IMG|VIDEO)$/.test(m.tagName)&&m.closest('.mam');
+ if(!b||e.type==='load'&&!(m.dataset.y&&m.naturalWidth===120&&m.naturalHeight===90))return;
+ const[f,...r]=(m.dataset.f||'').split(' ');
+ if(!f){b.classList.add('no');return}
+ b.classList.add('wd');m.dataset.f=r.join(' ');m.src=adYt(m.dataset.y,f);
+}
+// (a video's first picture is read when its card comes near the window)
+const adEye=new IntersectionObserver(L=>{for(const e of L)if(e.isIntersecting){adEye.unobserve(e.target);e.target.src=e.target.dataset.src}},{rootMargin:'300px'});
+function adBind(){
+ const m=$('main'),d=$('av');
+ for(const x of [m,d])for(const t of ['error','load'])x.addEventListener(t,adErr,true);
+ m.addEventListener('click',async e=>{
+  const o=e.target.closest('[data-ad]');if(o)return adOpen(o.dataset.ad);
+  if(e.target.closest('[data-adr]')){adLoad(RT.app,true);adPage();$('dh')?.focus({preventScroll:true});return}
+  const n=e.target.closest('[data-adn]');
+  if(n){const t=n.textContent,ok=copyTxt(n.dataset.adn);window.open(adLib(''),'_blank','noopener,noreferrer');if(await ok){n.textContent='Copied: paste it there';setTimeout(()=>{if(n.isConnected)n.textContent=t},4000)}return}
+  const f=e.target.closest('[data-ads]');if(!f)return;
+  const{ads:k,v}=f.dataset,y=scrollY;
+  if(k==='on')ADF.on=f.getAttribute('aria-pressed')!=='true';else ADF[k]=k==='n'?+v:v;
+  if(k!=='n')ADF.n=0;
+  adPage();scrollTo({top:y});
+  // (a group opened from below it: to its start)
+  if(f.classList.contains('msv')&&k==='k'){$('h-msm').scrollIntoView({block:'start'});$('h-msm').focus({preventScroll:true})}
+  else(m.querySelector(k==='on'?'[data-ads="on"]':k==='n'?`.msm>li:nth-child(${+v-47})>button`:`[data-ads="${k}"][data-v="${CSS.escape(v)}"]`))?.focus({preventScroll:true});
+ });
+ d.addEventListener('click',e=>{
+  if(e.target===d)return d.close();
+  const b=e.target.closest('[data-avd]')?.dataset.avd;if(!b)return;
+  if(b==='x')d.close();
+  else if(b==='s')adSave(e.target.closest('button'));
+  else if(b==='c'){const x=AV.L[AV.i],t=e.target.closest('button');copyTxt([x.h,x.d].filter(Boolean).join('\n')).then(ok=>{t.textContent=ok?'Copied':'Could not copy';setTimeout(()=>{if(t.isConnected)t.textContent='Copy text'},2500)})}
+  else adShow(AV.i+ +b);
+ });
+ d.addEventListener('keydown',e=>{const s=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(s&&AV&&!e.target.closest('video')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();adShow(AV.i+s)}});
+ d.addEventListener('close',()=>{
+  const x=AV?.L[AV.i],s=AV?.s||'';AV=null;d.innerHTML='';
+  if(history.state?.av)history.back();
+  const i=x?(ADL[x.k]||[]).indexOf(x):-1;
+  (m.querySelector(s.endsWith(':b')?`[data-ad="${s}"]`:`[data-ad="${x?.k}:${i}"]`)||$('dh'))?.focus({preventScroll:true});
+ });
+ addEventListener('popstate',()=>{if(d.open)d.close()});
 }
 // ---- App details page (#<topic>/app/<appId>)
 function stat(l,v,s,cls){return `<div class="st"><span>${l}</span><b${cls?` class="${cls}"`:''}>${v}</b>${s?`<small>${s}</small>`:''}</div>`}
@@ -2663,7 +3137,7 @@ function detail(id){
 <div class="dh">${icon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(a.id,a.dev)}</p>${coLine(a,coMore)}
 <p>${esc(a.genre||'')}${tags(a)}${preChip(a)}${tg.length?` <span class="mut">Mainly a ${esc(lc(T.label||''))} app that also offers: ${esc(tg.map(g=>TAGL[g]).join(', '))}.</span>`:''}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel||a.age==null?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span>${bdg}</p>
-<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(a.id)}</code></p></div>${typeof a.dc==='string'?dcCard(a.dc,dcMore(a)):''}</div>
+<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(a.id)}</code></p>${adBtn()}</div>${typeof a.dc==='string'?dcCard(a.dc,dcMore(a)):''}</div>
 <div class="stats">${sts}</div>
 <section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
 ${acSec(a)}<section class="sec" id="nsec" aria-labelledby="h-new"></section>
@@ -2956,7 +3430,7 @@ function mDraw(){
   main.innerHTML=`<p class="empty">${MIerr==='none'?'The Market has no data yet: it starts with its first daily check.':MIerr?'Could not load the Market. Please reopen the page in a little while.':'Loading…'}</p>`;
   return;
  }
- if(RT.app)return mApp();
+ if(RT.app)return RT.x?adPage():mApp();
  MK=mParse(RT.s);
  // a country or category that is not there (any more): without it
  if(MK.c&&!MI.cs.includes(MK.c)||MK.g&&!mCat(MK.k,MK.g)){if(!MI.cs.includes(MK.c))MK.c='';if(!mCat(MK.k,MK.g))MK.g='';RT={...RT,s:mAddr(MK)};history.replaceState(history.state,'',mHref())}
@@ -3010,7 +3484,7 @@ function mApp(){
  main.innerHTML=`<article class="dp${G?' gone':''}" data-id="${esc(id)}">${bk}${xBan(a)}
 <div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,x.acc)}</p>${coLine(a)}<p>${gl?`<a href="${esc('#market/'+mAddr({l:'trend',k:x.k,g:gl[0],c}))}" title="Trending ${esc(gl[1])} in the Market">${esc(gl[1])}</a>`:esc(a.g||'')}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span>${acBdg(a)}</p>
-<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p></div><div id="dcs" class="dcs"></div></div>
+<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p>${adBtn()}</div><div id="dcs" class="dcs"></div></div>
 <div class="stats">${sts}</div>
 <section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
 ${acSec(a)}<section class="sec" id="nsec" aria-labelledby="h-new"></section>
@@ -3140,7 +3614,7 @@ async function xAsk(url){
  else if(RT.app&&url===xOne(RT.app)){nPut();if(RT.t==='market')xLst()}
 }
 // Another page, or "Try again": what did not load is asked for again, and the box shows the words of the open search.
-const xRetry=()=>{XB=null;for(const[k,c]of XC)if(c.err)XC.delete(k)};
+const xRetry=()=>{XB=null;for(const[k,c]of XC)if(c.err)XC.delete(k);for(const[k,c]of ADC)if(c.err&&!c.j)ADC.delete(k)};
 // The latest searches, in this browser only.
 const xLate=()=>{const L=store.get('pt-find',[]);return Array.isArray(L)?L.filter(x=>typeof x==='string'&&xWords(x)===x).slice(0,12):[]};
 const xSave=q=>store.set('pt-find',[q,...xLate().filter(x=>x!==q)].slice(0,12));
@@ -3209,7 +3683,7 @@ function xDraw(){
  if(first){XB=RT.s;$('sk').value=XQ.q}
  if(q){XLAST=RT.s;XCC=XQ.cc}
  modeLinks();
- if(RT.app)return xApp();
+ if(RT.app)return RT.x?adPage():xApp();
  if(!XQ.k){XCC='';xHome();if(first&&matchMedia('(hover:hover) and (pointer:fine)').matches)$('sk').focus({preventScroll:true});return}
  const c=xGet(xUrl(XQ));
  if(!q)return xDev(c);
@@ -3329,7 +3803,7 @@ function xApp(){
  main.innerHTML=`<article class="dp${G?' gone':''}" data-id="${esc(id)}">${bk}${xBan(a)}
 <div class="dh">${mIcon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(id,a.dev,a.acc)}</p>${coLine(a)}<p>${esc(a.g||'')}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span>${acBdg(a)}</p>
-<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p>${also?`<p class="lk">${also}</p>`:''}</div><div id="dcs" class="dcs"></div></div>
+<p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(id)}</code></p>${adBtn()}${also?`<p class="lk">${also}</p>`:''}</div><div id="dcs" class="dcs"></div></div>
 ${c?.j?.old?`<div class="info"><span>Google Play does not answer right now: this is from ${esc(when(c.j.at))}.</span></div>`:''}<div class="stats">${sts}</div>
 <section class="sec" id="dsec" aria-labelledby="h-day"><div class="shd"><h3 id="h-day">Daily installs</h3></div></section>
 ${acSec(a)}<section class="sec" id="nsec" aria-labelledby="h-new"></section>
@@ -3694,8 +4168,8 @@ function coList(n){
  cur='';ls.set('gt-cty','');limit=PAGE;$('q').value='company: '+n;
  if(location.hash!=='#'+RT.t)location.hash=RT.t;else{draw();toList()}
 }
-// The button: on a topic's pages, once its apps have their countries.
-function aiBtn(){const on=RT.t!=='market'&&RT.t!=='search'&&!!D&&(D.apps||[]).some(a=>DCO(a.dc));$('bAi').hidden=!on;document.body.classList.toggle('aio',on)}
+// The button: on a topic's pages (not on Marketing sources), once its apps have their countries.
+function aiBtn(){const on=!RT.x&&RT.t!=='market'&&RT.t!=='search'&&!!D&&(D.apps||[]).some(a=>DCO(a.dc));$('bAi').hidden=!on;document.body.classList.toggle('aio',on)}
 function draw(){
  aiBtn();
  setTimeout(usee);
@@ -3729,6 +4203,7 @@ function draw(){
  // App details page: no section bar, banner or numbers strip (Back, Esc or the browser's Back return to the list).
  $('bar').hidden=!!RT.app;$('kpi').hidden=!!RT.app;
  const ob=RT.app?'':onceBar();if($('ob').innerHTML!==ob)$('ob').innerHTML=ob;
+ if(RT.x)return adPage();
  if(RT.app){
   // the same app drawn again (newer data): "Show the numbers" stays as it was
   const pv=$('main').querySelector('article.dp'),same=pv?.dataset.id===RT.app,tv=same&&!!pv.querySelector('#dsec .tv')?.open,lo=same?lOpen($('lsec')):null;

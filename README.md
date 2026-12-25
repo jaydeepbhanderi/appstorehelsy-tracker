@@ -64,6 +64,8 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 - **Company nu naam**: malik ni yaadi ni company ni app hoy to card ni niche jambli patti ma company nu naam (niche "Company na naam" juo).
 - **After call ni nishani**: call puro thay tyare potani screen kholti app na icon ni baju ma laal nishani ane "After call" (niche
   "After call ni nishani" juo).
+- **Marketing sources** (app na page par button): app kya advertise thay chhe, kon paisa aape chhe, teni strategy tuk ma ane teni ads
+  na video, photo ane text (niche "Marketing sources" juo).
 - Banne vibhag ma desh na tab (🌍 All countries, 🇮🇳 India, ...) ane desh pramane install no andaaj (niche juo).
   Desh na tab ma te desh na chart/search ma dekhati apps, ane tracker e je apps te desh na chart ke search ma shodhi te.
 - Gallery app jema vault feature pan hoy (naam gallery, vault khali tagline ma) te **"+ vault"** nana tag sathe dekhay chhe.
@@ -518,6 +520,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `scripts/aftercall-job.mjs` | Te tapas nu roj nu kaam, topics ane Market ni badhi apps mate (`ac/` Bunny par) |
 | `scripts/play.mjs` | Google Play ne puchhvani rit: app na aankda ane listing, search, account (Market ane Search banne vapre chhe) |
 | `cloudflare/search.mjs` | Search no program (Cloudflare Worker): live search, account, ek app, 24 kalak sachavvu, roj rate install ganva, removed apps ni nondh; `cloudflare/search.test.mjs` |
+| `cloudflare/ads.mjs` | Marketing sources: ek app ni ads, teni company ane events (Search na program no bhag), khali click par; `cloudflare/ads.test.mjs` |
 | `cloudflare/logins.mjs` | Logins, Activity, Topic requests ane company na naam no program (Cloudflare Worker); `cloudflare/logins.test.mjs` |
 | `cloudflare/deploy.py` | Aa be program Cloudflare ma muke chhe (`logins` ke `search`); key repo ma nathi |
 | `site/index.html` | Tool nu page |
@@ -708,6 +711,47 @@ shortcut, ads): "after call", "caller end" ke "call end" screen. Panel aavi app 
   khari j. Ek request ma 50 app; badli hoy te j screenshot vanchay chhe. Saamanya rite adadhi minute; pehlo run (ke niyam badlo
   tyare, `RULES`) lagbhag ek kalak; niyam khali kadak thaya hoy (`ALL` em j rakho) to fakt nishani vali apps, thodi minute. Koi AI token nathi vaprato, repo ma kai save nathi thatu: badhu Bunny par `ac/` ma chhe
   (`ac/marks.json` page mate, `ac/state.json.gz` yaad).
+
+## Marketing sources (app kya ane kevi rite marketing kare chhe)
+
+Darek app na page par (Topics, Market ane Search) **Marketing sources** button chhe. Dabavo to navu page khule: app kya kya advertise
+thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, photo, text).
+
+- **Khali click par, khali te app mate**: koi button dabave tyare j vanchay chhe (pehli vaar 2-15 second), pachhi sachvay chhe ane
+  divas ma ek vaar pote navu thay chhe. 60 divas sudhi koi na khole to navu thavanu bandh; fari kholo etle fari sharu. **Refresh now** =
+  tarat fari vanche (10 minute ma ek vaar). Badhi apps mate ek sathe kyarey chaltu nathi (kalak ma vadhu ma vadhu 150 apps).
+- **Google Ads**: malik na potana tool mathi ("Company na naam" vala j), je teni yaadi ni company o ni ads Google ni jaher ad library
+  mathi sachve chhe. Ketli ads, ketli haju chale chhe, kya dekhay chhe (YouTube, Shorts, Discover, Search ane Play, websites), kaya
+  desh ma, kai line sauthi vadhu, mahina pramane navi ads. Panel te tool khali vanche chhe, tema kai badlatu nathi. "Running" = tool e te
+  advertiser ne chhelle joyu tena 3 divas ma dekhayeli ad.
+- **App te yaadi ma na hoy to** teni company nu naam shodhay chhe (`byName`, `cloudflare/ads.mjs`):
+  - *pakku*: developer nu account yaadi ma hoy; ke Google Play par lakhelu legal name, athva app na potana AdMob account nu naam, yaadi ni
+    koi company ni firm nu hoy;
+  - *"probably"*: khali manas nu naam sarkhu hoy (bija nu pan hoy shake); ek j website koi bija kholela app ni hoy jeni company pakki
+    chhe (ek company na ghana account ni website ghani vaar ek j hoy chhe); ke `app-ads.txt` ma lakhela ghana account mathi ek te company nu hoy.
+  - AdMob account developer ni website par ni jaher `app-ads.txt` file mathi, ane tena malik nu naam Google ni jaher seller list mathi.
+    E file ma ad partner na account pan "DIRECT" lakhela hoy chhe, etle potanu account tyare j kahevay chhe jyare malik nu naam ke website
+    app sathe male, ke file ma ek j account hoy (`ownOf`); bija badha naam khali yaadi tarike dekhay chhe.
+  - Company male to Google ma teni badhi ads ni link; nahi to "Copy name and open" button Google ni ad library khole chhe. Te company tool
+    ma umero to teni ads tool na bija run pachhi ahi pote aave chhe.
+- **Snapchat Ads**: Snapchat ni jaher ad library mathi (Europe ma chhella 12 mahina ma dekhayeli ads), khali barabar aa j app ni:
+  video, line, views, desh, ummar.
+- **Google Play**: app na page par atyare chalta "Events & offers".
+- **Meta ane TikTok** program ne mafat data aapta nathi. Etle temni ad library app ane company na naam thi shodheli khule tevi link chhe.
+- **Its strategy in short**: page pote aankda parthi niyam thi lakhe chhe (`adPlan`, `site/index.html`), koi AI service nathi: Just started
+  (45 divas thi ochha), Pushing now (chhella 30 divas ma navi ads), Keeps going (ads chale chhe, navi nathi), Slowing down (10% thi ochhi
+  chale chhe ane navi nathi), Stopped (ek pan chalti nathi).
+- **Ad material**: Videos / Pictures / Texts / Snapchat, "Running now", ane Most used / Longest running / Newest. Ad dabavo to moti khule:
+  photo ane Snapchat video **Download** thay chhe, **Copy text**, ane Google ni library ma te ad ni link. YouTube na video YouTube par khule
+  chhe: panel ma chalave to YouTube video na malik ne batave ke te kai website par chalyo. Panel mathi khulti koi pan link, photo ke
+  video sathe panel nu sarnamu jatu nathi.
+- **Shu malatu nathi**: AppLovin, Unity, Mintegral jeva network ni ads (bija apps ane games ni andar), temni koi jaher library nathi; ane
+  ketlo kharch karyo te, koi company te kaheti nathi.
+- **Kon kare chhe**: Worker **playstorespy-search** (`cloudflare/ads.mjs`, D1 ma `ads` table, dar 5 minute no timer). Pehli vaar mukti vakhte
+  `COMPANIES_DB=<naam> cloudflare/deploy.py search` (pachhi fari na aapo to pan rahe chhe); tool vagar Google Ads no bhag khali link
+  batave chhe.
+- **Khangi**: company na naam, temni ads ane kai app nu page koi e kholyu te khali login pachhi male chhe; aa repo ma ke Bunny par kyay nathi.
+- Link: `#gallery/app/<appId>/ads`, `#market/app/<appId>/ads`, `#search/app/<appId>/ads`.
 
 ## Desh pramane install no andaaj (estimate)
 
