@@ -1117,10 +1117,13 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 #av{width:min(1040px,calc(100vw - 32px));max-width:none;max-height:min(820px,calc(100dvh - 32px));border-radius:14px}
 #av[open]{display:grid;grid-template-columns:minmax(0,1fr) 380px}
 .avm{position:relative;display:grid;place-items:center;height:min(760px,calc(100dvh - 34px));background:#0b1018;overflow:hidden}
-.avm>video,.avm>a,.avm>.mam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.avm>video,.avm>iframe,.avm>.avp,.avm>.mam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0}
+.avm>.avp{display:block;padding:0;border-radius:0;background:none;box-shadow:none}.avm>.avp:focus-visible{outline-offset:-4px}
+/* (nothing of the panel stands on YouTube's player: the arrows are beside it, on a phone below it) */
+.avm.nx>iframe{left:66px;width:calc(100% - 132px)}
 .avm .mam{height:100%;background:none}.avm .mam .bl{opacity:.28}
 .avm .mam.no::after{color:#cbd5e1}
-.avm .pl{width:68px;height:68px;margin:-34px 0 0 -34px}.avm .pl svg{width:42px;height:42px}.avm>a:hover .pl{background:var(--acc)}
+.avm .pl{width:68px;height:68px;margin:-34px 0 0 -34px}.avm .pl svg{width:42px;height:42px}.avm>.avp:hover .pl{background:var(--acc)}
 .avm.k-t{padding:28px 74px}.avm.k-t .mtx{width:100%;max-width:420px;border:0;border-radius:12px;background:#fff;padding:20px}.avm.k-t .mtx b{font-size:19px}.avm.k-t .mtx span{font-size:14.5px}
 .avn{position:absolute;z-index:1;top:50%;width:44px;height:44px;margin-top:-22px;padding:0 0 4px;border:0;border-radius:50%;background:rgba(30,41,59,.85);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.25);font-size:26px;line-height:1}
 .avn:hover{background:rgba(51,65,85,.95)}.avn:disabled{opacity:.35}
@@ -1133,6 +1136,7 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .avi dt,.avi dd{margin:0;padding:8px 0;border-top:1px solid var(--line2);line-height:20px}.avi dt{padding-right:10px;color:var(--mut);font-size:12.5px}.avi dd{color:var(--ink);overflow-wrap:anywhere}.avi dd b{font-weight:600}
 .avi dd .mut{display:block;margin-top:5px;font-size:12.5px;line-height:17px}
 .avi .bar1{display:block;height:6px;border-radius:3px;background:var(--zone2)}.avi .bar1 i{display:block;height:6px;border-radius:3px;background:var(--acc)}
+.avi>.avs{margin:auto 0 0;padding-top:14px;font-size:12px;line-height:1.45}.avi>.avs+.be{margin-top:0;padding-top:10px}
 .avi .be{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:16px}
 @media(max-width:1100px){.mst{grid-template-columns:minmax(0,1fr)}.msx{max-width:420px}}
 @media(max-width:860px){#av[open]{grid-template-columns:minmax(0,1fr) 320px}.avn.n{right:334px}}
@@ -1146,7 +1150,7 @@ h3 .msp{vertical-align:2px;margin-left:4px}
  .msm{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.msm.txt{grid-template-columns:minmax(0,1fr)}.mam{height:250px}.mdt .so .cc{display:none}
  .mso{width:100%}.mse{grid-template-columns:minmax(0,1fr)}.mse a{grid-template-columns:120px minmax(0,1fr)}.mse img,.mse a>i{width:120px;height:68px}
  #av[open]{display:block;overflow-y:auto}.avm{height:56dvh}.avm.k-t{height:auto;min-height:220px;padding:28px 60px}.avi{height:auto}
- .avn{top:28dvh}.avn.n{right:14px}
+ .avn{top:28dvh}.avn.n{right:14px}.avm.nx>iframe{left:0;width:100%;height:calc(100% - 60px)}.avm.nx~.avn{top:calc(56dvh - 30px)}
 }
 </style>
 </head>
@@ -1667,6 +1671,7 @@ function bind(){
   const lb=e.target.closest('button[data-lc],button[data-lg]');if(lb){if(lb.dataset.lc!=null)LST.c=lb.dataset.lc;else LST.g=lb.dataset.lg;lstMount();return}
   const lx=e.target.closest('button[data-lsx]');if(lx){lScroll(lx);return}
   const pb=e.target.closest('button[data-ls],button.lfg');if(pb){pvOpen(pb);return}
+  const lv=e.target.closest('a.lfg');if(lv&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();adPromo(lv);return}
   const b=e.target.closest('button[data-s]');if(b){sort=b.dataset.s;limit=PAGE;draw();$('main').querySelector(`button[data-s="${sort}"]`)?.focus();return}
   // Grid / Details view and the age-colour switch (remembered in this browser).
   const vb=e.target.closest('button[data-vw]');if(vb){VW=vb.dataset.vw;ls.set('pt-view',VW);draw();$('main').querySelector(`button[data-vw="${VW}"]`)?.focus();return}
@@ -2027,8 +2032,7 @@ const adL=l=>{try{return new Intl.DisplayNames('en',{type:'language'}).of(l)}cat
 const adName=s=>String(s||'').split(/\s[-–—|:]\s|[:|™®]/)[0].trim();
 const adKey=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/\b(private|pvt|limited|ltd|llp|llc|inc|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|sa|sas|srl|pte|pty|jsc)\b|[^\p{L}\p{N}]+/gu,'');
 const adUniq=L=>{const S=new Set();return L.filter(x=>x&&adKey(x)&&!S.has(adKey(x))&&S.add(adKey(x)))};
-// (no referrer: YouTube tells the owner of a video on which websites it was played, and these ads are other companies'. For the same reason the
-// panel opens a video on YouTube and does not play it in YouTube's player for websites, which does not work without that address.)
+// (no referrer: these ads are other companies', and no other site needs to know where its link stood)
 const adOut=(u,t,c='')=>`<a${c&&` class="${c}"`} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
 const adLib=x=>`https://adstransparency.google.com/${x?'advertiser/'+x:''}?region=anywhere`;
 const adMeta=q=>'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&media_type=all&search_type=keyword_exact_phrase&q='+encodeURIComponent(`"${q}"`);
@@ -2105,23 +2109,23 @@ function adWhere(J,W){
  return `<ul class="msg">${[
   n?card('google',r?'on':'',r?['on','Active']:['','Stopped'],fmt(r||n),r?r===1?'ad running now':'ads running now':'ads, none running',`<p>${r?`${adPl(n,'ad')} since ${adD(g.f)}`:`${adD(g.f)} – ${adD(g.z)}`}${g.cc.length?` · ${adPl(g.cc.length,'countr'+(g.cc.length===1?'y':'ie'))}`:''}</p>`)
    :W.sure&&W.adv.length?card('google','',['','None'],'No','ads',`<p>No Google ad of its company leads to this app.</p>${go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),W.adv.length>1?esc(x.n):"All its company's ads")))}`)
-   :card('google','eg',['eg','Open to see'],'','',`<p>${!W.co.length?"Its company is not in the panel's company list.":W.adv.length?`Its company is probably ${esc(W.co.join(', '))}.`:'No advertiser account of its company is known yet.'} ${W.adv.length?'Its ads at Google:':'Google shows its ads by name:'}</p>${W.adv.length?go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),esc(x.n)))):W.names.length?go(W.names.slice(0,2).map(q=>`<button type="button" data-adn="${esc(q)}" title="Copies the name and opens Google's ad library: paste it there">Copy “${esc(q)}” and open ↗</button>`)):go([adOut(adLib(''),"Google's ad library")])}`),
+   :card('google','eg',['eg','Open to see'],'','',`<p>${!W.co.length?'Its company is not in the competitor panel.':W.adv.length?`Its company is probably ${esc(W.co.join(', '))}.`:'No advertiser account of its company is known yet.'} ${W.adv.length?'Its ads at Google:':'Google shows its ads by name:'}</p>${W.adv.length?go(W.adv.slice(0,2).map(x=>adOut(adLib(x.id),esc(x.n)))):W.names.length?go(W.names.slice(0,2).map(q=>`<button type="button" data-adn="${esc(q)}" title="Copies the name and opens Google's ad library: paste it there">Copy “${esc(q)}” and open ↗</button>`)):go([adOut(adLib(''),"Google's ad library")])}`),
   card('meta','eg',['eg','Open to see'],'','',`<p>Meta shows ads only on its own page. Open it, already searched for:</p>${find(adMeta,W.find)}`),
   card('tiktok','eg',['eg','Open to see'],'','',`<p>TikTok shows ads only on its own page. Open it, already searched for:</p>${find(adTik,W.names.slice(0,1).concat(W.find.slice(0,1)))}`),
   L.length?card('snap',on?'on':'',on?['on','Active']:['','Stopped'],L.length,L.length===1?'ad':'ads',`<p>${sh(L.reduce((t,x)=>t+x.n,0))} views · ${C.length>2?adPl(C.length,'countrie'):C.map(c=>esc(adC(c))).join(', ')}</p>`):card('snap','',J.s?['','None']:['','Not read yet'],J.s?'No':'–','ads',`<p>${J.s?'Looked in its public ad library':'Its library did not answer; asked again soon'}</p>`),
   E.length?card('play','on',['on','Active'],E.length,E.length===1?'event now':'events now',`<p>${esc(E[0].w)}</p>`):card('play','',['','None now'],'No','events',`<p>${J.e?'No event or offer on its page':'Google Play did not answer; asked again soon'}</p>`),
  ].join('')}</ul>`;
 }
-const ADB={dev:"its developer's account is in the company list",legal:'the same legal name',seller:'the same name as its AdMob account',name:'a person with the same name stands behind one of its accounts',site:'the same website as another app of this company',file:'an AdMob account in its app-ads.txt has a name of this company'};
+const ADB={dev:"its developer's account is in the competitor panel",legal:'the same legal name',seller:'the same name as its AdMob account',name:'a person with the same name stands behind one of its accounts',site:'the same website as another app of this company',file:'an AdMob account in its app-ads.txt has a name of this company'};
 function adBehind(W){
  const{pay,adv,co,by,sure,p,w}=W,same=(x,y)=>x&&y&&adKey(x)===adKey(y),b=(n,c)=>`<b>${esc(n)}</b>${DCO(c)?` ${fgI(c)}`:''}`;
  let t='';
  if(pay.length)t=`Its Google ads are paid by ${b(pay[0].n,pay[0].c)}${pay.length>1?` and ${adPl(pay.length-1,'more advertiser')}`:''}${p.legal&&!pay.some(x=>same(x.n,p.legal))?`, while the app is on the Play Console account of ${b(p.legal,p.dc)}`:''}.`;
- else if(co.length)t=`It ${sure?'':'probably '}belongs to ${b(co.join(', '))}: ${own(ADB,by)||'it is in the company list'}.`;
+ else if(co.length)t=`It ${sure?'':'probably '}belongs to ${b(co.join(', '))}: ${own(ADB,by)||'it is in the competitor panel'}.`;
  else if(w.name)t=`The ads inside the app are sold through the AdMob account of ${b(w.name)}${p.legal&&!same(w.name,p.legal)?`, while the app is on the Play Console account of ${b(p.legal,p.dc)}`:''}.`;
  else if(p.legal)t=`Company behind the app: ${b(p.legal,p.dc)}.`;
  const row=(k,v,s)=>`<div><dt>${k}</dt><dd>${v}${s?`<small>${s}</small>`:''}</dd></div>`,R=[];
- if(co.length)R.push(row(sure?'Company':'Probable company',`<b>${esc(co.join(', '))}</b>`,'From the company list'));
+ if(co.length)R.push(row(sure?'Company':'Probable company',`<b>${esc(co.join(', '))}</b>`,'From the competitor panel'));
  for(const x of adv.slice(0,4))R.push(row('Advertiser at Google',adOut(adLib(x.id),esc(x.n||x.id)),x.k?`${adPl(x.k,'ad')} for this app, ${fmt(x.r)} running${DCO(x.c)?' · '+esc(adC(x.c)):''}`:`All its ads${DCO(x.c)?' · '+esc(adC(x.c)):''}`));
  if(adv.length>4)R.push(row('More advertisers',esc(adv.slice(4,12).map(x=>x.n).join(', ')),adv.length>12?`and ${adv.length-12} more`:''));
  if(p.dev)R.push(row('Play Console account',`<b>${esc(p.dev)}</b>`,[p.legal&&!same(p.legal,p.dev)?esc(p.legal):'',DCO(p.dc)?esc(adC(p.dc)):''].filter(Boolean).join(' · ')));
@@ -2177,6 +2181,8 @@ ${(ADF.k?[ADF.k]:ks).map(grp).join('')}</section>`;
 // ---- The page
 const ADE={google:'Google Play did not answer.',busy:'Google Play asks us to slow down. Please wait about 5 minutes.',many:'Too many apps were read in one hour. Please wait a little; apps that were opened before still open.',none:'Google Play shows no app with this ID.',net:'Could not reach the program. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>',off:"This works only at the panel's own address."};
 const ADW={g:'Google ads',p:'Google Play',s:'Snapchat',e:'Google Play events',w:'AdMob'};
+// (for the owner only) why an app has no Google ads here, and what to do
+const adAdd=W=>{const n=W.names[0],d=W.p.dev;return `<p class="mut msk"><b>No Google ads here yet:</b> its company${n?` “${esc(n)}”`:''} is not in your competitor panel. Add it there${d&&adKey(d)!==adKey(n||'')?` (Play Store account “${esc(d)}”)`:''}, and its ads show here by themselves after that panel's next daily update.</p>`};
 function adPage(){
  const id=RT.app,main=$('main'),c=ADC.get(id);
  if(XID.test(id)&&(!c||!c.w&&!c.err&&(!c.j||Date.now()-c.j.at>DAY&&Date.now()-c.t>3e5)))adLoad(id);
@@ -2194,33 +2200,54 @@ function adPage(){
  main.innerHTML=`<article class="dp ms" data-id="${esc(id)}">${bk}
 ${head(`<div class="msu"><p role="status">${C.w?'Reading again…':`Read ${esc(when(J.at))}${C.same?', still fresh':''}`}<br>Refreshed by itself once a day</p><button type="button" class="btn" data-adr${C.w?' disabled':''}>Refresh now</button></div>`)}
 ${C.err?`<div class="info"><span>${own(ADE,C.err)||'Could not read it again right now.'} This is what was read before.</span></div>`:''}${miss.length||old?`<div class="info"><span>${[miss.length?`Did not answer this time: ${esc(miss.join(', '))}. Asked again in a few hours.`:'',old?`Google's ads are from ${esc(when(J.g.at))}.`:''].filter(Boolean).join(' ')}</span></div>`:''}
-<section class="sec" aria-labelledby="h-msw"><h3 id="h-msw">Where it is advertised</h3>${adWhere(J,W)}${J.g&&!J.g.n&&!J.g.in&&!W.co.length&&document.body.classList.contains('own')?`<p class="mut msk">To see its Google ads here, add ${W.names[0]?`the company “${esc(W.names[0])}”`:'its company'} to your company list: they come by themselves after that list's next daily run.</p>`:''}</section>
+<section class="sec" aria-labelledby="h-msw"><h3 id="h-msw">Where it is advertised</h3>${adWhere(J,W)}${J.g&&!J.g.n&&!J.g.in&&!W.co.length&&document.body.classList.contains('own')?adAdd(W):''}</section>
 ${adBehind(W)}
 ${S.lead?`<section class="sec" aria-labelledby="h-mss"><h3 id="h-mss">Its strategy in short <span class="msp ${S.st[1]}">${S.st[0]}</span></h3><div class="mst${b?'':' one'}"><div><p class="msl">${esc(S.lead)}</p><dl class="msf">${S.F.map(([i,t,d])=>`<div>${adI(i)}<dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></div>
 ${b?`<button type="button" class="msx" data-ad="${b.k}:b">${adMedia(b)}<span><span class="k">${adI('star')}${b.k==='s'?'Its best ad':`Its most used ${ADK[b.k][1]}`}</span><b>${b.k==='s'?`${sh(b.n)} views`:adPl(b.n,'ad')}</b><span class="s">${b.k==='s'?'':b.r?`${fmt(b.r)} running now<br>`:'None running now<br>'}${b.f?`Since ${adD(b.f)}${b.r?`, ${fmt(adDays(b.f,now))} days`:''}`:''}${b.h||b.d?`<br><span dir="auto">“${esc(b.h||b.d)}”</span>`:''}</span></span></button>`:''}</div>${adMore(J.g)}</section>`:''}
 ${adMat(J)}
 ${E.length||lines?`<section class="sec" aria-labelledby="h-mse"><h3 id="h-mse">On Google Play</h3>${E.length?`<ul class="mse">${E.map(e=>`<li><a href="https://play.google.com/store/apps/eventdetails/${esc(e.id)}" target="_blank" rel="noopener noreferrer">${LRE.path.test(e.ic||'')?`<img src="${IMG}${esc(e.ic)}=w296-h166-n-rw" alt="" width="148" height="83" ${LIA}>`:'<i></i>'}<span><b>${esc(e.t)}</b><small>${esc(e.w)} ↗</small></span></a></li>`).join('')}</ul>`:''}${lines?`<ul class="msn">${lines}</ul>`:''}</section>`:''}
-<p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the advertisers in the company list. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
+<p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the companies in the competitor panel. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
 </article>`;
  main.querySelectorAll('.mam>video').forEach(v=>adEye.observe(v));
 }
 // ---- One ad, big (#av). AV = { L: the list it is in, i: its place }. The browser's Back closes it (as with the screenshots, #pv).
-function adOpen(s){
+function adOpen(s,play){
  const[k,i]=s.split(':'),J=ADC.get(RT.app)?.j,d=$('av');if(!J||d.open)return;
  let L=ADL[k]||[],at=+i;
  if(i==='b'){const b=adPlan(J).best,same=x=>k==='v'?x.y===b.y:k==='i'?x.i===b.i:x.id===b.id;at=L.findIndex(same);if(at<0){L=[b];at=0}}
  if(!L[at])return;
- AV={L,i:-1,s};
+ AV={L,i:-1,s,p:play};
  try{history.pushState({i:HI,av:1},'')}catch{}
  d.showModal();adShow(at);
 }
+// The ad itself. A YouTube video: its still, and after the click on it (play) YouTube's player for websites. That one works only when it learns on
+// which website it stands: so here, and only here, the browser tells the panel's address (no page), which YouTube can show to the video's owner.
+// Hence never before the click, and a line about it beside the video.
+const adYu=x=>x.y&&x.k!=='s'?'https://www.youtube.com/watch?v='+encodeURIComponent(x.y):'';
+function adBig(x,play){
+ if(adYu(x))return play?`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(x.y)}?autoplay=1&#38;playsinline=1&#38;rel=0" title="The video in YouTube's player" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:`<button type="button" class="avp" data-avd="p" aria-label="Play this video">${adMedia(x,true)}</button>`;
+ return x.k==='s'&&x.m==='v'?`<video src="${esc(x.u)}" controls autoplay playsinline></video>`:adMedia(x,true);
+}
+// (from then on the next videos of this view start by themselves too, as Snapchat's do; k: started by a key, so the keys go to the player: in it
+// Escape and the arrow keys are YouTube's)
+function adPlay(k){
+ const x=AV?.L[AV.i],m=$('av').querySelector('.avm');if(!x||!m)return;
+ AV.p=true;m.innerHTML=adBig(x,true);m.classList.toggle('nx',AV.L.length>1);(k?m.firstChild:$('avT')).focus({preventScroll:true});
+}
+// The promo video of a store listing (a: its link) in the same view
+function adPromo(a){
+ const y=new URL(a.href).searchParams.get('v'),d=$('av');if(!y||d.open)return;
+ AV={L:[{k:'p',y}],i:-1,s:'',p:true,el:a};
+ try{history.pushState({i:HI,av:1},'')}catch{}
+ d.showModal();adShow(0);
+}
 function adShow(i){
- const x=AV?.L[i],J=ADC.get(RT.app)?.j;if(!x||!J)return;
+ const x=AV?.L[i],J=ADC.get(RT.app)?.j;if(!x||!J&&x.k!=='p')return;
  AV.i=i;
- const d=$('av'),n=AV.L.length,g=x.k!=='s',V=g?0:J.s.ads.reduce((t,y)=>t+y.n,0),had=d.contains(document.activeElement)&&document.activeElement.dataset?.avd;
+ const d=$('av'),n=AV.L.length,g=x.k!=='s',pr=x.k==='p',V=g?0:J.s.ads.reduce((t,y)=>t+y.n,0),had=d.contains(document.activeElement)&&document.activeElement.dataset?.avd;
  const R=[],row=(k,v)=>v&&R.push(`<dt>${k}</dt><dd>${v}</dd>`);
  row('Headline',x.h&&`<b dir="auto">${esc(x.h)}</b>`);row('Text',x.d&&`<span dir="auto">${esc(x.d)}</span>`);row('Button',esc(x.cta||''));
- if(g)row('Used in',`<b>${adPl(x.n,'ad')}</b>${x.r?`, ${x.r===x.n?'all':fmt(x.r)} running now`:', none running now'}`);
+ if(g&&!pr)row('Used in',`<b>${adPl(x.n,'ad')}</b>${x.r?`, ${x.r===x.n?'all':fmt(x.r)} running now`:', none running now'}`);
  row(x.r?'Running':'Shown',x.f?x.r?`since ${adD(x.f)} (${fmt(adDays(x.f,J.at/1e3))} days)`:`${adD(x.f)}${x.z?' – '+adD(x.z):''}`:'');
  if(!g){
   row('Views',`<b>${fmt(x.n)}</b>${V?` · ${pct(x.n/V)} of all its views`:''}${x.cc.slice(0,5).map(([c,v])=>`<span class="mut">${esc(adC(c))} ${pct(v/x.n)}</span><span class="bar1"><i style="width:${Math.round(v/x.n*100)}%"></i></span>`).join('')}`);
@@ -2228,12 +2255,11 @@ function adShow(i){
   row('Paid by',esc(x.by));row('Ad name',esc(x.nm));
  }
  if(x.l&&typeof x.l==='string')row('Language',esc(adL(x.l)));
- const u=x.k==='i'?adPic(x):!g?x.u:'',yt=x.k==='v'?'https://www.youtube.com/watch?v='+x.y:'',tx=[x.h,x.d].filter(Boolean).join('\n');
- const m=yt?`<a href="${esc(yt)}" target="_blank" rel="noopener noreferrer" aria-label="Play this video on YouTube (opens in a new tab)">${adMedia(x,true)}</a>`:!g&&x.m==='v'?`<video src="${esc(u)}" controls autoplay playsinline></video>`:adMedia(x,true);
- d.innerHTML=`<div class="avm k-${x.k}">${m}</div>${n>1?`<button type="button" class="avn p" data-avd="-1" aria-label="Ad before"${i?'':' disabled'}>‹</button><button type="button" class="avn n" data-avd="1" aria-label="Next ad"${i<n-1?'':' disabled'}>›</button>`:''}
-<div class="avi"><h3 id="avT" tabindex="-1">${adT(g?'google':'snap')}${ADN[g?'google':'snap'][0]} <span class="msp ${x.r?'on':''}">${x.r?'Active':'Not running'}</span></h3><button type="button" class="x" data-avd="x" aria-label="Close">${XI}</button>${n>1?`<p class="mut">${fmt(i+1)} of ${fmt(n)} ${g?ADK[x.k][1]+'s':'ads'}</p>`:''}
+ const u=x.k==='i'?adPic(x):!g?x.u:'',yt=adYu(x),tx=[x.h,x.d].filter(Boolean).join('\n');
+ d.innerHTML=`<div class="avm k-${x.k}${yt&&AV.p&&n>1?' nx':''}">${adBig(x,AV.p)}</div>${n>1?`<button type="button" class="avn p" data-avd="-1" aria-label="Ad before"${i?'':' disabled'}>‹</button><button type="button" class="avn n" data-avd="1" aria-label="Next ad"${i<n-1?'':' disabled'}>›</button>`:''}
+<div class="avi"><h3 id="avT" tabindex="-1">${pr?'Promo video':`${adT(g?'google':'snap')}${ADN[g?'google':'snap'][0]} <span class="msp ${x.r?'on':''}">${x.r?'Active':'Not running'}</span>`}</h3><button type="button" class="x" data-avd="x" aria-label="Close">${XI}</button>${n>1?`<p class="mut">${fmt(i+1)} of ${fmt(n)} ${g?ADK[x.k][1]+'s':'ads'}</p>`:''}
 <dl>${R.join('')}</dl>
-<div class="be">${u?`<button type="button" class="btn pri" data-avd="s">Download ${x.m==='v'?'video':'picture'}</button>`:''}${yt?adOut(yt,'Play on YouTube','btn pri'):''}${tx?'<button type="button" class="btn" data-avd="c">Copy text</button>':''}${x.x?adOut(adLib(x.x),"In Google's ad library",'btn'):''}</div></div>`;
+${yt?`<p class="mut avs">If you play it here, YouTube can show the name of this site (${esc(location.hostname)}) to the video's owner. With the copied link it cannot.</p>`:''}<div class="be">${u?`<button type="button" class="btn pri" data-avd="s">Download ${x.m==='v'?'video':'picture'}</button>`:''}${yt?'<button type="button" class="btn pri" data-avd="y">Copy YouTube link</button>':''}${tx?'<button type="button" class="btn" data-avd="c">Copy text</button>':''}${yt?adOut(yt,'Open on YouTube','btn'):''}${x.x?adOut(adLib(x.x),"In Google's ad library",'btn'):''}</div></div>`;
  (d.querySelector(`[data-avd="${had}"]:not([disabled])`)||$('avT')).focus({preventScroll:true});
 }
 // Saves an ad's picture or video as a file (both companies let a page read them); else it opens in a new tab.
@@ -2263,7 +2289,7 @@ function adBind(){
  const m=$('main'),d=$('av');
  for(const x of [m,d])for(const t of ['error','load'])x.addEventListener(t,adErr,true);
  m.addEventListener('click',async e=>{
-  const o=e.target.closest('[data-ad]');if(o)return adOpen(o.dataset.ad);
+  const o=e.target.closest('[data-ad]');if(o)return adOpen(o.dataset.ad,!!e.target.closest('.pl')); // (its play sign: at once)
   if(e.target.closest('[data-adr]')){adLoad(RT.app,true);adPage();$('dh')?.focus({preventScroll:true});return}
   const n=e.target.closest('[data-adn]');
   if(n){const t=n.textContent,ok=copyTxt(n.dataset.adn);window.open(adLib(''),'_blank','noopener,noreferrer');if(await ok){n.textContent='Copied: paste it there';setTimeout(()=>{if(n.isConnected)n.textContent=t},4000)}return}
@@ -2281,15 +2307,16 @@ function adBind(){
   const b=e.target.closest('[data-avd]')?.dataset.avd;if(!b)return;
   if(b==='x')d.close();
   else if(b==='s')adSave(e.target.closest('button'));
-  else if(b==='c'){const x=AV.L[AV.i],t=e.target.closest('button');copyTxt([x.h,x.d].filter(Boolean).join('\n')).then(ok=>{t.textContent=ok?'Copied':'Could not copy';setTimeout(()=>{if(t.isConnected)t.textContent='Copy text'},2500)})}
+  else if(b==='p')adPlay(!e.detail);
+  else if(b==='c'||b==='y'){const x=AV.L[AV.i],t=e.target.closest('button');copyTxt(b==='y'?adYu(x):[x.h,x.d].filter(Boolean).join('\n')).then(ok=>{t.textContent=ok?'Copied':'Could not copy';setTimeout(()=>{if(t.isConnected)t.textContent=b==='y'?'Copy YouTube link':'Copy text'},2500)})}
   else adShow(AV.i+ +b);
  });
  d.addEventListener('keydown',e=>{const s=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(s&&AV&&!e.target.closest('video')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();adShow(AV.i+s)}});
  d.addEventListener('close',()=>{
-  const x=AV?.L[AV.i],s=AV?.s||'';AV=null;d.innerHTML='';
+  const x=AV?.L[AV.i],s=AV?.s||'',el=AV?.el;AV=null;d.innerHTML='';
   if(history.state?.av)history.back();
   const i=x?(ADL[x.k]||[]).indexOf(x):-1;
-  (m.querySelector(s.endsWith(':b')?`[data-ad="${s}"]`:`[data-ad="${x?.k}:${i}"]`)||$('dh'))?.focus({preventScroll:true});
+  (el?.isConnected?el:m.querySelector(s.endsWith(':b')?`[data-ad="${s}"]`:`[data-ad="${x?.k}:${i}"]`)||$('dh'))?.focus({preventScroll:true});
  });
  addEventListener('popstate',()=>{if(d.open)d.close()});
 }
@@ -2611,7 +2638,7 @@ const LFN={t:'Title',ic:'Icon',sh:'Screenshots',s:'Short description',fg:'Featur
 const LGN={p:'Phone',l:'Large screen',w:'Watch'};
 const LNONE='Store listing details are collected for apps of daily topics (first data after the next daily run).';
 const LONCE='Store listings are collected only for apps of daily topics; this topic is a one-time look (Track daily adds them).';
-const LVC='Promo video on YouTube ↗';
+const LVC='Promo video';
 const LNOTE="Only country listings are visible from outside. Custom listings for Google Ads, search keywords, a special link and lapsed users, and A/B tests, can't be seen.";
 const GLB='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M1.7 8h12.6M8 1.7c1.9 1.9 2.7 4 2.7 6.3S9.9 12.4 8 14.3C6.1 12.4 5.3 10.3 5.3 8S6.1 3.6 8 1.7z"/></svg>';
 const PLY='<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.6 3.6v8.8L12.6 8z" fill="#fff"/></svg>';
@@ -2748,11 +2775,11 @@ function lCard(L,r,v){
  const diff=zz&&M?'<span>What Google Play shows in every country without a listing of its own.</span>':M?`<span class="lsame">${CHK}Same as the main listing</span>`:r.f==null?'<span>No checked country shows the main listing: nothing to compare with.</span>':r.f.length?`<span>Differs from main:</span>${r.f.map(x=>`<span class="lfx">${esc(LFN[x])}</span>`).join('')}`:'<span>No visible difference from the main listing.</span>';
  return `<div class="lcd"><div class="lci"><div class="lca"><span class="lic">${ic}</span><p class="lt1"${tlang} dir="auto">${esc(v.t)}</p>${v.s?`<p class="ls1"${lang} dir="auto">${esc(v.s)}</p>`:''}<p class="lme">${meta}</p>${orig}<p class="lfd">${diff}</p></div>${lFig(v)}</div>${lMedia(v)}</div>`;
 }
-// Its feature graphic, with the promo video's link.
+// Its feature graphic, with the promo video's link (a click plays it in the panel, see adPromo).
 function lFig(v){
  const img=v.fg?`<img src="${IMG}${esc(v.fg)}=w640-rw" alt="Feature graphic" width="1024" height="500" ${LIA}>`:'';
- const box=v.vd?`<a class="lfg${img?'':' noimg'}" href="https://www.youtube.com/watch?v=${esc(v.vd)}" target="_blank" rel="noopener" aria-label="Promo video on YouTube (opens in a new tab)">${img}<span class="lply">${PLY}</span></a>`:img?`<button type="button" class="lfg" aria-label="Feature graphic: open it big">${img}</button>`:'';
- return box?`<figure class="lfw">${box}<figcaption>${!img?LVC:v.vd?'Feature graphic · promo video on YouTube ↗':'Feature graphic'}</figcaption></figure>`:'';
+ const box=v.vd?`<a class="lfg${img?'':' noimg'}" href="https://www.youtube.com/watch?v=${esc(v.vd)}" target="_blank" rel="noopener noreferrer" aria-label="Play the promo video">${img}<span class="lply">${PLY}</span></a>`:img?`<button type="button" class="lfg" aria-label="Feature graphic: open it big">${img}</button>`:'';
+ return box?`<figure class="lfw">${box}<figcaption>${!img?LVC:v.vd?'Feature graphic · promo video':'Feature graphic'}</figcaption></figure>`:'';
 }
 // Screenshots of a variant in a sideways strip (200 px high), with Phone / Large screen / Watch when it has more than one.
 function lMedia(v){

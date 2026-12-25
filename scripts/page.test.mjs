@@ -269,11 +269,11 @@ test('page: listing texts are escaped; pictures come only from Google Play\'s im
   assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/fgA=w640-rw" alt="Feature graphic" width="1024" height="500"/);
   assert.match(h, /src="https:\/\/play-lh\.googleusercontent\.com\/pA1=h400-rw" alt="" width="1080" height="1920"/);
   assert.doesNotMatch(h, /youtube/);
-  // the US listing: its promo video is a link to YouTube in a new tab
+  // the US listing: its promo video is a link (a click plays it in the panel, a new tab opens YouTube)
   L("LST.c='us'");
   const us = lSec(j, { hist: true });
   check(us);
-  assert.match(us, /<a class="lfg" href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ" target="_blank" rel="noopener" aria-label="Promo video on YouTube \(opens in a new tab\)"><img src="https:\/\/play-lh\.googleusercontent\.com\/fgB=w640-rw"/);
+  assert.match(us, /<a class="lfg" href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer" aria-label="Play the promo video"><img src="https:\/\/play-lh\.googleusercontent\.com\/fgB=w640-rw"/);
   assert.match(us, /src="https:\/\/play-lh\.googleusercontent\.com\/pB\/1_x-y=h400-rw"/);
   // the change list: icon before and after
   assert.match(us, /icA=s64-rw" alt="Icon before"[^]*icB=s64-rw" alt="Icon after"/);
@@ -292,7 +292,7 @@ test('page: the listing card says what kind of listing it is, its language and w
   };
   assert.equal(card(''), 'Main title Main short Main listing English (United States) seen since 20 Dec description: 1,200 characters What Google Play shows in every country without a listing of its own. Feature graphic');
   assert.equal(card('in'), 'Main title Main short Main listing English (United States) seen since 20 Dec description: 1,200 characters Same as the main listing Feature graphic');
-  assert.equal(card('us'), 'US title US short Custom listing A English (United States) seen since 18 Dec description: 1,300 characters Differs from main: Title Icon Screenshots Video Feature graphic · promo video on YouTube ↗');
+  assert.equal(card('us'), 'US title US short Custom listing A English (United States) seen since 18 Dec description: 1,300 characters Differs from main: Title Icon Screenshots Video Feature graphic · promo video');
   j.C[1].f = [];
   assert.match(card('us'), /No visible difference from the main listing\./);
   j.C[1].f = null;
@@ -1485,7 +1485,7 @@ test('page: Marketing sources: what is said of its strategy follows from its num
 
 test('page: Marketing sources: who pays, and how the company was found when it is not in the list', () => {
   const who = (o) => text(m("adBehind(adWho(o,{t:'Photos: gallery',dev:'Some Dev'}))", answer(o))).replace(/ [.,:]/g, (x) => x[1]);
-  assert.match(who({ g: goog() }), /^Who is behind it Its Google ads are paid by EXAMPLE INFOTECH LLP, while the app is on the Play Console account of Some Person\. Company Example From the company list Advertiser at Google EXAMPLE INFOTECH LLP ↗ 40 ads for this app, 30 running · India Play Console account Some Dev Some Person · India Website example\.com ↗$/);
+  assert.match(who({ g: goog() }), /^Who is behind it Its Google ads are paid by EXAMPLE INFOTECH LLP, while the app is on the Play Console account of Some Person\. Company Example From the competitor panel Advertiser at Google EXAMPLE INFOTECH LLP ↗ 40 ads for this app, 30 running · India Play Console account Some Dev Some Person · India Website example\.com ↗$/);
   // the same company in other words: not said twice
   assert.match(who({ g: goog(), p: { ...answer().p, legal: 'Example Infotech' } }), /paid by EXAMPLE INFOTECH LLP\. Company/);
   assert.match(who({ g: goog({ n: 0, in: 0, by: 'legal', adv: [{ id: 'AR0000011', n: 'EXAMPLE INFOTECH LLP', c: 'in', k: 0 }] }) }), /It belongs to Example: the same legal name\. .+ All its ads · India/);
@@ -1503,6 +1503,11 @@ test('page: Marketing sources: who pays, and how the company was found when it i
   assert.match(who({ w: { at, web: '', pub: '', L: [], own: 'example.com' } }), /Website example\.com ↗$/);
   assert.match(who({ w: { at, web: '', pub: '1234567890123456', conf: 1 } }), /Company behind the app: Some Person\. .+ Keeps its name private pub-/);
   assert.equal(m("adBehind(adWho(o,{t:'',dev:''}))", answer({ p: null, w: null })), '');
+  // the owner reads why an app has no Google ads here
+  const add = (o) => text(m("adAdd(adWho(o,{t:'Photos: gallery',dev:'Some Dev'}))", answer(o)));
+  const none = goog({ n: 0, in: 0, co: [], adv: [] });
+  assert.equal(add({ g: none, w: { at, web: '', ...L[0], L } }), "No Google ads here yet: its company “Example Media Ltd” is not in your competitor panel. Add it there (Play Store account “Some Dev”), and its ads show here by themselves after that panel's next daily update.");
+  assert.match(add({ g: none, p: null, w: null }), /its company is not in your competitor panel\. Add it there, and its ads/);
 });
 
 test('page: Marketing sources: the places: numbers where they are known, a link already searched where only the company itself shows them', () => {
@@ -1510,7 +1515,7 @@ test('page: Marketing sources: the places: numbers where they are known, a link 
   assert.equal(card({ g: goog() }, 0), 'G Google Ads Active YouTube, Search, Play, websites 30 ads running now 40 ads since 20 Nov 2025 · 4 countries');
   assert.match(card({ g: goog({ r: 0, z: ago(60) }) }, 0), /Stopped .+ 40 ads, none running 20 Nov 2025 – 26 Oct 2026/);
   assert.match(card({ g: goog({ n: 0, r: 0 }) }, 0), /None .+ No ads No Google ad of its company leads to this app\. All its company's ads ↗$/);
-  assert.match(card({ g: goog({ n: 0, r: 0, in: 0, co: [], adv: [] }) }, 0), /Open to see .+ not in the panel's company list\. Google shows its ads by name: Copy “Some Person” and open ↗$/);
+  assert.match(card({ g: goog({ n: 0, r: 0, in: 0, co: [], adv: [] }) }, 0), /Open to see .+ Its company is not in the competitor panel\. Google shows its ads by name: Copy “Some Person” and open ↗$/);
   // a company that is only probable: no word on whether it has ads or not
   assert.match(card({ g: goog({ n: 0, r: 0, in: 0, by: 'site', adv: [{ id: 'AR0000011', n: 'EXAMPLE INFOTECH LLP', c: 'in', k: 0 }] }) }, 0), /Open to see .+ Its company is probably Example\. Its ads at Google: EXAMPLE INFOTECH LLP ↗$/);
   assert.match(card({ s: { at, ads: [snap('a', 1500), snap('b', 100, { on: 0 })] } }, 3), /Active .+ 2 ads 1\.6K views · Germany$/);
@@ -1540,12 +1545,35 @@ test('page: Marketing sources: the ad material by kind, most used first; only wh
   assert.equal(m('adMat(o)', answer({ g: goog({ n: 0, r: 0, k: { v: 0, i: 0, t: 0 }, v: [], i: [], t: [] }) })), '');
 });
 
+test("page: Marketing sources: a YouTube video plays in the panel, after a click on it alone; YouTube learns the site and no page of it", () => {
+  const v = { k: 'v', y: 'abcdefghi_-', n: 2, r: 1 };
+  // the still first: a button, and nothing of YouTube's player
+  const still = m('adBig(o,false)', v);
+  assert.match(still, /^<button type="button" class="avp" data-avd="p" aria-label="Play this video"><span class="mam"/);
+  assert.match(still, /<span class="pl">/);
+  assert.doesNotMatch(still, /<iframe|youtube/);
+  const play = m('adBig(o,true)', v);
+  assert.match(play, /^<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghi_-\?autoplay=1&#38;playsinline=1&#38;rel=0" [^<>]* allow="autoplay; [^"]*fullscreen[^"]*" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"><\/iframe>$/);
+  // the link to copy; a listing's promo video has the same player and link
+  assert.equal(m('adYu(o)', v), 'https://www.youtube.com/watch?v=abcdefghi_-');
+  assert.deepEqual([m('adBig(o,true)', { k: 'p', y: v.y }), m('adYu(o)', { k: 'p', y: v.y })], [play, m('adYu(o)', v)]);
+  // pictures, texts and Snapchat's videos have neither
+  for (const x of [{ k: 'i', i: '1', n: 1 }, { k: 't', h: 'H', d: 'D', n: 1 }, { ...snap('a', 1), k: 's', m: 'v' }]) {
+    assert.equal(m('adYu(o)', x), '');
+    for (const p of [false, true]) assert.doesNotMatch(m(`adBig(o,${p})`, x), /iframe|youtube|data-avd="p"/);
+  }
+  // whatever stands as a video's id stays inside the address
+  const odd = { k: 'v', y: '"><script>x</script>&autoplay=0#/../', n: 1 };
+  assert.match(m('adBig(o,true)', odd), /^<iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/[\w%.!~*'()-]+\?autoplay=1&#38;playsinline=1&#38;rel=0" [^<>]*><\/iframe>$/);
+  assert.match(m('adYu(o)', odd), /^https:\/\/www\.youtube\.com\/watch\?v=[\w%.!~*'()-]+$/);
+});
+
 test('page: Marketing sources: every name, text and address of an ad is written as text', () => {
   const X = '"><img src=x onerror=1>';
   const dirty = (v) => (typeof v === 'string' ? v + X : Array.isArray(v) ? v.map(dirty) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, y]) => [k, dirty(y)])) : v);
   const J1 = { ...dirty(answer({ g: goog(), w: { at, web: '', pub: '1', name: 'N', dom: 'd' }, s: { at, ads: [snap('a', 300)] }, e: { at, l: [{ id: '1', t: 'T', w: 'W', ic: 'x' }] } })), id: 'a.b' };
   J1.g.mo = goog().mo;
-  const h = m("(()=>{const W=adWho(o,{t:o.p.t,dev:o.p.dev}),p=adPlan(o);return adWhere(o,W)+adBehind(W)+adMat(o)+adMore(o.g)+p.F.map(f=>f[2]).join('')+['v','i','t','s'].map(k=>adMedia(adAll(o)[k][0],true)).join('')})()", J1);
+  const h = m("(()=>{const W=adWho(o,{t:o.p.t,dev:o.p.dev}),p=adPlan(o);return adWhere(o,W)+adBehind(W)+adMat(o)+adMore(o.g)+p.F.map(f=>f[2]).join('')+['v','i','t','s'].map(k=>adBig(adAll(o)[k][0],false)+adBig(adAll(o)[k][0],true)).join('')})()", J1);
   assert.ok(h.length > 9000);
   assert.doesNotMatch(h, /<img src=x|"onerror| onerror=1>|"">/);
   // (what is no country has no flag, and no name of its own)

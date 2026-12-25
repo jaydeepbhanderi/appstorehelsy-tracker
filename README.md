@@ -315,7 +315,7 @@ App details page par "Daily installs" pachhi **Store listing** vibhag (khali roj
   custom listing; sarkho akshar = sarkhu listing.
   Button dabavo etle te desh nu listing card dekhay chhe.
 - **Listing card**: icon, naam, short description, bhasha, kyare thi dekhay chhe, description ketla akshar nu, main thi shu
-  alag chhe, feature graphic (promo video hoy to YouTube link) ane **screenshots** (Phone / Large screen / Watch).
+  alag chhe, feature graphic (promo video hoy to te panel ma j chale chhe) ane **screenshots** (Phone / Large screen / Watch).
 - Niche **All countries** (desh pramane table) ane **Listing changes** (badlav no itihas).
 
 Data kevi rite aave chhe:
@@ -743,9 +743,10 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
   (45 divas thi ochha), Pushing now (chhella 30 divas ma navi ads), Keeps going (ads chale chhe, navi nathi), Slowing down (10% thi ochhi
   chale chhe ane navi nathi), Stopped (ek pan chalti nathi).
 - **Ad material**: Videos / Pictures / Texts / Snapchat, "Running now", ane Most used / Longest running / Newest. Ad dabavo to moti khule:
-  photo ane Snapchat video **Download** thay chhe, **Copy text**, ane Google ni library ma te ad ni link. YouTube na video YouTube par khule
-  chhe: panel ma chalave to YouTube video na malik ne batave ke te kai website par chalyo. Panel mathi khulti koi pan link, photo ke
-  video sathe panel nu sarnamu jatu nathi.
+  photo ane Snapchat video **Download** thay chhe, **Copy text**, ane Google ni library ma te ad ni link. YouTube na video panel ma j chale
+  chhe (YouTube na player ma, Play dabavya pachhi j), ane **Copy YouTube link** teni link copy kare chhe. Te player ne panel nu sarnamu
+  joie j chhe (nahitar "Error 153"), etle YouTube video na malik ne batavi shake ke te kai website par chalyo; panel ni biji koi pan link,
+  photo ke video sathe sarnamu jatu nathi.
 - **Shu malatu nathi**: AppLovin, Unity, Mintegral jeva network ni ads (bija apps ane games ni andar), temni koi jaher library nathi; ane
   ketlo kharch karyo te, koi company te kaheti nathi.
 - **Kon kare chhe**: Worker **playstorespy-search** (`cloudflare/ads.mjs`, D1 ma `ads` table, dar 5 minute no timer). Pehli vaar mukti vakhte
