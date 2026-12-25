@@ -110,10 +110,10 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 1631,
+    "snaps": 1557,
     "miss": 0,
-    "changed": 6,
-    "apps": 2227,
+    "changed": 8,
+    "apps": 2247,
     "wrote": true
   },
   "base": [],
@@ -122,102 +122,53 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798198302535,
+    "at": 1798218829778,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25374
+        "rows": 25176
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13315
+        "rows": 13330
       },
       "search": {
         "req": 147,
         "ok": 147,
         "fail": 0,
-        "rows": 4038
+        "rows": 4091
       },
-      "similar": {
-        "req": 6,
-        "ok": 5,
+      "rot": {
+        "req": 57,
+        "ok": 56,
         "fail": 1,
-        "rows": 57
-      },
-      "dev": {
-        "req": 6,
-        "ok": 6,
-        "fail": 0,
-        "rows": 54
+        "rows": 1334
       }
     },
-    "rows": 16282,
-    "cands": 10,
-    "pages": 10,
+    "rows": 16718,
+    "cands": 13,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "message": 1,
-      "arrow": 3,
-      "short-drama": 3,
-      "calendar": 2,
-      "alarm": 1
-    },
-    "found": [
-      [
-        "com.onix.messages.app",
-        "message"
-      ],
-      [
-        "com.dashcodelabs.arrowpuzzle",
-        "arrow"
-      ],
-      [
-        "com.klaracode.atlasarrow",
-        "arrow"
-      ],
-      [
-        "com.shortssky.app.android",
-        "short-drama"
-      ],
-      [
-        "com.sparkpulse.dramashot",
-        "short-drama"
-      ],
-      [
-        "tv.torix.app",
-        "short-drama"
-      ],
-      [
-        "com.tolichvannien.app",
-        "calendar"
-      ],
-      [
-        "com.arrow.puzzle.escape.multiplayer",
-        "arrow"
-      ],
-      [
-        "com.kira.alarm.app",
-        "alarm"
-      ],
-      [
-        "com.snom.calendar.app",
-        "calendar"
-      ]
-    ],
-    "stop": null,
+    "added": {},
+    "found": [],
+    "stop": "HTTP 429",
     "cut": null,
-    "ms": 493895,
-    "req": 411,
+    "ms": 508316,
+    "req": 445,
+    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
     "slots": {
-      "groups": [],
+      "groups": [
+        1,
+        2
+      ],
       "done": [],
-      "searches": 0,
-      "asked": 0
+      "searches": 219,
+      "asked": 60
     }
   },
   "listStop": null,
@@ -267,15 +218,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798198302522,
+    "at": 1798218829765,
     "apps": 2248,
-    "due": 2221,
-    "later": 27,
-    "ok": 1630,
-    "fail": 5,
-    "stop": "time limit (16 min)",
-    "missing": 2,
+    "due": 1567,
+    "later": 681,
+    "ok": 1544,
+    "fail": 23,
+    "stop": null,
+    "missing": 10,
     "pauses": 0,
-    "series": 146
+    "series": 876
   }
 }
