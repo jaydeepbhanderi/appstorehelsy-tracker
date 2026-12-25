@@ -36,8 +36,8 @@
 //         acc: its account, cc: the country that showed it, and when Google Play does not show it: gone: ms of the first check
 //         without it, miss: checks in a row without it (one a day), mt: ms of the latest of them }
 //   meta  { k, v: JSON }
-//   ads   (ads.mjs) { id, seen: ms when somebody last opened it, due: ms when it is read again, t: ms when it was read, pub:
-//         its AdMob account and co: JSON, the names of its companies (both only when they are sure), v: JSON, the answer }
+//   ads   (ads.mjs) { id, seen: ms when somebody last opened it, due: ms when it is read again, t: ms when it was read, site:
+//         its developer's website, co: JSON, the names of its companies (only when they are sure), v: JSON, the answer }
 import { ads, again } from './ads.mjs';
 import { signedIn } from './logins.mjs';
 import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';

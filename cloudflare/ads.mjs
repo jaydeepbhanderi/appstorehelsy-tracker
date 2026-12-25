@@ -5,10 +5,10 @@
 //
 //   g  its Google ads, from the tables of the owner's own tool (COMPANIES, see logins.mjs; only read), which keeps what Google's
 //      ad library shows of the advertisers of the companies in its list: { co: [companies], in: 1 = the app is in the list, by:
-//      how the company was found when it is not (dev, legal, seller, file, pub: see byName), n: ads, r: running, m: new in 30
-//      days, f, z: first and last day shown (s), k: { v, i, t }: how many videos, pictures, texts, adv: [advertiser accounts],
-//      mo: [[month, new ads]], v: [videos], i: [pictures], t: [texts], pl: [[place, ads]], lg: [[language, ads]], ms: [[line,
-//      ads]], cc: [[country, ads]], ccn: ads whose countries are known }. null = there is no such tool.
+//      how the company was found when it is not (see byName), n: ads, r: running, m: new in 30 days, f, z: first and last day
+//      shown (s), k: { v, i, t }: how many videos, pictures, texts, adv: [advertiser accounts], mo: [[month, new ads]], v:
+//      [videos], i: [pictures], t: [texts], pl: [[place, ads]], lg: [[language, ads]], ms: [[line, ads]], cc: [[country, ads]],
+//      ccn: ads whose countries are known }. null = there is no such tool.
 //   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website }
 //   w  who earns with its ads, from app-ads.txt on the developer's website (a file made for machines: IAB Tech Lab): { L: the AdMob
 //      accounts that it names as the developer's own, each { pub: number, name, dom: its holder and website in Google's public list
@@ -25,7 +25,7 @@ const KEEP = 60 * DAY;
 const AGAIN = 10 * 60e3; // "Refresh now": at most every 10 minutes
 const WEEK = 7 * DAY; // an app without ads in Snapchat's library, and a website that had no app-ads.txt
 const MONTH = 30 * DAY; // app-ads.txt and the names of the AdMob accounts
-const ACCOUNTS = 8; // of one app-ads.txt that are looked up
+const ACCOUNTS = 30; // of one app-ads.txt that are looked up
 const EACH = 4; // apps a run of the timer reads again
 const PER_HOUR = 150; // readings an hour at most, all people together
 const NEVER = 9e15;
@@ -38,7 +38,7 @@ const fail = (code, why) => Object.assign(new Error(why || code), { code });
 // A company's name without its legal form, in small letters and digits only: "Example Infotech Pvt. Ltd." and "EXAMPLE INFOTECH LLP"
 // are both exampleinfotech ('' = too short to tell companies apart).
 const FORM = /\b(private|pvt|pte|pty|limited|ltd|ltda|llp|llc|lp|inc|incorporated|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|ag|kg|sa|sas|sarl|srl|spa|bv|nv|oy|ab|as|aps|jsc|joint stock|plc|pt|sdn|bhd|fze|fzco|fz|dmcc|sp z oo|sro|kft|doo|ooo|cong ty|tnhh)\b/g;
-const bare = (s) => text(s, 200).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[.'’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const bare = (s) => text(s, 200).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’]/g, '').replace(/\b([a-z])\.(?=[a-z]\b)/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const core = (s) => bare(s).replace(FORM, ' ').replace(/ +/g, ' ').trim() || bare(s);
 export const nameKey = (s) => {
   const k = core(s).replace(/ /g, '');
@@ -177,16 +177,18 @@ async function googleOf(env, id, now) {
   return googleAds(Object.fromEntries(keys.map((k, i) => [k, got[i].results])), now);
 }
 
-// The app is not in the list, or has no ads there. Its company by the names behind it: the account's name (dev), the legal name (legal),
-// the holder of its own AdMob account (seller); less sure: of another account in its app-ads.txt (file), or an account of it is
-// that of another app opened here (pub). And that company's advertiser accounts at Google, or one with exactly such a name.
+// The app is not in the list, or has no ads there: its company by the names behind it. Sure: its account is one of the list (by: dev), or a
+// firm of the company is the legal name (legal) or holds its own AdMob account (seller). Probable: the same for a person's name (name:
+// others can have it too), the website of another app opened here (site: the many accounts of a company often have one), or one of
+// several accounts in its app-ads.txt (file). And that company's advertiser accounts at Google, or one with exactly such a name.
 // -> the number of the AdMob account that told it
+const SURE = ['dev', 'legal', 'seller'];
 const NAMES = [
   'SELECT a.company_id AS k, o.name AS co, a.name AS n, a.dev_legal AS l FROM accounts a JOIN companies o ON o.id = a.company_id WHERE a.approved = 1',
   'SELECT l.company_id AS k, o.name AS co, l.name AS l FROM legal_names l JOIN companies o ON o.id = l.company_id',
   'SELECT v.ar_id AS id, v.legal_name AS l, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, v.ads_max AS m FROM advertisers v LEFT JOIN companies o ON o.id = v.company_id',
 ];
-async function byName(env, g, p, w) {
+async function byName(env, id, g, p, w) {
   const [accounts, legal, adv] = (await env.COMPANIES.batch(NAMES.map((q) => env.COMPANIES.prepare(q)))).map((x) => x.results);
   const ks = new Set(g.ks);
   const take = (by, rows) => {
@@ -196,34 +198,32 @@ async function byName(env, g, p, w) {
     g.co = [...new Set(rows.map((x) => text(x.co, 60)).filter(Boolean))];
   };
   const named = [...accounts, ...legal, ...adv.filter((x) => x.ok === 1)];
-  if (p?.dev) take('dev', accounts.filter((x) => x.n === p.dev));
-  const rows = (k) => (k ? named.filter((x) => x.co && nameKey(x.l) === k) : []);
-  const keys = [nameKey(p?.legal), nameKey(w?.name)].filter(Boolean);
-  take('legal', rows(nameKey(p?.legal)));
-  take('seller', rows(nameKey(w?.name)));
+  const rows = (n) => (nameKey(n) ? named.filter((x) => x.co && nameKey(x.l) === nameKey(n)) : []);
+  if (p?.dev) take('dev', accounts.filter((x) => x.n === p.dev && (!nameKey(x.l) || !nameKey(p.legal) || nameKey(x.l) === nameKey(p.legal))));
+  const firm = (n) => core(n) !== bare(n); // (with a legal form)
+  if (firm(p?.legal)) take('legal', rows(p.legal));
+  if (firm(w?.name)) take('seller', rows(w.name));
+  take('name', [...rows(p?.legal), ...rows(w?.name)]);
+  const site = siteKey(w);
+  if (!ks.size && site) {
+    const x = await env.DB.prepare("SELECT co FROM ads WHERE site = ? AND co <> '' AND id <> ? ORDER BY t DESC LIMIT 1").bind(site, id).first('co');
+    if (x) take('site', JSON.parse(x).flatMap((co) => named.filter((y) => y.co === co).slice(0, 1)));
+  }
+  const keys = [p?.legal, w?.name];
   let pub = '';
-  const L = w?.pub ? [] : w?.L || [];
-  if (!ks.size) {
-    const F = L.map((x) => [x, rows(nameKey(x.name))]).filter(([, y]) => y.length);
+  if (!ks.size && !w?.pub) {
+    const F = (w?.L || []).map((x) => [x, rows(x.name)]).filter(([, y]) => y.length);
     if (new Set(F.flatMap(([, y]) => y.map((z) => z.k))).size === 1) {
       take('file', F[0][1]);
       pub = F[0][0].pub;
-      keys.push(nameKey(F[0][0].name));
+      keys.push(F[0][0].name);
     }
   }
-  const nr = (w?.L || []).map((x) => x.pub);
-  if (!ks.size && nr.length) {
-    const x = await env.DB.prepare(`SELECT pub, co FROM ads WHERE co <> '' AND pub IN (${nr.map(() => '?').join()}) LIMIT 1`).bind(...nr).first();
-    if (x) {
-      g.by = 'pub';
-      g.co = JSON.parse(x.co);
-      pub = x.pub;
-    }
-  }
+  const K = new Set(keys.map(nameKey).filter(Boolean));
   const seen = new Set(g.adv.map((x) => x.id));
   g.adv.push(
     ...adv
-      .filter((x) => AR.test(x.id || '') && !seen.has(x.id) && ((x.ok === 1 && ks.has(x.k)) || keys.includes(nameKey(x.l))))
+      .filter((x) => AR.test(x.id || '') && !seen.has(x.id) && ((x.ok === 1 && ks.has(x.k)) || K.has(nameKey(x.l))))
       .sort((x, y) => (y.m || 0) - (x.m || 0))
       .slice(0, 12)
       .map((x) => ({ id: x.id, n: text(x.l, 120), c: /^[A-Z]{2}$/i.test(x.c || '') ? x.c.toLowerCase() : '', k: 0 })),
@@ -311,6 +311,8 @@ const siteOf = (web) => {
     return '';
   }
 };
+// The website by which apps of one company are told ('' without an app-ads.txt there: it can be a page that many developers use)
+const siteKey = (w) => (w?.L?.length ? w.own || siteOf(w.web).replace(/^(www|m)\./, '') : '');
 async function accountsOf(web, old, now) {
   if (old?.L && old.web === web && now - old.at < (old.L.length ? MONTH : WEEK)) return old;
   const w = { at: now, web, L: [] };
@@ -320,7 +322,7 @@ async function accountsOf(web, old, now) {
   const P = new Set();
   for (const s of await Promise.all([...new Set([host.replace(/^(www|m)\./, ''), host])].map((h) => textOf(`https://${h}/app-ads.txt`).catch(() => '')))) {
     const own = /^\s*ownerdomain\s*=\s*([a-z0-9.-]{3,100})/im.exec(s)?.[1];
-    if (own) w.own ||= own.toLowerCase();
+    if (own && !/^(www\.)?(example|domain|yourdomain|yoursite|yourwebsite|website)\./i.test(own)) w.own ||= own.toLowerCase().replace(/^www\./, '');
     for (const pub of pubsOf(s)) P.add(pub);
   }
   w.L = await Promise.all([...P].slice(0, ACCOUNTS).map(async (pub) => ({ pub, ...(await sellerOf(pub)) })));
@@ -423,17 +425,16 @@ async function read(env, id, old, now, ask) {
   const own = (pub) => f && ownOf(f, [p?.legal, p?.dev, ...(g?.adv || []).map((x) => x.n), ...(g?.co || [])], pub);
   let w = own();
   if (g && !g.n && !no.includes('g')) {
-    const pub = await byName(env, g, p, w).catch((x) => console.error(`ads: names: ${x.message}`));
+    const pub = await byName(env, id, g, p, w).catch((x) => console.error(`ads: names: ${x.message}`));
     if (!w?.pub) w = own(pub);
   }
   if (g) delete g.ks;
   return { id, at: now, g, p, w, s, e, no };
 }
-// (pub and co tell the company of other apps, so only what is sure: not the only account of a file when a stranger holds it, who can
-// be an ad partner of many developers)
+// (co: only what is sure, as it tells the company of other apps)
 const put = (env, id, seen, now, v) =>
-  env.DB.prepare('INSERT INTO ads (id, seen, due, t, pub, co, v) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET seen = max(seen, excluded.seen), due = excluded.due, t = excluded.t, pub = excluded.pub, co = excluded.co, v = excluded.v').bind(
-    id, seen, now + (v.no.length ? 3 * HOUR : DAY), now, v.w?.pub && (v.w.k !== 'only' || !v.w.name) ? v.w.pub : '', v.g?.co?.length && !['file', 'pub'].includes(v.g.by) ? JSON.stringify(v.g.co) : '', JSON.stringify(v));
+  env.DB.prepare('INSERT INTO ads (id, seen, due, t, site, co, v) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET seen = max(seen, excluded.seen), due = excluded.due, t = excluded.t, site = excluded.site, co = excluded.co, v = excluded.v').bind(
+    id, seen, now + (v.no.length ? 3 * HOUR : DAY), now, siteKey(v.w), v.g?.co?.length && (!v.g.by || SURE.includes(v.g.by)) ? JSON.stringify(v.g.co) : '', JSON.stringify(v));
 
 // The answer for the page. play() -> Google Play's ask, or an error when it may not be asked now; again: "Refresh now".
 export async function ads(env, ctx, id, now, play, again) {

@@ -41,10 +41,10 @@ CREATE TABLE IF NOT EXISTS apps (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due
 CREATE INDEX IF NOT EXISTS apps_due ON apps (due, seen);
 CREATE INDEX IF NOT EXISTS apps_acc ON apps (json_extract(v, '$.acc'));
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, t INTEGER NOT NULL, pub TEXT NOT NULL, co TEXT NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS ads (id TEXT PRIMARY KEY, seen INTEGER NOT NULL, due INTEGER NOT NULL, t INTEGER NOT NULL, site TEXT NOT NULL, co TEXT NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ads_due ON ads (due);
 CREATE INDEX IF NOT EXISTS ads_t ON ads (t);
-CREATE INDEX IF NOT EXISTS ads_pub ON ads (pub);"""
+CREATE INDEX IF NOT EXISTS ads_site ON ads (site);"""
 # files: the first one is the program, the others are the modules it uses (their names in the account: the same paths)
 PROGRAMS = {
     'logins': {'files': ['cloudflare/logins.mjs'], 'tables': TABLES, 'cron': '11,41 * * * *', 'path': '/logins*'},

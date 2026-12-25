@@ -134,7 +134,7 @@ function setup(o) {
     await Promise.all(later);
     return v;
   };
-  return { w, env, open, timer: (now) => again(env, now, play), kept: () => env.DB.q('SELECT id, seen, due, t, pub, co FROM ads ORDER BY id'), stop: (x) => (busy = x) };
+  return { w, env, open, timer: (now) => again(env, now, play), kept: () => env.DB.q('SELECT id, seen, due, t, site, co FROM ads ORDER BY id'), stop: (x) => (busy = x) };
 }
 const code = async (p) => p.then(() => 'none thrown', (e) => e.code);
 const ONE = { [ID]: { t: 'Photos – Gallery', dev: 'Example Apps', legal: 'EXAMPLE INFOTECH LLP', web: 'https://www.example.org/app' } };
@@ -149,7 +149,7 @@ test('the language of a text', () => {
 });
 
 test('companies: the same name with and without its legal form; a short one tells nothing', () => {
-  for (const s of ['Example Infotech Pvt. Ltd.', 'EXAMPLE INFOTECH LLP', 'example infotech private limited', 'Éxample-Infotech, Inc']) assert.equal(nameKey(s), 'exampleinfotech', s);
+  for (const s of ['Example Infotech Pvt. Ltd.', 'EXAMPLE INFOTECH LLP', 'example infotech private limited', 'Éxample-Infotech, Inc', 'EXAMPLE INFOTECH PTE.LTD.', 'Example Infotech S.R.L.', 'Example Infotech Co.,Ltd']) assert.equal(nameKey(s), 'exampleinfotech', s);
   assert.notEqual(nameKey('Example Infotech LLP'), nameKey('Example Tech LLP'));
   for (const s of ['ABC Ltd', '', null, undefined]) assert.equal(nameKey(s), '');
 });
@@ -208,8 +208,7 @@ test('an app nobody opened is never read; the first click reads it, later ones h
   assert.deepEqual([v.p.t, v.p.dev, v.p.legal, v.p.web, v.p.dc], ['Photos – Gallery', 'Example Apps', 'EXAMPLE INFOTECH LLP', 'https://www.example.org/app', 'in']);
   assert.deepEqual([v.w.pub, v.w.name, v.w.dom, v.w.k, v.w.L.length], [PUB, 'Seller 4321 Ltd', 'seller4321.example', 'only', 1]);
   assert.deepEqual([v.s.ads, v.e.l], [[], []]);
-  // (a stranger holds that account: maybe an ad partner of many developers, so it tells no other app's company)
-  assert.deepEqual(kept(), [{ id: ID, seen: NOW, due: NOW + DAY, t: NOW, pub: '', co: '["Example"]' }]);
+  assert.deepEqual(kept(), [{ id: ID, seen: NOW, due: NOW + DAY, t: NOW, site: 'example.org', co: '["Example"]' }]);
   // again within the day: nothing is asked; "Refresh now" not in the first 10 minutes
   w.asked.length = 0;
   assert.deepEqual(await open(ID, NOW + 5 * HOUR), v);
@@ -263,41 +262,55 @@ test('a part that does not answer: the older one stands in, and it is asked for 
   assert.equal(kept().length, 2);
 });
 
-test('an app that is not in the list: its company by the names behind it', need, async () => {
+test('an app that is not in the list: its company by the names behind it, or by its website', need, async () => {
   const other = (o) => ({ t: 'Notes', dev: 'New Account', legal: 'Somebody Else', web: '', ...o });
-  const { w, open, timer, kept } = setup({
+  const file = (o, host) => other({ web: `https://${host}/notes`, ...o });
+  const { env, open, timer, kept } = setup({
     play: {
-      'app.dev': other({ dev: 'Other Apps' }),
-      'app.legal': other({ legal: 'OTHER TRADING PRIVATE LIMITED' }),
-      'app.seller': other({ web: 'https://notes.example.net' }),
-      'app.pub': other({ web: 'https://more.example.net', dev: 'Third Account' }),
+      'app.dev': other({ dev: 'Other Apps', legal: 'Other Limited' }),
+      'app.namesake': other({ dev: 'Other Apps' }),
+      'app.legal': file({ legal: 'OTHER TRADING PRIVATE LIMITED' }, 'www.notes.example.net'),
+      'app.seller': file({}, 'seller.example.net'),
+      'app.person': file({ legal: 'Some PERSON' }, 'person.example.net'),
+      'app.site': file({ dev: 'Third Account' }, 'more.example.net'),
+      'app.site2': file({ dev: 'Fourth Account' }, 'person.example.net'),
+      'app.shared': file({}, 'shared.example.net'),
       'app.lonely': other({ legal: 'Lonely Studio' }),
       'app.left': other({ dev: 'Some Studio' }),
       'app.none': other({}),
     },
-    // (an account whose holder keeps the name private)
-    sites: { 'notes.example.net': `google.com, pub-${pubAt(4399)}, DIRECT`, 'more.example.net': `google.com, pub-${PUB}, DIRECT\ngoogle.com, pub-${pubAt(4399)}, DIRECT` },
+    // (one owner has two of these websites; one names no real owner; the shared one has no such file)
+    sites: { 'notes.example.net': `OWNERDOMAIN=One-owner.example\ngoogle.com, pub-${PUB}, DIRECT`, 'more.example.net': `ownerdomain = www.one-owner.example\ngoogle.com, pub-${pubAt(99)}, DIRECT`, 'seller.example.net': `google.com, pub-${pubAt(77)}, DIRECT`, 'person.example.net': `OWNERDOMAIN=yourdomain.com\ngoogle.com, pub-${pubAt(99)}, DIRECT` },
   });
-  const g = async (id) => { const x = (await open(id, NOW)).g; return [x.by, x.co, x.adv.map((a) => [a.id, a.k])]; };
-  // by its account's name, by the legal name (with another legal form)
-  assert.deepEqual(await g('app.dev'), ['dev', ['Other'], [['AR0000033', 0]]]);
-  assert.deepEqual(await g('app.legal'), ['legal', ['Other'], [['AR0000033', 0]]]);
+  env.COMPANIES.db.exec("INSERT INTO accounts VALUES (2, 'Person Apps', 1, 'manual', 'Some Person'); INSERT INTO legal_names VALUES (1, 'SELLER 77 LTD')");
+  const g = async (id, now = NOW) => { const x = (await open(id, now)).g; return [x.by, x.co, x.adv.map((a) => [a.id, a.k])]; };
+  const OTHER = [['Other'], [['AR0000033', 0]]];
+  // sure: its account's name (not when another legal name stands behind it), the legal name (with another legal form), who holds its AdMob account
+  assert.deepEqual(await g('app.dev'), ['dev', ...OTHER]);
+  assert.deepEqual(await g('app.namesake'), [undefined, [], []]);
+  assert.deepEqual(await g('app.site'), [undefined, [], []]); // (no other app of this website is known yet)
+  assert.deepEqual(await g('app.legal'), ['legal', ...OTHER]);
+  assert.deepEqual(await g('app.seller'), ['seller', ['Example'], [['AR0000011', 0]]]);
+  // probable: a person's name, which others can have too
+  assert.deepEqual(await g('app.person'), ['name', ...OTHER]);
   // an advertiser with exactly this name, but of no company
   assert.deepEqual(await g('app.lonely'), [undefined, [], [['AR0000044', 0]]]);
   // (an account that only an ad led to is not confirmed)
   assert.deepEqual(await g('app.left'), [undefined, [], []]);
   assert.deepEqual(await g('app.none'), [undefined, [], []]);
-  // nobody knows who holds this AdMob account; then another app that earns for it is opened, whose company is known
-  assert.deepEqual(await g('app.pub'), [undefined, [], []]);
-  w.play['app.dev2'] = other({ dev: 'Other Apps', web: 'https://notes.example.net' });
-  assert.equal((await open('app.dev2', NOW)).g.by, 'dev');
-  assert.deepEqual(await g('app.seller'), ['pub', ['Other'], []]);
-  // (and what was found this way tells no further app)
-  assert.deepEqual(kept().filter((x) => x.co).map((x) => x.id), ['app.dev', 'app.dev2', 'app.legal']);
-  assert.equal(await timer(NOW + DAY), 4);
-  assert.equal(await timer(NOW + DAY), 4);
-  const { g: G, w: W } = await open('app.pub', NOW + DAY);
-  assert.deepEqual([G.by, G.co, W.pub, W.k, W.L.length], ['pub', ['Other'], pubAt(4399), 'list', 2]);
+  assert.deepEqual(await g('app.shared'), [undefined, [], []]);
+  // probable: the website of another app, once that one was opened and its company is sure
+  assert.deepEqual(await g('app.site', NOW + DAY), ['site', ...OTHER]);
+  assert.deepEqual(await g('app.site2'), [undefined, [], []]);
+  assert.deepEqual(kept().filter((x) => x.site || x.co).map((x) => [x.id, x.site, x.co]), [
+    ['app.dev', '', '["Other"]'], ['app.legal', 'one-owner.example', '["Other"]'], ['app.person', 'person.example.net', ''],
+    ['app.seller', 'seller.example.net', '["Example"]'], ['app.site', 'one-owner.example', ''], ['app.site2', 'person.example.net', ''],
+  ]);
+  // an app that left the list is no proof of itself
+  env.COMPANIES.db.exec("DELETE FROM legal_names WHERE name LIKE 'Other%'");
+  assert.deepEqual(await g('app.legal', NOW + 2 * DAY), [undefined, [], []]);
+  assert.deepEqual(await g('app.site', NOW + 2 * DAY), [undefined, [], []]);
+  assert.equal(await timer(NOW + 2 * DAY), 4);
 });
 
 test("app-ads.txt with several accounts: which one is the developer's is told by its holder, never by its place", need, async () => {
@@ -336,7 +349,7 @@ test("app-ads.txt with several accounts: which one is the developer's is told by
   // one of them has the name of a company in the list; of two companies: neither
   assert.deepEqual(await of('app.list'), ['list', 'Seller 700 Ltd', 2, 'file', ['Third'], ['AR0000055']]);
   assert.deepEqual(await of('app.two'), [undefined, undefined, 2, undefined, [], []]);
-  assert.deepEqual(kept().map((x) => [x.id, x.pub, x.co]), [['app.list', pubAt(700), ''], ['app.many', '', ''], ['app.name', pubAt(57), ''], ['app.owner', pubAt(59), ''], ['app.site', pubAt(58), ''], ['app.two', '', '']]);
+  assert.deepEqual(kept().map((x) => [x.id, x.site, x.co]), [['app.list', 'list.example', ''], ['app.many', 'many.example', ''], ['app.name', 'name.example', ''], ['app.owner', 'seller59.example', ''], ['app.site', 'games.seller58.example', ''], ['app.two', 'two.example', '']]);
 });
 
 test('Snapchat: only the ads of exactly this app, from all pages of its company', need, async () => {
@@ -398,7 +411,7 @@ test('the address: only for signed-in people, only an app ID, not more than 150 
     const [s, v] = await get(`/search/ads.json?id=${ID}`);
     assert.deepEqual([s, v.id, v.g.co, v.p.t], [200, ID, ['Example'], 'Photos – Gallery']);
     // (nothing about who opened it is kept)
-    assert.deepEqual(Object.keys(env.DB.q('SELECT * FROM ads')[0]), ['id', 'seen', 'due', 't', 'pub', 'co', 'v']);
+    assert.deepEqual(Object.keys(env.DB.q('SELECT * FROM ads')[0]), ['id', 'seen', 'due', 't', 'site', 'co', 'v']);
     for (let i = 0; i < 150; i++) env.DB.db.prepare("INSERT INTO ads VALUES (?, 0, 0, ?, '', '', '{}')").run(`x.y${i}`, NOW - 60e3);
     w.play['app.new'] = ONE[ID];
     assert.deepEqual(await get('/search/ads.json?id=app.new'), [429, { error: 'many' }]);
