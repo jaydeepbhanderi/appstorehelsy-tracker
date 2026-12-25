@@ -750,6 +750,11 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     sambhlaya, extension potani sthiti shu kahe chhe, ane Google ni rest kya sudhi chhe.
   - Nani company 5-10 minute, moti aradha kalak jetlu (sauthi navi 1,000 ads sudhi). Page bandh karo to pan chale chhe. **Stop**: tya
     sudhi maleli ads rahe chhe.
+  - **Desho sauthi chhelle**: tool pahela potani yaadi ni badhi company o vanche chhe, pachhi j ads na desh puchhe chhe. Tene ghanu kaam hoy
+    to ads turant dekhay chhe ane biji app no varo aave chhe, ane desho (ke je picture ads app nathi kaheti teni pachhal shu chhe) pachhi
+    pote umeray chhe: page tya sudhi "Still being read" kahe chhe (state `land`, vadhu ma vadhu 2 divas). Kamchalau entry tyar sudhi rahe chhe.
+  - Te j company ni biji app: teni ads vanchai gayeli hoy chhe, etle yaadi fari vanchati nathi (`wait` -> `open`, ek j entry; chhelli app te
+    kadhe chhe). Te company ni je biji app o nu page koi e kholelu chhe temne pan temni ads male chhe, desho vagar (`share`).
   - Ek vakhte ek app, vadhu ma vadhu 5 rah jue, ane 24 kalak ma 20 app.
   - Aa ads pote navi thati nathi: page vanchyani tarikh batave chhe, ane **Read again** fari vanche chhe. Roj navi joie to company ne tool
     ma umero. Entry nu naam tool ma badlo to te yaadi ni company bani ne rahe chhe.

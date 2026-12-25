@@ -9,7 +9,7 @@
 //      shown (s), k: { v, i, t }: how many videos, pictures, texts, adv: [advertiser accounts], mo: [[month, new ads]], v:
 //      [videos], i: [pictures], t: [texts], pl: [[place, ads]], lg: [[language, ads]], ms: [[line, ads]], cc: [[country, ads]],
 //      ccn: ads whose countries are known }. null = there is no such tool. Of a company that is not in the list: read once for the
-//      owner (read.mjs), with once: ms when, part: 1 = it is still being read, and sn, su, sp, cut: see keep() there (missing when it was
+//      owner (read.mjs), with once: ms when, part: 1 = it is still being read, and sn, su, sp, cut, up, cw, iw: see keep() there (missing when it was
 //      another app of this company that the owner asked for)
 //   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website }
 //   w  who earns with its ads, from app-ads.txt on the developer's website (a file made for machines: IAB Tech Lab): { L: the AdMob

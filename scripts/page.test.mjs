@@ -1664,6 +1664,29 @@ test('page: Marketing sources: what the button brought, and how it ended without
   assert.deepEqual(presses(box(once(), far(''))), ['go: Read again']);
   // while it is cleared away: no button
   assert.match(says(once(), far('tidy', { out: 'ok' })), /The temporary entry in your competitor panel goes away by itself in a few minutes\.$/);
+  // what comes hours later: the ads are there, no button, and what is missing
+  const land = (o, g = once()) => says(g, far('land', { out: 'ok', adv, a: 30, ...o })).split(' are for this app. ')[1];
+  assert.equal(land({ w: 15 }), 'Still being read: the countries of 15 ads. Your competitor panel does this last, after its own companies, so it can take some hours. It comes here by itself. The temporary entry in that panel goes away by itself after that.');
+  assert.match(land({ w: 1, l: 14, i: 3 }), /^Still being read: the countries of 1 ad, and what is behind 3 picture ads\. Your /);
+  assert.match(land({ i: 1 }), /^Still being read: what is behind 1 picture ad\. Your /);
+  assert.match(land({ l: 15 }), /^Still being read: the last ads\. Your /);
+  assert.deepEqual(presses(box(once(), far('land', { out: 'ok', w: 15 }))), []);
+  assert.match(says(once(), far('land', { out: 'ok', w: 15, hp: { s: 'on', t: at, r: 0, u: '' } })), /goes away by itself after that\. Google ads helper: on$/);
+  const cty = (g) => [m('adPlan(o)', answer({ g })).F.find((f) => f[1] === 'Countries')[2], text(m('adMore(o)', g)).match(/Counted in [^.]*?ads[^0-9A-Z]*(?:read)?|Number of ads shown there/)?.[0].trim()].map((x) => x && text(x));
+  assert.deepEqual(cty(once({ cc: [], ccn: 0, cw: 15 })), ['Still being read', undefined]);
+  assert.deepEqual(cty(once({ cc: [], ccn: 0 })), ['—', undefined]);
+  assert.deepEqual(cty(once({ cc: [['in', 4], ['us', 1]], ccn: 4, cw: 11 })), ['2 countries so far · most ads in India, United States', 'Counted in 4 of its 30 ads; more are still being read']);
+  assert.deepEqual(cty(once({ cc: [['in', 4], ['us', 1]], ccn: 15 })), ['2 countries · most ads in India, United States', 'Counted in 15 of its 30 ads']);
+  const card = (g) => text(m('adWhere(o,adWho(o,{t:\'\',dev:\'\'}))', answer({ g })).split('<li class="msc')[1]);
+  assert.match(card(once({ cc: [['in', 4], ['us', 1]], ccn: 4, cw: 11 })), / · 2 countries so far$/);
+  assert.match(card(once({ cc: [['in', 4], ['us', 1]], ccn: 15 })), / · 2 countries$/);
+  assert.match(card(once({ n: 0, r: 0, iw: 3 })), /None so far: 3 picture ads still have to be looked up\. /);
+  assert.match(card(once({ n: 0, r: 0, iw: 1 })), /None so far: 1 picture ad still has to be looked up\. /);
+  assert.match(card(once({ n: 0, r: 0 })), /No Google ad of its company leads to this app\. /);
+  // an app whose ads come with those of another one of its company, which is read right now
+  const also = box(once({ part: 1, sn: undefined }), far(''));
+  assert.equal(text(also), 'Its Google ads are being read now, with those of another app of its company. More of them come in the next minutes. Get its Google ads');
+  assert.deepEqual(presses(also), ['go: Get its Google ads']);
   // the others read the same line, without the button; and nothing of the owner's panel while it is still read
   assert.equal(says(once(), undefined, { own: false }), "Google's ads were read once, on 25 Dec 2026: 30 of the 60 ads of “EXAMPLE MEDIA LTD” are for this app. Not refreshed by itself.");
   assert.equal(says(once({ part: 1 }), undefined, { own: false }), 'Its Google ads are being read right now: more of them come in the next minutes.');
@@ -1719,10 +1742,19 @@ test('page: Marketing sources: the button asks its program: one question at a ti
   // (nothing new for a while: less often)
   await next(far('open', { a: 9, quiet: 11 * 6e4 }));
   assert.equal(timers.at(-1)[1], 30000);
-  await next(far('tidy', { a: 30, out: 'ok' }));
-  assert.deepEqual([q.length, timers.at(-1)[1]], [2, 30000]);
+  // (its ads are there, the countries come one by one: once a minute is enough, and each new one is loaded)
+  await next(far('land', { a: 30, w: 15, out: 'ok' }));
+  assert.deepEqual([q.length, timers.at(-1)[1]], [2, 60000]);
+  await next(far('land', { a: 30, w: 15, out: 'ok', quiet: 3 * 36e5 }));
+  assert.deepEqual([q.length, timers.at(-1)[1]], [2, 60000]);
+  await next(far('land', { a: 30, w: 9, l: 6, out: 'ok' }));
+  assert.equal(q.length, 3);
+  q.pop();
+  await next(far('tidy', { a: 30, w: 9, l: 6, out: 'ok' }));
+  assert.deepEqual([q.length, timers.at(-1)[1]], [3, 30000]);
+  q.pop();
   const n = timers.length;
-  await next(far('done', { a: 30, out: 'ok' }));
+  await next(far('done', { a: 30, w: 9, l: 6, out: 'ok' }));
   assert.deepEqual([q.length, timers.length], [3, n]); // over: no question more
   m("rdAsk('a.b','stop')");
   assert.equal(L.shift()[0], 'search/read {"id":"a.b","stop":1}');
@@ -1756,7 +1788,7 @@ test('page: Marketing sources: every name, text and address of an ad is written 
   // the owner's button: the names behind the app, the advertiser's, the company's and the app's before it
   const adv = [{ id: 'AR0000011', n: 'N' + X, c: X }, { id: 'AR0000012', n: X, c: 'in' }];
   const bad = { names: [X, 'b' + X], adv, first: X, co: X };
-  const L = ['wait', 'find', 'list', 'open', 'tidy'].map((st) => box(none, far(st, bad))).concat(['none', 'known', 'stop', 'late', 'fail', X].map((out) => box(none, far('done', { ...bad, out }))));
+  const L = ['wait', 'find', 'list', 'open', 'land', 'tidy'].map((st) => box(none, far(st, bad))).concat(['none', 'known', 'stop', 'late', 'fail', X].map((out) => box(none, far('done', { ...bad, out }))));
   for (const own of [true, false]) L.push(box(goog({ in: 0, co: [], adv, once: at, sn: 3, su: 1, sp: 1 }), far('done', bad), { own }));
   L.push(box(none, far(''), { p: { ...answer().p, legal: X } }), box(none, null, { c: { err: X, k: true } }));
   assert.ok(L.every((x) => x.length > 99), L.map((x) => x.length).join());
