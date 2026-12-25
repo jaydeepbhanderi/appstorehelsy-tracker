@@ -110,10 +110,31 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 1557,
+    "snaps": 1901,
     "miss": 0,
-    "changed": 8,
-    "apps": 2247,
+    "changed": 9,
+    "sweep": {
+      "due": 1143,
+      "apps": 13,
+      "req": 200,
+      "ok": 199,
+      "fail": 0,
+      "na": 1,
+      "dropped": 0,
+      "changed": 0,
+      "stop": "request limit (200)",
+      "zz": 19,
+      "zzMain": 19,
+      "late": 0,
+      "min": 0.7
+    },
+    "icons": {
+      "pairs": 10,
+      "same": 0,
+      "diff": 10,
+      "fail": 0
+    },
+    "apps": 2255,
     "wrote": true
   },
   "base": [],
@@ -122,53 +143,217 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798218829778,
+    "at": 1798241169579,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25176
+        "rows": 25210
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13330
+        "rows": 13283
       },
       "search": {
         "req": 147,
         "ok": 147,
         "fail": 0,
-        "rows": 4091
+        "rows": 4081
       },
       "rot": {
-        "req": 57,
-        "ok": 56,
-        "fail": 1,
-        "rows": 1334
+        "req": 68,
+        "ok": 68,
+        "fail": 0,
+        "rows": 1671
+      },
+      "similar": {
+        "req": 19,
+        "ok": 15,
+        "fail": 4,
+        "rows": 217
+      },
+      "dev": {
+        "req": 19,
+        "ok": 19,
+        "fail": 0,
+        "rows": 86
       }
     },
-    "rows": 16718,
-    "cands": 13,
-    "pages": 0,
+    "rows": 17001,
+    "cands": 65,
+    "pages": 65,
     "pageFail": 0,
-    "added": {},
-    "found": [],
-    "stop": "HTTP 429",
-    "cut": null,
-    "ms": 508316,
-    "req": 445,
-    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
+    "added": {
+      "arrow": 9,
+      "video-player": 6,
+      "message": 3,
+      "short-drama": 7,
+      "calendar": 6,
+      "alarm": 2,
+      "gallery": 3
+    },
+    "found": [
+      [
+        "com.hitsquare.tugspool",
+        "arrow"
+      ],
+      [
+        "com.iboliteplayer.tv",
+        "video-player"
+      ],
+      [
+        "dev.novatv.tv",
+        "video-player"
+      ],
+      [
+        "com.messages.touchants",
+        "message"
+      ],
+      [
+        "com.shortdrama.series.watch.dramatv",
+        "short-drama"
+      ],
+      [
+        "com.arrowgo.snakeout",
+        "arrow"
+      ],
+      [
+        "modernspace.arrowpang",
+        "arrow"
+      ],
+      [
+        "com.twoeexgames.itchycapybara",
+        "arrow"
+      ],
+      [
+        "co.famlet.app",
+        "calendar"
+      ],
+      [
+        "com.talepi.shorts",
+        "short-drama"
+      ],
+      [
+        "com.narrow.puzzle.casual.game.android",
+        "arrow"
+      ],
+      [
+        "com.movieon.drama.short",
+        "short-drama"
+      ],
+      [
+        "com.dreamtechnologies.music8d",
+        "video-player"
+      ],
+      [
+        "com.thebluhook.arrowpuzzle",
+        "arrow"
+      ],
+      [
+        "com.alarm.clock.timer.stopwatch.bedtime",
+        "alarm"
+      ],
+      [
+        "com.drama.streaming.video.watch.app",
+        "short-drama"
+      ],
+      [
+        "com.msg.arrowarrow",
+        "arrow"
+      ],
+      [
+        "com.velagallery",
+        "gallery"
+      ],
+      [
+        "com.vrplayer.vrvideoplayer",
+        "video-player"
+      ],
+      [
+        "com.hmutech.media.offline.musicvideoplayer",
+        "video-player"
+      ],
+      [
+        "vn.mangoplus",
+        "short-drama"
+      ],
+      [
+        "com.appkitchen.floatingclock",
+        "alarm"
+      ],
+      [
+        "play.wuming.jue.fly",
+        "video-player"
+      ],
+      [
+        "com.dramanover.boxmovie.short.reels",
+        "short-drama"
+      ],
+      [
+        "tv.clickia.clickia",
+        "short-drama"
+      ],
+      [
+        "com.boopfun.arrows",
+        "arrow"
+      ],
+      [
+        "com.myaigallery.app",
+        "gallery"
+      ],
+      [
+        "com.jamiemacneil.dayglance",
+        "calendar"
+      ],
+      [
+        "com.classicmind.message.contact.phonecall",
+        "message"
+      ],
+      [
+        "com.hamdaanstudio.arrowpuzzle",
+        "arrow"
+      ],
+      [
+        "app.glanzo.android",
+        "gallery"
+      ],
+      [
+        "com.sule.hijridate",
+        "calendar"
+      ],
+      [
+        "com.earthcoding.calendarfor2019",
+        "calendar"
+      ],
+      [
+        "app.shubhvela.panchang",
+        "calendar"
+      ],
+      [
+        "com.bengalicalendar.calendarr",
+        "calendar"
+      ],
+      [
+        "com.bonjour.monAmour",
+        "message"
+      ]
+    ],
+    "stop": null,
+    "cut": "lists",
+    "ms": 593399,
+    "req": 563,
     "slots": {
       "groups": [
-        1,
-        2
+        6,
+        1
       ],
       "done": [],
-      "searches": 219,
-      "asked": 60
+      "searches": 178,
+      "asked": 74
     }
   },
   "listStop": null,
@@ -218,15 +403,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798218829765,
-    "apps": 2248,
-    "due": 1567,
-    "later": 681,
-    "ok": 1544,
-    "fail": 23,
+    "at": 1798241169563,
+    "apps": 2284,
+    "due": 1927,
+    "later": 357,
+    "ok": 1903,
+    "fail": 24,
     "stop": null,
     "missing": 10,
     "pauses": 0,
-    "series": 876
+    "series": 944
   }
 }
