@@ -31,7 +31,8 @@
 // once a month). An app no list has shown for FOLLOW days is counted once a month only. To know all apps of the developers that
 // matter here, the timer reads the accounts of all apps in the panel's topics (TOPICS) by itself, each one once a week.
 //
-// Set when it is deployed (deploy.py): TEAM, AUD, HOST, OWNER (see logins.mjs), COMPANIES (ads.mjs; may be missing) and DB, the tables:
+// Set when it is deployed (deploy.py): TEAM, AUD, HOST, OWNER (see logins.mjs), COMPANIES (ads.mjs) and TOOL (read.mjs), which may be missing, and DB, the
+// tables:
 //   lists { k: "q|<cc|ww>|<words>", "d|<account>" or "i|<app id>", t: ms when Google was asked, v: JSON }
 //   apps  { id, seen: ms when a list last had it, due: ms of its next count, v: JSON, details + history (play.mjs addCount) +
 //         acc: its account, cc: the country that showed it, and when Google Play does not show it: gone: ms of the first check
@@ -42,7 +43,7 @@
 //   reads (read.mjs)
 import { ads, again } from './ads.mjs';
 import { sent, signedIn } from './logins.mjs';
-import { start, step, stop, timer, view } from './read.mjs';
+import { helper, start, step, stop, timer, view } from './read.mjs';
 import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
@@ -387,7 +388,7 @@ async function get(request, env, ctx, now) {
     const x = press ? await sent(request) : { id: p('id') };
     if (typeof x?.id !== 'string' || !APP.test(x.id)) throw fail('id');
     await (press ? (x.stop ? stop : start)(env, x.id, now) : step(env, now));
-    return view(env, x.id, now);
+    return { ...(await view(env, x.id, now)), hp: await helper(env, now) };
   }
   if (what === 'q') {
     const q = wordsOf(p('q'));

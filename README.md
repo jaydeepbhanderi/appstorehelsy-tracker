@@ -743,6 +743,11 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     darek kaam khali te entry sudhi j pahonche chhe.
   - Te vakhte tool nu helper (Chrome ma) chalu joie: te bandh hoy to kai aagal vadhtu nathi, chalu thay etle pote aagal vadhe. Google
     helper ne kyarek thoda kalak rokhe chhe: te puru thay etle pan pote aagal vadhe (rah vadhu ma vadhu 2 divas).
+  - **Google ads helper** (khali malik na login ma, darek app na Marketing sources page par): te helper ni sthiti. *on* ke *ready*: badhu
+    barabar. *resting until …*: Google e rest mangi chhe, pachhi pote chalu thay chhe. *stuck*, *off*, *paused*, *not connected*: page kahe chhe
+    ke shu karvu. Koi website Chrome ke tena extension ne pote chalu nathi kari shakti, etle button khali tool nu page khole chhe. Program
+    tool na settings mathi khali char kimat vanche chhe (`helper`, `cloudflare/read.mjs`): extension ane teni Google tab chhelle kyare
+    sambhlaya, extension potani sthiti shu kahe chhe, ane Google ni rest kya sudhi chhe.
   - Nani company 5-10 minute, moti aradha kalak jetlu (sauthi navi 1,000 ads sudhi). Page bandh karo to pan chale chhe. **Stop**: tya
     sudhi maleli ads rahe chhe.
   - Ek vakhte ek app, vadhu ma vadhu 5 rah jue, ane 24 kalak ma 20 app.
@@ -763,8 +768,8 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
 - **Shu malatu nathi**: AppLovin, Unity, Mintegral jeva network ni ads (bija apps ane games ni andar), temni koi jaher library nathi; ane
   ketlo kharch karyo te, koi company te kaheti nathi.
 - **Kon kare chhe**: Worker **playstorespy-search** (`cloudflare/ads.mjs`, D1 ma `ads` table, dar 5 minute no timer). Pehli vaar mukti vakhte
-  `OWNER=<malik no email> COMPANIES_DB=<naam> cloudflare/deploy.py search` (pachhi fari na aapo to pan rahe chhe); tool vagar Google Ads no
-  bhag khali link batave chhe.
+  `OWNER=<malik no email> COMPANIES_DB=<naam> COMPANIES_URL=<tool nu address> cloudflare/deploy.py search` (pachhi fari na aapo to pan rahe
+  chhe); tool vagar Google Ads no bhag khali link batave chhe.
 - **Khangi**: company na naam, temni ads ane kai app nu page koi e kholyu te khali login pachhi male chhe; aa repo ma ke Bunny par kyay nathi.
 - Link: `#gallery/app/<appId>/ads`, `#market/app/<appId>/ads`, `#search/app/<appId>/ads`.
 

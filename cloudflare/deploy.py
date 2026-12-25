@@ -13,6 +13,7 @@ For both, needed the first time only (later without them, what is there stays):
 OWNER=<email>  who sees the lists and has the button
 COMPANIES_DB=<name of a D1 database>  the tables of the owner's own tool with the list of companies and their ads: only read,
         except for what the button puts there for a short time and takes away again. May be missing.
+COMPANIES_URL=<https address of that tool>  for the owner's link to it, next to the state of its helper. May be missing.
 
 It reads the program's files from the folder above its own. Makes, when they are not there: the program's tables (a D1
 database with the program's name), the program (a Worker), its timer and its address; for logins also a key that can only
@@ -126,6 +127,9 @@ if tool:
 else:
     ids = [b.get('id') or b.get('database_id') for n, b in had.items() if n == 'COMPANIES']
 bindings += [{'type': 'd1', 'name': 'COMPANIES', 'id': i} for i in ids]
+address = os.environ.get('COMPANIES_URL') or had.get('TOOL', {}).get('text')
+if address and which == 'search':
+    bindings.append({'type': 'plain_text', 'name': 'TOOL', 'text': address})
 print('list of companies: ' + ('yes' if ids else 'none'))
 if which == 'logins':
     bindings.append({'type': 'plain_text', 'name': 'ACCOUNT', 'text': zone['account']['id']})

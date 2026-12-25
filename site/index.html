@@ -1050,6 +1050,15 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .rds span{display:block;font-size:12.5px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
 .rds .no b{color:var(--mut);font-weight:500}
 .rdb .btn[aria-disabled=true]{opacity:.55;cursor:default}
+/* the helper that reads Google's ads (the owner's own Chrome): its state, and what to do */
+.hp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line2)}
+.hp:first-child{margin-top:0;padding-top:0;border-top:0}
+.hp>div{position:relative;flex:1 1 340px;min-width:0;padding-left:17px;overflow-wrap:anywhere}
+.hp>div::before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#10b981}
+.hp b{color:var(--ink);font-weight:600}
+.hp .btn{margin-left:17px}
+.hp.am>div::before{background:#f59e0b}.hp.am b{color:#92400e}
+.hp.bad>div::before{background:var(--bad)}.hp.bad b{color:var(--bad)}
 /* who is behind it */
 .sec .msl{overflow-wrap:anywhere;margin:6px 0 12px;font-size:16px;font-weight:600;line-height:1.45;letter-spacing:-.005em;max-width:none}
 .msw{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:0 26px;margin:0}
@@ -2224,15 +2233,36 @@ const RDO={
  none:j=>`Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}. Its ads may run under the name of another company.`,
  known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}`,
  stop:j=>j.a?'The last reading was stopped early, so the older one stays.':'Stopped before an ad for this app was found.',
- late:()=>"Nothing came for two days, so it ended. Is your competitor panel's helper on? The top right of that panel tells.",
+ late:j=>"Nothing came for two days, so it ended."+(j.hp?'':" Is your competitor panel's helper on? The top right of that panel tells."),
  fail:()=>"Google's ad library did not answer.",
 };
+// The competitor panel's helper, for the owner: an extension of the own Chrome that keeps a Google tab open and reads the ads there. h = { s: its state (helper() in
+// cloudflare/read.mjs), t: ms the tab was last heard, r: ms until which Google wants a rest, u: the panel's address }. No page can start it: it says what does.
+const HPS={
+ on:()=>['','on',''],
+ ready:()=>['','ready','It opens Google by itself when there is something to read.'],
+ rest:h=>[' am','resting until '+when(h.r),'Google asks for this now and then. It goes on by itself after that: just keep Chrome open.'],
+ hang:h=>[' bad','stuck'+hpS(h),'In Chrome, close the tab “Ads Transparency Center” (adstransparency.google.com). The helper opens it again by itself within a few minutes and goes on. Still stuck? Quit Chrome and open it again.'],
+ off:()=>[' bad','paused','In Chrome, click the icon of the helper at the top right (it can be inside the puzzle piece), then “Resume”.'],
+ net:()=>[' am','no connection','It tries again by itself. Is the internet on at that computer?'],
+ upd:()=>[' bad','needs a reload','In Chrome, open the address chrome://extensions and click the round arrow on the card of the helper.'],
+ key:()=>[' bad','not connected any more','In that Chrome, open your competitor panel, click the helper at its top right, then “Reconnect Chrome helper”.',1],
+ set:()=>[' bad','not connected yet','In that Chrome, open your competitor panel, click the helper at its top right, then “Connect Chrome helper”.',1],
+ away:h=>[' bad','off'+hpS(h),'Open Chrome on the computer it is installed on: it starts by itself within 2 minutes. Still off? Open your competitor panel there and click the helper at its top right.',1],
+};
+const hpS=h=>h.t?' since '+when(h.t):'';
+function hpRow(h){
+ const x=own(HPS,h?.s==='none'?'set':h?.s)?.(h);if(!x)return'';
+ const[c,t,d,l]=x;
+ return `<div class="hp${c}"><div><b>Google ads helper: ${t}</b>${d?`<small>${d}</small>`:''}</div>${l&&/^https:\/\/[a-z0-9.-]+\/$/i.test(h.u)?`<a class="btn" id="hpGo" href="${esc(h.u)}" target="_blank" rel="noopener noreferrer">Open competitor panel ↗</a>`:''}</div>`;
+}
+const hpBad=h=>!!h&&!['on','ready','rest'].includes(h.s);
 function rdBox(J,W){
- const g=J.g,once=g?.once&&!g.part?rdOnce(g):'';
- if(!rdFor(J,W))return g?.once?`<p class="mut msk">${once?once+' Not refreshed by itself.':'Its Google ads are being read right now: more of them come in the next minutes.'}</p>`:'';
+ const g=J.g,once=g?.once&&!g.part?rdOnce(g):'',hp=isOwn()?hpRow(RDC.get(J.id)?.j?.hp):'';
+ if(!rdFor(J,W))return(g?.once?`<p class="mut msk">${once?once+' Not refreshed by itself.':'Its Google ads are being read right now: more of them come in the next minutes.'}</p>`:'')+(hp&&`<div class="rdb">${hp}</div>`);
  const c=RDC.get(J.id)||{},j=c.j,say=c.err&&(c.f>2||c.k)?own(RDE,c.err)||'Could not reach your competitor panel. Please try again in a minute.':'';
  const btn=(k,t,x='')=>`<button type="button" id="rdGo" class="btn${x}" data-rd="${k}"${['go','stop'].includes(c.w)||c.q?' aria-disabled="true"':''}>${t}</button>`;
- const box=(t,s,b,x='',m='')=>`<div class="rdb${x}"><div class="rdh"><div>${t}${s.concat(say&&`!${say}`).filter(Boolean).map(l=>l[0]==='!'?`<small class="rdw">${l.slice(1)}</small>`:`<small>${l}</small>`).join('')}</div>${b}</div>${m}</div>`;
+ const box=(t,s,b,x='',m='')=>`<div class="rdb${x}"><div class="rdh"><div>${t}${s.concat(say&&`!${say}`).filter(Boolean).map(l=>l[0]==='!'?`<small class="rdw">${l.slice(1)}</small>`:`<small>${l}</small>`).join('')}</div>${b}</div>${m}${hp}</div>`;
  if(j?.st==='wait')return box(`<b>Waiting:</b> the ads for ${rdQ(j.first||'another app')} are read first.`,['It starts by itself. You can leave this page.'],btn('stop','Cancel'),' on');
  if(rdOn(j)){
   const at=['find','list','open'].indexOf(j.st),op=j.o-j.u,cc=j.l+j.w,late=j.quiet>(at<2?4:15)*6e4,min=Math.round(j.quiet/6e4);
@@ -2240,7 +2270,7 @@ function rdBox(J,W){
   const st=(i,t,s,p,ok)=>`<li${ok?' class="ok"':i>at?' class="no"':''}><i style="--p:${ok?100:p}%"></i><b>${t}</b><span>${s}</span></li>`;
   const pc=(x,y)=>y?Math.min(100,Math.max(4,Math.round(x/y*100))):4;
   return box(`<b>Getting the Google ads of ${rdQ(j.adv[0]?.n||j.names[0]||'')}</b>`,[j.a?`${adPl(j.a,'ad')} for this app so far.`:late?'':"Small companies take about 5 minutes, large ones up to half an hour.",
-    late?`!Nothing new for ${min<120?`${min} minutes`:`${Math.round(min/60)} hours`}${at<2?": your competitor panel's helper is not reading at Google now. If Google makes it rest (some hours), it goes on by itself. If it is stopped, start it at the top right of that panel.":'. It goes on by itself.'}`:"Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
+    late?`!Nothing new for ${min<120?`${min} minutes`:`${Math.round(min/60)} hours`}${at>1||j.hp?.s==='on'?'. It goes on by itself.':hp?': see the helper below.':": your competitor panel's helper is not reading at Google now. If Google makes it rest (some hours), it goes on by itself. If it is stopped, start it at the top right of that panel."}`:"Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
    `<ol class="rds">${[
     st(0,'Advertiser',at?`${esc(j.adv[0]?.n||'')}${DCO(j.adv[0]?.c)?`, ${esc(adC(j.adv[0].c))}`:''}${j.adv.length>1?` + ${j.adv.length-1}`:''}`:`Searching ${rdQ(j.names[j.k]||'')}`,40,at>0),
     st(1,'List of its ads',at<1?'':`${fmt(j.n)}${at>1?'':' so far'}`,pc(j.n,1e3),at>1),
@@ -2274,19 +2304,20 @@ async function rdAsk(id,k='get'){
  if(q)return rdAsk(id,q);
  rdNext();
 }
-// While something is read the page asks every few seconds, which also takes it a step further; else the program goes on by itself once a minute
+// While something is read the page asks every few seconds, which also takes it a step further; else the program goes on by itself once a minute. When the
+// helper is not on, the open page asks now and then whether it is back.
 function rdNext(){
  clearTimeout(RDT);
- const L=[...RDC].filter(([,c])=>c.j&&!['','done'].includes(c.j.st)).sort((x,y)=>x[1].t-y[1].t);
+ const L=[...RDC].filter(([id,c])=>c.j&&(!['','done'].includes(c.j.st)||hpBad(c.j.hp)&&RT.x&&RT.app===id)).sort((x,y)=>x[1].t-y[1].t);
  if(L.length)RDT=setTimeout(()=>document.hidden?rdNext():rdAsk(L[0][0]),L.some(([,c])=>rdOn(c.j)&&!c.err&&c.j.quiet<6e5)?12e3:3e4);
 }
 function rdDraw(id){
  const e=$('rd'),J=ADC.get(id)?.j;if(!e||!RT.x||RT.app!==id||!J)return;
- const h=rdBox(J,adWho(J,adApp(J.p))),f=e.contains(document.activeElement);
+ const h=rdBox(J,adWho(J,adApp(J.p))),f=e.contains(document.activeElement)&&document.activeElement.id;
  if(e.h===h)return;
  e.h=h;e.innerHTML=h;
  $('rdS').textContent=[...e.querySelector('.rdh>div')?.childNodes||[]].filter(x=>x.nodeName!=='SMALL').map(x=>x.textContent).join('');
- if(f)($('rdGo')||$('dh'))?.focus({preventScroll:true});
+ if(f!==false)($(f)||$('rdGo')||$('dh'))?.focus({preventScroll:true});
 }
 function adPage(){
  const id=RT.app,main=$('main'),c=ADC.get(id);
@@ -2315,7 +2346,9 @@ ${E.length||lines?`<section class="sec" aria-labelledby="h-mse"><h3 id="h-mse">O
 <p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the companies in the competitor panel, and of those that were read once for the admin. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
 </article>`;
  main.querySelectorAll('.mam>video').forEach(v=>adEye.observe(v));
- if(rdFor(J,W)&&!RDC.has(id))rdAsk(id);
+ // (for an app of the competitor panel's own list: only the state of its helper)
+ const q=RDC.get(id);
+ if(isOwn()&&!q?.w&&!(q&&(rdOn(q.j)||Date.now()-q.t<6e4)))rdAsk(id);
 }
 // ---- One ad, big (#av). AV = { L: the list it is in, i: its place }. The browser's Back closes it (as with the screenshots, #pv).
 // (the same one, also in a list that was made anew)

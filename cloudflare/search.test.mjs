@@ -551,11 +551,11 @@ test("the button for an app's Google ads (read.mjs): the owner alone, only from 
   assert.deepEqual((await ask('/search/read.json?id=no')).slice(0, 2), [400, 'id']);
   for (const body of ['no JSON', '[]', { id: 7 }, { id: 'a b.c' }, { id: "com.x'y.z" }]) assert.deepEqual((await ask('/search/read', { body })).slice(0, 2), [400, 'id'], JSON.stringify(body));
   // no tool: no button
-  assert.deepEqual(await ask(see), [200, '', { id: 'com.sample.app', st: '' }]);
+  assert.deepEqual(await ask(see), [200, '', { id: 'com.sample.app', st: '', hp: null }]);
   assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [404, 'none']);
   // an app that nobody opened there; then one that somebody did
   const L = [{ id: 'AR0000001', l: 'Sample Works Limited', c: 'IN', k: 1, ok: 1, co: 'Sample group', m: 9 }];
-  env.COMPANIES = { prepare: (sql) => { assert.match(sql, /^SELECT /); return { all: async () => ({ results: L }) }; } };
+  env.COMPANIES = { prepare: (sql) => { assert.match(sql, /^SELECT /); return { all: async () => ({ results: L }), first: async () => ({ x: null, st: null, t: String(clock(0) / 1000 - 60), r: 0 }) }; } };
   assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [404, 'none']);
   env.DB.db.prepare("INSERT INTO ads VALUES ('com.sample.app', 1, 9e15, 1, '', '', ?)").run(JSON.stringify({ id: 'com.sample.app', g: { in: 0, n: 0 }, p: { t: 'Sample', dev: 'Sample dev', legal: 'SAMPLE WORKS LTD' }, w: null }));
   const [status, st, x] = await ask('/search/read', go);

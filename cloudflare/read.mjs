@@ -5,7 +5,8 @@
 //
 //   POST /search/read              { id: <app id> } starts it, { id, stop: 1 } ends it: both answer as the next one
 //   GET /search/read.json?id=<app id>   how far it is: { id, st: the state below ('' = never asked for), at: ms of the click, out: how it
-//                                  ended, … see view() }; the page asks for it every few seconds, and that takes it a step further
+//                                  ended, … see view(), hp: the tool's helper, see helper() }; the page asks for it every few seconds, and
+//                                  that takes it a step further
 //
 // The table reads { id: the app, at: ms of the click, t: ms of the last step, st, v: JSON }. st, one after the other:
 //   wait   another app is read first (one at a time)
@@ -282,6 +283,40 @@ export async function view(env, id, now = Date.now()) {
   const v = JSON.parse(r.v);
   const first = r.st === 'wait' ? await env.DB.prepare("SELECT json_extract(v, '$.t') AS t FROM reads WHERE st NOT IN ('done', 'wait') ORDER BY at LIMIT 1").first('t') : '';
   return { id, st: r.st, at: r.at, names: v.names, k: v.k || 0, adv: v.adv || [], ...Object.fromEntries(['n', 'o', 'u', 'a', 'l', 'w', 'i'].map((k) => [k, v[k] || 0])), out: v.out || '', co: v.co || '', ok: v.ok ?? 0, quiet: now - (v.p || r.at), first: first || '', er: v.er > 2 ? 1 : 0 };
+}
+
+// The tool's helper: only the owner's own Chrome reads at Google. An extension there keeps a Google tab open, and the tool's script in that tab does the
+// reading. For the page: { s: its state, t: ms the tab was last heard, r: ms until which Google wants a rest, u: the tool's address }, null = not known. s:
+//   on     the tab was heard in the last minutes
+//   rest   Google wants a rest: it goes on by itself after that
+//   ready  the extension is there and its tab is quiet: nothing waits for it
+//   hang   the same, but something waits: the tab hangs
+//   off    paused in the extension; key, set, net, upd: what else the extension says of itself (its key has ended, not set up, no connection, too old)
+//   away   nothing is heard: Chrome is closed, or its computer sleeps; none: nothing was ever heard
+// Of the tool's settings it reads these four values, nothing else.
+const SAYS = ['off', 'key', 'set', 'net', 'upd'];
+const TAB = 6 * MIN; // (a tab with nothing to do asks every 5 minutes)
+const EXT = 3 * MIN; // (the extension: twice a minute)
+export async function helper(env, now = Date.now()) {
+  if (!env.COMPANIES) return null;
+  try {
+    const h = await env.COMPANIES.prepare(
+      `SELECT (SELECT value FROM settings WHERE key = 'ext_seen_at') AS x, (SELECT json_extract(value, '$.st') FROM settings WHERE key = 'ext_state' AND json_valid(value)) AS st, (SELECT value FROM settings WHERE key = 'assist_seen_at') AS t, (SELECT json_extract(value, '$.all.until') FROM settings WHERE key = 'atc_state' AND json_valid(value)) AS r`,
+    ).first();
+    const [x, t, r] = [h.x, h.t, h.r].map((v) => (+v > 0 ? +v * 1000 : 0));
+    let s = 'away';
+    // (a short wait between two readings is no rest)
+    if (r > now + (now - t < TAB ? 10 * MIN : 0)) s = 'rest';
+    else if (now - t < TAB) s = 'on';
+    else if (now - x < EXT) {
+      s = SAYS.includes(h.st) ? h.st : 'ready';
+      if (s === 'ready' && (await env.DB.prepare("SELECT 1 AS n FROM reads WHERE st IN ('find', 'list', 'open') AND json_extract(v, '$.p') < ? LIMIT 1").bind(now - TAB).first())) s = 'hang';
+    } else if (!x && !t) s = 'none';
+    return { s, t: Math.max(t, s === 'away' ? x : 0), r: s === 'rest' ? r : 0, u: /^https:\/\/[a-z0-9.-]+\/$/i.test(env.TOOL || '') ? env.TOOL : '' };
+  } catch (e) {
+    console.error(`helper: ${e.message}`);
+    return null;
+  }
 }
 
 export async function start(env, id, now = Date.now()) {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { TEMP } from './logins.mjs';
-import { start, step, stop, timer, view } from './read.mjs';
+import { helper, start, step, stop, timer, view } from './read.mjs';
 
 const { DatabaseSync } = (await import('node:sqlite').catch(() => ({}))) ?? {};
 const need = { skip: !DatabaseSync };
@@ -317,6 +317,66 @@ test("the tool's helper is closed: it waits for two days, then it ends", need, a
   x.awake = true;
   assert.ok(await x.go(60, 'done'));
   assert.equal(x.g().n, 30);
+});
+
+test("the tool's helper: its state for the page, from four values of the tool and nothing else of its settings", need, async () => {
+  const w = world(ONE);
+  const { tool } = w;
+  const at = (m) => String(sec(w.t) - m * 60);
+  const set = (o) => {
+    tool.run('DELETE FROM settings');
+    for (const [k, v] of Object.entries(o)) tool.run('INSERT INTO settings VALUES (?, ?)', k, v);
+  };
+  const see = async (o, env = {}) => {
+    set(o);
+    const h = await helper({ ...w.env, ...env }, w.t);
+    return h && [h.s, h.t && (w.t - h.t) / MIN, h.r && (h.r - w.t) / MIN, h.u];
+  };
+  const run = JSON.stringify({ at: 1, st: 'run', hv: 9 });
+  const rest = (m, more) => JSON.stringify({ all: { until: sec(w.t) + m * 60 }, ...more });
+  tool.run('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+  assert.deepEqual(await see({}), ['none', 0, 0, '']);
+  assert.deepEqual(await see({ ext_seen_at: at(0), ext_state: run, assist_seen_at: at(1), atc_state: rest(-60) }), ['on', 1, 0, '']);
+  // (its tab alone is enough; a short wait between two readings is no rest)
+  assert.deepEqual(await see({ assist_seen_at: at(5), atc_state: rest(3) }), ['on', 5, 0, '']);
+  // Google wants a rest: whatever else is heard
+  assert.deepEqual(await see({ ext_seen_at: at(0), ext_state: run, assist_seen_at: at(1), atc_state: rest(120) }), ['rest', 1, 120, '']);
+  assert.deepEqual(await see({ assist_seen_at: at(300), atc_state: rest(3) }), ['rest', 300, 3, '']);
+  // what the extension says of itself; a state that is not known is a good one
+  for (const st of ['off', 'key', 'set', 'net', 'upd']) assert.deepEqual(await see({ ext_seen_at: at(1), ext_state: JSON.stringify({ st }), assist_seen_at: at(90) }), [st, 90, 0, '']);
+  assert.deepEqual(await see({ ext_seen_at: at(1), ext_state: JSON.stringify({ st: 'later' }), assist_seen_at: at(90) }), ['ready', 90, 0, '']);
+  assert.deepEqual(await see({ ext_seen_at: at(1), ext_state: 'no JSON', atc_state: 'no JSON' }), ['ready', 0, 0, '']);
+  // nothing is heard: since when
+  assert.deepEqual(await see({ ext_seen_at: at(4), ext_state: run, assist_seen_at: at(90) }), ['away', 4, 0, '']);
+  assert.deepEqual(await see({ assist_seen_at: at(6) }), ['away', 6, 0, '']);
+  // the extension is there but its tab is quiet: something waits for it, so the tab hangs
+  const quiet = { ext_seen_at: at(0), ext_state: run, assist_seen_at: at(500) };
+  assert.deepEqual(await see(quiet), ['ready', 500, 0, '']);
+  w.awake = false;
+  await start(w.env, ID, w.t);
+  assert.deepEqual(await see(quiet), ['ready', 500, 0, '']);
+  await w.go(5);
+  assert.equal((await see({ ...quiet, ext_seen_at: at(0) }))[0], 'ready');
+  await w.go(2);
+  assert.deepEqual(await see({ ...quiet, ext_seen_at: at(0) }), ['hang', 507, 0, '']);
+  assert.equal((await see({ ...quiet, ext_seen_at: at(0), assist_seen_at: at(2) }))[0], 'on');
+  await stop(w.env, ID, w.t);
+  assert.equal((await see({ ...quiet, ext_seen_at: at(0) }))[0], 'ready');
+  // the tool's address, when it is one
+  assert.equal((await see({}, { TOOL: 'https://tool.example/' }))[3], 'https://tool.example/');
+  for (const TOOL of ['http://tool.example/', 'https://tool.example/?a=1', 'javascript:alert(1)//', 'https://a"b.example/']) assert.equal((await see({}, { TOOL }))[3], '');
+  // only read, and only these: no other row of the settings has a place in the question
+  const asked = [];
+  const only = { ...tool, prepare: (sql) => (asked.push(sql), tool.prepare(sql)) };
+  await helper({ ...w.env, COMPANIES: only }, w.t);
+  assert.equal(asked.length, 1);
+  assert.match(asked[0], /^SELECT /);
+  assert.deepEqual([...asked[0].matchAll(/key = '(\w+)'/g)].map((x) => x[1]), ['ext_seen_at', 'ext_state', 'assist_seen_at', 'atc_state']);
+  assert.equal(asked[0].match(/settings/g).length, 4);
+  // no tool, or one that does not answer: not known
+  assert.equal(await helper({ DB: w.own }, w.t), null);
+  tool.run('DROP TABLE settings');
+  assert.equal(await helper(w.env, w.t), null);
 });
 
 test('the owner gives the entry another name: it is a company of the list from now on, and nothing of it goes', need, async () => {

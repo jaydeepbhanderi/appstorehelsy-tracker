@@ -1445,7 +1445,7 @@ const M = vm.createContext({ document: { body: { classList: { contains: () => fa
 vm.runInContext(
   [
     "let RT={t:'gallery',s:'',app:'a.b',x:'/ads'},A=[],MI=null,XC=new Map(),XR=new Map(),innerWidth=1360;const ICO={schedule:'M1',group:'M2'},$=()=>null,icon=()=>'<i></i>',dayV=a=>String(a.day),mDayV=dayV,XI='';let OWN=false,ask=null,askSend=null;const isOwn=()=>OWN;",
-    ...['own', 'esc', 'fmt', 'trim', 'sh', 'pct', 'isO', 'MON', 'p2', 'dstr', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'LIA', 'IMG', 'LRE', 'mIcon', 'xOne', 'appAt'].map(decl),
+    ...['own', 'esc', 'fmt', 'trim', 'sh', 'pct', 'isO', 'MON', 'p2', 'dstr', 'when', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'LIA', 'IMG', 'LRE', 'mIcon', 'xOne', 'appAt'].map(decl),
     lines.slice(lines.findIndex((l) => l.startsWith('// ---- Marketing sources of one app')), lines.findIndex((l) => l.startsWith('// ---- App details page'))).join('\n'),
   ].join('\n'),
   M
@@ -1611,6 +1611,43 @@ test("page: Marketing sources: the owner's button for an app whose company is no
   assert.match(says(none, null, { c: { err: 'many', f: 1, k: true } }), /Five apps wait already, or 20 were read today/);
 });
 
+test("page: Marketing sources: the competitor panel's helper: its state, and what to do, for the owner alone", () => {
+  const t = Date.UTC(2026, 11, 25, 8, 5);
+  const day = m('when(o)', t);
+  const u = 'https://tool.example/';
+  const hp = (s, o = {}) => ({ s, t, r: 0, u: '', ...o });
+  const row = (h) => m('hpRow(o)', h);
+  const color = (h) => /^<div class="hp ?(\w*)">/.exec(row(h))[1];
+  assert.equal(text(row(hp('on'))), 'Google ads helper: on');
+  assert.match(text(row(hp('ready'))), /^Google ads helper: ready It opens Google by itself /);
+  assert.equal(text(row(hp('rest', { r: t + 9 * 36e5 }))).split(' Google asks')[0], 'Google ads helper: resting until ' + m('when(o)', t + 9 * 36e5));
+  assert.match(text(row(hp('hang'))), new RegExp(`^Google ads helper: stuck since ${day} In Chrome, close the tab “Ads Transparency Center” .+ goes on\\. Still stuck\\? Quit Chrome `));
+  assert.match(text(row(hp('away'))), new RegExp(`^Google ads helper: off since ${day} Open Chrome on the computer `));
+  assert.match(text(row(hp('away', { t: 0 }))), /^Google ads helper: off Open Chrome /);
+  assert.match(text(row(hp('off'))), /^Google ads helper: paused .+ “Resume”\.$/);
+  assert.match(text(row(hp('upd'))), /^Google ads helper: needs a reload /);
+  assert.match(text(row(hp('net'))), /^Google ads helper: no connection /);
+  assert.match(text(row(hp('key'))), /^Google ads helper: not connected any more .+ “Reconnect Chrome helper”\.$/);
+  assert.equal(row(hp('none')), row(hp('set')));
+  assert.deepEqual(['on', 'ready', 'rest', 'net', 'hang', 'off', 'upd', 'key', 'set', 'away'].map((s) => color(hp(s))), ['', '', 'am', 'am', 'bad', 'bad', 'bad', 'bad', 'bad', 'bad']);
+  // the way to that panel, where it helps
+  for (const s of ['key', 'set', 'none', 'away']) assert.match(row(hp(s, { u })), /<a class="btn" id="hpGo" href="https:\/\/tool\.example\/" target="_blank" rel="noopener noreferrer">Open competitor panel ↗<\/a>/);
+  for (const h of [hp('on', { u }), hp('hang', { u }), hp('rest', { u }), hp('away'), hp('away', { u: 'javascript:alert(1)//' }), hp('away', { u: 'https://tool.example/"onclick="x' })]) assert.doesNotMatch(row(h), /<a |javascript|onclick/);
+  // not known
+  for (const h of [null, undefined, {}, { s: 'constructor' }, hp('what')]) assert.equal(row(h), '');
+  // in the button's box, whatever it says; and alone for an app of that panel's own list
+  for (const st of ['', 'wait', 'find', 'open', 'done']) assert.match(says(none, far(st, { hp: hp('hang') })), /Google ads helper: stuck since .+ open it again\.$/, st);
+  assert.match(box(goog(), far('', { hp: hp('on') })), /^<div class="rdb"><div class="hp"><div><b>Google ads helper: on<\/b><\/div><\/div><\/div>$/);
+  assert.equal(box(goog(), far('')), '');
+  for (const g of [goog(), none]) assert.equal(box(g, far('', { hp: hp('hang') }), { own: false }), '');
+  // nothing came for a while: the row says why
+  const late = (s, st = 'find') => says(none, far(st, { quiet: 9 * 6e4, hp: hp(s) }));
+  assert.match(late('hang'), /Nothing new for 9 minutes: see the helper below\. Stop .+ Google ads helper: stuck since /);
+  assert.match(late('rest'), /Nothing new for 9 minutes: see the helper below\. Stop /);
+  assert.match(late('on'), /Nothing new for 9 minutes\. It goes on by itself\. Stop .+ Google ads helper: on$/);
+  assert.match(says(none, far('done', { out: 'late', hp: hp('away') })), /^Nothing came for two days, so it ended\. Try again Google ads helper: off since /);
+});
+
 test('page: Marketing sources: what the button brought, and how it ended without anything', () => {
   const adv = [{ id: 'AR0000011', n: 'EXAMPLE MEDIA LTD', c: 'in', k: 30 }];
   const once = (o = {}) => goog({ in: 0, co: [], adv, n: 30, once: at, sn: 60, su: 0, sp: 0, ...o });
@@ -1689,6 +1726,20 @@ test('page: Marketing sources: the button asks its program: one question at a ti
   assert.deepEqual([q.length, timers.length], [3, n]); // over: no question more
   m("rdAsk('a.b','stop')");
   assert.equal(L.shift()[0], 'search/read {"id":"a.b","stop":1}');
+  // the helper is not on: the open page asks whether it is back, and only that page, and no more when it is
+  m("RDC.clear();RT={x:1,app:'a.b'};rdAsk('a.b')");
+  L.shift()[1](far('', { hp: { s: 'away', t: 1, r: 0, u: '' } }));
+  await wait();
+  assert.equal(timers.at(-1)[1], 30000);
+  await next(far('', { hp: { s: 'away', t: 1, r: 0, u: '' } }));
+  assert.equal(timers.at(-1)[1], 30000);
+  const k = timers.length;
+  await next(far('', { hp: { s: 'on', t: 1, r: 0, u: '' } }));
+  assert.equal(timers.length, k);
+  m("RT={app:'a.b'};rdAsk('a.b')");
+  L.shift()[1](far('', { hp: { s: 'away', t: 1, r: 0, u: '' } }));
+  await wait();
+  assert.equal(timers.length, k);
   m('OWN=false;RDC.clear();ask=askSend=null');
 });
 
