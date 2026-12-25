@@ -1042,7 +1042,7 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .rdh>div{flex:1 1 340px;min-width:0;overflow-wrap:anywhere}
 .rdh b,.rds b{color:var(--ink);font-weight:600}
 .rdb small{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--mut)}
-.rdb small.w{color:#92400e;font-weight:500}
+.rdb .rdw{color:#92400e;font-weight:500}
 .rds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;margin:13px 0 2px;padding:0;list-style:none}
 .rds i{display:block;height:4px;margin-bottom:7px;border-radius:2px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p,0%) 100% no-repeat var(--zone2)}
 .rds .ok i{background:#10b981}
@@ -2232,15 +2232,15 @@ function rdBox(J,W){
  if(!rdFor(J,W))return g?.once?`<p class="mut msk">${once?once+' Not refreshed by itself.':'Its Google ads are being read right now: more of them come in the next minutes.'}</p>`:'';
  const c=RDC.get(J.id)||{},j=c.j,say=c.err&&(c.f>2||c.k)?own(RDE,c.err)||'Could not reach your competitor panel. Please try again in a minute.':'';
  const btn=(k,t,x='')=>`<button type="button" id="rdGo" class="btn${x}" data-rd="${k}"${['go','stop'].includes(c.w)||c.q?' aria-disabled="true"':''}>${t}</button>`;
- const box=(t,s,b,x='',m='')=>`<div class="rdb${x}"><div class="rdh"><div>${t}${s.concat(say&&`!${say}`).filter(Boolean).map(l=>l[0]==='!'?`<small class="w">${l.slice(1)}</small>`:`<small>${l}</small>`).join('')}</div>${b}</div>${m}</div>`;
+ const box=(t,s,b,x='',m='')=>`<div class="rdb${x}"><div class="rdh"><div>${t}${s.concat(say&&`!${say}`).filter(Boolean).map(l=>l[0]==='!'?`<small class="rdw">${l.slice(1)}</small>`:`<small>${l}</small>`).join('')}</div>${b}</div>${m}</div>`;
  if(j?.st==='wait')return box(`<b>Waiting:</b> the ads for ${rdQ(j.first||'another app')} are read first.`,['It starts by itself. You can leave this page.'],btn('stop','Cancel'),' on');
  if(rdOn(j)){
-  const at=['find','list','open'].indexOf(j.st),op=j.o-j.u,cc=j.l+j.w,late=j.quiet>(at<2?4:15)*6e4;
+  const at=['find','list','open'].indexOf(j.st),op=j.o-j.u,cc=j.l+j.w,late=j.quiet>(at<2?4:15)*6e4,min=Math.round(j.quiet/6e4);
   // (the last two run side by side: the countries of the ads that are found)
   const st=(i,t,s,p,ok)=>`<li${ok?' class="ok"':i>at?' class="no"':''}><i style="--p:${ok?100:p}%"></i><b>${t}</b><span>${s}</span></li>`;
   const pc=(x,y)=>y?Math.min(100,Math.max(4,Math.round(x/y*100))):4;
-  return box(`<b>Getting the Google ads of ${rdQ(j.adv[0]?.n||j.names[0]||'')}</b>`,[j.a?`${adPl(j.a,'ad')} for this app so far.`:"Small companies take about 5 minutes, large ones up to half an hour.",
-    late?`!Nothing new for ${Math.round(j.quiet/6e4)} minutes. ${at<2?'See the top right of your competitor panel: if its helper is stopped, click there to start it; if it is resting, just wait.':'It goes on by itself.'}`:"Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
+  return box(`<b>Getting the Google ads of ${rdQ(j.adv[0]?.n||j.names[0]||'')}</b>`,[j.a?`${adPl(j.a,'ad')} for this app so far.`:late?'':"Small companies take about 5 minutes, large ones up to half an hour.",
+    late?`!Nothing new for ${min<120?`${min} minutes`:`${Math.round(min/60)} hours`}${at<2?": your competitor panel's helper is not reading at Google now. If Google makes it rest (some hours), it goes on by itself. If it is stopped, start it at the top right of that panel.":'. It goes on by itself.'}`:"Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
    `<ol class="rds">${[
     st(0,'Advertiser',at?`${esc(j.adv[0]?.n||'')}${DCO(j.adv[0]?.c)?`, ${esc(adC(j.adv[0].c))}`:''}${j.adv.length>1?` + ${j.adv.length-1}`:''}`:`Searching ${rdQ(j.names[j.k]||'')}`,40,at>0),
     st(1,'List of its ads',at<1?'':`${fmt(j.n)}${at>1?'':' so far'}`,pc(j.n,1e3),at>1),

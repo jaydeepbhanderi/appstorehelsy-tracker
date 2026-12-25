@@ -741,9 +741,10 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
   - Dabavo to tool ma thodi vaar mate ek entry bane chhe ("PlayStoreSPY (temporary) – company"). Tool potani rite ane potani jhadape te
     company ni ads vanche chhe, pachhi te entry ane tenu badhu pote nikli jay chhe. Yaadi ni company o ma kai badlatu nathi: button nu
     darek kaam khali te entry sudhi j pahonche chhe.
-  - Te vakhte tool nu helper (Chrome ma) chalu joie: te bandh hoy to kai aagal vadhtu nathi, chalu thay etle pote aagal vadhe. Nani
-    company 5-10 minute, moti aradha kalak jetlu (sauthi navi 1,000 ads sudhi). Page bandh karo to pan chale chhe. **Stop**: tya sudhi
-    maleli ads rahe chhe.
+  - Te vakhte tool nu helper (Chrome ma) chalu joie: te bandh hoy to kai aagal vadhtu nathi, chalu thay etle pote aagal vadhe. Google
+    helper ne kyarek thoda kalak rokhe chhe: te puru thay etle pan pote aagal vadhe (rah vadhu ma vadhu 2 divas).
+  - Nani company 5-10 minute, moti aradha kalak jetlu (sauthi navi 1,000 ads sudhi). Page bandh karo to pan chale chhe. **Stop**: tya
+    sudhi maleli ads rahe chhe.
   - Ek vakhte ek app, vadhu ma vadhu 5 rah jue, ane 24 kalak ma 20 app.
   - Aa ads pote navi thati nathi: page vanchyani tarikh batave chhe, ane **Read again** fari vanche chhe. Roj navi joie to company ne tool
     ma umero. Entry nu naam tool ma badlo to te yaadi ni company bani ne rahe chhe.
