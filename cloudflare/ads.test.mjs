@@ -78,7 +78,8 @@ const sellers = (() => {
   });
   return { L, s: Buffer.from(JSON.stringify({ contact_email: 'x@example.com', version: '1.0', sellers: L })) };
 })();
-const PUB = sellers.L[4321].seller_id.slice(4);
+const pubAt = (i) => sellers.L[i].seller_id.slice(4);
+const PUB = pubAt(4321);
 function net(o = {}) {
   const w = { play: {}, snap: [], sites: {}, down: [], asked: [], ...o };
   const app = (id) => {
@@ -205,9 +206,10 @@ test('an app nobody opened is never read; the first click reads it, later ones h
   const v = await open(ID, NOW);
   assert.deepEqual([v.id, v.at, v.no, v.g.n, v.g.by, v.g.ks], [ID, NOW, [], 6, undefined, undefined]);
   assert.deepEqual([v.p.t, v.p.dev, v.p.legal, v.p.web, v.p.dc], ['Photos – Gallery', 'Example Apps', 'EXAMPLE INFOTECH LLP', 'https://www.example.org/app', 'in']);
-  assert.deepEqual([v.w.pub, v.w.name, v.w.dom], [PUB, 'Seller 4321 Ltd', 'seller4321.example']);
+  assert.deepEqual([v.w.pub, v.w.name, v.w.dom, v.w.k, v.w.L.length], [PUB, 'Seller 4321 Ltd', 'seller4321.example', 'only', 1]);
   assert.deepEqual([v.s.ads, v.e.l], [[], []]);
-  assert.deepEqual(kept(), [{ id: ID, seen: NOW, due: NOW + DAY, t: NOW, pub: PUB, co: '["Example"]' }]);
+  // (a stranger holds that account: maybe an ad partner of many developers, so it tells no other app's company)
+  assert.deepEqual(kept(), [{ id: ID, seen: NOW, due: NOW + DAY, t: NOW, pub: '', co: '["Example"]' }]);
   // again within the day: nothing is asked; "Refresh now" not in the first 10 minutes
   w.asked.length = 0;
   assert.deepEqual(await open(ID, NOW + 5 * HOUR), v);
@@ -263,7 +265,7 @@ test('a part that does not answer: the older one stands in, and it is asked for 
 
 test('an app that is not in the list: its company by the names behind it', need, async () => {
   const other = (o) => ({ t: 'Notes', dev: 'New Account', legal: 'Somebody Else', web: '', ...o });
-  const { w, open } = setup({
+  const { w, open, timer, kept } = setup({
     play: {
       'app.dev': other({ dev: 'Other Apps' }),
       'app.legal': other({ legal: 'OTHER TRADING PRIVATE LIMITED' }),
@@ -273,7 +275,8 @@ test('an app that is not in the list: its company by the names behind it', need,
       'app.left': other({ dev: 'Some Studio' }),
       'app.none': other({}),
     },
-    sites: { 'notes.example.net': `google.com, pub-${PUB}, DIRECT`, 'more.example.net': `google.com, pub-${PUB}, DIRECT` },
+    // (an account whose holder keeps the name private)
+    sites: { 'notes.example.net': `google.com, pub-${pubAt(4399)}, DIRECT`, 'more.example.net': `google.com, pub-${PUB}, DIRECT\ngoogle.com, pub-${pubAt(4399)}, DIRECT` },
   });
   const g = async (id) => { const x = (await open(id, NOW)).g; return [x.by, x.co, x.adv.map((a) => [a.id, a.k])]; };
   // by its account's name, by the legal name (with another legal form)
@@ -289,6 +292,51 @@ test('an app that is not in the list: its company by the names behind it', need,
   w.play['app.dev2'] = other({ dev: 'Other Apps', web: 'https://notes.example.net' });
   assert.equal((await open('app.dev2', NOW)).g.by, 'dev');
   assert.deepEqual(await g('app.seller'), ['pub', ['Other'], []]);
+  // (and what was found this way tells no further app)
+  assert.deepEqual(kept().filter((x) => x.co).map((x) => x.id), ['app.dev', 'app.dev2', 'app.legal']);
+  assert.equal(await timer(NOW + DAY), 4);
+  assert.equal(await timer(NOW + DAY), 4);
+  const { g: G, w: W } = await open('app.pub', NOW + DAY);
+  assert.deepEqual([G.by, G.co, W.pub, W.k, W.L.length], ['pub', ['Other'], pubAt(4399), 'list', 2]);
+});
+
+test("app-ads.txt with several accounts: which one is the developer's is told by its holder, never by its place", need, async () => {
+  const file = (...L) => L.map((i) => `google.com, pub-${pubAt(i)}, DIRECT, f08c47fec0942fa0`).join('\n');
+  const app = (host, o) => ({ t: 'Notes', dev: 'New Account', legal: 'Somebody Else', web: `https://www.${host}/notes`, ...o });
+  const { env, open, kept } = setup({
+    play: {
+      'app.name': app('name.example', { legal: 'SELLER 57 PRIVATE LIMITED' }),
+      'app.site': app('games.seller58.example'),
+      'app.owner': app('owner.example'),
+      'app.many': app('many.example'),
+      'app.list': app('list.example'),
+      'app.two': app('two.example'),
+    },
+    sites: {
+      'name.example': file(4321, 57, 99),
+      'games.seller58.example': file(4321, 58),
+      'owner.example': 'OWNERDOMAIN=seller59.example\n' + file(4321, 59),
+      'many.example': file(4321, 99, 60),
+      'list.example': file(4321, 700),
+      'two.example': file(700, 800),
+    },
+  });
+  const run = (sql) => env.COMPANIES.db.exec(sql);
+  run("INSERT INTO companies VALUES (3, 'Third'), (4, 'Fourth')");
+  run("INSERT INTO legal_names VALUES (3, 'Seller 700 LLP'), (4, 'Seller 800 LLP')");
+  run("INSERT INTO advertisers VALUES ('AR0000055', 3, 'SELLER 700 LLP', 'IN', 1, 2, 1, NULL), ('AR0000066', NULL, 'Seller 4321 Ltd', 'DK', 1, 2, 0, NULL)");
+  const of = async (id) => { const { g, w } = await open(id, NOW); return [w.k, w.name, w.L.length, g.by, g.co, g.adv.map((x) => x.id)]; };
+  assert.deepEqual(await of('app.name'), ['name', 'Seller 57 Ltd', 3, undefined, [], []]);
+  assert.deepEqual(await of('app.site'), ['site', 'Seller 58 Ltd', 2, undefined, [], []]);
+  assert.deepEqual(await of('app.owner'), ['site', 'Seller 59 Ltd', 2, undefined, [], []]);
+  // not clear: nobody is named as the one who earns, and nobody's ads are shown as its own; all of them are there to see
+  assert.deepEqual(await of('app.many'), [undefined, undefined, 3, undefined, [], []]);
+  const { w } = await open('app.many', NOW);
+  assert.deepEqual([w.pub, w.L.map((x) => x.name || x.conf)], ['', ['Seller 4321 Ltd', 1, 'Seller 60 Ltd']]);
+  // one of them has the name of a company in the list; of two companies: neither
+  assert.deepEqual(await of('app.list'), ['list', 'Seller 700 Ltd', 2, 'file', ['Third'], ['AR0000055']]);
+  assert.deepEqual(await of('app.two'), [undefined, undefined, 2, undefined, [], []]);
+  assert.deepEqual(kept().map((x) => [x.id, x.pub, x.co]), [['app.list', pubAt(700), ''], ['app.many', '', ''], ['app.name', pubAt(57), ''], ['app.owner', pubAt(59), ''], ['app.site', pubAt(58), ''], ['app.two', '', '']]);
 });
 
 test('Snapchat: only the ads of exactly this app, from all pages of its company', need, async () => {
