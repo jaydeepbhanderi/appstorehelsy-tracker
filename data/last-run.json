@@ -110,30 +110,9 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 1267,
+    "snaps": 2201,
     "miss": 0,
-    "changed": 1,
-    "sweep": {
-      "due": 443,
-      "apps": 16,
-      "req": 200,
-      "ok": 199,
-      "fail": 0,
-      "na": 1,
-      "dropped": 0,
-      "changed": 0,
-      "stop": "request limit (200)",
-      "zz": 18,
-      "zzMain": 18,
-      "late": 0,
-      "min": 1
-    },
-    "icons": {
-      "pairs": 1,
-      "same": 1,
-      "diff": 0,
-      "fail": 0
-    },
+    "changed": 7,
     "apps": 2285,
     "wrote": true
   },
@@ -141,89 +120,106 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1798269382395,
+    "at": 1798282698506,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25352
+        "rows": 25474
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13316
+        "rows": 13312
       },
       "search": {
         "req": 147,
         "ok": 147,
         "fail": 0,
-        "rows": 4067
+        "rows": 4109
       },
       "rot": {
-        "req": 15,
-        "ok": 15,
+        "req": 199,
+        "ok": 199,
         "fail": 0,
-        "rows": 414
+        "rows": 4766
       },
       "similar": {
-        "req": 4,
-        "ok": 3,
+        "req": 7,
+        "ok": 6,
         "fail": 1,
-        "rows": 24
+        "rows": 90
       },
       "dev": {
-        "req": 4,
-        "ok": 4,
+        "req": 7,
+        "ok": 7,
         "fail": 0,
-        "rows": 27
+        "rows": 72
       }
     },
-    "rows": 16752,
+    "rows": 17591,
     "cands": 18,
     "pages": 18,
     "pageFail": 0,
     "added": {
-      "video-player": 2,
-      "message": 2,
-      "calendar": 1
+      "video-player": 1,
+      "calendar": 2,
+      "arrow": 2,
+      "gallery": 1,
+      "alarm": 1,
+      "message": 1
     },
     "found": [
       [
-        "com.rinwave.sakuro",
+        "com.acethought.aixplayer",
         "video-player"
       ],
       [
-        "com.dailytubbeit.mediaplayr.app",
-        "video-player"
-      ],
-      [
-        "com.nksuite.nkall",
-        "message"
-      ],
-      [
-        "com.kelvemo.scheduloom",
+        "com.musoftbd.latest_hijri_calendar",
         "calendar"
       ],
       [
-        "photoable.sms.messages.chat.messenger.montage.llc",
+        "com.smallant.arrow3d.puzzle.game",
+        "arrow"
+      ],
+      [
+        "com.levelup.arrowmaster",
+        "arrow"
+      ],
+      [
+        "cz.twobig.photos",
+        "gallery"
+      ],
+      [
+        "com.motivaralotus.sonampatro",
+        "calendar"
+      ],
+      [
+        "net.userstoday.dawnrobin",
+        "alarm"
+      ],
+      [
+        "name.kunes.android.launcher.bigmessages",
         "message"
       ]
     ],
     "stop": null,
     "cut": "lists",
-    "ms": 553990,
-    "req": 430,
+    "ms": 547149,
+    "req": 619,
     "slots": {
       "groups": [
         2,
         3
       ],
-      "done": [],
-      "searches": 231,
-      "asked": 22
+      "done": [
+        2
+      ],
+      "searches": 209,
+      "asked": 199
     }
   },
   "suggest": 113,
@@ -281,15 +277,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798269382383,
-    "apps": 2284,
-    "due": 1278,
-    "later": 1006,
-    "ok": 1257,
-    "fail": 21,
-    "stop": null,
+    "at": 1798282698494,
+    "apps": 2292,
+    "due": 2279,
+    "later": 13,
+    "ok": 2192,
+    "fail": 20,
+    "stop": "time limit (17 min)",
     "missing": 10,
     "pauses": 0,
-    "series": 89
+    "series": 149
   }
 }
