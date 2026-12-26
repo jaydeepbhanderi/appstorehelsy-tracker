@@ -1035,7 +1035,7 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .msa button{height:auto;padding:0;border:0;background:none;box-shadow:none;color:var(--acc);font:inherit;line-height:1.45;white-space:normal}
 .msa button:hover{background:none;text-decoration:underline}
 .msk{margin-top:10px!important}
-/* the owner's button: Google's ads of a company that is not in the competitor panel */
+/* the button: Google's ads of a company that is not in the competitor panel */
 .rdb{margin-top:12px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13.5px;line-height:1.5;color:var(--ink2)}
 .rdb.on{border-color:#93b4f5;background:linear-gradient(180deg,#f5f9ff,#fff)}
 .rdh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
@@ -1057,13 +1057,13 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .rdt .at{color:var(--ink2)}.rdt .now .at{color:var(--acc);font-weight:600}.rdt .hit .at{color:#047857;font-weight:600}.rdt .no .at{color:var(--mut)}
 .rdt+small{margin-top:8px}.msd .rdt{margin-top:6px}
 .rdb .btn[aria-disabled=true]{opacity:.55;cursor:default}
-/* the helper that reads Google's ads (the owner's own Chrome): its state, and what to do */
+/* the helper that reads Google's ads in somebody's Chrome: its state, and what to do */
 .hp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line2)}
 .hp:first-child{margin-top:0;padding-top:0;border-top:0}
 .hp>div{position:relative;flex:1 1 340px;min-width:0;padding-left:17px;overflow-wrap:anywhere}
 .hp>div::before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#10b981}
 .hp b{color:var(--ink);font-weight:600}
-.hp .btn{margin-left:17px}
+.hp p{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 0 17px}
 .hp.am>div::before{background:#f59e0b}.hp.am b{color:#92400e}
 .hp.bad>div::before{background:var(--bad)}.hp.bad b{color:var(--bad)}
 /* who is behind it */
@@ -1184,8 +1184,7 @@ h3 .msp{vertical-align:2px;margin-left:4px}
  #av[open]{display:block;overflow-y:auto}.avm{height:56dvh}.avm.k-t{height:auto;min-height:220px;padding:28px 60px}.avi{height:auto}
  .avn{top:28dvh}.avn.n{right:14px}.avm.nx>iframe{left:0;width:100%;height:calc(100% - 60px)}.avm.nx~.avn{top:calc(56dvh - 30px)}
 }
-/* ---- Ads (the owner's, #ads): the Google ads of many apps and companies at once; "Select apps" in the lists */
-body:not(.own) :is(#mode [data-m=a],.gxsel){display:none}
+/* ---- Ads (#ads): the Google ads of many apps and companies at once; "Select apps" in the lists */
 body.ga .hd{padding-bottom:12px}
 .gx{display:grid;gap:16px}
 .gx>.bk{margin-bottom:-8px}.gx>.rdb{margin:0}
@@ -1193,7 +1192,7 @@ body.ga .hd{padding-bottom:12px}
 .gxh h2{display:flex;align-items:center;gap:9px;margin:0;font-size:20px}.gxh h2 .msp{align-self:center}.gxh h2>span:not(.msp){overflow-wrap:anywhere}
 #gxn:focus{outline:none}
 .gxs{display:inline-flex;align-items:center;gap:7px;margin:0;font-size:12.5px;color:var(--mut)}.gxs::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:#10b981}.gxs b{color:var(--ink);font-weight:600}
-.gxu{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.gxu{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.gxu>a.lnk{padding:0}.gxs+.lnk{margin-left:8px}
 .gx .btn[aria-disabled=true]{opacity:.55;cursor:default}
 .gx .rdw{color:#92400e;font-weight:500}
 /* what to read */
@@ -1263,16 +1262,38 @@ body.gsel .lt tbody tr:has([aria-checked=true]){background:var(--accbg)}
 .gxb[hidden]{display:none}.gxb p{margin:0;white-space:nowrap}.gxb b{margin-right:10px;font-weight:650}.gxb p span{color:#cbd5e1}
 .gxb .btn{flex:none;height:38px;border-radius:10px}.gxb .x2{width:34px;padding:0;border-color:transparent;background:none;box-shadow:none;color:#cbd5e1}.gxb .x2:hover{background:rgba(255,255,255,.12);color:#fff}
 .gxb :focus-visible{outline-color:#fff}
+/* how the helper is installed (#ads/helper): numbered steps, and Chrome's page for extensions, drawn */
+.hi h2{margin:0;font-size:20px}.hi h3{line-height:1.4}
+.hi p,.hi ul{max-width:78ch;font-size:14px;line-height:1.6;color:var(--ink2);overflow-wrap:anywhere}.hi b{font-weight:600;color:var(--ink)}
+.hi>p{margin:6px 0 0}.hi>.rdb{max-width:725px}
+.hiw{display:grid;gap:16px}@media(min-width:1000px){.hiw{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+.hi ol{list-style:none;margin:20px 0 0;padding:0;counter-reset:n}
+.hi ol>li{counter-increment:n;position:relative;padding:0 0 22px 46px}.hi ol>li:last-child{padding-bottom:2px}
+.hi ol>li::before{content:counter(n);position:absolute;left:0;top:-4px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accbg);box-shadow:inset 0 0 0 1px var(--accln);color:var(--acc2);font-size:14px;font-weight:700}
+.hi ol>li:not(:last-child)::after{content:'';position:absolute;left:14px;top:32px;bottom:10px;width:2px;background:var(--line2)}
+.hi li h3{margin:0}.hi li p{margin:3px 0 0}.hi .lnk{padding:0}.hi li p>.btn:only-child{margin-top:5px}
+.hi li p:has(>.pri){display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:6px}
+.hi code{padding:2px 7px;border:1px solid var(--line);border-radius:6px;background:var(--zone);font-size:13px;color:var(--ink);white-space:nowrap}
+.hi ul{margin:4px 0 0;padding-left:19px}.hi ul li{margin:4px 0}
+.hic{max-width:620px;margin-top:12px;border:1px solid var(--hov);border-radius:10px;overflow:hidden;font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.hic>div{display:flex;align-items:center;gap:8px;padding:9px 12px}
+.hic .a{gap:6px;background:#e6ebf1}.hic i{flex:none;width:9px;height:9px;border-radius:50%;background:#b6c0cc}
+.hic .a span{flex:0 1 270px;margin-left:8px;padding:3px 12px;border:2px solid var(--acc);border-radius:14px;background:#fff;color:var(--ink)}
+.hic .b{justify-content:space-between;border-bottom:1px solid var(--line2)}.hic .b b{font-size:14px}
+.hic .b span{display:inline-flex;align-items:center;gap:8px;padding:3px 9px;border:2px solid var(--acc);border-radius:9px;color:var(--ink)}
+.hic u{position:relative;width:26px;height:14px;border-radius:7px;background:var(--acc)}.hic u::after{content:'';position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff}
+.hic .c span,.hic s{padding:4px 12px;white-space:nowrap;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--mut)}.hic .c span{border:2px solid var(--acc);color:var(--ink)}
+.hic em{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;font-style:normal;font-weight:700}
 @media(max-width:1000px){.gxl li{grid-template-columns:44px minmax(0,1.2fr) minmax(0,1.6fr) 104px 70px;gap:11px}}
 @media(max-width:700px){
- .gxh h2{font-size:18px}
+ .gxh h2{font-size:18px}.gxu>a.lnk{margin:0;height:auto}
  .gxi{grid-template-columns:minmax(0,1fr)}.gxi .btn.pri{width:100%}.gxi textarea{height:auto;min-height:100px}
  .gxl li{grid-template-columns:40px minmax(0,1fr) auto;gap:8px 11px}.gxl .ic img,.gxl .ic .ph{width:40px;height:40px}.gxl .r{order:2}.gxl .r:empty{display:none}.gxl .nm:has(~.r:empty){grid-column:2/-1}.gxl .pg{order:3;grid-column:1/3}.gxl .gxz{order:4;align-self:end}
  .gxw>li{grid-template-columns:40px minmax(0,1fr)}.gxw .gxu{grid-column:2}
  .gxk{grid-template-columns:repeat(3,minmax(0,1fr))}.gxk div{padding-right:6px}.gxk dd{font-size:17px;white-space:nowrap}
  .gxb{left:12px;right:12px;bottom:14px;justify-content:space-between;gap:8px;padding:9px 6px 9px 14px;transform:none}.gxb p{line-height:1.35;white-space:normal}.gxb p :is(b,span){display:block;margin:0}.gxb p span{font-size:12.5px}
 }
-@media(max-width:600px){body.own .mode svg{display:none}.gxi textarea{font-size:16px}}
+@media(max-width:600px){.mode svg{display:none}.gxi textarea{font-size:16px}.hi ol>li{padding-left:40px}.hic s{display:none}}
 </style>
 </head>
 <body>
@@ -1417,14 +1438,14 @@ const onceTip=t=>`One-time look${t?.lookAt?' · '+lk(t.lookAt):''} · not tracke
 // Address: #<topic> Daily installs (#<topic>/hot Rising, #<topic>/stable Stable, #<topic>/removed apps no longer on
 // Google Play), #<topic>/new New apps,
 // #<topic>/app/<appId> the details page of one app, …/app/<appId>/ads its Marketing sources (x: '/ads', also in the other two); #market… the Market (see MK). Older addresses (#top, #new, #hot, #stable, #mine) open the same
-// section of the default topic. #search… the live search (see XQ). #ads, #ads/<company> the Google ads of many apps (see GXL).
+// section of the default topic. #search… the live search (see XQ). #ads, #ads/<company> the Google ads of many apps (see GXL), #ads/helper how the helper that reads them is installed (see GXH).
 let RT={t:'',s:'',app:'',x:''};
 const appAt=s=>/.\/ads$/.test(s)?[s.slice(0,-4),'/ads']:[s,''];
 const OLD={top:'',mine:'',new:'new',hot:'hot',stable:'stable'};
 function route(){
  const ids=TI.topics.map(x=>x.id);
  if(/^#ads(\/|$)/.test(location.hash)){
-  const s=gxId(location.hash.slice(5)),want='#ads'+(s?'/'+s:'');
+  const r=location.hash.slice(5),s=r==='helper'?r:gxId(r),want='#ads'+(s?'/'+s:'');
   if(location.hash!==want)history.replaceState(history.state,'',want);
   return {t:'ads',s,app:'',x:''};
  }
@@ -1501,7 +1522,7 @@ async function account(){
  const m=typeof u?.email==='string'?u.email.trim():'';
  UON=!!m;
  // (no login at all: local use, everything is shown)
- if(no&&!isOwn()){document.body.classList.add('own');if(RT.t==='ads')gxOpen(true)}
+ if(no&&!isOwn()){document.body.classList.add('own');if(RT.t==='ads')gxDraw()}
  if(!m){UC.clear();UO.clear();return}
  const b=$('bAcc'),p=$('acm'),show=on=>{p.hidden=!on;b.setAttribute('aria-expanded',String(on))};
  b.textContent=m[0].toUpperCase();b.title=m;b.setAttribute('aria-label','Signed in as '+m);
@@ -1521,7 +1542,7 @@ async function account(){
   const r=await ask('logins.json?me',{cache:'no-store'});if(!r.ok)return;
   const j=await r.json(),o=j.owner===true,q=Number.isInteger(j.asks);
   $('bLog').hidden=$('bUse').hidden=$('bCdn').hidden=!o;$('bRq').hidden=!o||!q;
-  const was=isOwn();document.body.classList.toggle('own',o);document.body.classList.toggle('mem',!o&&q);if(was!==o&&RT.t==='ads')gxOpen(true);ls.set('pt-own',o?'1':'');ls.set('pt-mem',!o&&q?'1':'');
+  const was=isOwn();document.body.classList.toggle('own',o);document.body.classList.toggle('mem',!o&&q);if(was!==o&&RT.t==='ads')gxDraw();ls.set('pt-own',o?'1':'');ls.set('pt-mem',!o&&q?'1':'');
   if(q){QON=true;if(j.asks)asksLoad()}
  }catch{}
 }
@@ -2103,7 +2124,7 @@ function grid(list,o={}){
  return `<ul class="grid" aria-label="Apps">${page.map((a,i)=>(i===at?`<li class="also">${al}</li>`:'')+tile(a,i,{...o,vmax,hot:o.hotTop&&i<3,rv:o.hotTop})).join('')}</ul>${more}`;
 }
 // One row of controls: the section's own filters (pre), sort buttons (when the section has any), and Grid / Details
-// view with the age-colour switch; for the owner "Select apps" (see GXP).
+// view with the age-colour switch; "Select apps" (see GXP).
 function tools(opts,pre=''){
  const s=opts?`<div class="grp sorts" role="group" aria-label="Sort"><span class="l" aria-hidden="true">Sort</span><span class="sg">${opts.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${sort===k}">${l}</button>`).join('')}</span></div>`:'';
  const v=`<div class="grp vw" role="group" aria-label="View"><span class="l" aria-hidden="true">View</span><span class="sg">${[['grid','Grid'],['list','Details']].map(([k,l])=>`<button type="button" data-vw="${k}" aria-pressed="${VW===k}">${l}</button>`).join('')}</span></div><button type="button" role="switch" id="agesw" aria-checked="${AGEC}"><span class="tk" aria-hidden="true"></span>Age colours</button>`;
@@ -2323,18 +2344,18 @@ ${J.g.nw?`<p class="mut">Videos, pictures, texts, places and countries: of its n
 // ---- The page
 const ADE={google:'Google Play did not answer.',busy:'Google Play asks us to slow down. Please wait about 5 minutes.',many:'Too many apps were read in one hour. Please wait a little; apps that were opened before still open.',none:'Google Play shows no app with this ID.',net:'Could not reach the program. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>',off:"This works only at the panel's own address."};
 const ADW={g:'Google ads',p:'Google Play',s:'Snapchat',e:'Google Play events',w:'AdMob'};
-// ---- "Get its Google ads" (#rd): the owner's button for an app whose company is not in the competitor panel. That panel then reads the company's
+// ---- "Get its Google ads" (#rd): the button for an app whose company is not in the competitor panel. That panel then reads the company's
 // ads once, without the company becoming one of its list (cloudflare/read.mjs: how far it is, j below).
 // RDC: app -> { j, err: why there is none, t: when it came, w: what is on its way (get, go, stop), q: what was clicked in the meantime, f: failures
 // in a row, a / at: the ads of the app that the page shows so far, and since when }
 const RDC=new Map();let RDT=0;
-const RDE={none:'The panel does not know a company name for this app.',many:'50 companies wait already, or 100 were read today. Please try again later.',net:'Could not reach the program. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>'};
+const RDE={none:'The panel does not know a company name for this app.',many:'50 companies wait already, or 100 were read today, for everybody together. Please try again later.',net:'Could not reach the program. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>'};
 const rdOn=j=>!!j&&!['','land','tidy','done'].includes(j.st);
 const rdQ=x=>`“${esc(x)}”`;
 const rdWho=L=>L.length?rdQ(L[0].n)+(L.length>1?` and ${adPl(L.length-1,'more advertiser')} of this name`:''):'its company';
 const rdNames=J=>adUniq([J.p?.legal,J.w?.name,J.p?.dev]);
-// (the owner can have it for this app)
-const rdFor=(J,W)=>isOwn()&&!!J.g&&!J.g.in&&!W.sure&&(rdNames(J).length>0||!!J.g.once);
+// (this app can have it)
+const rdFor=(J,W)=>!!J.g&&!J.g.in&&!W.sure&&(rdNames(J).length>0||!!J.g.once);
 // What was read once, for everybody
 const rdOnce=g=>{
  const w=rdWho(g.adv),more=[g.su?`${adPl(g.su,'ad')} ${g.su===1?'was':'were'} not opened`:'',g.sp?`${adPl(g.sp,'picture ad')} ${g.sp===1?'does':'do'} not tell which app`:''].filter(Boolean).join(', and ');
@@ -2353,8 +2374,8 @@ const RDR={
  ads:x=>x.k?`${x.k===1?`${rdLike(x)?'Their':'Its'} ${x.m>1?'newest ':''}ad is not`:`None of ${rdLike(x)?'their':'its'} ${x.m>x.k*1.2?'newest ':''}${adPl(x.k,'ad')} is`} for this app${x.s?`, and ${fmt(x.s)} more ${x.s===1?'is a picture that does':'are pictures that do'} not tell which app`:''}`:'Has no ads at Google',
  only:x=>`${adPl(x.k,'picture ad')} that ${x.k===1?'does':'do'} not tell which app`,
  here:x=>`None of its ${adPl(x.k,'ad')} is for this app`,
- list:()=>'In your competitor panel, without an ad for this app',
- left:x=>`Not approved in your competitor panel${x.co?`, under ${rdQ(x.co)}`:''}: its ads are not read`,
+ list:()=>'In the competitor panel, without an ad for this app',
+ left:x=>`Not approved in the competitor panel${x.co?`, under ${rdQ(x.co)}`:''}: its ads are not read`,
  fail:()=>'Google did not answer',
  hit:()=>'Found: its ads lead to this app',
 };
@@ -2367,14 +2388,14 @@ const rdTried=j=>j.T?.length?`<details class="msd"><summary>${j.T.length===1?'Th
 const RDO={
  none:(j,tot)=>{
   const T=j.T,n=T?.length,few=tot!=null&&tot<1e3,left=(T||[]).filter(x=>x.r==='left'&&x.a?.length);
-  return `Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}${!T?'. Its ads may run under the name of another company':n?`, and no ad for this app was found at the ${n===1?'one other company':`${n} other companies`} that can be behind it`:', and nothing that the app shows names another company'}.${left.map(x=>` The ads of ${rdQ(x.n)} were not read, because it is not approved in your competitor panel${x.co?`, where it is under ${rdQ(x.co)}`:''}: ${rdSee(x.a)}.`).join('')}${few?` With only ${adPl(tot,'install')} so far it probably has no ads yet.`:T&&!left.length?' Either it has no Google ads, or they run under a name that it shows nowhere.':''}`;
+  return `Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}${!T?'. Its ads may run under the name of another company':n?`, and no ad for this app was found at the ${n===1?'one other company':`${n} other companies`} that can be behind it`:', and nothing that the app shows names another company'}.${left.map(x=>` The ads of ${rdQ(x.n)} were not read, because it is not approved in the competitor panel${x.co?`, where it is under ${rdQ(x.co)}`:''}: ${rdSee(x.a)}.`).join('')}${few?` With only ${adPl(tot,'install')} so far it probably has no ads yet.`:T&&!left.length?' Either it has no Google ads, or they run under a name that it shows nowhere.':''}`;
  },
- known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}${j.ok<1&&j.adv.length?` Or ${rdSee(j.adv.map(x=>[x.id,x.n]))}.`:''}`,
+ known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in the competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: once it is taken back there, its ads show here.':'It is not approved there yet: once it is, its ads show here.'}${j.ok<1&&j.adv.length?` Or ${rdSee(j.adv.map(x=>[x.id,x.n]))}.`:''}`,
  stop:j=>j.a?'The last reading was stopped early, so the older one stays.':'Stopped before an ad for this app was found.',
- late:j=>"Nothing came for two days, so it ended."+(j.hp?'':" Is your competitor panel's helper on? The top right of that panel tells."),
+ late:j=>"Nothing came for two days, so it ended."+(j.hp?'':" Is the competitor panel's helper on? The top right of that panel tells."),
  fail:()=>"Google's ad library did not answer.",
 };
-// The competitor panel's helper, for the owner: an extension of the own Chrome that keeps a Google tab open and reads the ads there. h = { s: its state (helper() in
+// The competitor panel's helper: an extension of somebody's Chrome that keeps a Google tab open and reads the ads there. h = { s: its state (helper() in
 // cloudflare/read.mjs), t: ms the tab was last heard, r: ms until which Google wants a rest, u: the panel's address }. No page can start it: it says what does.
 const HPS={
  on:()=>['','on',''],
@@ -2384,24 +2405,26 @@ const HPS={
  off:()=>[' bad','paused','In Chrome, click the icon of the helper at the top right (it can be inside the puzzle piece), then “Resume”.'],
  net:()=>[' am','no connection','It tries again by itself. Is the internet on at that computer?'],
  upd:()=>[' bad','needs a reload','In Chrome, open the address chrome://extensions and click the round arrow on the card of the helper.'],
- key:()=>[' bad','not connected any more','In that Chrome, open your competitor panel, click the helper at its top right, then “Reconnect Chrome helper”.',1],
- set:()=>[' bad','not connected yet','In that Chrome, open your competitor panel, click the helper at its top right, then “Connect Chrome helper”.',1],
- away:h=>[' bad','off'+hpS(h),'Open Chrome on the computer it is installed on: it starts by itself within 2 minutes. Still off? Open your competitor panel there and click the helper at its top right.',1],
+ key:()=>[' bad','not connected any more','In that Chrome, open the competitor panel, click the helper at its top right, then “Reconnect Chrome helper”.',1],
+ set:()=>[' bad','not connected yet','In that Chrome, open the competitor panel, click the helper at its top right, then “Connect Chrome helper”.',1],
+ away:h=>[' bad','off'+hpS(h),'Open Chrome on the computer it is installed on: it starts by itself within 2 minutes. Still off? Open the competitor panel there and click the helper at its top right.',1],
 };
 const hpS=h=>h.t?' since '+when(h.t):'';
-function hpRow(h){
+const hpGo=(h,c='btn')=>/^https:\/\/[a-z0-9.-]+\/$/i.test(h?.u)?`<a class="${c}" href="${esc(h.u)}" target="_blank" rel="noopener noreferrer">Open competitor panel ↗</a>`:'';
+// (how: with the way to the page that tells how it is installed)
+function hpRow(h,how=true){
  const x=own(HPS,h?.s==='none'?'set':h?.s)?.(h);if(!x)return'';
- const[c,t,d,l]=x;
- return `<div class="hp${c}"><div><b>Google ads helper: ${t}</b>${d?`<small>${d}</small>`:''}</div>${l&&/^https:\/\/[a-z0-9.-]+\/$/i.test(h.u)?`<a class="btn" id="hpGo" href="${esc(h.u)}" target="_blank" rel="noopener noreferrer">Open competitor panel ↗</a>`:''}</div>`;
+ const[c,t,d,l]=x,b=(l?hpGo(h):'')+(how&&c===' bad'?'<a class="btn lnk" href="#ads/helper">How to install it</a>':'');
+ return `<div class="hp${c}"><div><b>Google ads helper: ${t}</b>${d?`<small>${d}</small>`:''}</div>${b&&`<p>${b}</p>`}</div>`;
 }
 const hpBad=h=>!!h&&!['on','ready','rest'].includes(h.s);
 // (late: nothing new for so many minutes)
-const rdLate=(min,on,hp)=>`!Nothing new for ${min<120?`${min} minutes`:`${Math.round(min/60)} hours`}${on||hp?.s==='on'?'. It goes on by itself.':hp?': see the helper below.':": your competitor panel's helper is not reading at Google now. If Google makes it rest (some hours), it goes on by itself. If it is stopped, start it at the top right of that panel."}`;
-const RDK="Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",RDX='!Your competitor panel does not answer. It is tried again by itself.';
+const rdLate=(min,on,hp)=>`!Nothing new for ${min<120?`${min} minutes`:`${Math.round(min/60)} hours`}${on||hp?.s==='on'?'. It goes on by itself.':hp?': see the helper below.':": the competitor panel's helper is not reading at Google now. If Google makes it rest (some hours), it goes on by itself. If it is stopped, start it at the top right of that panel."}`;
+const RDK="The Google ads helper reads them, so the Chrome that has it must stay open. You can leave this page.",RDX='!The competitor panel does not answer. It is tried again by itself.';
 function rdBox(J,W){
- const g=J.g,once=g?.once&&!g.part?rdOnce(g):'',hp=isOwn()?hpRow(RDC.get(J.id)?.j?.hp):'';
+ const g=J.g,once=g?.once&&!g.part?rdOnce(g):'',hp=hpRow(RDC.get(J.id)?.j?.hp);
  if(!rdFor(J,W))return(g?.once?`<p class="mut msk">${once?once+' Not refreshed by itself.':'Its Google ads are being read right now: more of them come in the next minutes.'}</p>`:'')+(hp&&`<div class="rdb">${hp}</div>`);
- const c=RDC.get(J.id)||{},j=c.j,say=c.err&&(c.f>2||c.k)?own(RDE,c.err)||'Could not reach your competitor panel. Please try again in a minute.':'';
+ const c=RDC.get(J.id)||{},j=c.j,say=c.err&&(c.f>2||c.k)?own(RDE,c.err)||'Could not reach the competitor panel. Please try again in a minute.':'';
  const btn=(k,t,x='')=>`<button type="button" id="rdGo" class="btn${x}" data-rd="${k}"${['go','stop'].includes(c.w)||c.q?' aria-disabled="true"':''}>${t}</button>`;
  const hit=j?.T?.find(x=>x.r==='hit');
  const box=(t,s,b,x='',m='')=>`<div class="rdb${x}"><div class="rdh"><div>${t}${s.concat(say&&`!${say}`).filter(Boolean).map(l=>l[0]==='!'?`<small class="rdw">${l.slice(1)}</small>`:`<small>${l}</small>`).join('')}</div>${b}</div>${m}${hp}</div>`;
@@ -2427,10 +2450,10 @@ function rdBox(J,W){
  const got=!!j?.out&&!end&&!once,also=!j?.out&&!!g?.once&&!once;
  // (its ads are here; what that panel does last can come hours later)
  const rest=land?[j.old?`older ads of its company (${fmt(j.n)} so far)`:'',j.w?`the countries of ${adPl(j.w,'ad')}`:'',j.i?`what is behind ${adPl(j.i,'picture ad')}`:''].filter(Boolean).join(', and ')||'the last ads':'';
- const s=land?[`Still being read: ${rest}. ${!j.old?'Your competitor panel does this last, after its own companies, so it can take some hours':j.w||j.i?'The older ads take some minutes; the rest comes last, after the companies of your competitor panel, so it can take some hours':'This takes some minutes, or longer while other companies wait'}. It comes here by itself.`,`The temporary entry in ${j.old&&!j.w&&!j.i?'your competitor':'that'} panel goes away by itself after that.`]:tidy?['The temporary entry in your competitor panel goes away by itself in a few minutes.']:once?['Not refreshed by itself. Read it again to see what is new, or add the company in your competitor panel to follow it.']:also?['More of them come in the next minutes.']:end||got?[]:["Read once by your competitor panel's helper, which has to be on. The company does not become a competitor."];
+ const s=land?[`Still being read: ${rest}. ${!j.old?'The competitor panel does this last, after its own companies, so it can take some hours':j.w||j.i?'The older ads take some minutes; the rest comes last, after the competitor panel\'s own companies, so it can take some hours':'This takes some minutes, or longer while other companies wait'}. It comes here by itself.`,`The temporary entry in ${j.old&&!j.w&&!j.i?'the competitor':'that'} panel goes away by itself after that.`]:tidy?['The temporary entry in the competitor panel goes away by itself in a few minutes.']:once?['Not refreshed by itself. Read it again to see what is new. To follow it every day, its company has to be in the competitor panel.']:also?['More of them come in the next minutes.']:end||got?[]:["Read once by the Google ads helper, which has to be on. The company does not become a competitor."];
  const b=land||tidy||j?.out==='known'?'':btn('go',once||got?'Read again':end&&j.out!=='stop'?'Try again':'Get its Google ads',once||end||got?'':' pri');
  if(hit&&once)s.unshift(`Its company was found among ${j.T.length} that can be behind this app. (${rdFrom(hit)})`);
- return box(once||end||(got?'<b>Its Google ads were read.</b>':also?'<b>Its Google ads are being read now,</b> with those of another app of its company.':`<b>No Google ads here yet:</b> ${rdQ(rdNames(J)[0]||'its company')} is not in your competitor panel.`),once&&end?[...s,`!${end}`]:s,b,'',end?rdTried(j):'');
+ return box(once||end||(got?'<b>Its Google ads were read.</b>':also?'<b>Its Google ads are being read now,</b> with those of another app of its company.':`<b>No Google ads here yet:</b> ${rdQ(rdNames(J)[0]||'its company')} is not in the competitor panel.`),once&&end?[...s,`!${end}`]:s,b,'',end?rdTried(j):'');
 }
 // Asked for, or a click (k: go, stop)
 async function rdAsk(id,k='get'){
@@ -2490,12 +2513,12 @@ ${adBehind(W)}
 ${adSec(S,J,now)}
 ${adMat(J)}
 ${E.length||lines?`<section class="sec" aria-labelledby="h-mse"><h3 id="h-mse">On Google Play</h3>${E.length?`<ul class="mse">${E.map(e=>`<li><a href="https://play.google.com/store/apps/eventdetails/${esc(e.id)}" target="_blank" rel="noopener noreferrer">${LRE.path.test(e.ic||'')?`<img src="${IMG}${esc(e.ic)}=w296-h166-n-rw" alt="" width="148" height="83" ${LIA}>`:'<i></i>'}<span><b>${esc(e.t)}</b><small>${esc(e.w)} ↗</small></span></a></li>`).join('')}</ul>`:''}${lines?`<ul class="msn">${lines}</ul>`:''}</section>`:''}
-<p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the companies in the competitor panel, and of those that were read once for the admin. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
+<p class="note">Read only when somebody opens this page, for this app alone; then kept and refreshed once a day (until nobody has opened it for 60 days). Google's ads: what its ad library shows of the companies in the competitor panel, and of those that were read once here. Snapchat: ads shown in the EU in the last 12 months. Ads inside other apps and games (AppLovin, Unity, Mintegral) have no public library, so nobody can list them.</p>
 </article>`;
  main.querySelectorAll('.mam>video').forEach(v=>adEye.observe(v));
  // (for an app of the competitor panel's own list: only the state of its helper)
  const q=RDC.get(id);
- if(isOwn()&&!q?.w&&!(q&&(rdOn(q.j)||Date.now()-q.t<6e4)))rdAsk(id);
+ if(!q?.w&&!(q&&(rdOn(q.j)||Date.now()-q.t<6e4)))rdAsk(id);
 }
 // The answer that the open page shows (of an app, or of a company of "Ads"), and the page once more
 const adJ=()=>RT.t==='ads'?gxJ():ADC.get(RT.app)?.j,adRe=()=>RT.t==='ads'?gxDraw():adPage();
@@ -2612,7 +2635,7 @@ function adBind(){
  });
  addEventListener('popstate',()=>{if(d.open)d.close()});
 }
-// ---- Ads (#ads, the owner alone): the Google ads of many apps and companies at once, worldwide. What is typed here, or picked in the lists ("Select apps"), goes into a line. The
+// ---- Ads (#ads): the Google ads of many apps and companies at once, worldwide. What is typed here, or picked in the lists ("Select apps"), goes into a line. The
 // competitor panel's helper reads one company after the other, each one once for all its apps (cloudflare/many.mjs: its answers are described there). #ads/<company> = one of
 // them: its apps that have ads, and its ad material.
 // GXL: the list. { j: the last answer (co and a: of the last one that had them), w: what is on its way ('get' or the click) and x: what it sends, q: [clicked meanwhile], err and f:
@@ -2620,10 +2643,10 @@ function adBind(){
 // GXC: company -> { j: its answer, w, err, G: Map app -> { g } or { err }, null = on its way, app: the app whose ads are shown, by: the order of its apps, all: every app is shown }
 const GXL={j:null,w:'',x:null,q:[],err:'',f:0,bad:'',m:0,t:0,txt:'',say:null},GXC=new Map();
 let GXT=0,GXS=['n','a'].includes(ls.get('gx-sort'))?ls.get('gx-sort'):'at',GXN=24,GXK='';
-const GXE={owner:'Only the admin of this panel has this page.',none:'This is not here any more.',soon:'Its last reading is still being finished. Please try again a little later.',many:RDE.many,google:ADE.google,busy:ADE.busy,net:RDE.net,login:RDE.login};
+const GXE={owner:'Only the admin of this panel can remove it.',none:'This is not here any more.',soon:'Its last reading is still being finished. Please try again a little later.',many:RDE.many,google:ADE.google,busy:ADE.busy,net:RDE.net,login:RDE.login};
 const gxErr=e=>own(GXE,e)||'The program did not answer. Please try again in a minute.';
 // What did not work of the lines that were typed (they stay in the box)
-const GXW={none:'is not on Google Play',what:'is no app link, app ID or company name',many:'did not fit any more: 50 at a time, and 100 companies a day'};
+const GXW={none:'is not on Google Play',what:'is no app link, app ID or company name',many:'did not fit any more: 50 at a time, and 100 companies a day, for everybody together'};
 const gxN=n=>`${fmt(n)} ${n===1?'company':'companies'}`;
 const gxMin=s=>s<5400?`about ${Math.max(1,Math.ceil(s/60))} min`:`about ${Math.round(s/3600)} hours`;
 // when(), with words for the last two days
@@ -2690,8 +2713,8 @@ async function gxAsk(x){
 function gxNext(){
  clearTimeout(GXT);
  const{j,err,f,m}=GXL;
- if(RT.t!=='ads'||!isOwn()||['login','owner'].includes(err))return;
- GXT=setTimeout(()=>document.hidden?gxNext():gxAsk(),err?Math.min(6e4,5e3*2**f):j?.line.length||m>0&&m<4?5e3:6e4);
+ if(RT.t!=='ads'||err==='login')return;
+ GXT=setTimeout(()=>document.hidden?gxNext():gxAsk(),err?Math.min(6e4,5e3*2**f):j?.line.length||m>0&&m<4?5e3:RT.s==='helper'?1e4:6e4);
 }
 const gxAgain=()=>{if(RT.t==='ads')gxDraw();selBar()};
 // A company, or (app) the ads of one of its apps
@@ -2724,20 +2747,19 @@ function gxOpen(keep,m){
  if(m)hRest(m);
  if(!keep&&!GXL.w)GXL.say=null;
  gxDraw();
- if(!isOwn())return;
  if(Date.now()-GXL.t>5e3)gxAsk();else gxNext();
  xNums().then(nw=>{if(nw&&tok===loadTok)gxDraw()});
 }
 function gxDraw(){
- const main=$('main'),id=RT.s,own1=isOwn();
+ const main=$('main'),id=RT.s;
  notice();selBar();
  $('ob').innerHTML=$('kpi').innerHTML='';$('kpi').hidden=$('bar').hidden=$('ctabs').hidden=true;
  $('sub').textContent="Google's ads, worldwide";
  modeLinks();
  let b=main.firstElementChild;const f=document.activeElement,had=main.contains(f)&&f;
  if(!b?.matches('.gx')||GXK!==id){main.innerHTML='<div class="gx"></div>';b=main.firstElementChild;GXK=id}
- document.title=`${id&&GXL.j?.co.find(x=>x.id===id)?.n||GXC.get(id)?.j?.v?.n||'Google ads'} · PlayStoreSPY`;
- gxPut(b,!own1?`<p class="empty">${GXE.owner}</p>`:id?gxCo(id):gxList());
+ document.title=`${id==='helper'?'Install the Google ads helper':id&&GXL.j?.co.find(x=>x.id===id)?.n||GXC.get(id)?.j?.v?.n||'Google ads'} · PlayStoreSPY`;
+ gxPut(b,id==='helper'?hiPage():id?gxCo(id):gxList());
  const t=$('gxt');if(t&&t.value!==GXL.txt)t.value=GXL.txt;
  // (what had the focus is gone: a company that was opened or taken out)
  if(had&&!had.isConnected)$('gxn')?.focus({preventScroll:true});
@@ -2752,24 +2774,24 @@ const gxRows=()=>Math.min(12,Math.max(3,GXL.txt.split('\n').length));
 function gxList(){
  const c=GXL,j=c.j,h=j?.hp,L=j?.line||[],N=j?.no||[],n=L.length,u=L.filter(x=>x.st==='try').length,m=n-u,add=[c.x,...c.q].find(x=>x&&typeof x.add==='string'),k=x=>c.say?.filter(y=>y[1]===x).length||0;
  const wait=L.find(x=>x.st==='wait'),bad=c.say?.filter(y=>own(GXW,y[1]))||[],R=[...j?.co||[]].sort((x,y)=>GXS==='n'?y.ads-x.ads:GXS==='a'?y.apps-x.apps||y.ads-x.ads:y.at-x.at);
- const say=[[k('new'),x=>`<b>${gxN(x)}</b> added to the line`],[k('line'),x=>`<b>${x}</b> in line already, with ${x>1?'their companies':'its company'}`],[k('here'),x=>`<b>${x}</b> read in the last 24 hours: ${x>1?'they are':'it is'} below under “Ready”`],[k('panel'),x=>`<b>${x}</b> from your competitor panel, without waiting`]].filter(x=>x[0]).map(([x,f])=>f(x)).join(' · ');
+ const say=[[k('new'),x=>`<b>${gxN(x)}</b> added to the line`],[k('line'),x=>`<b>${x}</b> in line already, with ${x>1?'their companies':'its company'}`],[k('here'),x=>`<b>${x}</b> read in the last 24 hours: ${x>1?'they are':'it is'} below under “Ready”`],[k('panel'),x=>`<b>${x}</b> from the competitor panel, without waiting`]].filter(x=>x[0]).map(([x,f])=>f(x)).join(' · ');
  const all=(h&&!hpBad(h)&&j.all!=null?!m?'':`${m>1?`The ads of ${u?m:`all ${m}`}`:u?'The ads of the first one':'Its ads'} are here in <b>${gxMin(j.all).replace('min','minutes').replace(/\b1 minutes/,'1 minute')}</b>, their countries a little later. You can close this page, it goes on by itself.`
-  :!h?'Your competitor panel does not answer right now. It is asked again by itself.':h.s==='rest'?'They go on by themselves when Google\'s rest is over. You can close this page.':h.s==='ready'?'The helper opens Google by itself in a moment. You can close this page, it goes on by itself.':'They go on by themselves when the helper is back: nothing is lost.')+(u?m?` Where Google has no advertiser with the developer's name, other companies that can be behind the app are looked into, after the others of the line: that takes longer, and can end without one.`:` Google has no advertiser with the developer's name, so other companies that can be behind the app are looked into, one after the other. That can end without one. You can close this page, it goes on by itself.`:'');
- return `<div class="gxh"><h2 id="gxn" tabindex="-1">Google ads of many apps</h2>${gxHp(h)}</div>
-${h&&!['on','ready'].includes(h.s)?`<div class="rdb">${hpRow(h)}</div>`:''}<form class="gxi" id="gxf"><label class="sr" for="gxt">App links, app IDs or company names, one on each line</label><textarea id="gxt" rows="${gxRows()}" placeholder="https://play.google.com/…&#10;com.example.app&#10;Example Games Limited" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20000"></textarea><button class="btn pri" id="gxgo"${add?' aria-disabled="true"':''}>${add?'Adding…':'Get their ads'}</button><p>App links, app IDs or company names, one on each line (50 at most). A company is read once, for all its apps, worldwide.</p></form>
+  :!h?'The competitor panel does not answer right now. It is asked again by itself.':h.s==='rest'?'They go on by themselves when Google\'s rest is over. You can close this page.':h.s==='ready'?'The helper opens Google by itself in a moment. You can close this page, it goes on by itself.':'They go on by themselves when the helper is back: nothing is lost.')+(u?m?` Where Google has no advertiser with the developer's name, other companies that can be behind the app are looked into, after the others of the line: that takes longer, and can end without one.`:` Google has no advertiser with the developer's name, so other companies that can be behind the app are looked into, one after the other. That can end without one. You can close this page, it goes on by itself.`:'');
+ return `<div class="gxh"><h2 id="gxn" tabindex="-1">Google ads of many apps</h2><div class="gxu">${gxHp(h)}<a class="btn lnk" href="#ads/helper">How to install the helper</a></div></div>
+${h&&!['on','ready'].includes(h.s)?`<div class="rdb">${hpRow(h,false)}</div>`:''}<form class="gxi" id="gxf"><label class="sr" for="gxt">App links, app IDs or company names, one on each line</label><textarea id="gxt" rows="${gxRows()}" placeholder="https://play.google.com/…&#10;com.example.app&#10;Example Games Limited" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20000"></textarea><button class="btn pri" id="gxgo"${add?' aria-disabled="true"':''}>${add?'Adding…':'Get their ads'}</button><p>App links, app IDs or company names, one on each line (50 at most). A company is read once, for all its apps, worldwide.</p></form>
 <div class="gxy" role="status">${add?`<p>Looking up ${plural(add.add.split('\n').length,'line')}…</p>`:(c.bad?`<p class="rdw">${gxErr(c.bad)}</p>`:'')+(say?`<p>${say}.</p>`:'')+bad.map(([q,w])=>`<p class="rdw"><b>${esc(q)}</b> ${GXW[w]}.</p>`).join('')}</div>
 ${!j?c.err?`<div class="empty"><p>${gxErr(c.err)}</p>${c.err==='login'?'':'<p><button type="button" class="btn" data-gx="get">Try again</button></p>'}</div>`:'<p class="empty" role="status">Loading…</p>':`${c.f>2?`<p class="info"><span>${gxErr(c.err)} This is what was here before.</span></p>`:''}${n?`<section class="sec" aria-labelledby="gxh1"><div class="shd"><h3 id="gxh1">In line <span class="mut">${gxN(n)}</span></h3></div><ul class="gxl">${L.map(x=>gxRow(x,h,x===wait)).join('')}</ul><p class="gxf">${all}</p></section>`:''}
 ${R.length?`<section class="sec" aria-labelledby="gxh2"><div class="shd"><h3 id="gxh2">Ready <span class="mut">${gxN(R.length)}</span></h3>${R.length>1?`<div class="sg" role="group" aria-label="Order">${[['at','Newest'],['n','Most ads'],['a','Most apps']].map(([v,t])=>`<button type="button" data-gxs="${v}" aria-pressed="${GXS===v}">${t}</button>`).join('')}</div>`:''}</div><ul class="gxc">${R.slice(0,GXN).map(x=>gxCard(x,j.a)).join('')}</ul>${R.length>GXN?`<button type="button" class="btn more" data-gxm>Show more (${R.length-GXN} left)</button>`:''}</section>`:n||N.length?'':`<div class="empty"><p>No company here yet. Paste the links of the apps above, or open a list in Topics, Market or Search and press “Select apps”.</p></div>`}
 ${N.length?`<section class="sec" aria-labelledby="gxh3"><div class="shd"><h3 id="gxh3">Without ads <span class="mut">${N.length}</span></h3></div><ul class="gxw">${N.map(gxNone).join('')}</ul></section>`:''}`}
-<p class="note">Google's ads: what its ad library (Ads Transparency Center) shows of a company, worldwide. Your competitor panel's helper reads them in Chrome, so keep Chrome open; the company does not become a competitor. Of a company that is in your competitor panel already, the ads are taken from there. Of a large company its newest 200 ads are read first, up to 1,000 when no other company waits. Countries are looked up for the 15 newest ads of an app that was asked for. Nothing here is refreshed by itself: open a company and press “Read again”.</p>`;
+<p class="note">Google's ads: what its ad library (Ads Transparency Center) shows of a company, worldwide. The Google ads helper reads them, so the Chrome that has it must stay open (<a href="#ads/helper">how to install it</a>); the company does not become a competitor. Of a company that is in the competitor panel already, the ads are taken from there. Of a large company its newest 200 ads are read first, up to 1,000 when no other company waits. Countries are looked up for the 15 newest ads of an app that was asked for. Nothing here is refreshed by itself: open a company and press “Read again”.</p>`;
 }
 // One company in the line: its app or name, how far it is, how long it still takes
 function gxRow(x,h,next){
  const{st,a,o,u}=x,A=x.app,pc=(y,z)=>z?Math.min(100,Math.max(4,Math.round(y/z*100))):4,[ti,tn]=x.try||[0,0],late=['find','list','open','try'].includes(st)&&x.quiet>3e5&&h&&!hpBad(h)&&h.s!=='rest'?Math.round(x.quiet/6e4):0,nm=(st==='try'?'':x.n)||x.t;
  const P=st==='copy'?[100,100,60]:st==='try'?[pc(ti-1,tn),0,0]:st==='find'?[40,0,0]:st==='list'?[100,pc(a,200),0]:st==='open'?[100,100,pc(o-u,o)]:[0,0,0];
- const t=st==='copy'?'Taking its ads from your competitor panel':st==='try'?tn?`Looking for its company: <b>${ti} of ${tn}</b>, ${rdQ(x.n)}`:'Looking for companies that can be behind it':st==='find'?`Searching Google for ${rdQ(nm)}`:st==='list'?`Reading the list of its ads${a?`: ${fmt(a)} so far`:''}`:st==='open'?`Opening its ads${o?`: <b>${fmt(o-u)} of ${fmt(o)}</b>`:''}`:next?'Next':'Waiting';
+ const t=st==='copy'?'Taking its ads from the competitor panel':st==='try'?tn?`Looking for its company: <b>${ti} of ${tn}</b>, ${rdQ(x.n)}`:'Looking for companies that can be behind it':st==='find'?`Searching Google for ${rdQ(nm)}`:st==='list'?`Reading the list of its ads${a?`: ${fmt(a)} so far`:''}`:st==='open'?`Opening its ads${o?`: <b>${fmt(o-u)} of ${fmt(o)}</b>`:''}`:next?'Next':'Waiting';
  const of=st==='try'?"Google has no advertiser with its developer's name":A.length?A.map(y=>esc(adName(y[1])||y[0])).join(', ')+(x.na>A.length?` + ${x.na-A.length}`:'')+' and its other apps':'All its apps';
- return `<li data-k="${esc(x.id)}"${st==='wait'?' class="w0"':''}>${gxIc(A[0]?.[1]||nm,A[0]?.[2],44)}<div class="nm"><b>${st!=='try'&&DCO(x.c)?fgI(x.c)+' ':''}${esc(nm)}</b><small>${of}</small></div><div class="pg"><div class="gxp" aria-hidden="true">${P.map(v=>`<i${v===100?' class="ok"':''} style="--p:${v}%"></i>`).join('')}</div><small>${t}</small>${x.er?'<small class="rdw">Your competitor panel does not answer. It is asked again by itself.</small>':late?`<small class="rdw">Nothing new for ${late<120?plural(late,'minute'):Math.round(late/60)+' hours'}. It goes on by itself.</small>`:''}</div><div class="r">${x.sec!=null?`<b>${gxMin(x.sec)}</b>`:''}${a?`<small>${adPl(a,'ad')}${x.k?` · ${plural(x.k,'app')}`:''}</small>`:''}</div><div class="gxz">${st==='copy'?'':gxDo('stop',x.id,st==='wait'?'Remove':'Stop',st==='wait'?' lnk':'')}</div></li>`;
+ return `<li data-k="${esc(x.id)}"${st==='wait'?' class="w0"':''}>${gxIc(A[0]?.[1]||nm,A[0]?.[2],44)}<div class="nm"><b>${st!=='try'&&DCO(x.c)?fgI(x.c)+' ':''}${esc(nm)}</b><small>${of}</small></div><div class="pg"><div class="gxp" aria-hidden="true">${P.map(v=>`<i${v===100?' class="ok"':''} style="--p:${v}%"></i>`).join('')}</div><small>${t}</small>${x.er?'<small class="rdw">The competitor panel does not answer. It is asked again by itself.</small>':late?`<small class="rdw">Nothing new for ${late<120?plural(late,'minute'):Math.round(late/60)+' hours'}. It goes on by itself.</small>`:''}</div><div class="r">${x.sec!=null?`<b>${gxMin(x.sec)}</b>`:''}${a?`<small>${adPl(a,'ad')}${x.k?` · ${plural(x.k,'app')}`:''}</small>`:''}</div><div class="gxz">${st==='copy'?'':gxDo('stop',x.id,st==='wait'?'Remove':'Stop',st==='wait'?' lnk':'')}</div></li>`;
 }
 // (when it ran: of one that was read once, two days ago or longer, nobody knows whether it still does)
 const gxRun=(r,once)=>!r?['','Not running']:once&&Date.now()-once>2*DAY?['','Ran on '+adD(once/1e3).replace(/ \d+$/,'')]:['on','Running'];
@@ -2777,13 +2799,13 @@ const gxCc=v=>v.cc||!v.cw?fmt(v.cc||0):'–';
 function gxCard(x,T){
  const[p,t]=gxRun(x.r,x.once),I=x.top||[],n=(x.apps||0)-I.length;
  return `<li data-k="${esc(x.id)}"><div class="tp"><h4>${DCO(x.c)?fgI(x.c):''}<a href="#ads/${esc(x.id)}" title="${esc(x.n)}">${esc(x.n)}</a><span class="msp ${p}">${t}</span></h4><p class="gxa">${I.map(([id])=>{const y=own(T,id)||[id,''];return `<span title="${esc(y[0]||id)}">${gxIc(y[0]||id,y[1],34)}</span>`}).join('')}${n>0?`<em>+${fmt(n)} more</em>`:''}</p><dl class="gxn"><div><dt>${x.ads===1?'ad':'ads'}</dt><dd>${fmt(x.ads)}</dd></div><div><dt>${x.apps===1?'app':'apps'} with ads</dt><dd>${fmt(x.apps)}</dd></div><div><dt>${x.cw?'countries so far':'countries'}</dt><dd>${gxCc(x)}</dd></div></dl></div>
-<div class="gxm" aria-hidden="true">${(x.st||[]).map(s=>adMedia(s[0]==='y'?{k:'v',y:s.slice(1)}:{k:'i',i:s.slice(1)})).join('')}</div><p class="bt"><span>${x.k?'From your competitor panel':'Read'} ${gxWhen(x.at)}</span><b aria-hidden="true">All its ads ›</b></p></li>`;
+<div class="gxm" aria-hidden="true">${(x.st||[]).map(s=>adMedia(s[0]==='y'?{k:'v',y:s.slice(1)}:{k:'i',i:s.slice(1)})).join('')}</div><p class="bt"><span>${x.k?'From the competitor panel':'Read'} ${gxWhen(x.at)}</span><b aria-hidden="true">All its ads ›</b></p></li>`;
 }
 // One that ended without ads: why, and what to do
 function gxNone(x){
  const A=x.app[0],nm=A?.[1]||x.t||x.names[0]||x.id,W=x.names[0]||nm;
  const t=x.out==='zero'?`${rdQ(W)} is an advertiser at Google, but has no ads there.`:x.out==='pick'?`Google has no advertiser named exactly ${rdQ(W)}. Is it one of these?`:own(RDO,x.out)?.({...x,adv:[],hp:1})||'It ended without ads.';
- return `<li data-k="${esc(x.id)}">${gxIc(nm,A?.[2],40)}<div><b>${esc(nm)}</b>${x.na>1?` <small>+ ${plural(x.na-1,'app')}</small>`:''}<p>${t}</p>${x.ch?.length?`<p class="gxu">${x.ch.map(y=>gxDo('pick',x.id,`${DCO(y.c)?fgI(y.c)+' ':''}${esc(y.n)}${y.m?` <small>about ${adPl(y.m,'ad')}</small>`:''}`,'',` data-a="${esc(y.id)}"`)).join('')}</p>`:''}${x.out==='none'?rdTried(x):''}</div><div class="gxu">${x.out==='known'?'':gxDo('again',x.id,'Try again')}${gxDo('drop',x.id,'Remove',' lnk')}</div></li>`;
+ return `<li data-k="${esc(x.id)}">${gxIc(nm,A?.[2],40)}<div><b>${esc(nm)}</b>${x.na>1?` <small>+ ${plural(x.na-1,'app')}</small>`:''}<p>${t}</p>${x.ch?.length?`<p class="gxu">${x.ch.map(y=>gxDo('pick',x.id,`${DCO(y.c)?fgI(y.c)+' ':''}${esc(y.n)}${y.m?` <small>about ${adPl(y.m,'ad')}</small>`:''}`,'',` data-a="${esc(y.id)}"`)).join('')}</p>`:''}${x.out==='none'?rdTried(x):''}</div><div class="gxu">${x.out==='known'?'':gxDo('again',x.id,'Try again')}${isOwn()?gxDo('drop',x.id,'Remove',' lnk'):''}</div></li>`;
 }
 // ---- One company
 function gxCo(id){
@@ -2804,11 +2826,11 @@ function gxCo(id){
  if(ax&&ax.n>on)S.n=ax.n-on;
  const L=c.all?N:N.slice(0,few);if(S&&!L.includes(S))L.push(S);
  const app=y=>`<li data-k="${esc(y.a.id)}"><button type="button" data-gxa="${esc(y.a.id)}" aria-pressed="${y===S}">${gxIc(y.a.t,y.a.ic,42)}<span><b>${esc(y.a.t)}</b><small><b>${fmt(y.n)}</b> ${y.n===1?'ad':'ads'}${y.a.gone?' · removed from Google Play':y.a.day!=null?` · ${mDayV(y.a)}/day`:''}</small><i style="--p:${Math.max(3,Math.round(y.n/mx*100))}%"></i></span></button></li>`;
- const from=v.k?`From your competitor panel, where its ads are read every day. Copied here ${gxWhen(at)}.`:`Read ${gxWhen(v.once||at)}: ${v.cut?`its newest ${adPl(v.ads,'ad')}, it has more`:v.ads===1?'its only ad':`all its ${adPl(v.ads,'ad')}`}${v.su?`; ${fmt(v.su)} of them could not be opened`:''}${v.sp?`; ${adPl(v.sp,'picture ad')} ${v.sp===1?'does':'do'} not tell which app`:''}.${v.cw?` The countries of ${adPl(v.cw,'more ad')} come by themselves.`:''}`;
+ const from=v.k?`From the competitor panel, where its ads are read every day. Copied here ${gxWhen(at)}.`:`Read ${gxWhen(v.once||at)}: ${v.cut?`its newest ${adPl(v.ads,'ad')}, it has more`:v.ads===1?'its only ad':`all its ${adPl(v.ads,'ad')}`}${v.su?`; ${fmt(v.su)} of them could not be opened`:''}${v.sp?`; ${adPl(v.sp,'picture ad')} ${v.sp===1?'does':'do'} not tell which app`:''}.${v.cw?` The countries of ${adPl(v.cw,'more ad')} come by themselves.`:''}`;
  const J=gxJ();ADO=adNow(J?.g||g);
  const P=J&&adPlan(J),now=v.once?v.once/1e3:at/1e3;
  return `${bk}
-<section class="sec" aria-labelledby="gxn"><div class="gxh"><h2>${DCO(v.c)?fgI(v.c):''}<span id="gxn" tabindex="-1">${esc(v.n)}</span><span class="msp ${p}">${pt}</span></h2><div class="gxu">${row?`<a class="btn" href="#ads">In line${row.sec!=null?`: ${gxMin(row.sec)}`:''}</a>`:gxDo('again',id,busy?'Adding…':v.k?'Copy again':'Read again')}${adv[0]?.id[0]==='A'?adOut(adLib(adv[0].id),'Open at Google','btn'):''}${gxDo('drop',id,GXL.arm===id?'Really remove?':'Remove',GXL.arm===id?' rm':' lnk')}</div></div>
+<section class="sec" aria-labelledby="gxn"><div class="gxh"><h2>${DCO(v.c)?fgI(v.c):''}<span id="gxn" tabindex="-1">${esc(v.n)}</span><span class="msp ${p}">${pt}</span></h2><div class="gxu">${row?`<a class="btn" href="#ads">In line${row.sec!=null?`: ${gxMin(row.sec)}`:''}</a>`:gxDo('again',id,busy?'Adding…':v.k?'Copy again':'Read again')}${adv[0]?.id[0]==='A'?adOut(adLib(adv[0].id),'Open at Google','btn'):''}${isOwn()?gxDo('drop',id,GXL.arm===id?'Really remove?':'Remove',GXL.arm===id?' rm':' lnk'):''}</div></div>
 ${GXL.bad?`<p class="rdw">${gxErr(GXL.bad)}</p>`:''}<p class="mut">${from}</p>${adv.length>1?`<p class="mut">Its ${adv.length} advertisers at Google: ${adv.slice(0,12).map(y=>`${adOut(adLib(y.id),esc(y.n||y.id))} ${fmt(y.k||0)}`).join(' · ')}${adv.length>12?` + ${adv.length-12}`:''}</p>`:''}
 <dl class="gxk">${[[fmt(v.ads),v.ads===1?'ad':'ads'],[fmt(v.r),`running ${adNow(g)}`],[fmt(v.apps),(v.apps===1?'app':'apps')+' with ads'],[gxCc(v),v.cw?'countries so far':'countries'],[v.f?adD(v.f):'—','first ad']].map(([b,t])=>`<div><dt>${t}</dt><dd>${b}</dd></div>`).join('')}</dl></section>
 ${N.length?`<section class="sec" aria-labelledby="gxh4"><div class="shd"><h3 id="gxh4">Its apps <span class="mut">${fmt(v.apps)} with ads</span></h3>${N.length>1?`<div class="sg" role="group" aria-label="Order">${[['n','Most ads'],['d','Installs a day']].map(([k,t])=>`<button type="button" data-gxo="${k}" aria-pressed="${c.by===k}">${t}</button>`).join('')}</div>`:''}</div><ul class="gxq">${L.map(app).join('')}</ul>${N.length>L.length?`<button type="button" class="btn msv" data-gxall>All ${fmt(N.length)} apps</button>`:''}
@@ -2816,7 +2838,52 @@ ${N.length?`<section class="sec" aria-labelledby="gxh4"><div class="shd"><h3 id=
 ${J?adMat(J)+adSec(P,J,now):`<section class="sec"><p class="mut" role="status">${G?.err?`${gxErr(G.err)} <button type="button" class="btn lnk" data-gxr>Try again</button>`:'Loading its ads…'}</p></section>`}
 <p class="note">Google's ads: what its ad library (Ads Transparency Center) shows of this company, worldwide. ${v.k?'':'Read once: not refreshed by itself. '}Installs a day: worldwide, as everywhere in this panel.</p>`;
 }
-// ---- "Select apps" (the owner): apps are picked in any list (Topics, Market, Search), and the Google ads of all of them are got at once. While picking, a click on an app
+// ---- The page "Install the Google ads helper" (#ads/helper): step by step, with the extension itself. GXH = { j: what it is (cloudflare/search.mjs, helper.json: v its version, t
+// its name in Chrome, d its folder, n bytes; null = not known), w: 1 = asked for, at = when, err, z: its download: 'w' = on its way, 'ok', or why there is none, c: 1 = the address was copied }
+const GXH={j:null,w:0,at:0,err:'',z:'',c:0};
+async function hiLoad(){
+ const c=GXH;
+ c.w=1;c.at=Date.now();
+ let j=null,err='net';
+ try{const r=await ask('search/helper.json',{cache:'no-store'});j=await r.json().catch(()=>null);if(!r.ok||!isO(j)){err=String(r.status===401?'login':j?.error||'off');j=null}}catch{}
+ Object.assign(c,{j,w:0,err:j?'':err});gxAgain();
+}
+const hiZip=()=>(String(GXH.j?.d||'').replace(/[^\w-]/g,'')||'helper');
+async function hiGet(){
+ const c=GXH;if(c.z==='w')return;
+ c.z='w';gxAgain();
+ let z='net';
+ try{
+  const r=await ask('search/helper.zip',{cache:'no-store'});
+  if(r.ok){
+   const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');
+   a.href=u;a.download=hiZip()+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);z='ok';
+  }else z=r.status===401?'login':String((await r.json().catch(()=>null))?.error||'off');
+ }catch{}
+ c.z=z;gxAgain();
+}
+const HIE={none:'The file is not here yet. Please ask the admin of this panel.',net:RDE.net,login:RDE.login};
+const hiErr=e=>own(HIE,e)||'The program did not answer. Please try again in a minute.';
+function hiPage(){
+ // (asked for again by itself after an error; the helper's state as it is now)
+ if(!GXH.j&&!GXH.w&&Date.now()-GXH.at>3e4)hiLoad();
+ if(!GXL.w&&Date.now()-GXL.t>5e3)gxAsk();
+ const c=GXH,j=c.j,h=GXL.j?.hp,d=esc(hiZip()),t=esc(j?.t||'the helper'),was=HS[HI-1],back=was&&(was.t!=='ads'||was.s),Q=x=>`<b>“${x}”</b>`,go=hpGo(h);
+ const bad=c.z&&!['w','ok'].includes(c.z)?c.z:c.err,li=(b,p,x='')=>`<li><h3>${b}</h3><p>${p}</p>${x}</li>`;
+ return `<a class="bk" href="#ads"${was?' data-hb="1"':''}>← ${back?'Back':'Ads'}</a>
+<div class="hiw"><section class="sec hi" aria-labelledby="gxn"><h2 id="gxn" tabindex="-1">Install the Google ads helper</h2>
+<p>The helper is an extension for Chrome, on a Mac or a Windows computer. It opens Google's Ads Transparency Center in a tab of its own and reads the ads there for this panel. One computer with it is enough for everybody. When more have it, one reads, and another takes over when that one is off.</p>
+<div class="rdb" role="status">${['on','ready'].includes(h?.s)?`<div class="hp"><div><b>Google ads helper: ${h.s}</b><small>A computer has it already, so ads can be read now. These steps are for one more computer.</small></div></div>`:h?hpRow(h,false):GXL.j||GXL.err?'The competitor panel does not answer right now, so it is not known whether a helper is on.':'Asking whether a helper is on…'}</div>
+<ol>${li('Download it',`<button type="button" class="btn pri" data-gx="zip"${c.z==='w'?' aria-disabled="true"':''}>${c.z==='w'?'Downloading…':'Download the helper'}</button><span role="status">${bad?`<span class="rdw">${hiErr(bad)}</span>`:c.z==='ok'?`${Q(d+'.zip')} is in your Downloads folder.`:j?`Version ${esc(j.v)}, ${Math.max(1,Math.round(j.n/1e3))} KB`:''}</span>`)
++li('Unpack the file',`Mac: double-click ${Q(d+'.zip')}. Windows: right-click it, then ${Q('Extract All')}. You get the folder ${Q(d)}. Put it where it can stay, for example in Documents: Chrome needs it there at every start, so do not move or delete it later.`)
++li("Open Chrome's page for extensions",`Type <code>chrome://extensions</code> in the address bar and press Enter. <button type="button" class="btn lnk" data-gx="adr">${c.c?'Copied: paste it in the address bar':'Copy this address'}</button><br>Is ${Q(t)} in the list already? Click ${Q('Remove')} on its card first.`)
++li('Turn on “Developer mode”','It is at the top right. Leave it on: without it Chrome stops the helper.')
++li('Click “Load unpacked”',`It is at the top left. Choose the folder ${Q(d)}, then ${Q('Select')} (Windows: ${Q('Select Folder')}).`,`<div class="hic" aria-hidden="true"><div class="a"><i></i><i></i><i></i><span>chrome://extensions</span><em>3</em></div><div class="b"><b>Extensions</b><span><em>4</em>Developer mode<u></u></span></div><div class="c"><span>Load unpacked</span><em>5</em><s>Pack extension</s><s>Update</s></div></div>`)
++li('Connect it to the competitor panel',`In the same Chrome, open the competitor panel and log in. Click the helper at its top right, then ${Q('Connect Chrome helper')} or ${Q('Reconnect Chrome helper')}. No login for the competitor panel? Ask the admin: without this step the helper cannot start.`,go&&`<p>${go}</p>`)
++li('Check it',`Click the puzzle piece at the top right of Chrome, then ${Q(t)}. ${Q('Helper running')} or ${Q('Nothing to read')}: all is well. ${Q('Not connected')} or ${Q('Key refused')}: do step 6 again. The line at the top of this page then says ${Q('on')} or ${Q('ready')} within about 2 minutes.`)}</ol></section>
+<section class="sec hi" aria-labelledby="gxh5"><h3 id="gxh5">Good to know</h3><ul><li>Keep Chrome open. The tab with Google's Ads Transparency Center belongs to the helper: leave it open.</li><li>The computer stays awake while ads are read, as long as its lid is open. After sleep the helper goes on by itself.</li><li>It works on two websites only: Google's Ads Transparency Center and the competitor panel.</li><li>For a newer version, remove the old one in step 3 and do the steps again.</li></ul></section></div>`;
+}
+// ---- "Select apps": apps are picked in any list (Topics, Market, Search), and the Google ads of all of them are got at once. While picking, a click on an app
 // picks it instead of opening it. GXP: the picked ones, app -> its developer (null = not picking)
 let GXP=null;
 const GXSEL=`<button type="button" class="btn gxsel" data-gxsel aria-pressed="false" title="Pick several apps and get the Google ads of all of them at once"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3.2"/><path d="M5.200 8.200l2 2 3.700-4.200"/></svg>Select apps</button>`;
@@ -2878,6 +2945,8 @@ function gxBind(){
   if(!d.gx||!on(b))return;
   const{gx:k,id}=d;
   if(k==='get')gxAsk();
+  else if(k==='zip')hiGet();
+  else if(k==='adr')copyTxt('chrome://extensions').then(ok=>{GXH.c=+ok;gxAgain()});
   else if(k==='co'){GXC.delete(id);gxDraw()}
   else if(k==='pick')gxAsk({pick:[id,d.a]});
   // (a company with its ads: only with a second click)
@@ -4776,7 +4845,7 @@ function draw(){
  setTimeout(usee);
  if(RT.t==='market')return mDraw();
  if(RT.t==='search')return xDraw();
- if(RT.t==='ads')return gxDraw();
+ if(RT.t==='ads'){gxDraw();return gxNext()}
  // D still holds the previous topic while the chosen one loads
  if(!D||(D.topic&&D.topic.id!==RT.t))return;
  const v=view(),s=sub(),r=D.rules,c=cty(),q=$('q').value.trim().toLowerCase(),T=D.topic||{},l0=esc(lc(T.label||'')),L0=esc((T.label||'').replace(/^./u,x=>x.toUpperCase()));
