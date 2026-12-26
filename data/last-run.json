@@ -156,32 +156,150 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1798314816489,
-    "mode": "daily",
+    "at": 1798318239694,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25372
+        "rows": 25317
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13143
+        "rows": 13120
+      },
+      "search": {
+        "req": 159,
+        "ok": 159,
+        "fail": 0,
+        "rows": 4369
+      },
+      "rot": {
+        "req": 168,
+        "ok": 168,
+        "fail": 0,
+        "rows": 3932
+      },
+      "similar": {
+        "req": 4,
+        "ok": 4,
+        "fail": 0,
+        "rows": 42
+      },
+      "dev": {
+        "req": 4,
+        "ok": 4,
+        "fail": 0,
+        "rows": 25
       }
     },
-    "rows": 15556,
-    "cands": 195,
-    "pages": 0,
+    "rows": 17332,
+    "cands": 40,
+    "pages": 40,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "phone-call-and-caller-id": 11,
+      "video-player": 1,
+      "short-drama": 2,
+      "arrow": 4,
+      "message": 1
+    },
+    "found": [
+      [
+        "com.sundar.face.z",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "org.itsasoftware.mediacast",
+        "video-player"
+      ],
+      [
+        "com.pro.cinevs",
+        "short-drama"
+      ],
+      [
+        "com.vuclip.viu.tv",
+        "short-drama"
+      ],
+      [
+        "com.felenasoft.callblocker",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.flexaspect.android.everycallcontrol",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "pamiesolutions.blacklistcall",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.nayakstudio.arrowflow",
+        "arrow"
+      ],
+      [
+        "vasithwam.arroway",
+        "arrow"
+      ],
+      [
+        "puzzle.arrow.maze.rush",
+        "arrow"
+      ],
+      [
+        "com.hd.callerapp.blockspammer",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.bharatcallerapp.callerid",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "me.dingtone.app.im",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.magicjack",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.privatesmsbox.calc",
+        "message"
+      ],
+      [
+        "com.nar.takemeout",
+        "arrow"
+      ],
+      [
+        "polis.app.callrecorder",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.caller.id.trust.call.blocker.trustcall.nblocker",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.fag.callingtool.spamblocker.callblocker",
+        "phone-call-and-caller-id"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 194018,
-    "req": 240
+    "cut": "lists",
+    "ms": 527231,
+    "req": 615,
+    "slots": {
+      "groups": [
+        4,
+        5
+      ],
+      "done": [
+        4
+      ],
+      "searches": 175,
+      "asked": 174
+    }
   },
   "suggest": 68,
   "searchCut": [
