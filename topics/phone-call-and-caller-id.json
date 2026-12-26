@@ -1,0 +1,78 @@
+{
+  "id": "phone-call-and-caller-id",
+  "label": "phone call & caller id",
+  "on": true,
+  "track": "daily",
+  "order": 8,
+  "about": "Apps with \"call\" in their name (Google Play search: phone call, caller id, call blocker, callerid). Apps older than 30 days only from 100,000 installs.",
+  "find": {
+    "seedTerms": [
+      "phone call",
+      "caller id",
+      "call blocker",
+      "callerid",
+      "phone call recorder",
+      "phone call app free",
+      "phone call recorder free",
+      "phone call apps"
+    ],
+    "suggestFrom": [
+      "phone call",
+      "caller id"
+    ],
+    "modifiers": false,
+    "local": [],
+    "rankTerm": "phone call",
+    "coreTerms": [
+      "phone call",
+      "caller id"
+    ],
+    "quickTerms": [
+      "phone call",
+      "caller id",
+      "call blocker"
+    ],
+    "chartCategories": [
+      "COMMUNICATION"
+    ],
+    "suggestMax": 30
+  },
+  "rules": {
+    "genres": [
+      "Communication",
+      "Business",
+      "Social"
+    ],
+    "is": "\\bcall",
+    "lead": {
+      "chars": 400,
+      "yes": "\\bcall",
+      "vetoMin": 4,
+      "vetoRatio": 2
+    },
+    "not": {},
+    "allow": [],
+    "block": []
+  },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 100000,
+    "risingMinDaily": 2000
+  },
+  "preinstalled": [],
+  "made": {
+    "by": "request",
+    "issue": 11,
+    "at": 1798313901123,
+    "search": [
+      "phone call",
+      "caller id",
+      "call blocker",
+      "callerid"
+    ],
+    "must": [
+      "call"
+    ],
+    "exclude": []
+  }
+}
