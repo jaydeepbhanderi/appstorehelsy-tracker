@@ -260,20 +260,12 @@ async function older(S, s) {
   const few = more.filter((x) => s.pages[x.id] < EACH);
   const left = few.length ? few : Object.values(s.pages).reduce((a, b) => a + b, 0) < ALL ? more : [];
   const end = S.free ? on.filter((x) => s.more[x.id] && !left.includes(x)) : on;
-  const yes = (ar) => ((v.oy = ar), tool(env, v, [[`UPDATE advertisers SET approved = CASE ar_id WHEN ?3 THEN 1 ELSE -1 END WHERE company_id = ${MY}`, ar]]));
   if (end.length) await tool(env, v, end.map((x) => [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list' AND json_extract(payload, '$.arId') = ?3`, x.id]));
   if (left.length && S.free) {
-    // An app that was asked for has few ads so far: they are among these, so they come before the tool's own lists of the day. Else they come after those
+    // An app that was asked for has few ads so far: they are among these, so they come before the tool's own lists. Else they come after those
     const first = Q.some((x) => (v.A[x.id]?.[0] || 0) < LOOK) ? 1 : 3;
-    const ar = on.find((x) => !end.includes(x))?.id;
-    if (v.of !== first || !ar) Object.assign(v, { of: first, ol: now });
-    const [, [tab]] = await tool(env, v, [
-      ar ? [`UPDATE jobs SET priority = ?3 WHERE company_id = ${MY} AND kind = 'list' AND state = 'queued' AND priority <> ?3`, first] : job(now, 'list', LIST(left[0].id), first),
-      [SEEN],
-    ]);
-    // (its helper is at work, and still it does not take this list: maybe it takes only those of advertisers with a yes, as this one had for its newest ads)
-    if (ar && first === 1 && v.oy !== ar && now - Math.max(v.ol, v.p) > QUIET && now - (+tab?.t || 0) * 1000 < 2 * MIN) await yes(ar);
-  } else if (v.oy) await yes('');
+    await tool(env, v, [on.length > end.length ? [`UPDATE jobs SET priority = ?3 WHERE company_id = ${MY} AND kind = 'list' AND state = 'queued' AND priority <> ?3`, first] : job(now, 'list', LIST(left[0].id), first)]);
+  }
   if (!left.length) v.q = v.adv.some((x) => s.more[x.id]) || s.failed ? 2 : 0;
   return left.length > 0;
 }
@@ -593,7 +585,7 @@ export async function view(env, id, now = Date.now()) {
   const late = v.A && !v.A[id] && ['land', 'done'].includes(r.st) ? await env.DB.prepare("SELECT json_extract(v, '$.g.n') AS n FROM ads WHERE id = ?").bind(id).first('n') : 0;
   const [a, w, l] = v.A ? v.A[id] || [late || 0, 0, 0] : [v.a || 0, v.w || 0, v.l || 0];
   const out = v.out === 'ok' && !a ? 'zero' : v.out || '';
-  return { id, st: r.st, at: r.at, names: v.names || [], k: v.k || 0, adv: v.adv || [], ...Object.fromEntries(['n', 'o', 'u', 'i'].map((k) => [k, v[k] || 0])), a, l, w, out: r.st === 'land' ? (a ? 'ok' : 'zero') : out, co: v.co || '', ok: v.ok ?? 0, quiet: Math.max(0, now - (v.p || r.at)), first: first || '', er: v.er > 2 ? 1 : 0 };
+  return { id, st: r.st, at: r.at, names: v.names || [], k: v.k || 0, adv: v.adv || [], ...Object.fromEntries(['n', 'o', 'u', 'i'].map((k) => [k, v[k] || 0])), a, l, w, old: +(r.st === 'land' && v.q === 1), out: r.st === 'land' ? (a ? 'ok' : 'zero') : out, co: v.co || '', ok: v.ok ?? 0, quiet: Math.max(0, now - (v.p || r.at)), first: first || '', er: v.er > 2 ? 1 : 0 };
 }
 
 // The tool's helper: only the owner's own Chrome reads at Google. An extension there keeps a Google tab open, and the tool's script in that tab does the

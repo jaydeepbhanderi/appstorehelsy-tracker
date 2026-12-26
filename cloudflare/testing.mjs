@@ -111,13 +111,10 @@ export function world({ lib = {}, ads = {}, own: mine = 0, p = { t: 'Example San
   };
   globalThis.fetch = w.fetch;
   // one minute of the tool, or of its helper in the browser, which can be closed (awake), or has lists of the owner's own companies to read (busy:
-  // then it does not come to the countries); deaf: Google does not answer for these ads; most: so many jobs in a minute; yes: it reads only the lists of
-  // advertisers that the owner confirmed
+  // then it does not come to the countries); deaf: Google does not answer for these ads; most: so many jobs in a minute
   w.work = () => {
     if (w.awake) tool.run("INSERT INTO settings VALUES ('assist_seen_at', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", String(sec(w.t)));
-    const no = w.yes ? tool.q('SELECT ar_id AS id FROM advertisers WHERE approved <> 1').map((x) => x.id) : [];
-    const jobs = tool.q("SELECT * FROM jobs WHERE state = 'queued' AND run_after <= ? ORDER BY priority, id", sec(w.t)).filter((j) => j.kind !== 'list' || !no.includes(JSON.parse(j.payload).arId));
-    for (const j of jobs.slice(0, w.most)) {
+    for (const j of tool.q("SELECT * FROM jobs WHERE state = 'queued' AND run_after <= ? ORDER BY priority, id LIMIT ?", sec(w.t), w.most ?? 99)) {
       const x = JSON.parse(j.payload);
       if (!w.awake && j.kind !== 'orphan') continue;
       w.did.push(`${j.kind} ${x.name || x.arId || x.pkg || ''}`.trim());

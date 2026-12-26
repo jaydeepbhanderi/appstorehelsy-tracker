@@ -761,7 +761,9 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     mangeli company o ni ads, dar 5 minute ma vadhu ma vadhu 600. Je file no prakar te jaanto nathi te tool kholay chhe (ane teva thoda
     namuna `raws` table ma rahe chhe, jethi pachhi shikhvi shakay).
   - Nani company thodi minute ma aavi jay chhe. Juni ads (1,000 sudhi) khali tyare vanchay chhe jyare biji company line ma na hoy: moti
-    company ni app ni ads ghani vaar tema j male chhe, ane tena desh pan (15 ads sudhi) puchhay chhe. Page bandh karo to pan chale chhe.
+    company ni app ni ads ghani vaar tema j male chhe, ane tena desh pan (15 ads sudhi) puchhay chhe. Mangeli app ni ads 15 thi ochhi hoy
+    to juni ads tool ni potani yaadi thi pahela vanchay chhe, nahitar pachhi. Page tyare ketli ads vanchai te kahe chhe ("older ads of its
+    company (305 so far)"). Page bandh karo to pan chale chhe.
     **Stop**: tya sudhi maleli ads rahe chhe.
   - **Desho sauthi chhelle**: tool pahela potani yaadi ni badhi company o vanche chhe, pachhi j ads na desh puchhe chhe. Tene ghanu kaam hoy
     to ads turant dekhay chhe ane biji company no varo aave chhe, ane desho (ke je picture ads app nathi kaheti teni pachhal shu chhe) pachhi

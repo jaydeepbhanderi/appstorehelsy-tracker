@@ -1672,6 +1672,8 @@ test('page: Marketing sources: what the button brought, and how it ended without
   assert.match(land({ w: 1, l: 14, i: 3 }), /^Still being read: the countries of 1 ad, and what is behind 3 picture ads\. Your /);
   assert.match(land({ i: 1 }), /^Still being read: what is behind 1 picture ad\. Your /);
   assert.match(land({ l: 15 }), /^Still being read: the last ads\. Your /);
+  assert.match(land({ old: 1, n: 1205 }), /^Still being read: older ads of its company \(1,205 so far\)\. This takes some minutes, or longer while other companies wait\. It comes here by itself\. The temporary entry in your competitor panel goes away by itself after that\.$/);
+  assert.match(land({ old: 1, n: 305, w: 6 }), /^Still being read: older ads of its company \(305 so far\), and the countries of 6 ads\. The older ads take some minutes; the rest comes last, after the companies of your competitor panel, so it can take some hours\. It /);
   assert.deepEqual(presses(box(once(), far('land', { out: 'ok', w: 15 }))), []);
   assert.match(says(once(), far('land', { out: 'ok', w: 15, hp: { s: 'on', t: at, r: 0, u: '' } })), /goes away by itself after that\. Google ads helper: on$/);
   const cty = (g) => [m('adPlan(o)', answer({ g })).F.find((f) => f[1] === 'Countries')[2], text(m('adMore(o)', g)).match(/Counted in [^.]*?ads[^0-9A-Z]*(?:read)?|Number of ads shown there/)?.[0].trim()].map((x) => x && text(x));
