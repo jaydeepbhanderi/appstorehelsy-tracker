@@ -14,6 +14,8 @@
 // st, one after the other:
 //   wait   others are before it in the line
 //   find   Google's ad library is searched for the names of the company
+//   try    no advertiser there has one of them. Other companies that can be behind the app (who.mjs) are looked into, one after the other: the newest ads of each
+//          one (TRY). The one with an ad for the app is it. Only while no other company waits: that one comes first
 //   list   the list of that advertiser's ads is read, the newest first (PAGES)
 //   open   the ads are opened: which app each one is for, its texts, video or picture. Meanwhile the next company of the line begins
 //   land   its ads show (tables cos and coads, see company.mjs), but some still come: its older ads (up to ALL, only while no other company waits), the
@@ -21,15 +23,16 @@
 //          after its own lists of the day, so it can take hours: LATE at most
 //   tidy   it is over, the entry goes away: first what waits in the tool's queue, REST later the rest
 //   copy   a company of the tool's own list: its ads are there already
-//   done   over. v.out: ok, zero (it has no ads), none (no such advertiser), pick (v.ch: advertisers with a similar name: the owner chooses one),
+//   done   over. v.out: ok, zero (it has no ads), none (no such advertiser, and none of the others is it), pick (v.ch: advertisers with a similar name: the owner chooses one),
 //          known (the tool has the advertiser already: v.co, v.ok), stop (by the owner), late (the tool's helper read nothing for two days), fail
 //          (Google did not answer), kept (the owner gave the entry another name: it stays, v.co)
 //
 // Every statement for the tool's tables reaches only this entry (by its name and time) and what hangs on it, never anything else there.
-import { NAMES, fail, googleAds, googleOf, rowsOf, sameName, text } from './ads.mjs';
+import { NAMES, bare as plain, fail, googleAds, googleOf, rowsOf, sameName, text } from './ads.mjs';
 import { advOf, copy, countOf, gOf, gather, idOf, save } from './company.mjs';
 import { TEMP } from './logins.mjs';
 import { filesOf, isPreview, kindOf, previewOf } from './preview.mjs';
+import { near, stem } from './who.mjs';
 import { DAY } from '../scripts/play.mjs';
 
 const MIN = 60e3;
@@ -49,6 +52,8 @@ const TAB = 6 * MIN; // the helper's tab is closed (one with nothing to do asks 
 const WAIT = 50; // companies in the line at most
 const PER_DAY = 100;
 const BUSY = 3; // whose ads are opened at the same time
+const TRY = [3, 1]; // pages of a company that can be behind an app: of its largest advertiser when much speaks for it, and of the others
+const [SAME, TRIED, SOME] = [4, 30, 10]; // its advertisers at most; apps a day whose company is looked for like this, and how many of them before the tool's own lists
 const ODD = 1000; // ads left to the tool
 // The tool's own next steps for a company (its apps and accounts on Google Play, the state of its ads): not for this one. They stand in its queue
 // for much later, so it does not add them by itself, and go away with the entry.
@@ -78,6 +83,11 @@ const job = (now, kind, what, first, after = 0) => [
 ];
 const LIST = (id) => ({ arId: id, mode: 'baseline' });
 const search = (now, name) => [[`INSERT OR IGNORE INTO legal_names (company_id, name, created_at) SELECT id, ?4, ?3 FROM companies WHERE name = ?1 AND created_at = ?2`, sec(now), name], job(now, 'discover', { name }, 1)];
+// The entry's advertisers go, with all that hangs on them. but: [those that stay]
+const away = (but = []) => {
+  const its = `(SELECT ar_id FROM advertisers WHERE company_id = ${MY} AND ar_id NOT IN (SELECT value FROM json_each(?3)))`;
+  return [...['packages', 'assets', 'regions', 'variations'].map((t) => `DELETE FROM creative_${t} WHERE cr_id IN (SELECT cr_id FROM creatives WHERE ar_id IN ${its})`), ...['creatives', 'scan_state', 'advertisers'].map((t) => `DELETE FROM ${t} WHERE ar_id IN ${its}`)].map((sql) => [sql, json(but)]);
+};
 // (its apps there: by them the tool tells the right advertiser)
 const APPS = (Q) => ["INSERT OR IGNORE INTO apps (company_id, pkg, title, first_seen, last_checked) SELECT o.id, json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), ?2, ?2 FROM companies o, json_each(?3) AS j WHERE o.name = ?1 AND o.created_at = ?2", json(Q.map((x) => [x.id, x.t || x.id]))];
 
@@ -124,14 +134,16 @@ async function keep(S, last, early = false) {
 }
 
 // ---- The steps. S: { env, id, st, v, now, Q: [the apps that were asked for: { id, t, ic, c, names }], own: this program may open ads now, names: (app) -> more names
-// behind it, free: no other company waits, gap: ms until the next step }
+// behind it, leads: ([apps], [names]) -> companies that can be behind them (who.mjs), free: no other company waits, calm: and Google is asked for none, gap: ms until the next step }
 
 // It is over. What waits for the entry in the tool's queue goes at once, and nothing new comes in.
 async function over(S, out) {
   const { env, v, now } = S;
   v.out = out;
+  // (one that was only looked into, state try)
+  if (v.T && !v.adv) Object.assign(clear(v), { hold: 0 });
   // (stopped or late: with the ads that were found until then)
-  if (v.n && v.o > v.u) {
+  if (v.adv && v.n && v.o > v.u) {
     if (await keep(S, true, out !== 'ok')) v.out = 'ok';
   } else if (v.adv && (out === 'ok' || out === 'zero')) await keep(S, true);
   v.e = now;
@@ -187,7 +199,16 @@ async function look(S) {
   if (v.x !== was) v.p = now;
   // (its extension opens Google for a list, but not for countries alone: see helper())
   v.hw = on('list') ? 1 : 0;
-  return { on, pages, more: Object.fromEntries(scans.map((s) => [s.id, s.more])), next, bare: its.filter((x) => x.x).map((x) => x.p), failed: jobs.filter((j) => j.kind === 'list' && j.state === 'failed').length };
+  return { on, pages, more: Object.fromEntries(scans.map((s) => [s.id, s.more])), next, bare: its.filter((x) => x.x).map((x) => x.p), failed: jobs.filter((j) => j.kind === 'list' && j.state === 'failed').length, run: jobs.some((j) => j.state === 'running') };
+}
+// Enough of these advertisers' lists: the tool stops there. (Its place in the list stays, for the older ones)
+async function enough(S, L) {
+  const { env, v, now } = S;
+  v.q = 1;
+  await tool(env, v, L.flatMap((x) => [
+    [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list' AND json_extract(payload, '$.arId') = ?3`, x.id],
+    [`UPDATE advertisers SET baseline_done = 1, last_scan_at = ?3, scan_from = ?3 WHERE ar_id = ?4 AND company_id = ${MY}`, sec(now), x.id],
+  ]));
 }
 // The next ads are opened here. true = some were
 async function open(S, s) {
@@ -287,6 +308,92 @@ async function countries(S) {
   return true;
 }
 
+// ---- Other companies that can be behind an app (state try)
+
+// What was found of one goes out of v again
+const clear = (v) => {
+  for (const k of ['n', 'o', 'u', 'a', 'k', 'w', 'i', 'tr', 'x', 'odd', 'os', 'ot', 'j', 'h', 'hw', 'H']) delete v[k];
+  return Object.assign(v, { A: {} });
+};
+// What is known of a company without asking Google. null = nothing, undefined = its ads are read just now: later
+async function heard({ env, id, now }, n) {
+  const own = (a) => sameName(a, n);
+  const c = (await env.DB.prepare("SELECT json_extract(v, '$.names') AS names, json_extract(v, '$.ads') AS k FROM cos WHERE at > ?").bind(now - 7 * DAY).all()).results.find((x) => JSON.parse(x.names || '[]').some(own));
+  if (c) return { r: 'here', k: c.k };
+  if (await sameAs(env, id, own)) return undefined;
+  return (await env.COMPANIES.prepare(NAMES[2]).all()).results.some((x) => own(x.l)) ? { r: 'list' } : null;
+}
+// The search for the name x.n. -> '' = not yet, or its advertisers' ads are read next (v.hold = 2); else what came of it
+async function sought(S, x) {
+  const { env, v, now, Q } = S;
+  const [[last], A, [busy]] = await tool(env, v, [
+    [`SELECT state FROM jobs WHERE company_id = ${MY} AND kind = 'discover' ORDER BY id DESC LIMIT 1`],
+    [`SELECT ar_id AS id, legal_name AS n, region AS c, ads_max AS m FROM advertisers WHERE company_id = ${MY}`],
+    [`SELECT COUNT(*) AS n FROM jobs WHERE company_id = ${MY} AND kind IN ('discover', 'probe') AND state = 'running'`],
+  ]);
+  if (last?.state === 'queued' || (busy.n && now - v.p < 5 * REST)) return '';
+  const there = (y) => (y.c || '').toLowerCase() === Q[0]?.c;
+  const L = A.filter((y) => y.m !== 0 && near(x.n, y.n)).sort((a, b) => sameName(b.n, x.n) - sameName(a.n, x.n) || there(b) - there(a) || (b.m || 0) - (a.m || 0)).slice(0, SAME);
+  // (Google can have it under a name in another language: once more with its own word alone)
+  const word = !L.length && !x.w && last?.state !== 'failed' && stem(x.n) !== plain(x.n) ? stem(x.n) : '';
+  await tool(env, v, [
+    // (this program reads their ads itself, more of them at a time than the tool's look into a few)
+    [`DELETE FROM jobs WHERE company_id = ${MY} AND kind IN ('discover', 'probe') AND state = 'queued'`],
+    ...away(L.map((y) => y.id)),
+    [`UPDATE advertisers SET approved = -1 WHERE company_id = ${MY}`],
+    ...L.map((y) => job(now, 'list', LIST(y.id), v.tf)),
+    ...(word ? [job(now, 'discover', { name: word }, 1)] : []),
+  ]);
+  if (!L.length && !word) return last?.state === 'failed' ? 'fail' : 'none';
+  v.p = now;
+  if (word) x.w = 1;
+  else Object.assign(v, { hold: 2, H: L.map((y) => advOf(y.id, y.n, y.c, y.m)) });
+  return '';
+}
+// The newest ads of its advertisers. -> '' = not yet, 'hit' = one of them is for the app, else what came of it
+async function into(S, x) {
+  const { env, v, now, Q } = S;
+  const s = await look(S);
+  const wait = s.run && now - v.p < 5 * REST; // (what is on its way for it comes back first)
+  if (Q.some((y) => v.A[y.id]?.[0])) {
+    if (wait) return '';
+    const got = (await tool(env, v, [[`SELECT DISTINCT c.ar_id AS id FROM creatives c JOIN creative_packages p ON p.cr_id = c.cr_id WHERE c.ar_id IN ${THEIR} AND p.pkg IN (SELECT value FROM json_each(?3))`, json(Q.map((y) => y.id))]]))[0].map((y) => y.id);
+    const its = v.H.filter((y) => got.includes(y.id));
+    v.adv = [...its, ...v.H.filter((y) => !its.includes(y) && its.some((z) => sameName(z.n, y.n)))];
+    const ids = v.adv.map((y) => y.id);
+    await tool(env, v, [
+      [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list'`],
+      ...away(ids),
+      // (their lists go on where they are)
+      ...v.adv.filter((y) => s.more[y.id]).map((y) => job(now, 'list', LIST(y.id), 1)),
+    ]);
+    x.r = 'hit';
+    delete v.H;
+    Object.assign(v, { hold: 0, p: now });
+    return 'hit';
+  }
+  const likely = x.at?.length > 1 || ['snap', 'kin', 'page', 'site'].includes(x.by);
+  const on = v.H.filter((y) => s.on('list', y.id));
+  const full = on.filter((y) => (s.pages[y.id] || 0) >= TRY[+(!likely || y.id !== v.H[0].id)]);
+  if (full.length) await tool(env, v, full.map((y) => [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list' AND state = 'queued' AND json_extract(payload, '$.arId') = ?3`, y.id]));
+  if (await open(S, s)) return '';
+  const not = v.ot > 2 || v.np > now;
+  if (s.next.length && !not) {
+    // (this run of the program may open no more, or these had links of another form)
+    S.gap = S.own ? 1000 : MIN;
+    return '';
+  }
+  // (the tool opens what this program does not know. When that is only a few of them, it is not waited for long)
+  const left = v.u > 0 && (await leave(S, s)) && now - v.p < (not || v.u > v.o / 10 ? 2 * QUIET : 2 * MIN);
+  if (on.length > full.length || wait || left) return '';
+  // none of them is for the app
+  const r = v.o > v.u ? 'ads' : v.o ? 'fail' : v.n ? 'only' : s.failed ? 'fail' : 'ads';
+  Object.assign(x, { k: v.o ? v.o - v.u : v.n, m: v.H.reduce((a, y) => a + (y.m || 0), 0) });
+  await tool(env, v, [[`DELETE FROM jobs WHERE company_id = ${MY} AND state = 'queued' AND kind IN ('list', 'orphan')`], ...away()]);
+  clear(v);
+  return r;
+}
+
 const STEPS = {
   async wait(S) {
     const { env, id, v, now, Q } = S;
@@ -368,21 +475,67 @@ const STEPS = {
       if (now - v.p > LATE) return over(S, 'late');
       if (now - Math.max(v.f, v.p) < 3 * QUIET) return 'find';
     }
-    return over(S, last?.state === 'failed' ? 'fail' : 'none');
+    if (last?.state === 'failed') return over(S, 'fail');
+    // Nobody there has its developer's names. (The advertisers that the search found are free again)
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM reads WHERE at > ? AND json_type(v, '$.T') IS NOT NULL").bind(now - DAY).first('n');
+    if (n >= TRIED) return over(S, 'none');
+    await tool(env, v, [[`DELETE FROM jobs WHERE company_id = ${MY} AND kind IN ('discover', 'probe') AND state = 'queued'`], ...away()]);
+    Object.assign(v, { tf: n < SOME ? 1 : 3, hw: 0, p: now });
+    return 'try';
+  },
+  // v.T: [{ n: a name, by, at: see who.mjs, r: what came of it: 'none' (no such advertiser), 'ads' (k of its m ads were read, none is for the app), 'only' (only pictures
+  // that do not tell for what), 'here' (its k ads were read these days, for another app), 'list' (it is in the owner's list, with none for the app), 'fail' (Google did
+  // not answer), 'hit' }], v.ti: which one it is at, v.hold: 1 = it is searched for, 2 = the ads of its advertisers (v.H) are read
+  async try(S) {
+    const { env, v, now, Q } = S;
+    if (!v.T) {
+      // (this takes a while: the timer does it. When Google Play does not answer: later, for some minutes)
+      if (!S.leads) return 'try';
+      const said = (n) => env.DB.prepare("UPDATE reads SET v = json_set(v, '$.lt', ?1) WHERE id = ?2").bind(n, S.id).run();
+      let L = [];
+      // (noted before: a program that does not come back from here goes on without them after three times)
+      if ((v.lt || 0) < 3) {
+        await said((v.lt || 0) + 1);
+        L = await S.leads(Q.map((x) => x.id), v.names, now).catch(async (e) => {
+          if ((v.er || 0) >= 20) return [];
+          await said(v.lt || 0);
+          throw e;
+        });
+      }
+      Object.assign(v, { T: L.map(({ n, by, at }) => ({ n: text(n, 100), by, at })), ti: 0, lt: 0, p: now });
+    }
+    for (let x; (x = v.T[v.ti]); v.ti++) {
+      if (!v.hold) {
+        // (its ads came meanwhile, with those of another company)
+        if (await env.DB.prepare("SELECT 1 AS n FROM ads WHERE id IN (SELECT value FROM json_each(?1)) AND json_extract(v, '$.g.n') > 0 UNION ALL SELECT 1 FROM coads WHERE app IN (SELECT value FROM json_each(?1)) AND co LIKE 'AR%' LIMIT 1").bind(json(Q.map((y) => y.id))).first()) return over(S, 'ok');
+        // (one at a time asks Google for a company: the others of the line come first)
+        const had = S.calm ? await heard(S, x.n) : undefined;
+        if (had === undefined) {
+          S.gap = 2 * SOON;
+          return 'try';
+        }
+        if (had) {
+          Object.assign(x, had);
+          continue;
+        }
+        await tool(env, v, [job(now, 'discover', { name: x.n }, 1)]);
+        Object.assign(v, { hold: 1, hw: 1, p: now });
+        return 'try';
+      }
+      const r = v.hold === 1 ? await sought(S, x) : await into(S, x);
+      if (r === 'hit') return 'list';
+      if (!r) return now - v.p > LATE ? over(S, 'late') : 'try';
+      x.r = r;
+      Object.assign(v, { hold: 0, hw: 0, p: now });
+    }
+    return over(S, 'none');
   },
   async list(S) {
     const { env, v, now } = S;
     const s = await look(S);
     const on = v.adv.filter((x) => s.on('list', x.id));
     const full = on.filter((x) => (s.pages[x.id] || 0) >= PAGES[+(v.adv.length > 1)]);
-    if (full.length) {
-      // (the tool's place in the list stays there, for the older ones)
-      v.q = 1;
-      await tool(env, v, full.flatMap((x) => [
-        [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list' AND json_extract(payload, '$.arId') = ?3`, x.id],
-        [`UPDATE advertisers SET baseline_done = 1, last_scan_at = ?3, scan_from = ?3 WHERE ar_id = ?4 AND company_id = ${MY}`, sec(now), x.id],
-      ]));
-    }
+    if (full.length) await enough(S, full);
     const more = on.length > full.length;
     await open(S, s);
     if (more && now - v.p < LATE) return 'list';
@@ -522,16 +675,19 @@ async function kept(S) {
 
 // One step of the line. null = nothing is in it; else { next: ms when there is something to do again, files: ads opened in this step }. Many can ask for it (the
 // page every few seconds, the timer): one at a time works on a company.
-export async function step(env, now = Date.now(), { own = true, names = null } = {}) {
+export async function step(env, now = Date.now(), { own = true, names = null, leads = null } = {}) {
   if (!env.COMPANIES) return null;
-  const L = (await env.DB.prepare("SELECT id, st, t, json_extract(v, '$.q') = 1 OR json_extract(v, '$.u') > 0 AS more FROM reads WHERE st <> 'done' ORDER BY at, id").all()).results;
+  const L = (await env.DB.prepare("SELECT id, st, t, json_extract(v, '$.q') = 1 OR json_extract(v, '$.u') > 0 AS more, ifnull(json_extract(v, '$.hold'), 0) AS hold, json_type(v, '$.T') IS NULL AS raw FROM reads WHERE st <> 'done' ORDER BY at, id").all()).results;
   if (!L.length) return null;
   const is = (...k) => L.filter((x) => k.includes(x.st));
   const [busy, wait, rest] = [is('find', 'list', 'open'), is('wait'), is('land', 'tidy')];
+  // (one app at a time has other companies looked into; one of them has begun: it comes first. Their names: only when the timer asks)
+  const others = is('try').filter((x) => leads || !x.raw).sort((x, y) => !!y.hold - !!x.hold).slice(0, 1);
   // The next company begins when Google has said all of the one before it: its ads are opened meanwhile
-  const next = busy.some((x) => x.st !== 'open') || busy.length >= BUSY ? [] : wait.slice(0, 1);
-  const all = [...is('copy'), ...busy, ...next, ...rest];
-  const late = (x) => x.t + (rest.includes(x) ? 2 * MIN : 0);
+  const asks = (x) => x.st === 'find' || x.st === 'list';
+  const next = busy.some(asks) || others[0]?.hold || busy.length >= BUSY ? [] : wait.slice(0, 1);
+  const all = [...is('copy'), ...busy, ...next, ...others, ...rest];
+  const late = (x) => x.t + (rest.includes(x) || (x.st === 'try' && !x.hold) ? 2 * MIN : 0);
   const r = all.filter((x) => x.t <= now).sort((x, y) => late(x) - late(y))[0];
   const then = (files = 0) => ({ files, next: Math.min(...all.map((x) => x.t)) });
   if (!r) return then();
@@ -540,7 +696,8 @@ export async function step(env, now = Date.now(), { own = true, names = null } =
   const t0 = Date.now();
   // (one company at a time gets its older ads, and only while nobody waits)
   const free = !busy.length && !wait.length && r.id === is('land').find((y) => y.more)?.id;
-  const S = { env, id: r.id, v: JSON.parse(x.v), now, own, names, free, files: 0, Q: await asked(env, r.id) };
+  const calm = !wait.some((y) => y.id !== r.id) && !busy.some((y) => y.id !== r.id && asks(y));
+  const S = { env, id: r.id, v: JSON.parse(x.v), now, own, names, leads, free, calm, files: 0, Q: await asked(env, r.id) };
   let { st } = r;
   try {
     for (let i = 0; i < 4 && st !== 'done'; i++) {
@@ -574,19 +731,25 @@ export const want = (env, { id, t = '', ic = '', c = '', names = [] }, rd, now) 
 
 // For the page of an app: names: [the names behind it], k: which of them is searched for, adv: [its advertisers: { id, n: name, c: country }], n, o, u, i (see look()), a, l, w: its
 // own ads, those whose countries are known / asked for, quiet: ms since something new came, first: the company that is read before this one, er: 1 = the
-// tool does not answer
+// tool does not answer; T, ti: the other companies that were looked into, and which one now: see STEPS.try
 export async function view(env, id, now = Date.now()) {
   // (a company of the tool's own list was only copied)
   const r = await env.DB.prepare("SELECT id, at, st, v FROM reads WHERE id = ?1 OR id = (SELECT rd FROM wants WHERE app = ?1 AND rd NOT GLOB 'k[0-9]*') ORDER BY id = ?1, at DESC LIMIT 1").bind(id).first();
   if (!r) return { id, st: '' };
   const v = JSON.parse(r.v);
-  const first = r.st === 'wait' ? await env.DB.prepare("SELECT json_extract(v, '$.t') AS t FROM reads WHERE st IN ('find', 'list', 'open') OR (st = 'wait' AND at < ?) ORDER BY st = 'wait', at LIMIT 1").bind(r.at).first('t') : '';
+  const idle = r.st === 'try' && !v.hold;
+  const first = r.st === 'wait'
+    ? await env.DB.prepare("SELECT json_extract(v, '$.t') AS t FROM reads WHERE st IN ('find', 'list', 'open') OR (st = 'try' AND json_extract(v, '$.hold') > 0) OR (st = 'wait' AND at < ?) ORDER BY st = 'wait', at LIMIT 1").bind(r.at).first('t')
+    : idle
+      ? await env.DB.prepare("SELECT json_extract(v, '$.t') AS t FROM reads WHERE st IN ('find', 'list', 'wait') OR (st = 'try' AND id <> ?1 AND (at < ?2 OR json_extract(v, '$.hold') > 0)) ORDER BY st = 'wait', at LIMIT 1").bind(r.id, r.at).first('t')
+      : '';
   // (an app that was asked for when its company had been read already)
   const late = v.A && !v.A[id] && ['land', 'done'].includes(r.st) ? await env.DB.prepare("SELECT json_extract(v, '$.g.n') AS n FROM ads WHERE id = ?").bind(id).first('n') : 0;
   const [a, w, l] = v.A ? v.A[id] || [late || 0, 0, 0] : [v.a || 0, v.w || 0, v.l || 0];
   const out = v.out === 'ok' && !a ? 'zero' : v.out || '';
-  return { id, st: r.st, at: r.at, names: v.names || [], k: v.k || 0, adv: v.adv || [], ...Object.fromEntries(['n', 'o', 'u', 'i'].map((k) => [k, v[k] || 0])), a, l, w, old: +(r.st === 'land' && v.q === 1), out: r.st === 'land' ? (a ? 'ok' : 'zero') : out, co: v.co || '', ok: v.ok ?? 0, quiet: Math.max(0, now - (v.p || r.at)), first: first || '', er: v.er > 2 ? 1 : 0 };
+  return { id, st: r.st, at: r.at, names: v.names || [], k: v.k || 0, adv: v.adv || [], ...Object.fromEntries(['n', 'o', 'u', 'i'].map((k) => [k, v[k] || 0])), a, l, w, old: +(r.st === 'land' && v.q === 1), out: r.st === 'land' ? (a ? 'ok' : 'zero') : out, co: v.co || '', ok: v.ok ?? 0, quiet: idle ? 0 : Math.max(0, now - (v.p || r.at)), first: first || '', er: v.er > 2 ? 1 : 0, ...(v.T ? { T: toldOf(v), ti: v.ti || 0 } : {}) };
 }
+export const toldOf = (v) => (v.T || []).map(({ n, by, at, r, k, m }) => ({ n, by, at: at || [], r: r || '', k: k || 0, m: m || 0 }));
 
 // The tool's helper: only the owner's own Chrome reads at Google. An extension there keeps a Google tab open, and the tool's script in that tab does the
 // reading. For the page: { s: its state, t: ms the tab was last heard, r: ms until which Google wants a rest, u: the tool's address }, null = not known. s:
@@ -612,7 +775,7 @@ export async function helper(env, now = Date.now()) {
     else if (now - t < TAB) s = 'on';
     else if (now - x < EXT) {
       s = SAYS.includes(h.st) ? h.st : 'ready';
-      if (s === 'ready' && (await env.DB.prepare("SELECT 1 AS n FROM reads WHERE (st IN ('find', 'list') OR (st IN ('open', 'land') AND ifnull(json_extract(v, '$.hw'), 1) = 1)) AND json_extract(v, '$.p') < ? LIMIT 1").bind(now - TAB).first())) s = 'hang';
+      if (s === 'ready' && (await env.DB.prepare("SELECT 1 AS n FROM reads WHERE (st IN ('find', 'list') OR (st IN ('open', 'land', 'try') AND ifnull(json_extract(v, '$.hw'), 1) = 1)) AND json_extract(v, '$.p') < ? LIMIT 1").bind(now - TAB).first())) s = 'hang';
     } else if (!x && !t) s = 'none';
     return { s, t: Math.max(t, s === 'away' ? x : 0), r: s === 'rest' ? r : 0, u: /^https:\/\/[a-z0-9.-]+\/$/i.test(env.TOOL || '') ? env.TOOL : '' };
   } catch (e) {
@@ -680,7 +843,10 @@ export async function start(env, id, now = Date.now()) {
   const names = namesOf(p, w);
   // (an app of the tool's own list needs no button)
   if (!names.length || g?.in) throw fail('none');
-  const [[r, co]] = await add(env, [{ id, t: text(p?.t, 120) || id, ic: p?.ic || '', c: p?.dc || '', names }], now, !!g?.once);
+  // (its company has another name than its developer, and was found before)
+  const its = g?.once ? (g.adv || []).filter((x) => x.k) : [];
+  const ids = its.length && !its.some((x) => names.some((n) => sameName(n, x.n))) ? its.map((x) => x.id) : null;
+  const [[r, co]] = await add(env, [{ id, t: text(p?.t, 120) || id, ic: p?.ic || '', c: p?.dc || '', names: ids ? [its[0].n, ...names] : names, ...(ids ? { ids } : {}) }], now, !!g?.once);
   if (r === 'many') throw fail('many');
   if (r === 'here') await give(env, id, co, now);
 }
@@ -696,14 +862,20 @@ export async function stop(env, id) {
   const at = 'id = (SELECT id FROM reads WHERE id = ?1 OR id = (SELECT rd FROM wants WHERE app = ?1) ORDER BY id = ?1 LIMIT 1)';
   await env.DB.batch([
     env.DB.prepare(`UPDATE reads SET st = 'done', v = json_set(v, '$.out', 'stop') WHERE ${at} AND st IN ('wait', 'copy')`).bind(id),
-    env.DB.prepare(`UPDATE reads SET st = 'tidy', t = 0, v = json_set(v, '$.out', 'stop') WHERE ${at} AND st IN ('find', 'list', 'open')`).bind(id),
+    env.DB.prepare(`UPDATE reads SET st = 'tidy', t = 0, v = json_set(v, '$.out', 'stop') WHERE ${at} AND st IN ('find', 'try', 'list', 'open')`).bind(id),
   ]);
 }
+// Apps that ended without an advertiser before this program looked into other companies: once more by itself, one after the other, while nothing else is in the line
+const missed = (env, now) =>
+  env.DB.prepare(`UPDATE reads SET at = ?1, t = 0, st = 'wait', v = json_object('t', json_extract(v, '$.t'), 'names', json(json_extract(v, '$.names')), 'p', ?1) WHERE id = (SELECT id FROM reads WHERE st = 'done' AND json_extract(v, '$.out') = 'none' AND json_type(v, '$.T') IS NULL AND json_extract(v, '$.hid') IS NULL AND at > ?1 - ${30 * DAY} AND id NOT LIKE 'n:%' ORDER BY at DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM reads WHERE st IN ('wait', 'find', 'try', 'list', 'open')) AND (SELECT COUNT(*) FROM reads WHERE at > ?1 - ${DAY} AND json_type(v, '$.T') IS NOT NULL) < ${TRIED}`)
+    .bind(now)
+    .run();
 // The timer: the page can be closed. Steps until shortly before it comes again.
-export async function timer(env, { clock = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), names = null } = {}) {
+export async function timer(env, { clock = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), names = null, leads = null } = {}) {
   const end = clock() + 285e3;
+  if (leads && env.COMPANIES) await missed(env, clock());
   for (let files = 0; ; ) {
-    const x = await step(env, clock(), { own: files < RUN, names });
+    const x = await step(env, clock(), { own: files < RUN, names, leads });
     if (!x) return;
     files += x.files;
     const ms = Math.min(Math.max(x.next - clock(), 1000), MIN - 2000);

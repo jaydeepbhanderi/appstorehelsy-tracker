@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { SQL, ads, again, googleAds, langOf, nameKey, pubsOf, sellerOf, snapAd } from './ads.mjs';
+import { SQL, ads, again, bare, core, googleAds, langOf, nameKey, onOwn, pubsOf, sellerOf, snapAd, snapBy } from './ads.mjs';
 import { TEMP } from './logins.mjs';
 import worker from './search.mjs';
 import { DAY, playPost } from '../scripts/play.mjs';
@@ -155,6 +155,22 @@ test('companies: the same name with and without its legal form; a short one tell
   for (const s of ['ABC Ltd', '', null, undefined]) assert.equal(nameKey(s), '');
 });
 
+test('names as the public lists write them: other letters, marks, legal forms of other countries', () => {
+  for (const [s, k] of [
+    ['CÔNG TY TNHH VÍ DỤ PHẦN MỀM', 'vi du phan mem'],
+    ['ĐẠI VÍ DỤ JOINT STOCK COMPANY', 'dai vi du'],
+    ['Örnek Yazılım Anonim Şirketi', 'ornek yazilim'],
+    ['ÖRNEK BİLİŞİM LİMİTED ŞİRKETİ', 'ornek bilisim'],
+    ['Przyk&lstrok;adowa Sp&oacute;łka Sp. z o.o.', 'przyk lstrok adowa spolka'],
+    ['Example &amp; Sons Pty Ltd', 'example sons'],
+    ['Example Holding GmbH &amp; Co. KG', 'example holding'],
+    ['PT. Contoh Aplikasi', 'contoh aplikasi'],
+    ['Example Sdn. Bhd.', 'example'],
+  ]) assert.equal(core(s), k, s);
+  assert.deepEqual([core('LTD'), bare("Example's  A.B.C. Works"), core(null)], ['ltd', 'examples abc works', '']);
+  assert.deepEqual(['dev.example', 'play.google.com', 'my.github.io', 'www.facebook.com', 'www.termsfeed.com', 'x.com', 'max.com'].map(onOwn), [true, false, false, false, false, false, true]);
+});
+
 test('app-ads.txt: only the own accounts of the developer at Google', () => {
   assert.deepEqual(pubsOf('# mine\r\ngoogle.com, pub-1111111111111111, DIRECT, f08c47fec0942fa0\nGoogle.com,ca-app-pub-2222222222222222 , direct\ngoogle.com, pub-3333333333333333, RESELLER, f08c47fec0942fa0\nother.com, pub-4444444444444444, DIRECT\n#google.com, pub-5555555555555555, DIRECT'), ['1111111111111111', '2222222222222222']);
   assert.deepEqual(pubsOf('<!doctype html>'), []);
@@ -206,7 +222,7 @@ test('an app nobody opened is never read; the first click reads it, later ones h
   assert.deepEqual([w.asked, kept()], [[], []]);
   const v = await open(ID, NOW);
   assert.deepEqual([v.id, v.at, v.no, v.g.n, v.g.by, v.g.ks], [ID, NOW, [], 6, undefined, undefined]);
-  assert.deepEqual([v.p.t, v.p.dev, v.p.legal, v.p.web, v.p.dc], ['Photos – Gallery', 'Example Apps', 'EXAMPLE INFOTECH LLP', 'https://www.example.org/app', 'in']);
+  assert.deepEqual([v.p.t, v.p.n, v.p.dev, v.p.legal, v.p.web, v.p.dc], ['Photos – Gallery', 1000, 'Example Apps', 'EXAMPLE INFOTECH LLP', 'https://www.example.org/app', 'in']);
   assert.deepEqual([v.w.pub, v.w.name, v.w.dom, v.w.k, v.w.L.length], [PUB, 'Seller 4321 Ltd', 'seller4321.example', 'only', 1]);
   assert.deepEqual([v.s.ads, v.e.l], [[], []]);
   assert.deepEqual(kept(), [{ id: ID, seen: NOW, due: NOW + DAY, t: NOW, site: 'example.org', co: '["Example"]' }]);
@@ -410,6 +426,22 @@ test('Snapchat: only the ads of exactly this app, from all pages of its company'
   assert.ok(!w.asked.includes('adsapi.snapchat.com'));
   await open('app.none', NOW + 9 * DAY);
   assert.ok(w.asked.includes('adsapi.snapchat.com'));
+});
+
+test('Snapchat, for other companies that can be behind an app: only ads of exactly this app, two names at a time; one that does not answer stops nothing', async () => {
+  const w = net({ snap: [['Payer Example Ltd', ID, 'a1', 5, 1], ['PAYER EXAMPLE LTD', ID, 'a2', 50, 0], ['Payer Example Ltd', 'com.example.other', 'a3', 9, 1], ['Second Payer Inc.', ID, 'b1', 7, 1]] });
+  let [now, most] = [0, 0];
+  globalThis.fetch = async (u, o) => {
+    most = Math.max(most, ++now);
+    await new Promise((r) => setTimeout(r, 5));
+    now--;
+    return JSON.parse(o.body).paying_advertiser_name.startsWith('broken') ? new Response('no', { status: 500 }) : w.fetch(u, o);
+  };
+  const L = await snapBy(ID, ['Payer Example Ltd', 'payer example', 'Broken Example LLC', 'Second Payer Inc.', 'Nobody Example', 'ABC']);
+  assert.deepEqual(L.map((x) => [x.id, x.by]), [['a2', 'PAYER EXAMPLE LTD'], ['b1', 'Second Payer Inc.'], ['a1', 'Payer Example Ltd']]);
+  // (the same name in another spelling, and one that is too short, are not asked for)
+  assert.deepEqual([w.asked.length, most], [3, 2]);
+  assert.deepEqual(await snapBy(ID, []), []);
 });
 
 test('Snapchat: an ad with nothing in it, or with links to other places, does no harm', () => {

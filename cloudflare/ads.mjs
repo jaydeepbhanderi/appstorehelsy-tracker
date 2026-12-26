@@ -11,7 +11,8 @@
 //      ccn: ads whose countries are known }. null = there is no such tool. Of a company that is not in the list: read once for the
 //      owner (read.mjs; an app that nobody asked for then takes it from the table coads, company.mjs), with once: ms when, part: 1 = it is still being read, and sn, su, sp, cut, up, cw, iw: see keep() there (missing when it was
 //      another app of this company that the owner asked for)
-//   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website }
+//   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website, pp: its privacy page, mh:
+//      [what stands behind the @ of the developer's e-mail addresses] }
 //   w  who earns with its ads, from app-ads.txt on the developer's website (a file made for machines: IAB Tech Lab): { L: the AdMob
 //      accounts that it names as the developer's own, each { pub: number, name, dom: its holder and website in Google's public list
 //      of sellers, conf: 1 = the holder keeps the name private }, n: how many the file names, when that is more than were looked up,
@@ -22,7 +23,7 @@
 //   e  { l: its "Events & offers" on Google Play now }
 //   no: [parts that did not answer this time: an older one stands in for them, or null]
 import { TEMP } from './logins.mjs';
-import { ADDRESS, DAY, FIELDS, accountOf, behindOf, detailsCall, detailsOf, devCountryOf, eventsCall, eventsOf } from '../scripts/play.mjs';
+import { ADDRESS, DAY, FIELDS, PRIVACY, accountOf, behindOf, detailsCall, detailsOf, devCountryOf, eventsCall, eventsOf, pagesOf } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
 const KEEP = 60 * DAY;
@@ -41,9 +42,11 @@ export const fail = (code, why) => Object.assign(new Error(why || code), { code 
 
 // A company's name without its legal form, in small letters and digits only: "Example Infotech Pvt. Ltd." and "EXAMPLE INFOTECH LLP"
 // are both exampleinfotech ('' = too short to tell companies apart).
-const FORM = /\b(private|pvt|pte|pty|limited|ltd|ltda|llp|llc|lp|inc|incorporated|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|ag|kg|sa|sas|sarl|srl|spa|bv|nv|oy|ab|as|aps|jsc|joint stock|plc|pt|sdn|bhd|fze|fzco|fz|dmcc|sp z oo|sro|kft|doo|ooo|cong ty|tnhh)\b/g;
-const bare = (s) => text(s, 200).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’]/g, '').replace(/\b([a-z])\.(?=[a-z]\b)/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const core = (s) => bare(s).replace(FORM, ' ').replace(/ +/g, ' ').trim() || bare(s);
+const FORM = /\b((?:anonim|limited) sirketi|ltd sti|private|pvt|pte|pty|limited|ltd|ltda|llp|llc|lp|inc|incorporated|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|ag|kg|sa|sas|sarl|srl|spa|bv|nv|oy|ab|as|aps|jsc|joint stock|plc|pt|sdn|bhd|fze|fzco|fz|dmcc|sp z oo|spolka z ograniczona odpowiedzialnoscia|sro|kft|doo|ooo|cong ty|tnhh)\b/g;
+// (letters that are no other letter with a mark, and those that some lists write as in a web page: "SP&Oacute;ŁKA")
+const LIKE = { ı: 'i', ł: 'l', đ: 'd', ø: 'o', ß: 'ss', æ: 'ae', œ: 'oe' };
+export const bare = (s) => text(s, 200).replace(/&([a-z])(?:acute|grave|uml|circ|tilde|cedil|slash|ring|caron);/gi, '$1').replace(/&amp;/g, '&').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\p{M}/gu, '').replace(/[ıłđøßæœ]/g, (c) => LIKE[c]).replace(/['’]/g, '').replace(/\b([a-z])\.(?=[a-z]\b)/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export const core = (s) => bare(s).replace(FORM, ' ').replace(/ +/g, ' ').trim() || bare(s);
 export const nameKey = (s) => {
   const k = core(s).replace(/ /g, '');
   return k.length >= 5 ? k : '';
@@ -339,13 +342,13 @@ async function byName(env, id, g, p, w) {
 
 // ---- p and e: Google Play
 
-async function playOf(ask, id, now) {
-  const got = await ask('Ws7gDc', '/store/apps/details', 'us', [detailsCall(id, [...FIELDS, ADDRESS])]);
+export async function playOf(ask, id, now) {
+  const got = await ask('Ws7gDc', '/store/apps/details', 'us', [detailsCall(id, [...FIELDS, ADDRESS, PRIVACY])]);
   let d = got.get(1);
   // (not offered in the US)
-  if (!detailsOf(d)) d = (await ask('Ws7gDc', '/store/apps/details', 'in', [detailsCall(id, [...FIELDS, ADDRESS])])).get(1);
+  if (!detailsOf(d)) d = (await ask('Ws7gDc', '/store/apps/details', 'in', [detailsCall(id, [...FIELDS, ADDRESS, PRIVACY])])).get(1);
   const x = detailsOf(d);
-  return x && { at: now, t: x.t, dev: x.dev, ic: x.ic, acc: accountOf(d), dc: devCountryOf(d), ...behindOf(d) };
+  return x && { at: now, t: x.t, n: x.n, dev: x.dev, ic: x.ic, acc: accountOf(d), dc: devCountryOf(d), ...behindOf(d), ...pagesOf(d) };
 }
 async function eventsNow(ask, id, now) {
   return { at: now, l: eventsOf((await ask('ZittHe', '/store/apps/details', 'us', [eventsCall(id)])).get(1)) };
@@ -353,8 +356,8 @@ async function eventsNow(ask, id, now) {
 
 // ---- w: who earns with it
 
-async function textOf(url, max = 4e5) {
-  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; app-ads.txt reader)', accept: 'text/plain, */*;q=0.5' }, signal: AbortSignal.timeout(5000) });
+export async function textOf(url, max = 4e5, ms = 5000, more = {}) {
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; app-ads.txt reader)', accept: 'text/plain, */*;q=0.5' }, signal: AbortSignal.timeout(ms), ...more });
   if (!r.ok || !r.body) return '';
   const d = new TextDecoder();
   const from = r.body.getReader();
@@ -410,7 +413,7 @@ export async function sellerOf(pub) {
   }
   return {};
 }
-const siteOf = (web) => {
+export const siteOf = (web) => {
   try {
     return new URL(web).hostname.toLowerCase();
   } catch {
@@ -419,12 +422,13 @@ const siteOf = (web) => {
 };
 // The website by which apps of one company are told ('' without an app-ads.txt there: it can be a page that many developers use)
 const siteKey = (w) => (w?.L?.length ? w.own || siteOf(w.web).replace(/^(www|m)\./, '') : '');
+// (not a page at Google, Facebook and the like, where many have theirs: a file there is not the developer's)
+export const onOwn = (host) => !/(^|\.)(google|facebook|instagram|youtube|twitter|x|linkedin|github|play|t|telegram|notion|medium|apple|termsfeed|iubenda|termly|privacypolicies|freeprivacypolicy|privacypolicygenerator|dropbox)\.(com|me|so|io|net|info)$/.test(host);
 async function accountsOf(web, old, now) {
   if (old?.L && old.web === web && now - old.at < (old.L.length ? MONTH : WEEK)) return old;
   const w = { at: now, web, L: [] };
   const host = siteOf(web);
-  // (pages at Google, Facebook and the like: the file there is not the developer's)
-  if (!host || /(^|\.)(google|facebook|instagram|youtube|twitter|x|linkedin|github|play|t|telegram)\.(com|me)$/.test(host)) return w;
+  if (!host || !onOwn(host)) return w;
   const P = new Set();
   for (const s of await Promise.all([...new Set([host.replace(/^(www|m)\./, ''), host])].map((h) => textOf(`https://${h}/app-ads.txt`).catch(() => '')))) {
     const own = /^\s*ownerdomain\s*=\s*([a-z0-9.-]{3,100})/im.exec(s)?.[1];
@@ -480,20 +484,34 @@ export function snapAd(x) {
     os: os.slice(0, 3),
   };
 }
+// One page of the ads that somebody with this name paid for: those of the app go to L (id -> ad). -> the address of the next page ('' = that was all)
+async function snapPage(id, n, url, L, ms = 8000) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ paying_advertiser_name: n.slice(0, 60), countries: EU }), signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`Snapchat: HTTP ${r.status}`);
+  const j = await r.json();
+  for (const { ad_preview: x } of j.ad_previews || []) if (x?.app_install_preview?.android_app_url === id && x.id) L.set(x.id, snapAd(x));
+  return String(j.paging?.next_link || '').startsWith(SNAP) ? j.paging.next_link : '';
+}
+// Did one of these pay for ads of the app there? Two at a time (it refuses more). A name that it does not find soon is left out. -> [its ads]
+export async function snapBy(id, names) {
+  const L = new Map();
+  const N = [...new Set(names.map(core))].filter((x) => x.length >= 4);
+  const end = Date.now() + 10e3;
+  const one = async () => {
+    for (let n; Date.now() < end && (n = N.shift()); ) await snapPage(id, n, SNAP, L, 4000).catch((e) => console.error(`ads: ${n}: ${e.message}`));
+  };
+  await Promise.all([one(), one()]);
+  return [...L.values()].sort((x, y) => y.n - x.n);
+}
 async function snapOf(id, names, title, old, now) {
   // (an app with ads there: every day; without: once a week)
   if (old && now - old.at < (old.ads.length ? DAY / 2 : WEEK)) return old;
   const L = new Map();
-  const page = async (n, url) => {
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ paying_advertiser_name: n.slice(0, 60), countries: EU }), signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error(`Snapchat: HTTP ${r.status}`);
-    const j = await r.json();
-    for (const { ad_preview: x } of j.ad_previews || []) if (x?.app_install_preview?.android_app_url === id && x.id) L.set(x.id, snapAd(x));
-    return String(j.paging?.next_link || '').startsWith(SNAP) ? j.paging.next_link : '';
-  };
+  const page = (n, url) => snapPage(id, n, url, L);
   // The first ads of its companies' names (at most 3) and of the app's own name; then the next ones of the companies (the app's name can be
   // a common word), all together 10 pages or 8 seconds.
-  const by = [...new Set(names.map(core))].filter((n) => n.length >= 4).slice(0, 3);
+  // (first who paid for its ads there before)
+  const by = [...new Set([...(old?.ads || []).map((x) => x.by), ...names].map(core))].filter((n) => n.length >= 4).slice(0, 3);
   const own = core(title);
   const [t0, first] = [Date.now(), await Promise.all([...by, ...(own.length >= 4 && !by.includes(own) ? [own] : [])].map((n) => page(n, SNAP).then((next) => [n, next])))];
   let [left, cut] = [10, false];

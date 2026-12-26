@@ -15,7 +15,7 @@
 // the table apps, later([apps]) -> true = these come after the answer, row(id, app)
 import { fail, listed, text } from './ads.mjs';
 import { copy } from './company.mjs';
-import { add, helper, namesOf, stop, want } from './read.mjs';
+import { add, helper, namesOf, stop, toldOf, want } from './read.mjs';
 import { APP, DAY } from '../scripts/play.mjs';
 
 const LINES = 50; // at a time
@@ -120,11 +120,12 @@ const mid = (L, or) => (L.length ? L.sort((a, b) => a - b)[L.length >> 1] : or);
 const OUT = "json_extract(v, '$.out')";
 // A company in the line: { id, st, at, t: what was typed, n: its advertiser, or the name that is searched for, c: country, app: [[id, title, icon], …] at most 3 of those that were asked
 // for, na: how many, a: ads listed so far, o: of them can be opened, u: not opened yet, k: apps with ads so far, sec: until its ads are here (null = not known), quiet: ms since something
-// new came, er: 1 = the tool does not answer }
+// new came, er: 1 = the tool does not answer; try: [which one, of how many] when nobody has its developer's names and other companies are looked into (n: that one), see STEPS.try in read.mjs }
 function lineOf(x, apps, sec, now) {
   const { v } = x;
   const on = ['list', 'open'].includes(x.st);
-  return { id: x.id, st: x.st, at: x.at, t: v.t || '', n: v.adv?.[0]?.n || v.names?.[x.st === 'find' ? v.k || 0 : 0] || '', c: v.adv?.[0]?.c || apps[0]?.c || '', app: apps.slice(0, 3).map((a) => [a.id, a.t, a.ic]), na: apps.length, a: (on && v.n) || 0, o: (on && v.o) || 0, u: (on && v.u) || 0, k: (on && v.k) || 0, sec, quiet: Math.max(0, now - (v.p || x.at)), er: v.er > 2 ? 1 : 0 };
+  const other = x.st === 'try' && [v.T ? Math.min((v.ti || 0) + 1, v.T.length) : 0, v.T?.length || 0];
+  return { id: x.id, st: x.st, at: x.at, t: v.t || '', ...(other ? { try: other } : {}), n: v.adv?.[0]?.n || (other ? v.T?.[v.ti || 0]?.n || '' : v.names?.[x.st === 'find' ? v.k || 0 : 0]) || '', c: v.adv?.[0]?.c || apps[0]?.c || '', app: apps.slice(0, 3).map((a) => [a.id, a.t, a.ic]), na: apps.length, a: (on && v.n) || 0, o: (on && v.o) || 0, u: (on && v.u) || 0, k: (on && v.k) || 0, sec, quiet: other && !v.hold ? 0 : Math.max(0, now - (v.p || x.at)), er: v.er > 2 ? 1 : 0 };
 }
 export async function list(env, G, now, had = '') {
   const hp = await helper(env, now);
@@ -132,7 +133,7 @@ export async function list(env, G, now, had = '') {
     await env.DB.batch([
       env.DB.prepare(`SELECT id, at, st, v FROM reads WHERE st NOT IN ('done', 'land', 'tidy') OR (st <> 'land' AND at > ? AND ${OUT} IN ('none', 'zero', 'pick', 'late', 'fail', 'known') AND json_extract(v, '$.hid') IS NULL) ORDER BY at, id`).bind(now - ENDED),
       env.DB.prepare(`SELECT w.app AS id, w.rd, w.v FROM wants w JOIN reads r ON r.id = w.rd WHERE r.st NOT IN ('done', 'land', 'tidy') OR ${OUT.replace('(v', '(r.v')} <> 'ok' ORDER BY w.at, w.app`),
-      env.DB.prepare("SELECT json_extract(v, '$.s') * 1000 AS s, json_extract(v, '$.hd') AS h, json_extract(v, '$.z') AS z FROM reads WHERE json_extract(v, '$.hd') > 0 ORDER BY at DESC LIMIT 10"),
+      env.DB.prepare("SELECT json_extract(v, '$.s') * 1000 AS s, json_extract(v, '$.hd') AS h, json_extract(v, '$.z') AS z FROM reads WHERE json_extract(v, '$.hd') > 0 AND json_type(v, '$.T') IS NULL ORDER BY at DESC LIMIT 10"),
       env.DB.prepare('SELECT COUNT(*) AS n, MAX(at) AS t FROM cos'),
     ])
   ).map((x) => x.results);
@@ -143,7 +144,8 @@ export async function list(env, G, now, had = '') {
   const h = mid(last.map((x) => x.h - x.s).filter((ms) => ms > 15e3 && ms < 12e5), H);
   const o = mid(last.map((x) => x.z - x.h).filter((ms) => ms > 0 && ms < 12e5), O);
   const reads = hp?.s === 'on';
-  const L = all.filter((x) => !['done', 'tidy'].includes(x.st)).sort((x, y) => ['copy', 'open', 'list', 'find', 'wait'].indexOf(x.st) - ['copy', 'open', 'list', 'find', 'wait'].indexOf(y.st) || x.at - y.at);
+  const ORDER = ['copy', 'open', 'list', 'find', 'wait', 'try'];
+  const L = all.filter((x) => !['done', 'tidy'].includes(x.st)).sort((x, y) => ORDER.indexOf(x.st) - ORDER.indexOf(y.st) || x.at - y.at);
   let t = 0;
   const line = L.map((x) => {
     const { v } = x;
@@ -151,7 +153,8 @@ export async function list(env, G, now, had = '') {
     if (x.st === 'copy') ms = 5e3;
     else if (x.st === 'open') ms = v.o > v.u && v.hd ? Math.min(6e5, Math.max(1e4, ((now - v.hd) * v.u) / (v.o - v.u))) : o;
     else if (reads) {
-      t += x.st === 'wait' ? h : Math.max(2e4, h - (now - v.s * 1000));
+      // (each of the other companies takes as long as one of the line)
+      t += x.st === 'wait' ? h : x.st === 'try' ? h * Math.max(1, v.T ? v.T.length - (v.ti || 0) : 6) : Math.max(2e4, h - (now - v.s * 1000));
       ms = t + o;
     }
     return lineOf(x, by.get(x.id) || [], ms === null ? null : Math.round(ms / 1000), now);
@@ -160,9 +163,11 @@ export async function list(env, G, now, had = '') {
     .filter((x) => ['done', 'tidy'].includes(x.st) && !(x.v.out === 'known' && x.v.ok === 1))
     .sort((x, y) => y.at - x.at)
     .slice(0, 50)
-    .map(({ id, at, v }) => ({ id, at, t: v.t || '', names: v.names || [], out: v.out, co: v.co || '', ok: v.ok ?? 0, app: (by.get(id) || []).slice(0, 3).map((a) => [a.id, a.t, a.ic]), na: by.get(id)?.length || 0, ...(v.out === 'pick' ? { ch: v.ch || [] } : {}) }));
+    .map(({ id, at, v }) => ({ id, at, t: v.t || '', names: v.names || [], out: v.out, co: v.co || '', ok: v.ok ?? 0, app: (by.get(id) || []).slice(0, 3).map((a) => [a.id, a.t, a.ic]), na: by.get(id)?.length || 0, ...(v.out === 'pick' ? { ch: v.ch || [] } : {}), ...(v.T ? { T: toldOf(v) } : {}) }));
   const v = `${sum.n}-${sum.t || 0}`;
-  const res = { v, hp, line, no, per: Math.round(h / 1000), all: line.some((x) => x.sec === null) ? null : Math.max(0, ...line.map((x) => x.sec)) };
+  // (all: when the ads of all are here. Where the company itself is still looked for nobody knows that)
+  const sure = line.filter((x) => !x.try);
+  const res = { v, hp, line, no, per: Math.round(h / 1000), all: sure.some((x) => x.sec === null) ? null : Math.max(0, ...sure.map((x) => x.sec)) };
   if (had === v) return res;
   const co = (await env.DB.prepare("SELECT id, at, json_remove(v, '$.adv', '$.names', '$.ask', '$.rd') AS v FROM cos ORDER BY at DESC LIMIT 500").all()).results.map(({ id, at, v: x }) => ({ id, at, ...JSON.parse(x) }));
   for (const x of co) x.top = (x.top || []).slice(0, 5);

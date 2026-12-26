@@ -401,6 +401,7 @@ export function historyOf(a) {
 // support" on the app's page): asked for as field 70, and only its country is ever used, nothing else of it is kept.
 
 export const ADDRESS = 70;
+export const PRIVACY = 100; // the app's privacy page
 let names = null; // country name in lower case -> two-letter code
 function nameMap() {
   names = new Map();
@@ -456,6 +457,15 @@ export const behindOf = (d) => {
   const f = Array.isArray(a) ? field(a, ADDRESS) : null;
   const web = str(at(f, [0, 5, 2]), 300);
   return { legal: str(at(f, [4, 0]), 120).trim(), web: /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(web) ? web : '' };
+};
+// The same, asked with PRIVACY too: { pp: its privacy page, mh: what stands behind the @ of the developer's e-mail addresses (nothing else of them) }
+export const pagesOf = (d) => {
+  const a = d?.[1]?.[2];
+  if (!Array.isArray(a)) return { pp: '', mh: [] };
+  const pp = str(at(field(a, PRIVACY), [0, 5, 2]), 300);
+  const f = field(a, ADDRESS);
+  const mh = [at(f, [1, 0]), at(f, [4, 1, 0])].map((x) => /@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\s*$/i.exec(str(x, 200))?.[1].toLowerCase()).filter(Boolean);
+  return { pp: /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(pp) ? pp : '', mh: [...new Set(mh)] };
 };
 
 // ---- "Events & offers" that an app shows on its page now (one request can ask for 10 apps)

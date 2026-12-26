@@ -46,6 +46,7 @@ import { ads, again } from './ads.mjs';
 import { sent, signedIn } from './logins.mjs';
 import * as many from './many.mjs';
 import { helper, namesOf, start, step, stop, timer, view } from './read.mjs';
+import { leads } from './who.mjs';
 import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, behindOf, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
@@ -379,6 +380,8 @@ const named = (env, ctx) => async (id, now) => {
   const v = await ads(env, ctx, id, now, () => mayAsk(env, now));
   return namesOf(v.p, v.w);
 };
+// The timer has the time for it: the names of other companies that can be behind an app, see who.mjs
+const hooks = (env, ctx) => ({ names: named(env, ctx), leads: (ids, names, now) => leads(env, ids, names, now, () => mayAsk(env, now)) });
 // A step of the line can take 15 seconds: the answer waits for it a moment only, the rest is done after it.
 async function soon(env, ctx, now) {
   const p = step(env, now, { names: named(env, ctx) }).catch((e) => console.error(`read: ${e.message}`));
@@ -599,7 +602,7 @@ export default {
   },
   async scheduled(event, env, ctx, now = Date.now()) {
     // (beside the others: it waits between its steps)
-    ctx.waitUntil(timer(env, { names: named(env, ctx) }).catch((e) => console.error(`read: ${e.message}`)));
+    ctx.waitUntil(timer(env, hooks(env, ctx)).catch((e) => console.error(`read: ${e.message}`)));
     await trial(env, now);
     const r = await count(env, now);
     if (r.n || r.err) await meta(env, 'count', { t: now, ...r }).run();

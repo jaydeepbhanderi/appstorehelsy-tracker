@@ -188,6 +188,30 @@ test('removed or stopped while it is read', need, async () => {
   assert.deepEqual((await list(w.env, G, w.t)).co.map((x) => [x.id, x.sn > 0]), [['AR0000009', true], ['AR0000010', true]]);
 });
 
+test("an app whose developer no advertiser has the name of: which other company is looked into, and at the end what came of each one", need, async () => {
+  const w = world({ own: 1, lib: { ...LIB.lib, 'First Try Ltd': [['AR0000061', 'First Try Ltd', 'IN', 20]], 'Second Try Ltd': [['AR0000062', 'Second Try Ltd', 'IN', 20]] }, ads: { ...LIB.ads, AR0000061: some(20, () => 'other'), AR0000062: some(20, () => 'other') }, leads: [{ n: 'First Try Ltd', by: 'file', at: ['unity'] }, { n: 'Second Try Ltd', by: 'word', at: [] }] });
+  const G = play({ ...APPS, 'com.nobody.app': ['Nobody App', 'Nobody Dev', 'Nobody At Google'] });
+  w.steps = 9;
+  await add(w, G, 'com.nobody.app');
+  assert.ok(await w.go(20, 'try', 'com.nobody.app'));
+  const see = async () => (await list(w.env, G, w.t)).line.map((x) => [x.id, x.st, x.t, x.n, x.try, x.quiet]);
+  assert.deepEqual(await see(), [['com.nobody.app', 'try', 'Nobody App', 'First Try Ltd', [1, 2], 0]]);
+  // (nobody knows yet which ones there are)
+  w.own.run("UPDATE reads SET v = json_remove(v, '$.T', '$.ti')");
+  assert.deepEqual(await see(), [['com.nobody.app', 'try', 'Nobody App', '', [0, 0], 0]]);
+  await w.go(1);
+  // the others of the line come before it, and only of these it is known when their ads are here
+  await add(w, G, 'Slow Company');
+  let L = await list(w.env, G, w.t);
+  assert.deepEqual([L.line.map((x) => x.id), L.all === L.line[0].sec, L.line[1].sec > L.line[0].sec], [['n:slow company', 'com.nobody.app'], true, true]);
+  assert.ok(await w.go(60, 'done', 'com.nobody.app'));
+  L = await list(w.env, G, w.t);
+  const x = L.no.find((y) => y.id === 'com.nobody.app');
+  assert.deepEqual([x.out, x.names, x.T.map((y) => [y.n, y.by, y.at, y.r, y.k])], ['none', ['Nobody At Google', 'Nobody Dev'], [['First Try Ltd', 'file', ['unity'], 'ads', 20], ['Second Try Ltd', 'word', [], 'ads', 20]]]);
+  // (how long that took says nothing of the others)
+  assert.equal(L.per, 110);
+});
+
 test('how long it takes: by the last ones; unknown while the helper does not read', need, async () => {
   const w = world(LIB);
   const G = play(APPS);

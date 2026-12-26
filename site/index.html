@@ -1049,6 +1049,13 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .rds b{display:block;font-size:13px;line-height:1.35}
 .rds span{display:block;font-size:12.5px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
 .rds .no b{color:var(--mut);font-weight:500}
+/* the other companies that are looked into: name and where it comes from | what came of it */
+.rdt{margin:12px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.45}
+.rdt li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 20px;padding:7px 0;border-top:1px solid var(--line2)}
+.rdt div{min-width:0;overflow-wrap:anywhere}.rdt b{font-weight:600;color:var(--ink)}.rdt .no b{font-weight:500;color:var(--mut)}
+.rdt small{display:block;margin:0;font-size:12.5px;line-height:1.4;color:var(--mut)}
+.rdt .at{color:var(--ink2)}.rdt .now .at{color:var(--acc);font-weight:600}.rdt .hit .at{color:#047857;font-weight:600}.rdt .no .at{color:var(--mut)}
+.rdt+small{margin-top:8px}.msd .rdt{margin-top:6px}
 .rdb .btn[aria-disabled=true]{opacity:.55;cursor:default}
 /* the helper that reads Google's ads (the owner's own Chrome): its state, and what to do */
 .hp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line2)}
@@ -1168,7 +1175,7 @@ h3 .msp{vertical-align:2px;margin-left:4px}
  .dh .msb{height:42px}
  .msh .ic img,.msh .ic .ph{width:46px;height:46px;border-radius:11px}.msh h2{font-size:19px}.msh>div:nth-child(2){flex:1 1 0}
  .msu{flex:1 1 100%;justify-content:space-between;text-align:left}
- .rds{gap:10px}.rdh>.btn{height:36px}
+ .rds{gap:10px}.rdh>.btn{height:36px}.rdt li{grid-template-columns:minmax(0,1fr)}
  .msg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.msc{padding:10px}.msc .t b{font-size:13.5px}.msc>small{margin-bottom:5px}.msc strong{font-size:17px}
  .msf,.msw{grid-template-columns:minmax(0,1fr)}.sec .msl{font-size:15px}
  .msx{grid-template-columns:92px minmax(0,1fr);max-width:none}.msx .mam{height:163px}
@@ -1199,7 +1206,7 @@ body.ga .hd{padding-bottom:12px}
 /* the line */
 .gxl,.gxw{list-style:none;margin:8px 0 0;padding:0}
 .gxl li{display:grid;grid-template-columns:44px minmax(150px,1.1fr) minmax(200px,2fr) 128px 74px;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line2)}
-.gxl li:first-child,.gxw li:first-child{border-top:0}
+.gxl li:first-child,.gxw>li:first-child{border-top:0}
 .gxl .ic img,.gxl .ic .ph{width:44px;height:44px;border-radius:11px;font-size:18px;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
 .gxl b{font-weight:600}.gxl .nm{overflow-wrap:anywhere}.gxl small{display:block;font-size:12.5px;line-height:1.4;color:var(--mut)}.gxl small b{color:var(--ink)}
 .gxp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px}
@@ -1229,7 +1236,7 @@ body.ga .hd{padding-bottom:12px}
 .gxc .bt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:9px 14px;font-size:12.5px;color:var(--mut)}.gxc .bt b{flex:none;font-weight:600;color:var(--acc)}
 .sec>.more{margin-top:14px}
 /* those that brought nothing */
-.gxw li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:12px 0;border-top:1px solid var(--line2)}
+.gxw>li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:12px 0;border-top:1px solid var(--line2)}
 .gxw .ic img,.gxw .ic .ph{width:40px;height:40px;border-radius:10px;font-size:17px;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
 .gxw b{font-weight:600}.gxw p{margin:2px 0 0;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}.sec .gxw .gxu p{margin:0}
 .gxw p.gxu{margin-top:8px}.gxu .btn{max-width:100%}.gxu .btn small{color:var(--mut);font-size:12px}
@@ -1261,7 +1268,7 @@ body.gsel .lt tbody tr:has([aria-checked=true]){background:var(--accbg)}
  .gxh h2{font-size:18px}
  .gxi{grid-template-columns:minmax(0,1fr)}.gxi .btn.pri{width:100%}.gxi textarea{height:auto;min-height:100px}
  .gxl li{grid-template-columns:40px minmax(0,1fr) auto;gap:8px 11px}.gxl .ic img,.gxl .ic .ph{width:40px;height:40px}.gxl .r{order:2}.gxl .r:empty{display:none}.gxl .nm:has(~.r:empty){grid-column:2/-1}.gxl .pg{order:3;grid-column:1/3}.gxl .gxz{order:4;align-self:end}
- .gxw li{grid-template-columns:40px minmax(0,1fr)}.gxw .gxu{grid-column:2}
+ .gxw>li{grid-template-columns:40px minmax(0,1fr)}.gxw .gxu{grid-column:2}
  .gxk{grid-template-columns:repeat(3,minmax(0,1fr))}.gxk div{padding-right:6px}.gxk dd{font-size:17px;white-space:nowrap}
  .gxb{left:12px;right:12px;bottom:14px;justify-content:space-between;gap:8px;padding:9px 6px 9px 14px;transform:none}.gxb p{line-height:1.35;white-space:normal}.gxb p :is(b,span){display:block;margin:0}.gxb p span{font-size:12.5px}
 }
@@ -2157,7 +2164,7 @@ const adC=c=>DCO(c)?ccN(c):String(c??'');
 const adL=l=>{try{return new Intl.DisplayNames('en',{type:'language'}).of(l)}catch{return l}};
 // The app's name without what follows it ("Photos: Vault, Album" -> "Photos"); a company's without its legal form, to compare two
 const adName=s=>String(s||'').split(/\s[-–—|:]\s|[:|™®]/)[0].trim();
-const adKey=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/\b(private|pvt|limited|ltd|llp|llc|inc|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|sa|sas|srl|pte|pty|jsc)\b|[^\p{L}\p{N}]+/gu,'');
+const adKey=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/\b(private|pvt|limited|ltd|ltda|llp|llc|inc|incorporated|corp|corporation|company|co|gmbh|ug|haftungsbeschrankt|sa|sas|sarl|srl|spa|bv|pte|pty|sdn|bhd|jsc|joint stock|cong ty|tnhh)\b|[^\p{L}\p{N}]+/gu,'');
 const adUniq=L=>{const S=new Set();return L.filter(x=>x&&adKey(x)&&!S.has(adKey(x))&&S.add(adKey(x)))};
 // (no referrer: these ads are other companies', and no other site needs to know where its link stood)
 const adOut=(u,t,c='')=>`<a${c&&` class="${c}"`} href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t} ↗</a>`;
@@ -2333,9 +2340,28 @@ const rdOnce=g=>{
  const w=rdWho(g.adv),more=[g.su?`${adPl(g.su,'ad')} ${g.su===1?'was':'were'} not opened`:'',g.sp?`${adPl(g.sp,'picture ad')} ${g.sp===1?'does':'do'} not tell which app`:''].filter(Boolean).join(', and ');
  return `Google's ads were read once, on ${adD(g.once/1e3)}: ${g.sn===undefined?`${adPl(g.n,'ad')} for this app`:g.sn?`${g.n?`<b>${fmt(g.n)}</b>`:'none'} of the ${g.cut?'newest ':''}${adPl(g.sn,'ad')} of ${w} ${g.n>1?'are':'is'} for this app`:more?`none of the ads of ${w} is known to be for this app`:`${w} has no ads there`}${more?` (${more})`:''}.`;
 };
-// How it ended, when it brought nothing
+// Nobody at Google has its developer's names: the other companies that can be behind the app (cloudflare/who.mjs), T: [{ n: name, by, at: ad networks (where the name
+// comes from), r, k, m (what came of it: STEPS.try in cloudflare/read.mjs) }], ti: which one it is at now
+const RDA={google:'AdMob',unity:'Unity',pangle:'Pangle',mintegral:'Mintegral',vungle:'Vungle',inmobi:'InMobi',applovin:'AppLovin',ironsource:'ironSource'};
+const RDB={snap:()=>'Pays for its Snapchat ads',kin:()=>'Advertises another app of this developer',own:()=>"Its developer's name, shorter",page:()=>'Named on its website or privacy page',site:n=>`Has the same website${n&&`, at ${n}`}`,file:n=>`Ad account in its app-ads.txt${n&&`: ${n}`}`,word:()=>'From its package name, title or website'};
+const rdFrom=x=>own(RDB,x.by)?.((x.at||[]).map(k=>own(RDA,k)).filter(Boolean).join(', '))||'';
+const RDR={
+ none:()=>'No such advertiser at Google',
+ ads:x=>x.k?`None of its ${x.m>x.k*1.2?'newest ':''}${adPl(x.k,'ad')} is for this app`:'Has no ads at Google',
+ only:x=>`${adPl(x.k,'picture ad')} that ${x.k===1?'does':'do'} not tell which app`,
+ here:x=>`None of its ${adPl(x.k,'ad')} is for this app`,
+ list:()=>'In your competitor panel, without an ad for this app',
+ fail:()=>'Google did not answer',
+ hit:()=>'Found: its ads lead to this app',
+};
+const rdList=(T,at=-1)=>`<ol class="rdt">${T.map((x,i)=>`<li class="${x.r==='hit'?'hit':i===at?'now':x.r==='ads'||x.r==='here'||x.r==='only'?'':'no'}"><div><b>${esc(x.n)}</b><small>${rdFrom(x)}</small></div><div class="at">${own(RDR,x.r)?.(x)||(i===at?'Looked into now':at<0?'Not looked into':'')}</div></li>`).join('')}</ol>`;
+const rdTried=j=>j.T?.length?`<details class="msd"><summary>${j.T.length===1?'The company that was looked into':`The ${j.T.length} companies that were looked into`}</summary>${rdList(j.T)}</details>`:'';
+// How it ended, when it brought nothing. (tot: the app's installs so far)
 const RDO={
- none:j=>`Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}. Its ads may run under the name of another company.`,
+ none:(j,tot)=>{
+  const T=j.T,n=T?.length,few=tot!=null&&tot<1e3;
+  return `Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}${!T?'. Its ads may run under the name of another company':n?`, and ${n===1?'the one other company that can be behind this app has no ad for it there':`none of the ${n} other companies that can be behind this app has an ad for it there`}`:', and nothing that the app shows names another company'}.${few?` With only ${adPl(tot,'install')} so far it probably has no ads yet.`:T?' Either it has no Google ads, or they run under a name that it shows nowhere.':''}`;
+ },
  known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}`,
  stop:j=>j.a?'The last reading was stopped early, so the older one stays.':'Stopped before an ad for this app was found.',
  late:j=>"Nothing came for two days, so it ended."+(j.hp?'':" Is your competitor panel's helper on? The top right of that panel tells."),
@@ -2362,32 +2388,42 @@ function hpRow(h){
  return `<div class="hp${c}"><div><b>Google ads helper: ${t}</b>${d?`<small>${d}</small>`:''}</div>${l&&/^https:\/\/[a-z0-9.-]+\/$/i.test(h.u)?`<a class="btn" id="hpGo" href="${esc(h.u)}" target="_blank" rel="noopener noreferrer">Open competitor panel ↗</a>`:''}</div>`;
 }
 const hpBad=h=>!!h&&!['on','ready','rest'].includes(h.s);
+// (late: nothing new for so many minutes)
+const rdLate=(min,on,hp)=>`!Nothing new for ${min<120?`${min} minutes`:`${Math.round(min/60)} hours`}${on||hp?.s==='on'?'. It goes on by itself.':hp?': see the helper below.':": your competitor panel's helper is not reading at Google now. If Google makes it rest (some hours), it goes on by itself. If it is stopped, start it at the top right of that panel."}`;
+const RDK="Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",RDX='!Your competitor panel does not answer. It is tried again by itself.';
 function rdBox(J,W){
  const g=J.g,once=g?.once&&!g.part?rdOnce(g):'',hp=isOwn()?hpRow(RDC.get(J.id)?.j?.hp):'';
  if(!rdFor(J,W))return(g?.once?`<p class="mut msk">${once?once+' Not refreshed by itself.':'Its Google ads are being read right now: more of them come in the next minutes.'}</p>`:'')+(hp&&`<div class="rdb">${hp}</div>`);
  const c=RDC.get(J.id)||{},j=c.j,say=c.err&&(c.f>2||c.k)?own(RDE,c.err)||'Could not reach your competitor panel. Please try again in a minute.':'';
  const btn=(k,t,x='')=>`<button type="button" id="rdGo" class="btn${x}" data-rd="${k}"${['go','stop'].includes(c.w)||c.q?' aria-disabled="true"':''}>${t}</button>`;
+ const hit=j?.T?.find(x=>x.r==='hit');
  const box=(t,s,b,x='',m='')=>`<div class="rdb${x}"><div class="rdh"><div>${t}${s.concat(say&&`!${say}`).filter(Boolean).map(l=>l[0]==='!'?`<small class="rdw">${l.slice(1)}</small>`:`<small>${l}</small>`).join('')}</div>${b}</div>${m}${hp}</div>`;
  if(j?.st==='wait')return box(j.first?`<b>Waiting:</b> the ads for ${rdQ(j.first)} are read first.`:'<b>Waiting:</b> it starts in a few minutes.',[(j.first?'It starts by itself. ':'')+'You can leave this page.'],btn('stop','Cancel'),' on');
+ if(j?.st==='try'){
+  const T=j.T||[],n=T.length,late=j.quiet>6e5;
+  return box(j.first?`<b>Waiting:</b> the ads for ${rdQ(j.first)} are read first.`:`<b>Looking for the company behind its ads${n?`: ${Math.min(j.ti+1,n)} of ${n}`:''}</b>`,[`Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}. So other companies that can be behind this app are looked into, one after the other: only one whose ads lead to this app counts.`,
+   j.first?'It goes on by itself. You can leave this page.':!n?'Their names are gathered first: from its website, its privacy page and the public lists of the ad networks. This starts within a few minutes.':late?rdLate(Math.round(j.quiet/6e4),0,j.hp):`This takes about ${Math.max(2,2*(n-j.ti))} minutes. ${RDK}`,j.er?RDX:''],btn('stop','Stop'),' on',n?rdList(T,j.ti):'');
+ }
  if(rdOn(j)){
   const at=['find','list','open'].indexOf(j.st),op=j.o-j.u,late=j.quiet>(at<2?4:10)*6e4,min=Math.round(j.quiet/6e4);
   const st=(i,t,s,p,ok)=>`<li${ok?' class="ok"':i>at?' class="no"':''}><i style="--p:${ok?100:p}%"></i><b>${t}</b><span>${s}</span></li>`;
   const pc=(x,y)=>y?Math.min(100,Math.max(4,Math.round(x/y*100))):4;
-  return box(`<b>Getting the Google ads of ${rdQ(j.adv[0]?.n||j.names[0]||'')}</b>`,[j.a?`${adPl(j.a,'ad')} for this app so far.`:late?'':'This takes a few minutes.',
-    late?`!Nothing new for ${min<120?`${min} minutes`:`${Math.round(min/60)} hours`}${at>1||j.hp?.s==='on'?'. It goes on by itself.':hp?': see the helper below.':": your competitor panel's helper is not reading at Google now. If Google makes it rest (some hours), it goes on by itself. If it is stopped, start it at the top right of that panel."}`:"Your competitor panel's helper reads them in Chrome, so keep Chrome open. You can leave this page.",j.er?'!Your competitor panel does not answer. It is tried again by itself.':''],btn('stop','Stop'),' on',
+  return box(`<b>Getting the Google ads of ${rdQ(j.adv[0]?.n||j.names[0]||'')}</b>`,[hit?`This company is behind it: its ads lead to this app. (${rdFrom(hit)})`:'',j.a?`${adPl(j.a,'ad')} for this app so far.`:late?'':'This takes a few minutes.',
+    late?rdLate(min,at>1,j.hp):RDK,j.er?RDX:''],btn('stop','Stop'),' on',
    `<ol class="rds">${[
     st(0,'Advertiser',at?`${esc(j.adv[0]?.n||'')}${DCO(j.adv[0]?.c)?`, ${esc(adC(j.adv[0].c))}`:''}${j.adv.length>1?` + ${j.adv.length-1}`:''}`:`Searching ${rdQ(j.names[j.k]||'')}`,40,at>0),
     st(1,'List of its ads',at<1?'':`${fmt(j.n)}${at>1?'':' so far'}`,pc(j.n,1e3),at>1),
     st(2,'Opening the ads',j.o?`${fmt(op)} of ${fmt(j.o)}`:'',j.o?pc(op,j.o):0,at>1&&!j.u)].join('')}</ol>`);
  }
- const end=j?.out&&!['ok','zero','kept'].includes(j.out)?own(RDO,j.out)?.(j):'',tidy=j?.st==='tidy',land=j?.st==='land';
+ const tot=adApp(J.p).a,end=j?.out&&!['ok','zero','kept'].includes(j.out)?own(RDO,j.out)?.(j,tot?.gone?null:tot?.inst??tot?.n??J.p?.n):'',tidy=j?.st==='tidy',land=j?.st==='land';
  // (read, but this page does not have its ads yet: they are on their way. Or read with another app of its company, right now)
  const got=!!j?.out&&!end&&!once,also=!j?.out&&!!g?.once&&!once;
  // (its ads are here; what that panel does last can come hours later)
  const rest=land?[j.old?`older ads of its company (${fmt(j.n)} so far)`:'',j.w?`the countries of ${adPl(j.w,'ad')}`:'',j.i?`what is behind ${adPl(j.i,'picture ad')}`:''].filter(Boolean).join(', and ')||'the last ads':'';
  const s=land?[`Still being read: ${rest}. ${!j.old?'Your competitor panel does this last, after its own companies, so it can take some hours':j.w||j.i?'The older ads take some minutes; the rest comes last, after the companies of your competitor panel, so it can take some hours':'This takes some minutes, or longer while other companies wait'}. It comes here by itself.`,`The temporary entry in ${j.old&&!j.w&&!j.i?'your competitor':'that'} panel goes away by itself after that.`]:tidy?['The temporary entry in your competitor panel goes away by itself in a few minutes.']:once?['Not refreshed by itself. Read it again to see what is new, or add the company in your competitor panel to follow it.']:also?['More of them come in the next minutes.']:end||got?[]:["Read once by your competitor panel's helper, which has to be on. The company does not become a competitor."];
  const b=land||tidy||j?.out==='known'?'':btn('go',once||got?'Read again':end&&j.out!=='stop'?'Try again':'Get its Google ads',once||end||got?'':' pri');
- return box(once||end||(got?'<b>Its Google ads were read.</b>':also?'<b>Its Google ads are being read now,</b> with those of another app of its company.':`<b>No Google ads here yet:</b> ${rdQ(rdNames(J)[0]||'its company')} is not in your competitor panel.`),once&&end?[...s,`!${end}`]:s,b);
+ if(hit&&once)s.unshift(`Its company was found among ${j.T.length} that can be behind this app. (${rdFrom(hit)})`);
+ return box(once||end||(got?'<b>Its Google ads were read.</b>':also?'<b>Its Google ads are being read now,</b> with those of another app of its company.':`<b>No Google ads here yet:</b> ${rdQ(rdNames(J)[0]||'its company')} is not in your competitor panel.`),once&&end?[...s,`!${end}`]:s,b,'',end?rdTried(j):'');
 }
 // Asked for, or a click (k: go, stop)
 async function rdAsk(id,k='get'){
@@ -2707,11 +2743,11 @@ const gxHp=h=>{
 };
 const gxRows=()=>Math.min(12,Math.max(3,GXL.txt.split('\n').length));
 function gxList(){
- const c=GXL,j=c.j,h=j?.hp,L=j?.line||[],N=j?.no||[],n=L.length,add=[c.x,...c.q].find(x=>x&&typeof x.add==='string'),k=x=>c.say?.filter(y=>y[1]===x).length||0;
+ const c=GXL,j=c.j,h=j?.hp,L=j?.line||[],N=j?.no||[],n=L.length,u=L.filter(x=>x.st==='try').length,m=n-u,add=[c.x,...c.q].find(x=>x&&typeof x.add==='string'),k=x=>c.say?.filter(y=>y[1]===x).length||0;
  const wait=L.find(x=>x.st==='wait'),bad=c.say?.filter(y=>own(GXW,y[1]))||[],R=[...j?.co||[]].sort((x,y)=>GXS==='n'?y.ads-x.ads:GXS==='a'?y.apps-x.apps||y.ads-x.ads:y.at-x.at);
  const say=[[k('new'),x=>`<b>${gxN(x)}</b> added to the line`],[k('line'),x=>`<b>${x}</b> in line already, with ${x>1?'their companies':'its company'}`],[k('here'),x=>`<b>${x}</b> read in the last 24 hours: ${x>1?'they are':'it is'} below under “Ready”`],[k('panel'),x=>`<b>${x}</b> from your competitor panel, without waiting`]].filter(x=>x[0]).map(([x,f])=>f(x)).join(' · ');
- const all=h&&!hpBad(h)&&j.all!=null?`${n>1?`The ads of all ${n}`:'Its ads'} are here in <b>${gxMin(j.all).replace('min','minutes').replace(/\b1 minutes/,'1 minute')}</b>, their countries a little later. You can close this page, it goes on by itself.`
-  :!h?'Your competitor panel does not answer right now. It is asked again by itself.':h.s==='rest'?'They go on by themselves when Google\'s rest is over. You can close this page.':h.s==='ready'?'The helper opens Google by itself in a moment. You can close this page, it goes on by itself.':'They go on by themselves when the helper is back: nothing is lost.';
+ const all=(h&&!hpBad(h)&&j.all!=null?!m?'':`${m>1?`The ads of ${u?m:`all ${m}`}`:u?'The ads of the first one':'Its ads'} are here in <b>${gxMin(j.all).replace('min','minutes').replace(/\b1 minutes/,'1 minute')}</b>, their countries a little later. You can close this page, it goes on by itself.`
+  :!h?'Your competitor panel does not answer right now. It is asked again by itself.':h.s==='rest'?'They go on by themselves when Google\'s rest is over. You can close this page.':h.s==='ready'?'The helper opens Google by itself in a moment. You can close this page, it goes on by itself.':'They go on by themselves when the helper is back: nothing is lost.')+(u?m?` Where Google has no advertiser with the developer's name, other companies that can be behind the app are looked into, after the others of the line: that takes longer, and can end without one.`:` Google has no advertiser with the developer's name, so other companies that can be behind the app are looked into, one after the other. That can end without one. You can close this page, it goes on by itself.`:'');
  return `<div class="gxh"><h2 id="gxn" tabindex="-1">Google ads of many apps</h2>${gxHp(h)}</div>
 ${h&&!['on','ready'].includes(h.s)?`<div class="rdb">${hpRow(h)}</div>`:''}<form class="gxi" id="gxf"><label class="sr" for="gxt">App links, app IDs or company names, one on each line</label><textarea id="gxt" rows="${gxRows()}" placeholder="https://play.google.com/…&#10;com.example.app&#10;Example Games Limited" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20000"></textarea><button class="btn pri" id="gxgo"${add?' aria-disabled="true"':''}>${add?'Adding…':'Get their ads'}</button><p>App links, app IDs or company names, one on each line (50 at most). A company is read once, for all its apps, worldwide.</p></form>
 <div class="gxy" role="status">${add?`<p>Looking up ${plural(add.add.split('\n').length,'line')}…</p>`:(c.bad?`<p class="rdw">${gxErr(c.bad)}</p>`:'')+(say?`<p>${say}.</p>`:'')+bad.map(([q,w])=>`<p class="rdw"><b>${esc(q)}</b> ${GXW[w]}.</p>`).join('')}</div>
@@ -2722,11 +2758,11 @@ ${N.length?`<section class="sec" aria-labelledby="gxh3"><div class="shd"><h3 id=
 }
 // One company in the line: its app or name, how far it is, how long it still takes
 function gxRow(x,h,next){
- const{st,a,o,u}=x,A=x.app,pc=(y,z)=>z?Math.min(100,Math.max(4,Math.round(y/z*100))):4,late=['find','list','open'].includes(st)&&x.quiet>3e5&&h&&!hpBad(h)&&h.s!=='rest'?Math.round(x.quiet/6e4):0,nm=x.n||x.t;
- const P=st==='copy'?[100,100,60]:st==='find'?[40,0,0]:st==='list'?[100,pc(a,200),0]:st==='open'?[100,100,pc(o-u,o)]:[0,0,0];
- const t=st==='copy'?'Taking its ads from your competitor panel':st==='find'?`Searching Google for ${rdQ(nm)}`:st==='list'?`Reading the list of its ads${a?`: ${fmt(a)} so far`:''}`:st==='open'?`Opening its ads${o?`: <b>${fmt(o-u)} of ${fmt(o)}</b>`:''}`:next?'Next':'Waiting';
- const of=A.length?A.map(y=>esc(adName(y[1])||y[0])).join(', ')+(x.na>A.length?` + ${x.na-A.length}`:'')+' and its other apps':'All its apps';
- return `<li data-k="${esc(x.id)}"${st==='wait'?' class="w0"':''}>${gxIc(A[0]?.[1]||nm,A[0]?.[2],44)}<div class="nm"><b>${DCO(x.c)?fgI(x.c)+' ':''}${esc(nm)}</b><small>${of}</small></div><div class="pg"><div class="gxp" aria-hidden="true">${P.map(v=>`<i${v===100?' class="ok"':''} style="--p:${v}%"></i>`).join('')}</div><small>${t}</small>${x.er?'<small class="rdw">Your competitor panel does not answer. It is asked again by itself.</small>':late?`<small class="rdw">Nothing new for ${late<120?plural(late,'minute'):Math.round(late/60)+' hours'}. It goes on by itself.</small>`:''}</div><div class="r">${x.sec!=null?`<b>${gxMin(x.sec)}</b>`:''}${a?`<small>${adPl(a,'ad')}${x.k?` · ${plural(x.k,'app')}`:''}</small>`:''}</div><div class="gxz">${st==='copy'?'':gxDo('stop',x.id,st==='wait'?'Remove':'Stop',st==='wait'?' lnk':'')}</div></li>`;
+ const{st,a,o,u}=x,A=x.app,pc=(y,z)=>z?Math.min(100,Math.max(4,Math.round(y/z*100))):4,[ti,tn]=x.try||[0,0],late=['find','list','open','try'].includes(st)&&x.quiet>3e5&&h&&!hpBad(h)&&h.s!=='rest'?Math.round(x.quiet/6e4):0,nm=(st==='try'?'':x.n)||x.t;
+ const P=st==='copy'?[100,100,60]:st==='try'?[pc(ti-1,tn),0,0]:st==='find'?[40,0,0]:st==='list'?[100,pc(a,200),0]:st==='open'?[100,100,pc(o-u,o)]:[0,0,0];
+ const t=st==='copy'?'Taking its ads from your competitor panel':st==='try'?tn?`Looking for its company: <b>${ti} of ${tn}</b>, ${rdQ(x.n)}`:'Looking for companies that can be behind it':st==='find'?`Searching Google for ${rdQ(nm)}`:st==='list'?`Reading the list of its ads${a?`: ${fmt(a)} so far`:''}`:st==='open'?`Opening its ads${o?`: <b>${fmt(o-u)} of ${fmt(o)}</b>`:''}`:next?'Next':'Waiting';
+ const of=st==='try'?"Google has no advertiser with its developer's name":A.length?A.map(y=>esc(adName(y[1])||y[0])).join(', ')+(x.na>A.length?` + ${x.na-A.length}`:'')+' and its other apps':'All its apps';
+ return `<li data-k="${esc(x.id)}"${st==='wait'?' class="w0"':''}>${gxIc(A[0]?.[1]||nm,A[0]?.[2],44)}<div class="nm"><b>${st!=='try'&&DCO(x.c)?fgI(x.c)+' ':''}${esc(nm)}</b><small>${of}</small></div><div class="pg"><div class="gxp" aria-hidden="true">${P.map(v=>`<i${v===100?' class="ok"':''} style="--p:${v}%"></i>`).join('')}</div><small>${t}</small>${x.er?'<small class="rdw">Your competitor panel does not answer. It is asked again by itself.</small>':late?`<small class="rdw">Nothing new for ${late<120?plural(late,'minute'):Math.round(late/60)+' hours'}. It goes on by itself.</small>`:''}</div><div class="r">${x.sec!=null?`<b>${gxMin(x.sec)}</b>`:''}${a?`<small>${adPl(a,'ad')}${x.k?` · ${plural(x.k,'app')}`:''}</small>`:''}</div><div class="gxz">${st==='copy'?'':gxDo('stop',x.id,st==='wait'?'Remove':'Stop',st==='wait'?' lnk':'')}</div></li>`;
 }
 // (when it ran: of one that was read once, two days ago or longer, nobody knows whether it still does)
 const gxRun=(r,once)=>!r?['','Not running']:once&&Date.now()-once>2*DAY?['','Ran on '+adD(once/1e3).replace(/ \d+$/,'')]:['on','Running'];
@@ -2740,7 +2776,7 @@ function gxCard(x,T){
 function gxNone(x){
  const A=x.app[0],nm=A?.[1]||x.t||x.names[0]||x.id,W=x.names[0]||nm;
  const t=x.out==='zero'?`${rdQ(W)} is an advertiser at Google, but has no ads there.`:x.out==='pick'?`Google has no advertiser named exactly ${rdQ(W)}. Is it one of these?`:own(RDO,x.out)?.({...x,adv:[],hp:1})||'It ended without ads.';
- return `<li data-k="${esc(x.id)}">${gxIc(nm,A?.[2],40)}<div><b>${esc(nm)}</b>${x.na>1?` <small>+ ${plural(x.na-1,'app')}</small>`:''}<p>${t}</p>${x.ch?.length?`<p class="gxu">${x.ch.map(y=>gxDo('pick',x.id,`${DCO(y.c)?fgI(y.c)+' ':''}${esc(y.n)}${y.m?` <small>about ${adPl(y.m,'ad')}</small>`:''}`,'',` data-a="${esc(y.id)}"`)).join('')}</p>`:''}</div><div class="gxu">${x.out==='known'?'':gxDo('again',x.id,'Try again')}${gxDo('drop',x.id,'Remove',' lnk')}</div></li>`;
+ return `<li data-k="${esc(x.id)}">${gxIc(nm,A?.[2],40)}<div><b>${esc(nm)}</b>${x.na>1?` <small>+ ${plural(x.na-1,'app')}</small>`:''}<p>${t}</p>${x.ch?.length?`<p class="gxu">${x.ch.map(y=>gxDo('pick',x.id,`${DCO(y.c)?fgI(y.c)+' ':''}${esc(y.n)}${y.m?` <small>about ${adPl(y.m,'ad')}</small>`:''}`,'',` data-a="${esc(y.id)}"`)).join('')}</p>`:''}${x.out==='none'?rdTried(x):''}</div><div class="gxu">${x.out==='known'?'':gxDo('again',x.id,'Try again')}${gxDo('drop',x.id,'Remove',' lnk')}</div></li>`;
 }
 // ---- One company
 function gxCo(id){

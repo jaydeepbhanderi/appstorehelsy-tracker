@@ -775,3 +775,248 @@ test('a run of the timer that may ask no more leaves it at that, and the next on
   assert.ok(did.every(([x, y]) => x <= 56 && y < 50), JSON.stringify(did));
   assert.deepEqual([w.g().n, w.g().sn, w.entry()], [100, 200, []]);
 });
+
+// ---- Nobody has its developer's names: other companies that can be behind the app (state try)
+const all = (k) => () => k;
+const OTHERS = {
+  leads: [
+    { n: 'Acme Works Limited', by: 'site', at: ['unity'] }, // (of the owner's list)
+    { n: 'First Fun Limited', by: 'file', at: ['google', 'unity'] },
+    { n: 'Nobody Knows Investment Inc', by: 'file', at: ['google'] },
+    { n: 'Right One Games Ltd', by: 'file', at: ['unity'] },
+    { n: 'Never Asked LLC', by: 'word', at: [] },
+  ],
+  lib: {
+    'Example Studio': [['AR0000008', 'Example Studios Unlimited', 'US', 20]],
+    'First Fun Limited': [['AR0000012', 'First Fun Media Inc', 'US', 900], ['AR0000013', 'Funny First', 'US', 10], ['AR0000011', 'FIRST FUN LTD', 'VN', 700], ['AR0000014', 'First Fun LLC', 'US', 0]],
+    'Right One Games Ltd': [['AR0000022', 'Wrong One', 'US', 5], ['AR0000021', 'RIGHT ONE TECHNOLOGY CO., LTD', 'VN', 250]],
+  },
+  ads: { AR0000008: some(20, all('two')), AR0000011: some(700, all('other')), AR0000012: some(900, all('two')), AR0000021: some(250, (i) => (i % 5 ? 'two' : 'app')) },
+};
+const told = (x) => x.T?.map((y) => [y.n, y.r, y.k]);
+
+test("nobody has its developer's names: the other companies that can be behind the app are looked into, and the one with its ads is it", need, async () => {
+  for (const own of [1, 0]) {
+    const w = world({ ...OTHERS, own });
+    const before = w.all();
+    w.steps = 20;
+    await start(w.env, ID, w.t);
+    assert.ok(await w.go(9, 'try'));
+    // (their names are asked for once, with those that were searched for)
+    assert.ok(await on(w, 5, async () => (await w.see()).T));
+    assert.deepEqual(w.lead, [[ID], ['Example Sand Limited', 'Example Studio']]);
+    let x = await w.see();
+    assert.deepEqual([x.st, x.ti, x.n, x.adv, told(x)[0], x.T[1]], ['try', 1, 0, [], ['Acme Works Limited', 'list', 0], { n: 'First Fun Limited', by: 'file', at: ['google', 'unity'], r: '', k: 0, m: 0 }]);
+    // nothing of it belongs to the app until one of them has an ad for it
+    assert.ok(await on(w, own ? 9 : 25, async () => (x = await w.see()).ti > 1));
+    assert.deepEqual([w.g().n, w.g().once, w.g().adv, w.own.q('SELECT * FROM cos')], [0, undefined, [], []]);
+    // (300 ads of the likely one, 100 of its sister company; the one without ads, and the one of another name, not at all)
+    assert.deepEqual([w.did.filter((s) => s.startsWith('list')).sort(), told(x)[1], x.T[1].m], [['list AR0000011', 'list AR0000011', 'list AR0000011', 'list AR0000012'], ['First Fun Limited', 'ads', 400], 1600]);
+    assert.ok(await w.go(20, 'land'));
+    x = await w.see();
+    // (one that Google does not have: once more with its own words)
+    assert.deepEqual([w.count('discover Nobody Knows Investment Inc'), w.count('discover nobody knows'), told(x)], [1, 1, [['Acme Works Limited', 'list', 0], ['First Fun Limited', 'ads', 400], ['Nobody Knows Investment Inc', 'none', 0], ['Right One Games Ltd', 'hit', 0], ['Never Asked LLC', '', 0]]]);
+    assert.deepEqual([x.adv, w.g().n, w.g().sn], [[{ id: 'AR0000021', n: 'RIGHT ONE TECHNOLOGY CO., LTD', c: 'vn', m: 250 }], 40, 200]);
+    assert.ok(await w.go(30, 'done'));
+    assert.deepEqual([(await w.see()).out, w.g().n, w.g().sn, w.g().cut, w.g().adv.map((a) => [a.id, a.k])], ['ok', 50, 250, undefined, [['AR0000021', 50]]]);
+    assert.deepEqual(w.all(), before);
+    assert.deepEqual(w.count('discover Never'), 0);
+    // the company is known by the developer's names from now on
+    const [co] = w.own.q('SELECT id, v FROM cos').map((c) => ({ id: c.id, ...JSON.parse(c.v) }));
+    assert.deepEqual([co.id, co.names], ['AR0000021', ['RIGHT ONE TECHNOLOGY CO., LTD', 'Example Sand Limited', 'Example Studio']]);
+    // once more: that company at once
+    w.did.length = 0;
+    await start(w.env, ID, (w.t += 2 * 24 * HOUR));
+    assert.deepEqual((await w.see()).names, ['RIGHT ONE TECHNOLOGY CO., LTD', 'Example Sand Limited', 'Example Studio']);
+  }
+});
+
+test('none of the other companies has an ad for the app: that is said of each one, and nothing is kept', need, async () => {
+  const w = world({
+    own: 1,
+    leads: [{ n: 'Small Maker Ltd', by: 'site', at: ['unity'] }, { n: 'Only Pictures Ltd', by: 'file', at: ['unity'] }, { n: 'Example', by: 'own', at: [] }, { n: 'Stopped Long Ago Ltd', by: 'word', at: [] }],
+    lib: { 'Small Maker Ltd': [['AR0000031', 'Small Maker Ltd', 'IN', 30]], 'Only Pictures Ltd': [['AR0000032', 'Only Pictures Ltd', 'IN', 9]], 'Stopped Long Ago Ltd': [['AR0000033', 'Stopped Long Ago Ltd', 'IN', null]] },
+    ads: { AR0000031: some(30, all('site')), AR0000032: some(9, all('picture')), AR0000033: [] },
+  });
+  const before = w.all();
+  await start(w.env, ID, w.t);
+  assert.ok(await w.go(40, 'done'));
+  const x = await w.see();
+  assert.deepEqual([x.out, x.adv, x.n, x.a, x.T.map((y) => [y.n, y.r, y.k, y.m])], ['none', [], 0, 0, [['Small Maker Ltd', 'ads', 30, 30], ['Only Pictures Ltd', 'only', 9, 9], ['Example', 'none', 0, 0], ['Stopped Long Ago Ltd', 'ads', 0, 0]]]);
+  assert.deepEqual([w.g().n, w.g().once, w.own.q('SELECT * FROM cos'), w.own.q('SELECT * FROM coads')], [0, undefined, [], []]);
+  assert.deepEqual(w.all(), before);
+  // (no countries of their ads)
+  assert.equal(w.count('lookup'), 0);
+});
+
+test('while other companies are looked into for an app: the next company of the line comes first, and none is asked for at the same time', need, async () => {
+  const TWO = 'com.example.two';
+  const w = world({ ...OTHERS, own: 1, lib: { ...OTHERS.lib, 'First Fun Media Inc': [['AR0000012', 'First Fun Media Inc', 'US', 900]] } });
+  w.open(TWO, { p: { t: 'Two', dev: 'First Fun Media', legal: 'First Fun Media Inc' } });
+  w.steps = 10;
+  await start(w.env, ID, w.t);
+  assert.ok(await on(w, 15, async () => w.count('list AR0000012')));
+  // its company is the one that is looked into just now, for the other app: it waits until that is over, and has all of it then
+  await start(w.env, TWO, w.t);
+  assert.deepEqual(reads(w), { [ID]: 'try', [TWO]: 'wait' });
+  assert.deepEqual([(await w.see(TWO)).first, (await w.see()).first], ['Example Sand', '']);
+  assert.ok(await w.go(9, 'open', TWO));
+  let x = await w.see();
+  assert.deepEqual([x.st, x.ti, told(x)[1]], ['try', 2, ['First Fun Limited', 'ads', 400]]);
+  assert.equal(w.count('discover Nobody'), 0);
+  // (it only waits: that is no sign of a helper that is closed)
+  w.t += 5 * MIN;
+  x = await w.see();
+  assert.deepEqual([x.first, x.quiet], ['', 0]);
+  assert.ok(await w.go(30, 'land', TWO));
+  assert.deepEqual([w.g(TWO).n > 100, w.g(TWO).adv[0].id], [true, 'AR0000012']);
+  assert.ok(await w.go(60, 'done'));
+  assert.deepEqual([(await w.see()).out, w.g().n], ['ok', 50]);
+});
+
+test('the company was read these days, for another app, or it is read just now: it is not asked for again', need, async () => {
+  const TWO = 'com.example.two';
+  const w = world({ ...OTHERS, own: 1, lib: { ...OTHERS.lib, 'First Fun Limited': [['AR0000011', 'FIRST FUN LTD', 'VN', 90]] }, ads: { ...OTHERS.ads, AR0000011: some(90, all('two')) } });
+  w.open(TWO, { p: { t: 'Two', dev: 'First', legal: 'First Fun Limited' } });
+  await start(w.env, TWO, w.t);
+  assert.ok(await w.go(9, 'land', TWO));
+  await start(w.env, ID, w.t);
+  assert.ok(await on(w, 20, async () => (await w.see()).ti > 1));
+  assert.deepEqual([told(await w.see())[1], w.count('discover First Fun Limited')], [['First Fun Limited', 'here', 90], 1]);
+});
+
+test('its ads came meanwhile, with those of another company: no other one is looked into any more', need, async () => {
+  const w = world({ ...OTHERS, own: 1 });
+  const before = w.all();
+  w.steps = 20;
+  await start(w.env, ID, w.t);
+  assert.ok(await on(w, 9, async () => (await w.see()).ti === 1));
+  w.own.run("INSERT INTO cos (id, at, v) VALUES ('AR0000077', 1, '{}')");
+  w.own.run("INSERT INTO coads (co, app, at, v) VALUES ('AR0000077', ?, 1, '{\"n\":3}')", ID);
+  assert.ok(await w.go(15, 'done'));
+  assert.deepEqual([w.count('discover Nobody'), w.own.q("SELECT json_extract(v, '$.out') AS o FROM reads")], [0, [{ o: 'ok' }]]);
+  assert.deepEqual(w.all(), before);
+});
+
+test('what came of a company when Google did not give all of it', need, async () => {
+  const see = async (kinds, r, k) => {
+    const w = world({ own: 1, leads: [{ n: 'Both Of Them Ltd', by: 'site', at: [] }], lib: { 'Both Of Them Ltd': [['AR0000051', 'Both Of Them Ltd', 'IN', 9], ['AR0000052', 'Both Of Them Inc', 'US', 5]] }, ads: { AR0000051: kinds, AR0000052: some(5) } });
+    const { work } = w;
+    w.work = () => {
+      w.tool.run("UPDATE jobs SET state = 'failed' WHERE kind = 'list' AND payload LIKE '%AR0000052%'");
+      work();
+    };
+    await start(w.env, ID, w.t);
+    assert.ok(await w.go(30, 'done'));
+    assert.deepEqual(told(await w.see()), [['Both Of Them Ltd', r, k]]);
+  };
+  await see(some(9, all('two')), 'ads', 9);
+  await see(some(9, all('picture')), 'only', 9);
+  await see([], 'fail', 0);
+});
+
+test('the names of other companies: only the timer has the time for them; when Google Play does not answer they come later', need, async () => {
+  const w = world({ ...OTHERS, own: 1 });
+  const { hooks } = w;
+  w.hooks = {};
+  await start(w.env, ID, w.t);
+  assert.ok(await w.go(9, 'try'));
+  await w.go(5);
+  assert.deepEqual([(await w.see()).st, (await w.see()).T], ['try', undefined]);
+  // (it is not in the way of the others)
+  w.hooks = { leads: async () => { throw new Error('busy'); } };
+  await w.go(5);
+  assert.deepEqual([(await w.see()).T, (await w.see()).er, w.entry().length], [undefined, 1, 1]);
+  w.hooks = hooks;
+  assert.ok(await on(w, 5, async () => (await w.see()).T?.length === 5));
+  assert.equal((await w.see()).er, 0);
+  // never: there are none then
+  const u = world({ own: 1 });
+  u.hooks = { leads: async () => { throw new Error('busy'); } };
+  await start(u.env, ID, u.t);
+  assert.ok(await u.go(40, 'done'));
+  assert.deepEqual([(await u.see()).out, (await u.see()).T], ['none', []]);
+  // the program is ended each time while it gathers them (nothing comes back, nothing is thrown): it goes on without them after three times
+  const z = world({ own: 1 });
+  const lt = () => z.own.q("SELECT json_extract(v, '$.lt') AS n FROM reads")[0].n;
+  await start(z.env, ID, z.t);
+  z.hooks = {};
+  assert.ok(await z.go(9, 'try'));
+  for (const n of [1, 2, 3]) {
+    let noted = 0;
+    await new Promise((r) => {
+      step(z.env, (z.t += MIN), { leads: () => new Promise(() => r((noted = lt()))) });
+    });
+    assert.deepEqual([noted, (await z.see()).T], [n, undefined]);
+  }
+  z.hooks = { leads: async () => assert.fail('three times are enough') };
+  assert.ok(await z.go(9, 'done'));
+  assert.deepEqual([(await z.see()).out, (await z.see()).T], ['none', []]);
+});
+
+test('stopped, or the helper is closed for two days, while other companies are looked into: nothing of these is kept', need, async () => {
+  for (const how of ['stop', 'late']) {
+    const w = world({ ...OTHERS, own: 1 });
+    const before = w.all();
+    await start(w.env, ID, w.t);
+    assert.ok(await on(w, 20, async () => (await w.see()).n > 0));
+    assert.ok(w.tool.q('SELECT COUNT(*) AS n FROM creatives WHERE ar_id > ?', 'AR0000009')[0].n > 0);
+    if (how === 'stop') await stop(w.env, ID, w.t);
+    else {
+      w.awake = false;
+      w.tool.run("INSERT INTO jobs (company_id, kind, payload, priority, state, created_at, updated_at, run_after) SELECT id, 'list', '{\"arId\":\"AR0000011\"}', 1, 'queued', 5, 5, 0 FROM companies WHERE id > 1");
+      for (let i = 0; i < 60 && (await w.see()).st === 'try'; i++) await w.go(1, null, (w.t += HOUR));
+    }
+    assert.ok(await w.go(10, 'done'));
+    assert.deepEqual([(await w.see()).out, (await w.see()).n, w.g().n, w.g().once, w.own.q('SELECT * FROM cos')], [how, 0, 0, undefined, []]);
+    assert.deepEqual(w.all(), before);
+  }
+});
+
+test('apps that ended without an advertiser before: the timer looks into other companies for them, one after the other, and only while nothing waits', need, async () => {
+  const w = world({ ...OTHERS, own: 1 });
+  let next = w.t + MIN;
+  const run = () => timer(w.env, { ...w.hooks, clock: () => w.t, sleep: async (ms) => { for (w.t += ms; w.t >= next; next += MIN) w.work(); } });
+  const old = (id, v, at = w.t - 24 * HOUR, st = 'done') => w.own.run('INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, ?, ?)', id, at, st, JSON.stringify({ t: 'Old', names: ['Example Sand Limited', 'Example Studio'], out: 'none', p: at, ch: [], ...v }));
+  old(ID, {});
+  old('com.example.hidden', { hid: 1 });
+  old('com.example.tried', { T: [] });
+  old('com.example.ok', { out: 'ok' });
+  old('com.example.long', {}, w.t - 31 * 24 * HOUR);
+  old('n:a name', { names: ['A Name'] });
+  const next2 = 'com.example.later';
+  w.open(next2);
+  old(next2, { names: ['Later Limited'] }, w.t - 26 * HOUR);
+  // (a program without other companies to look into leaves them)
+  await timer(w.env, { clock: () => w.t, sleep: async () => {} });
+  assert.equal((await w.see()).st, 'done');
+  await run();
+  assert.deepEqual([(await w.see()).st !== 'done', (await w.see(next2)).st], [true, 'done']);
+  for (let i = 0; i < 40 && (await w.see()).st !== 'land'; i++) await run();
+  assert.deepEqual([w.g().n > 0, w.g().adv.map((a) => a.n)], [true, ['RIGHT ONE TECHNOLOGY CO., LTD']]);
+  // (its countries come beside the next one)
+  for (let i = 0; i < 40 && (await w.see(next2)).T?.length !== 5; i++) await run();
+  assert.equal((await w.see(next2)).T.length, 5);
+  for (let i = 0; i < 60; i++) await run();
+  assert.deepEqual(reads(w), { 'com.example.long': 'done', 'com.example.hidden': 'done', 'com.example.tried': 'done', 'com.example.ok': 'done', 'n:a name': 'done', [ID]: 'done', [next2]: 'done' });
+  assert.deepEqual(w.entry(), []);
+});
+
+test('other companies are looked into for 30 apps a day at most; the first ones come before the lists of the tool itself', need, async () => {
+  for (const [n, out] of [[9, 1], [10, 3], [30, null]]) {
+    const w = world({ ...OTHERS, own: 1 });
+    for (let i = 0; i < n; i++) w.own.run("INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, 'done', '{\"T\":[],\"out\":\"none\"}')", `com.example.x${i}`, w.t - HOUR);
+    await start(w.env, ID, w.t);
+    if (out) {
+      const first = () => w.tool.q("SELECT DISTINCT priority AS p FROM jobs WHERE kind = 'list' AND company_id > 1").map((x) => x.p);
+      assert.ok(await on(w, 20, () => first().length));
+      assert.deepEqual(first(), [out]);
+    } else {
+      assert.ok(await w.go(20, 'done'));
+      assert.deepEqual([(await w.see()).out, (await w.see()).T], ['none', undefined]);
+      // (the timer does not begin it anew before there is room)
+      await timer(w.env, { ...w.hooks, clock: () => w.t, sleep: async () => {} });
+      assert.equal((await w.see()).st, 'done');
+    }
+  }
+});

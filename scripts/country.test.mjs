@@ -2,7 +2,7 @@
 // kept for the topics' apps (scripts/country.mjs). All addresses here are made up.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ADDRESS, countryOf, detailsCall, devCountryOf } from './play.mjs';
+import { ADDRESS, PRIVACY, countryOf, detailsCall, devCountryOf, pagesOf } from './play.mjs';
 import { countries, followed } from './country.mjs';
 
 test('an address: its country by the last line, in the ways Google writes it', () => {
@@ -52,6 +52,14 @@ test("a details answer: the address's field at its place or in the object at the
   assert.equal(devCountryOf(answer('India', false)), 'in');
   for (const d of [null, [], [null, [null, null, []]], [null, [null, null, [{ [ADDRESS]: [] }]]]]) assert.equal(devCountryOf(d), '');
   assert.deepEqual(JSON.parse(detailsCall('x.y', [ADDRESS])), [null, null, [[70]], null, null, [['x.y', 7]]]);
+});
+
+test("a details answer: the privacy page, and only what stands behind the @ of the developer's addresses", () => {
+  const see = (pp, mail, legal) => pagesOf([null, [null, null, [null, { [PRIVACY]: [[null, null, null, null, null, [null, null, pp]]], [ADDRESS]: [['https://dev.example'], mail && [mail], null, null, ['Legal Name', legal && [legal], ['India'], null]] }]]]);
+  assert.deepEqual(see('https://dev.example/privacy', 'some.body@Mail.Dev.example', 'office@legal.example '), { pp: 'https://dev.example/privacy', mh: ['mail.dev.example', 'legal.example'] });
+  assert.deepEqual(see('http://a.example', 'x@dev.example', 'y@dev.example'), { pp: 'http://a.example', mh: ['dev.example'] });
+  assert.deepEqual(see('javascript:alert(1)', 'no address', 'a@b'), { pp: '', mh: [] });
+  for (const d of [null, [], [null, [null, null, []]], [null, [null, null, [{ [ADDRESS]: 5, [PRIVACY]: [[]] }]]]]) assert.deepEqual(pagesOf(d), { pp: '', mh: [] });
 });
 
 // Google Play of our own: apps { id: { home, only: [countries] } }

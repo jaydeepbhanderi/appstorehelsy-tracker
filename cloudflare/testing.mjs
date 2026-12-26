@@ -78,8 +78,9 @@ export const empty = `(function(){${tail(null, '"UNABLE_TO_RENDER_PREVIEW","ASSE
 // n ads, the newest first: for the app, for another one (other, two, …), for none (site), or a picture that does not tell
 export const some = (n, f = (i) => (i % 2 ? 'other' : 'app')) => Array.from({ length: n }, (_, i) => f(i));
 // lib: { searched name: [[advertiser, its name, country, ads]] }, ads: { advertiser: [kinds, see some()] }, own: 1 = this program can open the ads itself
-export function world({ lib = {}, ads = {}, own: mine = 0, p = { t: 'Example Sand', dev: 'Example Studio', legal: 'Example Sand Limited' }, w: seller = null } = {}) {
-  const w = { t: NOW, awake: true, did: [], asked: [], tool: d1(TOOL), own: d1(MINE) };
+// leads: [{ n, by, at }] the other companies that can be behind the app, as who.mjs finds them
+export function world({ lib = {}, ads = {}, own: mine = 0, leads = [], p = { t: 'Example Sand', dev: 'Example Studio', legal: 'Example Sand Limited' }, w: seller = null } = {}) {
+  const w = { t: NOW, awake: true, did: [], asked: [], tool: d1(TOOL), own: d1(MINE), hooks: { leads: async (ids, names) => (w.lead = [ids, [...names]], leads) } };
   const { tool, own } = w;
   w.env = { DB: own, COMPANIES: tool };
   // the owner's list: one company with an app, its ads, and an advertiser that waits for a yes
@@ -161,7 +162,7 @@ export function world({ lib = {}, ads = {}, own: mine = 0, p = { t: 'Example San
       w.t += MIN + 50;
       w.work();
       for (let k = 0; k < w.steps; k++) {
-        await step(w.env, w.t + k * 2000);
+        await step(w.env, w.t + k * 2000, w.hooks);
         if (until && (await w.see(id)).st === until) return true;
       }
     }

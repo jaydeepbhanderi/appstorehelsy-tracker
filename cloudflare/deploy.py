@@ -7,7 +7,7 @@
 logins  the owner's "Logins" and "Activity" lists, the topic requests and the companies' names (cloudflare/logins.mjs), at
         /logins* of the panel
 search  the panel's Search and the account pages (cloudflare/search.mjs), the apps' marketing sources (cloudflare/ads.mjs) and, for the
-        owner, the Google ads of whole companies (cloudflare/read.mjs, many.mjs, company.mjs, preview.mjs), at /search* of the panel
+        owner, the Google ads of whole companies (cloudflare/read.mjs, many.mjs, company.mjs, preview.mjs, who.mjs), at /search* of the panel
 
 For both, needed the first time only (later without them, what is there stays):
 OWNER=<email>  who sees the lists and has the button
@@ -60,7 +60,7 @@ CREATE INDEX IF NOT EXISTS raws_k ON raws (k);"""
 # files: the first one is the program, the others are the modules it uses (their names in the account: the same paths)
 PROGRAMS = {
     'logins': {'files': ['cloudflare/logins.mjs'], 'tables': TABLES, 'cron': '11,41 * * * *', 'path': '/logins*'},
-    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/ads.mjs', 'cloudflare/read.mjs', 'cloudflare/many.mjs', 'cloudflare/company.mjs', 'cloudflare/preview.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
+    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/ads.mjs', 'cloudflare/read.mjs', 'cloudflare/many.mjs', 'cloudflare/company.mjs', 'cloudflare/preview.mjs', 'cloudflare/who.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
 }
 
 
