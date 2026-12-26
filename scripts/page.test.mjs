@@ -1740,6 +1740,9 @@ test('page: Marketing sources: the other companies that were looked into, what c
     'Twin Example Person Has another developer account with the same website Not approved in your competitor panel, under “Exa&#60;b&#62;mple”: its ads are not read At Google: Twin Example Person ↗',
     "nobody Its developer's name, shorter No such advertiser at Google",
   ]);
+  // (nobody of exactly this name)
+  assert.equal(see([x('LUMEN EXAMPLE SOFTWARE LTD', 'file', 'ads', { k: 13, m: 123, a: [['AR0000025', 'Lumen A/S'], ['AR0000026', 'Lumen Lighting']] })]), 'LUMEN EXAMPLE SOFTWARE LTD Ad account in its app-ads.txt None of their newest 13 ads is for this app Similar names at Google: Lumen A/S ↗, Lumen Lighting ↗');
+  assert.deepEqual(['Lumen Pvt. Ltd', 'LUMEN PRIVATE LIMITED', 'Lumen Limited'].map((n) => m('rdLike(o)', { n: 'Lumen Private Limited', a: [['AR0000025', n]] })), [false, false, true]);
   const end = (L, tot) => text(m(`RDO.none({names:['Example Dev'],T:o},${tot})`, L));
   assert.equal(end(T.slice(0, 2)), "Google's ad library has no advertiser named “Example Dev”, and no ad for this app was found at the 2 other companies that can be behind it. Either it has no Google ads, or they run under a name that it shows nowhere.");
   assert.equal(end(T.slice(0, 1), 40), "Google's ad library has no advertiser named “Example Dev”, and no ad for this app was found at the one other company that can be behind it. With only 40 installs so far it probably has no ads yet.");

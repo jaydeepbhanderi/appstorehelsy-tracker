@@ -2345,9 +2345,12 @@ const rdOnce=g=>{
 const RDA={google:'AdMob',unity:'Unity',pangle:'Pangle',mintegral:'Mintegral',vungle:'Vungle',inmobi:'InMobi',applovin:'AppLovin',ironsource:'ironSource'};
 const RDB={seen:()=>'Known from the search for another app',snap:()=>'Pays for its Snapchat ads',kin:()=>'Advertises another app of this developer',web:()=>'Advertises an app that has the same website',twin:()=>'Has another developer account with the same website',own:()=>"Its developer's name, shorter",page:()=>'Named on its website or privacy page',site:n=>`Has the same website${n&&`, at ${n}`}`,file:n=>`Ad account in its app-ads.txt${n&&`: ${n}`}`,word:()=>'From its package name, title or website'};
 const rdFrom=x=>own(RDB,x.by)?.((x.at||[]).map(k=>own(RDA,k)).filter(Boolean).join(', '))||'';
+// (Google can have nobody of exactly this name, but companies with a similar one)
+const rdKey=s=>String(s).toLowerCase().replace(/\bltd\b/g,'limited').replace(/\bpvt\b/g,'private').replace(/[^\p{L}\p{N}]+/gu,'');
+const rdLike=x=>!!x.a?.length&&!x.a.some(([,n])=>rdKey(n)===rdKey(x.n));
 const RDR={
  none:()=>'No such advertiser at Google',
- ads:x=>x.k?`${x.k===1?`Its ${x.m>1?'newest ':''}ad is not`:`None of its ${x.m>x.k*1.2?'newest ':''}${adPl(x.k,'ad')} is`} for this app${x.s?`, and ${fmt(x.s)} more ${x.s===1?'is a picture that does':'are pictures that do'} not tell which app`:''}`:'Has no ads at Google',
+ ads:x=>x.k?`${x.k===1?`${rdLike(x)?'Their':'Its'} ${x.m>1?'newest ':''}ad is not`:`None of ${rdLike(x)?'their':'its'} ${x.m>x.k*1.2?'newest ':''}${adPl(x.k,'ad')} is`} for this app${x.s?`, and ${fmt(x.s)} more ${x.s===1?'is a picture that does':'are pictures that do'} not tell which app`:''}`:'Has no ads at Google',
  only:x=>`${adPl(x.k,'picture ad')} that ${x.k===1?'does':'do'} not tell which app`,
  here:x=>`None of its ${adPl(x.k,'ad')} is for this app`,
  list:()=>'In your competitor panel, without an ad for this app',
@@ -2357,7 +2360,7 @@ const RDR={
 };
 // (its ads at Google, for a look with one's own eyes; a name can stand for several advertisers)
 const rdSee=a=>a.length===1?adOut(adLib(a[0][0]),'look at them at Google'):`look at them at Google: ${a.map(([id,n])=>adOut(adLib(id),esc(n))).join(', ')}`;
-const rdAt=x=>x.r!=='hit'&&x.a?.length?`<small>At Google: ${x.a.map(([id,n])=>adOut(adLib(id),esc(n))).join(', ')}</small>`:'';
+const rdAt=x=>x.r!=='hit'&&x.a?.length?`<small>${rdLike(x)?'Similar names at Google':'At Google'}: ${x.a.map(([id,n])=>adOut(adLib(id),esc(n))).join(', ')}</small>`:'';
 const rdList=(T,at=-1)=>`<ol class="rdt">${T.map((x,i)=>`<li class="${x.r==='hit'?'hit':i===at?'now':['ads','here','only','left'].includes(x.r)?'':'no'}"><div><b>${esc(x.n)}</b><small>${rdFrom(x)}</small></div><div class="at">${own(RDR,x.r)?.(x)||(i===at?'Looked into now':at<0?'Not looked into':'')}${rdAt(x)}</div></li>`).join('')}</ol>`;
 const rdTried=j=>j.T?.length?`<details class="msd"><summary>${j.T.length===1?'The company that was looked into':`The ${j.T.length} companies that were looked into`}</summary>${rdList(j.T)}</details>`:'';
 // How it ended, when it brought nothing. (tot: the app's installs so far)
