@@ -743,6 +743,8 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     darek kaam khali te entry sudhi j pahonche chhe.
   - Te vakhte tool nu helper (Chrome ma) chalu joie: te bandh hoy to kai aagal vadhtu nathi, chalu thay etle pote aagal vadhe. Google
     helper ne kyarek thoda kalak rokhe chhe: te puru thay etle pan pote aagal vadhe (rah vadhu ma vadhu 2 divas).
+    Company na naam no advertiser na male to tool malela bija advertiser ni thodi ads ek pachhi ek jue chhe, te pan helper ni tab ma:
+    tab bandh hoy te samay gantato nathi, etle "nathi malyu" khali badha joya pachhi j kahe chhe.
   - **Google ads helper** (khali malik na login ma, darek app na Marketing sources page par): te helper ni sthiti. *on* ke *ready*: badhu
     barabar. *resting until …*: Google e rest mangi chhe, pachhi pote chalu thay chhe. *stuck*, *off*, *paused*, *not connected*: page kahe chhe
     ke shu karvu. Koi website Chrome ke tena extension ne pote chalu nathi kari shakti, etle button khali tool nu page khole chhe. Program

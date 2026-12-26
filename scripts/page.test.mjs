@@ -1621,7 +1621,7 @@ test("page: Marketing sources: the competitor panel's helper: its state, and wha
   assert.equal(text(row(hp('on'))), 'Google ads helper: on');
   assert.match(text(row(hp('ready'))), /^Google ads helper: ready It opens Google by itself /);
   assert.equal(text(row(hp('rest', { r: t + 9 * 36e5 }))).split(' Google asks')[0], 'Google ads helper: resting until ' + m('when(o)', t + 9 * 36e5));
-  assert.match(text(row(hp('hang'))), new RegExp(`^Google ads helper: stuck since ${day} In Chrome, close the tab “Ads Transparency Center” .+ goes on\\. Still stuck\\? Quit Chrome `));
+  assert.match(text(row(hp('hang'))), new RegExp(`^Google ads helper: stuck since ${day} On the computer it is installed on, quit Chrome completely and open it again: `));
   assert.match(text(row(hp('away'))), new RegExp(`^Google ads helper: off since ${day} Open Chrome on the computer `));
   assert.match(text(row(hp('away', { t: 0 }))), /^Google ads helper: off Open Chrome /);
   assert.match(text(row(hp('off'))), /^Google ads helper: paused .+ “Resume”\.$/);
@@ -1636,7 +1636,7 @@ test("page: Marketing sources: the competitor panel's helper: its state, and wha
   // not known
   for (const h of [null, undefined, {}, { s: 'constructor' }, hp('what')]) assert.equal(row(h), '');
   // in the button's box, whatever it says; and alone for an app of that panel's own list
-  for (const st of ['', 'wait', 'find', 'open', 'done']) assert.match(says(none, far(st, { hp: hp('hang') })), /Google ads helper: stuck since .+ open it again\.$/, st);
+  for (const st of ['', 'wait', 'find', 'open', 'done']) assert.match(says(none, far(st, { hp: hp('hang') })), /Google ads helper: stuck since .+ \(Closing only its tab is not enough\.\)$/, st);
   assert.match(box(goog(), far('', { hp: hp('on') })), /^<div class="rdb"><div class="hp"><div><b>Google ads helper: on<\/b><\/div><\/div><\/div>$/);
   assert.equal(box(goog(), far('')), '');
   for (const g of [goog(), none]) assert.equal(box(g, far('', { hp: hp('hang') }), { own: false }), '');
