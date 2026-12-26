@@ -35,6 +35,7 @@ const QUIET = 6 * MIN; // nothing new for so long: what is still missing does no
 const REST = 4 * MIN; // what was on its way for the entry has come back by then
 const LATE = 2 * DAY;
 const SLOW = 5 * MIN; // between two steps in the state land
+const TAB = 6 * MIN; // the helper's tab is closed (one with nothing to do asks every 5 minutes)
 const WAIT = 5; // apps that wait at most
 const PER_DAY = 20;
 // The tool's own next steps for a company (its apps and accounts on Google Play, the state of its ads): not for this one. They stand in its queue
@@ -51,6 +52,7 @@ const CR = `(SELECT cr_id FROM creatives WHERE ar_id IN ${THEIR})`; // their ads
 const NEW = `(SELECT c.cr_id FROM creatives c JOIN creative_packages p ON p.cr_id = c.cr_id WHERE p.pkg = ?3 AND c.ar_id IN ${THEIR} AND c.preview_url IS NOT NULL ORDER BY c.last_shown DESC, c.cr_id LIMIT ${LOOK})`; // the newest ones of the app ?3
 const CLOSED = 'c.preview_url IS NOT NULL AND NOT EXISTS (SELECT 1 FROM creative_packages p WHERE p.cr_id = c.cr_id) AND NOT EXISTS (SELECT 1 FROM creative_assets a WHERE a.cr_id = c.cr_id AND a.vidx = 0)'; // an ad c that was not opened yet
 const tool = async (env, v, list) => (await env.COMPANIES.batch(list.map(([sql, ...a]) => env.COMPANIES.prepare(sql).bind(v.m, v.s, ...a)))).map((x) => x.results);
+const SEEN = "SELECT (SELECT value FROM settings WHERE key = 'assist_seen_at') AS t FROM companies WHERE name = ?1 AND created_at = ?2"; // t: s when its helper's tab was heard of last
 // Something for the tool to do for this entry (when it does not wait there already)
 const job = (now, kind, what, first, after = 0) => [
   `INSERT INTO jobs (company_id, kind, payload, priority, created_at, updated_at, run_after) SELECT id, ?4, ?5, ?6, ?3, ?3, ?7 FROM companies WHERE name = ?1 AND created_at = ?2 AND NOT EXISTS (SELECT 1 FROM jobs WHERE company_id = companies.id AND kind = ?4 AND payload = ?5 AND state IN ('queued', 'running'))`,
@@ -194,9 +196,10 @@ const STEPS = {
       if (!v.c) v.m = `${v.m} (${v.s})`; // (the name is taken)
       return 'find';
     }
-    const [[last], A] = await tool(env, v, [
+    const [[last], A, [tab]] = await tool(env, v, [
       [`SELECT state FROM jobs WHERE company_id = ${MY} AND kind = 'discover' ORDER BY id DESC LIMIT 1`],
       [`SELECT ar_id AS id, legal_name AS n, region AS c, ads_max AS m, approved AS ok, probe_at AS p, probe_hits AS h FROM advertisers WHERE company_id = ${MY}`],
+      [SEEN],
     ]);
     const found = A.filter((x) => x.ok === 1 || v.names.some((n) => sameName(n, x.n)));
     if (found.length) return take(env, v, now, found);
@@ -210,8 +213,13 @@ const STEPS = {
     // No advertiser has one of these names. The tool looks into a few ads of each one that the search found: the one with an ad for this app is it.
     const hit = A.filter((x) => x.h > 0);
     if (hit.length) return take(env, v, now, hit);
-    v.f ||= now;
-    if (A.some((x) => !x.p) && now - v.f < 3 * QUIET) return 'find';
+    // (one after the other, in its helper's tab: while that is closed nothing comes, so this time does not count)
+    v.p = Math.max(v.p, ...A.map((x) => (x.p || 0) * 1000));
+    if (!v.f || now - (+tab?.t || 0) * 1000 > TAB) v.f = now;
+    if (A.some((x) => !x.p)) {
+      if (now - v.p > LATE) return over(env, id, v, now, 'late');
+      if (now - Math.max(v.f, v.p) < 3 * QUIET) return 'find';
+    }
     return over(env, id, v, now, last?.state === 'failed' ? 'fail' : 'none');
   },
   async list(env, id, v, now) {
@@ -352,7 +360,6 @@ export async function view(env, id, now = Date.now()) {
 //   away   nothing is heard: Chrome is closed, or its computer sleeps; none: nothing was ever heard
 // Of the tool's settings it reads these four values, nothing else.
 const SAYS = ['off', 'key', 'set', 'net', 'upd'];
-const TAB = 6 * MIN; // (a tab with nothing to do asks every 5 minutes)
 const EXT = 3 * MIN; // (the extension: twice a minute)
 export async function helper(env, now = Date.now()) {
   if (!env.COMPANIES) return null;

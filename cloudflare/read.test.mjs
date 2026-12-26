@@ -20,6 +20,7 @@ console.error = (...a) => logs.push(a.join(' '));
 const MINE = /SEARCH_TABLES = """([^]*?)"""/.exec(fs.readFileSync(new URL('deploy.py', import.meta.url), 'utf8'))[1]; // the real ones
 // (only what the button needs of them)
 const TOOL = `CREATE TABLE companies (id INTEGER PRIMARY KEY, name TEXT UNIQUE, created_at INTEGER, orphans_at INTEGER);
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE legal_names (company_id INTEGER, name TEXT, created_at INTEGER, UNIQUE (company_id, name));
 CREATE TABLE accounts (company_id INTEGER, name TEXT, approved INTEGER, found_via TEXT, dev_legal TEXT);
 CREATE TABLE apps (company_id INTEGER, pkg TEXT, account_name TEXT, title TEXT, first_seen INTEGER, last_checked INTEGER, UNIQUE (company_id, pkg));
@@ -34,7 +35,7 @@ CREATE TABLE creative_variations (cr_id TEXT, vidx INTEGER);
 CREATE TABLE ad_state (company_id INTEGER, pkg TEXT);
 CREATE TABLE advertiser_claims (company_id INTEGER, ar_id TEXT);
 CREATE TABLE alerts (company_id INTEGER, title TEXT);`;
-const ALL = [...TOOL.matchAll(/CREATE TABLE (\w+)/g)].map((x) => x[1]);
+const ALL = [...TOOL.matchAll(/CREATE TABLE (\w+)/g)].map((x) => x[1]).filter((t) => t !== 'settings');
 
 function d1(tables) {
   const db = new DatabaseSync(':memory:');
@@ -93,6 +94,7 @@ function world({ lib = {}, ads = {}, p = { t: 'Example Sand', dev: 'Example Stud
   // one minute of the tool, or of its helper in the browser, which can be closed (awake), or has lists of the owner's own companies to read (busy:
   // then it does not come to the countries); deaf: Google does not answer for these ads
   w.work = () => {
+    if (w.awake) tool.run("INSERT INTO settings VALUES ('assist_seen_at', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", String(sec(w.t)));
     for (const j of tool.q("SELECT * FROM jobs WHERE state = 'queued' AND run_after <= ? ORDER BY priority, id", sec(w.t))) {
       const x = JSON.parse(j.payload);
       if (!w.awake && j.kind !== 'orphan') continue;
@@ -128,8 +130,8 @@ function world({ lib = {}, ads = {}, p = { t: 'Example Sand', dev: 'Example Stud
         tool.run('INSERT INTO creative_regions VALUES (?, 2356, NULL, NULL), (?, 2840, NULL, NULL)', cr, cr);
         if (!u && kind(cr) !== 'picture') tool.run("UPDATE creatives SET preview_url = 'x', state = 'pending' WHERE cr_id = ?", cr);
       }
-    // it looks into a few ads of each advertiser that nobody confirmed
-    for (const { id } of tool.q('SELECT ar_id AS id FROM advertisers WHERE approved = 0 AND company_id > 1 AND probe_at IS NULL')) if (w.awake) tool.run('UPDATE advertisers SET probe_at = ?, probe_hits = ? WHERE ar_id = ?', sec(w.t), (ads[id] || []).slice(0, 40).filter((k) => k === 'app').length, id);
+    // it looks into a few ads of each advertiser that nobody confirmed (looks: how many of them in a minute)
+    for (const { id } of tool.q('SELECT ar_id AS id FROM advertisers WHERE approved = 0 AND company_id > 1 AND probe_at IS NULL LIMIT ?', w.looks ?? 99)) if (w.awake) tool.run('UPDATE advertisers SET probe_at = ?, probe_hits = ? WHERE ar_id = ?', sec(w.t), (ads[id] || []).slice(0, 40).filter((k) => k === 'app').length, id);
   };
   // m minutes, a step in each: true = it came to the state
   w.go = async (m, until) => {
@@ -215,6 +217,43 @@ test('an advertiser with another name: found by its ad for the app', need, async
   await start(w.env, ID, w.t);
   assert.ok(await w.go(60, 'done'));
   assert.deepEqual([(await w.see()).out, w.g().n, w.g().adv.map((a) => a.n)], ['ok', 20, ['Other Words Trading']]);
+});
+
+test('many advertisers with other names: each one is looked into, however long the helper is closed meanwhile', need, async () => {
+  const many = Array.from({ length: 24 }, (_, i) => [`AR00001${String(i).padStart(2, '0')}`, `Other Words ${i + 1}`, 'SG', 40]);
+  const lib = { 'Example Studio': many };
+  const none = Object.fromEntries(many.map(([id]) => [id, some(9, () => 'other')]));
+  for (const [ads, out] of [[{ ...none, AR0000123: some(40) }, 'ok'], [none, 'none']]) {
+    const w = world({ lib, ads });
+    const before = w.all();
+    // one look in three minutes
+    const go = async (m, until) => { for (let i = 0; i < m; i++) { w.looks = i % 3 ? 0 : 1; if (await w.go(1, until)) return true; } return false; };
+    await start(w.env, ID, w.t);
+    assert.equal(await go(20, 'tidy'), false);
+    const seen = () => w.tool.q('SELECT COUNT(*) AS n FROM advertisers WHERE company_id > 1 AND probe_at > 0')[0].n;
+    const n = seen();
+    assert.ok(n > 3 && n < 10, `${n}`);
+    // its tab is closed for some hours, then it goes on where it was
+    w.awake = false;
+    assert.equal(await go(300, 'tidy'), false);
+    assert.equal(seen(), n);
+    w.awake = true;
+    assert.ok(await go(120, 'done'));
+    assert.deepEqual([(await w.see()).out, w.g().n], [out, out === 'ok' ? 20 : 0]);
+    assert.deepEqual(w.all(), before);
+  }
+  // the tab stays closed: two days, as with a list. Or it is open, but nothing comes any more: some minutes
+  for (const [awake, least, out] of [[false, 47 * 60, 'late'], [true, 16, 'none']]) {
+    const w = world({ lib, ads: none });
+    w.looks = 1;
+    await start(w.env, ID, w.t);
+    await w.go(4);
+    w.looks = 0;
+    w.awake = awake;
+    assert.equal(await w.go(least, 'tidy'), false);
+    assert.ok(await w.go(100, 'done'));
+    assert.equal((await w.see()).out, out);
+  }
 });
 
 test('none of its ads is for the app, or it has none', need, async () => {
@@ -600,7 +639,6 @@ test("the tool's helper: its state for the page, from four values of the tool an
   };
   const run = JSON.stringify({ at: 1, st: 'run', hv: 9 });
   const rest = (m, more) => JSON.stringify({ all: { until: sec(w.t) + m * 60 }, ...more });
-  tool.run('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
   assert.deepEqual(await see({}), ['none', 0, 0, '']);
   assert.deepEqual(await see({ ext_seen_at: at(0), ext_state: run, assist_seen_at: at(1), atc_state: rest(-60) }), ['on', 1, 0, '']);
   // (its tab alone is enough; a short wait between two readings is no rest)
