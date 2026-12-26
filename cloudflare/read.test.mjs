@@ -875,19 +875,32 @@ test('the other company has several advertisers: when the ads of one lead to the
 test('none of the other companies has an ad for the app: that is said of each one, and nothing is kept', need, async () => {
   const w = world({
     own: 1,
-    leads: [{ n: 'Small Maker Ltd', by: 'site', at: ['unity'] }, { n: 'Only Pictures Ltd', by: 'file', at: ['unity'] }, { n: 'Example', by: 'own', at: [] }, { n: 'Stopped Long Ago Ltd', by: 'word', at: [] }],
-    lib: { 'Small Maker Ltd': [['AR0000031', 'Small Maker Ltd', 'IN', 30]], 'Only Pictures Ltd': [['AR0000032', 'Only Pictures Ltd', 'IN', 9]], 'Stopped Long Ago Ltd': [['AR0000033', 'Stopped Long Ago Ltd', 'IN', null]] },
-    ads: { AR0000031: some(30, all('site')), AR0000032: some(9, all('picture')), AR0000033: [] },
+    leads: [{ n: 'Small Maker Ltd', by: 'site', at: ['unity'] }, { n: 'Only Pictures Ltd', by: 'file', at: ['unity'] }, { n: 'Example', by: 'own', at: [] }, { n: 'Stopped Long Ago Ltd', by: 'word', at: [] }, { n: 'Both Kinds Ltd', by: 'word', at: [] }],
+    lib: { 'Small Maker Ltd': [['AR0000031', 'Small Maker Ltd', 'IN', 30]], 'Only Pictures Ltd': [['AR0000032', 'Only Pictures Ltd', 'IN', 9]], 'Stopped Long Ago Ltd': [['AR0000033', 'Stopped Long Ago Ltd', 'IN', null]], 'Both Kinds Ltd': [['AR0000034', 'Both Kinds Ltd', 'IN', 3], ['AR0000035', 'BOTH KINDS LIMITED', 'US', 12]] },
+    ads: { AR0000031: some(30, all('site')), AR0000032: some(9, all('picture')), AR0000033: [], AR0000034: some(3, all('two')), AR0000035: some(12, (i) => (i % 3 ? 'picture' : 'two')) },
   });
   const before = w.all();
   await start(w.env, ID, w.t);
   assert.ok(await w.go(40, 'done'));
   const x = await w.see();
-  assert.deepEqual([x.out, x.adv, x.n, x.a, x.T.map((y) => [y.n, y.r, y.k, y.m])], ['none', [], 0, 0, [['Small Maker Ltd', 'ads', 30, 30], ['Only Pictures Ltd', 'only', 9, 9], ['Example', 'none', 0, 0], ['Stopped Long Ago Ltd', 'ads', 0, 0]]]);
+  assert.deepEqual([x.out, x.adv, x.n, x.a, x.T.map((y) => [y.n, y.r, y.k, y.m])], ['none', [], 0, 0, [['Small Maker Ltd', 'ads', 30, 30], ['Only Pictures Ltd', 'only', 9, 9], ['Example', 'none', 0, 0], ['Stopped Long Ago Ltd', 'ads', 0, 0], ['Both Kinds Ltd', 'ads', 7, 15]]]);
+  // (how many are pictures that do not tell for what they are, and the advertisers: for a look at Google with one's own eyes)
+  assert.deepEqual(x.T.map((y) => [y.s, y.a?.map((z) => z.join(' '))]), [[undefined, ['AR0000031 Small Maker Ltd']], [undefined, ['AR0000032 Only Pictures Ltd']], [undefined, undefined], [undefined, ['AR0000033 Stopped Long Ago Ltd']], [8, ['AR0000035 BOTH KINDS LIMITED', 'AR0000034 Both Kinds Ltd']]]);
   assert.deepEqual([w.g().n, w.g().once, w.own.q('SELECT * FROM cos'), w.own.q('SELECT * FROM coads')], [0, undefined, [], []]);
   assert.deepEqual(w.all(), before);
   // (no countries of their ads)
   assert.equal(w.count('lookup'), 0);
+});
+
+test('the tool knows the company, but the owner did not confirm it there: its ads are not read, and that is said', need, async () => {
+  const leads = ['Acme Left Out Ltd', 'Acme Waits', 'Acme Works Limited'].map((n) => ({ n, by: 'twin', at: [] }));
+  const w = world({ own: 1, leads });
+  const before = w.all();
+  await start(w.env, ID, w.t);
+  assert.ok(await w.go(20, 'done'));
+  const x = await w.see();
+  assert.deepEqual([x.out, x.T.map((y) => [y.n, y.r, y.co, y.a])], ['none', [['Acme Left Out Ltd', 'left', 'Acme', [['AR0000003', 'Acme Left Out GmbH']]], ['Acme Waits', 'left', 'Acme', [['AR0000002', 'Acme Waits Inc']]], ['Acme Works Limited', 'list', undefined, undefined]]]);
+  assert.deepEqual([w.count('discover Acme'), w.all(), w.own.q('SELECT * FROM tried')], [0, before, []]);
 });
 
 test('while other companies are looked into for an app: the next company of the line comes first, and none is asked for at the same time', need, async () => {
@@ -1023,7 +1036,7 @@ test('apps that ended without an advertiser before: the timer looks into other c
   const old = (id, v, at = w.t - 24 * HOUR, st = 'done') => w.own.run('INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, ?, ?)', id, at, st, JSON.stringify({ t: 'Old', names: ['Example Sand Limited', 'Example Studio'], out: 'none', p: at, ch: [], ...v }));
   old(ID, {});
   old('com.example.hidden', { hid: 1 });
-  old('com.example.tried', { T: [], rv: 2 });
+  old('com.example.tried', { T: [], rv: 3 });
   old('com.example.ok', { out: 'ok' });
   old('com.example.long', {}, w.t - 31 * 24 * HOUR);
   old('n:a name', { names: ['A Name'] });
@@ -1054,7 +1067,8 @@ test('the names are found in a better way than when an app ended: it gets anothe
     { n: 'Acme Works Limited', by: 'word', at: [] },
     { n: 'Right One Games Ltd', by: 'twin', at: [] },
   ];
-  const did = [{ ...L[0], r: 'ads', k: 100, m: 900 }, { ...L[1], r: 'none' }, { ...L[2], r: 'fail' }, { ...L[3], by: 'word', r: 'ads', k: 100, m: 700 }, { ...L[4], r: 'here', k: 5 }];
+  const a = [['AR0000099', 'Small Maker Ltd']];
+  const did = [{ ...L[0], r: 'ads', k: 100, m: 900, a }, { ...L[1], r: 'none' }, { ...L[2], r: 'fail' }, { ...L[3], by: 'word', r: 'ads', k: 100, m: 700, a }, { ...L[4], r: 'here', k: 5 }];
   for (const [e, asked] of [[1, ['Did Not Answer Ltd', 'First Fun Limited', 'Right One Games Ltd']], [8, ['Small Maker Ltd', 'Nobody Knows Investment Inc', 'Did Not Answer Ltd', 'First Fun Limited', 'Right One Games Ltd']]]) {
     const w = world({ ...OTHERS, leads: L, own: 1 });
     w.own.run("INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, 'done', ?)", ID, w.t - e * 24 * HOUR, JSON.stringify({ t: 'Old', names: ['Example Sand Limited', 'Example Studio'], out: 'none', T: did }));
@@ -1065,9 +1079,15 @@ test('the names are found in a better way than when an app ended: it gets anothe
     assert.deepEqual([L.map((x) => x.n).filter((n) => w.count(`discover ${n}`)), w.g().adv.map((a) => a.n)], [asked, ['RIGHT ONE TECHNOLOGY CO., LTD']], `${e} days`);
     const T = told(await w.see());
     assert.deepEqual([T[1], T[4], T[5]], [['Nobody Knows Investment Inc', 'none', 0], ['Acme Works Limited', 'list', 0], ['Right One Games Ltd', 'hit', 0]]);
-    if (e < 7) assert.deepEqual(T[0], ['Small Maker Ltd', 'ads', 100]);
-    assert.equal(w.own.q("SELECT json_extract(v, '$.rv') AS rv, json_type(v, '$.T0') AS T0 FROM reads")[0].T0, null);
+    if (e < 7) assert.deepEqual([T[0], (await w.see()).T[0].a], [['Small Maker Ltd', 'ads', 100], a]);
+    assert.equal(w.own.q("SELECT json_type(v, '$.T0') AS T0 FROM reads")[0].T0, null);
   }
+  // (kept from before this program knew where its ads are at Google: once more, so that the owner can look at them)
+  const w = world({ ...OTHERS, leads: L.slice(0, 1), own: 1 });
+  w.own.run("INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, 'done', ?)", ID, w.t - HOUR, JSON.stringify({ t: 'Old', names: ['Example Sand Limited'], out: 'none', rv: 2, T: [{ ...did[0], a: undefined }] }));
+  let next = w.t + MIN;
+  for (let i = 0; i < 40 && !(i > 2 && reads(w)[ID] === 'done'); i++) await timer(w.env, { ...w.hooks, clock: () => w.t, sleep: async (ms) => { for (w.t += ms; w.t >= next; next += MIN) w.work(); } });
+  assert.deepEqual([told(await w.see()), w.count('discover Small Maker Ltd')], [[['Small Maker Ltd', 'none', 0]], 1]);
 });
 
 test('what came of another company is known for the next apps: it is not asked for again for a week, and an app that its ads lead to gets it by itself', need, async () => {
@@ -1087,7 +1107,7 @@ test('what came of another company is known for the next apps: it is not asked f
   assert.deepEqual([(await w.see()).out, told(await w.see())], ['none', [['Small Maker Ltd', 'ads', 100], ['Nobody Knows Investment Inc', 'none', 0]]]);
   assert.deepEqual(tried().map(([k, at, v]) => [k, at <= w.t && at > w.t - 30 * MIN, { ...v, apps: v.apps.sort() }]), [
     ['nobodyknowsinvestment', true, { n: 'Nobody Knows Investment Inc', r: 'none', k: 0, m: 0, d: 0, apps: [] }],
-    ['smallmaker', true, { n: 'Small Maker Ltd', r: 'ads', k: 100, m: 250, d: 0, apps: [THREE, 'com.example.two'] }],
+    ['smallmaker', true, { n: 'Small Maker Ltd', r: 'ads', k: 100, m: 250, a: [['AR0000031', 'Small Maker Ltd']], d: 0, apps: [THREE, 'com.example.two'] }],
   ]);
   // the next app: both are known, nobody is asked
   const asked = () => [w.count('discover Small'), w.count('discover Nobody'), w.count('list')];

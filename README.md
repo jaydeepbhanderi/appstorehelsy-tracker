@@ -768,7 +768,10 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     kahyu hoy tevi app pote fari tapasay chhe.
   - Vadhu ma vadhu 10 naam. Darek ni thodi j ads (100-300) vanchay chhe, ane **jeni ad kharekhar aa app par lai jay te j company gantay chhe**: khali
     naam sarkhu hovathi kai manay nahi. Te male to teni badhi ads aave chhe, ane page kahe chhe ke te naam kya thi malyu. Na male to page darek
-    company nu parinam batave chhe, ane bijani ads nu kai sachvatu nathi.
+    company nu parinam batave chhe, ane teni ads Google par pote jova mate link aape chhe (ghani ads khali picture hoy chhe, je app nu naam
+    kaheti nathi). Bijani ads nu kai sachvatu nathi.
+  - Je advertiser tool ma chhe pan malike tya approve nathi karyo, teni ads tool vanchatu nathi, ane te bija kona mate shodhay pan nahi: page te
+    kahe chhe ane Google ni link aape chhe.
   - Ama lagbhag 15-30 minute lage, etle te line ma sauthi chhelle chale chhe: biji company rah joti hoy to te pahela. 24 kalak ma vadhu ma vadhu 30
     app. Pahela "nathi malyu" thi puri thayeli app (30 divas sudhi ni) program pote ek vaar fari jue chhe jyare naam shodhvani rit sudhre
     (`RULES`, `cloudflare/read.mjs`): te divaso ma puchhayela naam fari puchhata nathi.

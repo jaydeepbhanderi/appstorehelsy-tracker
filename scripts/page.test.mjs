@@ -1698,8 +1698,8 @@ test('page: Marketing sources: what the button brought, and how it ended without
   const end = (out, o) => says(none, far('done', { out, ...o }));
   assert.equal(end('none'), "Google's ad library has no advertiser named “Example Media Ltd” or “Some Dev”. Its ads may run under the name of another company. Try again");
   assert.match(end('known', { adv, co: 'Example', ok: 1 }), /^“EXAMPLE MEDIA LTD” is in your competitor panel already, under “Example”\. Its ads are read there every day, and none of them is for this app so far\.$/);
-  assert.match(end('known', { adv, co: 'Example' }), /It waits there for your OK: approve it there, and its ads show here\.$/);
-  assert.match(end('known', { adv, co: 'Example', ok: -1 }), /It is left out there: take it back there, and its ads show here\.$/);
+  assert.match(end('known', { adv, co: 'Example' }), /It waits there for your OK: approve it there, and its ads show here\. Or look at them at Google ↗ ?\.$/);
+  assert.match(end('known', { adv, co: 'Example', ok: -1 }), /It is left out there: take it back there, and its ads show here\. Or look at them at Google ↗ ?\.$/);
   assert.equal(end('stop'), 'Stopped before an ad for this app was found. Get its Google ads');
   assert.match(end('late'), /^Nothing came for two days, so it ended\. .+ Try again$/);
   assert.equal(end('fail'), "Google's ad library did not answer. Try again");
@@ -1714,6 +1714,37 @@ test('page: Marketing sources: what the button brought, and how it ended without
   const page = m("(()=>{ADO=adNow(o.g);const h=[adWhere(o,adWho(o,{t:'',dev:''})).split('<li class=\"msc')[1],adMat(o)].join(' ');ADO='now';return h})()", answer({ g: old }));
   assert.match(text(page), new RegExp(`30 ads running on ${day} .+ Running on ${day} 2 `));
   assert.doesNotMatch(text(page), /running now/i);
+});
+
+test('page: Marketing sources: the other companies that were looked into, what came of each one, and their ads at Google', () => {
+  const x = (n, by, r, o = {}) => ({ n, by, at: [], r, k: 0, m: 0, ...o });
+  const T = [
+    x('First Fun Ltd', 'file', 'ads', { at: ['google', 'unity', 'else'], k: 13, m: 123, s: 87, a: [['AR0000021', 'FIRST FUN LIMITED'], ['AR0000022', 'First <b>Fun</b>']] }),
+    x('Large Example Inc', 'site', 'ads', { at: ['pangle'], k: 1, m: 1, s: 1 }),
+    x('No Ads GmbH', 'word', 'ads'),
+    x('Pictures Ltd', 'page', 'only', { k: 1, m: 1 }),
+    x('Read Before Ltd', 'web', 'here', { k: 805 }),
+    x('Own List Ltd', 'kin', 'list'),
+    x('Twin Example Person', 'twin', 'left', { a: [['AR0000023', 'Twin Example Person']], co: 'Exa<b>mple' }),
+    x('nobody', 'own', 'none'),
+  ];
+  const see = (L) => text(m('rdList(o)', L)).replace(/ ,/g, ',');
+  assert.equal(see(T.slice(0, 1)), "First Fun Ltd Ad account in its app-ads.txt: AdMob, Unity None of its newest 13 ads is for this app, and 87 more are pictures that do not tell which app At Google: FIRST FUN LIMITED ↗, First &#60;b&#62;Fun&#60;/b&#62; ↗");
+  assert.deepEqual(m('rdList(o)', T.slice(0, 1)).match(/href="[^"]+"/g), ['href="https://adstransparency.google.com/advertiser/AR0000021?region=anywhere"', 'href="https://adstransparency.google.com/advertiser/AR0000022?region=anywhere"']);
+  assert.deepEqual(T.slice(1).map((y) => see([y])), [
+    'Large Example Inc Has the same website, at Pangle Its ad is not for this app, and 1 more is a picture that does not tell which app',
+    'No Ads GmbH From its package name, title or website Has no ads at Google',
+    'Pictures Ltd Named on its website or privacy page 1 picture ad that does not tell which app',
+    'Read Before Ltd Advertises an app that has the same website None of its 805 ads is for this app',
+    'Own List Ltd Advertises another app of this developer In your competitor panel, without an ad for this app',
+    'Twin Example Person Has another developer account with the same website Not approved in your competitor panel, under “Exa&#60;b&#62;mple”: its ads are not read At Google: Twin Example Person ↗',
+    "nobody Its developer's name, shorter No such advertiser at Google",
+  ]);
+  const end = (L, tot) => text(m(`RDO.none({names:['Example Dev'],T:o},${tot})`, L));
+  assert.equal(end(T.slice(0, 2)), "Google's ad library has no advertiser named “Example Dev”, and no ad for this app was found at the 2 other companies that can be behind it. Either it has no Google ads, or they run under a name that it shows nowhere.");
+  assert.equal(end(T.slice(0, 1), 40), "Google's ad library has no advertiser named “Example Dev”, and no ad for this app was found at the one other company that can be behind it. With only 40 installs so far it probably has no ads yet.");
+  assert.match(end(T), /at the 8 other companies that can be behind it\. The ads of “Twin Example Person” were not read, because it is not approved in your competitor panel: look at them at Google ↗ ?\.$/);
+  assert.match(end([]), /, and nothing that the app shows names another company\. Either /);
 });
 
 test('page: Marketing sources: the button asks its program: one question at a time, a click is never lost, the new ads are loaded', async () => {

@@ -155,7 +155,7 @@ const COUNT = both((all, ids) => `SELECT COUNT(*) AS n FROM ${ids}`);
 const PART = both((all, ids) => asksCo(adsOf(`(SELECT cr_id FROM ${ids} LIMIT ${MANY} OFFSET ?3) i JOIN creatives c ON c.cr_id = i.cr_id`)));
 const NEWEST = both((all) => `${all} SELECT json_group_array(cr) AS ids FROM (SELECT cr FROM m ORDER BY z DESC, cr LIMIT ${MANY})`);
 const THESE = asksCo(adsOf('json_each(?1) i JOIN creatives c ON c.cr_id = i.value'));
-const AR = /^AR\d{5,30}$/;
+export const AR = /^AR\d{5,30}$/;
 const adOf = (x) => {
   const [, ar, cr] = String(x ?? '').split(' ');
   return AR.test(ar || '') && /^CR\d{5,30}$/.test(cr || '') ? `${ar}/creative/${cr}` : '';

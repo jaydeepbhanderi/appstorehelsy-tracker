@@ -2341,28 +2341,31 @@ const rdOnce=g=>{
  return `Google's ads were read once, on ${adD(g.once/1e3)}: ${g.sn===undefined?`${adPl(g.n,'ad')} for this app`:g.sn?`${g.n?`<b>${fmt(g.n)}</b>`:'none'} of the ${g.cut?'newest ':''}${adPl(g.sn,'ad')} of ${w} ${g.n>1?'are':'is'} for this app`:more?`none of the ads of ${w} is known to be for this app`:`${w} has no ads there`}${more?` (${more})`:''}.`;
 };
 // Nobody at Google has its developer's names: the other companies that can be behind the app (cloudflare/who.mjs), T: [{ n: name, by, at: ad networks (where the name
-// comes from), r, k, m (what came of it: STEPS.try in cloudflare/read.mjs) }], ti: which one it is at now
+// comes from), r, k, m, s, a (what came of it: STEPS.try in cloudflare/read.mjs) }], ti: which one it is at now
 const RDA={google:'AdMob',unity:'Unity',pangle:'Pangle',mintegral:'Mintegral',vungle:'Vungle',inmobi:'InMobi',applovin:'AppLovin',ironsource:'ironSource'};
 const RDB={seen:()=>'Known from the search for another app',snap:()=>'Pays for its Snapchat ads',kin:()=>'Advertises another app of this developer',web:()=>'Advertises an app that has the same website',twin:()=>'Has another developer account with the same website',own:()=>"Its developer's name, shorter",page:()=>'Named on its website or privacy page',site:n=>`Has the same website${n&&`, at ${n}`}`,file:n=>`Ad account in its app-ads.txt${n&&`: ${n}`}`,word:()=>'From its package name, title or website'};
 const rdFrom=x=>own(RDB,x.by)?.((x.at||[]).map(k=>own(RDA,k)).filter(Boolean).join(', '))||'';
 const RDR={
  none:()=>'No such advertiser at Google',
- ads:x=>x.k?`None of its ${x.m>x.k*1.2?'newest ':''}${adPl(x.k,'ad')} is for this app`:'Has no ads at Google',
+ ads:x=>x.k?`${x.k===1?`Its ${x.m>1?'newest ':''}ad is not`:`None of its ${x.m>x.k*1.2?'newest ':''}${adPl(x.k,'ad')} is`} for this app${x.s?`, and ${fmt(x.s)} more ${x.s===1?'is a picture that does':'are pictures that do'} not tell which app`:''}`:'Has no ads at Google',
  only:x=>`${adPl(x.k,'picture ad')} that ${x.k===1?'does':'do'} not tell which app`,
  here:x=>`None of its ${adPl(x.k,'ad')} is for this app`,
  list:()=>'In your competitor panel, without an ad for this app',
+ left:x=>`Not approved in your competitor panel${x.co?`, under ${rdQ(x.co)}`:''}: its ads are not read`,
  fail:()=>'Google did not answer',
  hit:()=>'Found: its ads lead to this app',
 };
-const rdList=(T,at=-1)=>`<ol class="rdt">${T.map((x,i)=>`<li class="${x.r==='hit'?'hit':i===at?'now':x.r==='ads'||x.r==='here'||x.r==='only'?'':'no'}"><div><b>${esc(x.n)}</b><small>${rdFrom(x)}</small></div><div class="at">${own(RDR,x.r)?.(x)||(i===at?'Looked into now':at<0?'Not looked into':'')}</div></li>`).join('')}</ol>`;
+// (its ads at Google, for a look with one's own eyes)
+const rdAt=x=>x.r!=='hit'&&x.a?.length?`<small>At Google: ${x.a.map(([id,n])=>adOut(adLib(id),esc(n))).join(', ')}</small>`:'';
+const rdList=(T,at=-1)=>`<ol class="rdt">${T.map((x,i)=>`<li class="${x.r==='hit'?'hit':i===at?'now':['ads','here','only','left'].includes(x.r)?'':'no'}"><div><b>${esc(x.n)}</b><small>${rdFrom(x)}</small></div><div class="at">${own(RDR,x.r)?.(x)||(i===at?'Looked into now':at<0?'Not looked into':'')}${rdAt(x)}</div></li>`).join('')}</ol>`;
 const rdTried=j=>j.T?.length?`<details class="msd"><summary>${j.T.length===1?'The company that was looked into':`The ${j.T.length} companies that were looked into`}</summary>${rdList(j.T)}</details>`:'';
 // How it ended, when it brought nothing. (tot: the app's installs so far)
 const RDO={
  none:(j,tot)=>{
-  const T=j.T,n=T?.length,few=tot!=null&&tot<1e3;
-  return `Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}${!T?'. Its ads may run under the name of another company':n?`, and ${n===1?'the one other company that can be behind this app has no ad for it there':`none of the ${n} other companies that can be behind this app has an ad for it there`}`:', and nothing that the app shows names another company'}.${few?` With only ${adPl(tot,'install')} so far it probably has no ads yet.`:T?' Either it has no Google ads, or they run under a name that it shows nowhere.':''}`;
+  const T=j.T,n=T?.length,few=tot!=null&&tot<1e3,left=(T||[]).filter(x=>x.r==='left'&&x.a?.length);
+  return `Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}${!T?'. Its ads may run under the name of another company':n?`, and no ad for this app was found at the ${n===1?'one other company':`${n} other companies`} that can be behind it`:', and nothing that the app shows names another company'}.${left.map(x=>` The ads of ${rdQ(x.n)} were not read, because it is not approved in your competitor panel: ${x.a.map(([id])=>adOut(adLib(id),'look at them at Google')).join(', ')}.`).join('')}${few?` With only ${adPl(tot,'install')} so far it probably has no ads yet.`:T&&!left.length?' Either it has no Google ads, or they run under a name that it shows nowhere.':''}`;
  },
- known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}`,
+ known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}${j.ok<1&&j.adv[0]?.id?` Or ${adOut(adLib(j.adv[0].id),'look at them at Google')}.`:''}`,
  stop:j=>j.a?'The last reading was stopped early, so the older one stays.':'Stopped before an ad for this app was found.',
  late:j=>"Nothing came for two days, so it ended."+(j.hp?'':" Is your competitor panel's helper on? The top right of that panel tells."),
  fail:()=>"Google's ad library did not answer.",

@@ -28,7 +28,7 @@
 //          (Google did not answer), kept (the owner gave the entry another name: it stays, v.co)
 //
 // Every statement for the tool's tables reaches only this entry (by its name and time) and what hangs on it, never anything else there.
-import { MANY, NAMES, bare as plain, fail, googleAds, googleOf, nameKey, rowsOf, sameName, text } from './ads.mjs';
+import { AR, MANY, NAMES, bare as plain, fail, googleAds, googleOf, nameKey, rowsOf, sameName, text } from './ads.mjs';
 import { advOf, copy, countOf, gOf, gather, idOf, save } from './company.mjs';
 import { TEMP } from './logins.mjs';
 import { filesOf, isPreview, kindOf, previewOf } from './preview.mjs';
@@ -318,22 +318,26 @@ const clear = (v) => {
 };
 // The surest names: more of their ads are read
 const likely = (x) => x.at?.length > 1 || ['seen', 'snap', 'kin', 'web', 'page', 'site', 'twin'].includes(x.by);
-// How the names are found (who.mjs) got better: apps that ended with none of them before get another try, see missed(). (2: other developer accounts)
-const RULES = 2;
-// What came of one, for the next apps: table tried { k: its name, as companies are told apart, at: ms, v: JSON: { n: name, r, k, m: as in v.T, d: 1 = it was one of the
-// surest, apps: [those that its ads lead to] } }
-const note = (env, x, now, apps = []) => env.DB.prepare('INSERT INTO tried (k, at, v) VALUES (?1, ?2, ?3) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(nameKey(x.n) || plain(x.n), now, json({ n: x.n, r: x.r, k: x.k || 0, m: x.m || 0, d: +likely(x), apps })).run();
+// How the names are found (who.mjs) or looked into got better: apps that ended with none of them before get another try, see missed(). (2: other developer accounts,
+// 3: those that the tool knows, but whose ads it does not read)
+const RULES = 3;
+// What came of one, for the next apps: table tried { k: its name, as companies are told apart, at: ms, v: JSON: { n: name, r, k, m, s, a: as in v.T, d: 1 = it was one of
+// the surest, apps: [those that its ads lead to] } }
+const came = ({ r, k, m, s, a, co }) => ({ r, k: k || 0, m: m || 0, ...(s ? { s } : {}), ...(a?.length ? { a: a.filter((y) => AR.test(y[0])) } : {}), ...(co ? { co } : {}) });
+const note = (env, x, now, apps = []) => env.DB.prepare('INSERT INTO tried (k, at, v) VALUES (?1, ?2, ?3) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(nameKey(x.n) || plain(x.n), now, json({ n: x.n, ...came(x), d: +likely(x), apps })).run();
 const noted = async (env, n, since) => JSON.parse((await env.DB.prepare('SELECT v FROM tried WHERE k = ? AND at > ?').bind(nameKey(n) || plain(n), since).first('v')) || 'null');
 // What is known of a company without asking Google. null = nothing, undefined = its ads are read just now: later
 async function heard({ env, id, now, Q }, x) {
   const n = x.n;
   const own = (a) => sameName(a, n);
-  const c = (await env.DB.prepare("SELECT json_extract(v, '$.names') AS names, json_extract(v, '$.ads') AS k FROM cos WHERE at > ?").bind(now - 7 * DAY).all()).results.find((x) => JSON.parse(x.names || '[]').some(own));
-  if (c) return { r: 'here', k: c.k };
+  const c = (await env.DB.prepare("SELECT id, json_extract(v, '$.n') AS n, json_extract(v, '$.names') AS names, json_extract(v, '$.ads') AS k FROM cos WHERE at > ?").bind(now - 7 * DAY).all()).results.find((x) => JSON.parse(x.names || '[]').some(own));
+  if (c) return came({ r: 'here', k: c.k, a: [[c.id, c.n]] });
   if (await sameAs(env, id, own)) return undefined;
-  if ((await env.COMPANIES.prepare(NAMES[2]).all()).results.some((y) => own(y.l))) return { r: 'list' };
+  // (the tool reads the ads of those that the owner confirmed there. The others keep their place in its table: no search brings them for this entry)
+  const A = (await env.COMPANIES.prepare(NAMES[2]).all()).results.filter((y) => own(y.l));
+  if (A.length) return A.some((y) => y.k && y.ok === 1) ? { r: 'list' } : came({ r: 'left', a: A.slice(0, SAME).map((y) => [y.id, y.l]), co: text(A[0].co, 60) });
   const t = await noted(env, n, now - 7 * DAY);
-  return t && t.d >= +likely(x) && !Q.some((y) => t.apps.includes(y.id)) ? { r: t.r, k: t.k, m: t.m } : null;
+  return t && t.d >= +likely(x) && !Q.some((y) => t.apps.includes(y.id)) ? came(t) : null;
 }
 // The search for the name x.n. -> '' = not yet, or its advertisers' ads are read next (v.hold = 2); else what came of it
 async function sought(S, x) {
@@ -405,12 +409,12 @@ async function into(S, x) {
   // none of them is for the app. (No ads any more: this program ended right after it had put them away)
   const had = v.n ? null : await noted(env, x.n, now - 10 * MIN);
   if (had) {
-    Object.assign(x, { k: had.k, m: had.m });
+    Object.assign(x, came(had));
     clear(v);
     return had.r;
   }
   const r = v.o > v.u ? 'ads' : v.o ? 'fail' : v.n ? 'only' : s.failed ? 'fail' : 'ads';
-  Object.assign(x, { k: v.o ? v.o - v.u : v.n, m: v.H.reduce((a, y) => a + (y.m || 0), 0) });
+  Object.assign(x, came({ k: v.o ? v.o - v.u : v.n, m: v.H.reduce((a, y) => a + (y.m || 0), 0), s: v.o ? v.n - v.o : 0, a: v.H.map((y) => [y.id, y.n]) }));
   if (r !== 'fail') await note(env, { ...x, r }, now, (await tool(env, v, [[`SELECT DISTINCT pkg AS p FROM creative_packages WHERE cr_id IN ${CR} LIMIT 1000`]]))[0].map((y) => y.p));
   await tool(env, v, [[`DELETE FROM jobs WHERE company_id = ${MY} AND state = 'queued' AND kind IN ('list', 'orphan')`], ...away()]);
   clear(v);
@@ -508,9 +512,10 @@ const STEPS = {
     Object.assign(v, { tf: n < SOME ? 1 : 3, hw: 0, p: now });
     return 'try';
   },
-  // v.T: [{ n: a name, by, at: see who.mjs, r: what came of it: 'none' (no such advertiser), 'ads' (k of its m ads were read, none is for the app), 'only' (only pictures
-  // that do not tell for what), 'here' (its k ads were read these days, for another app), 'list' (it is in the owner's list, with none for the app), 'fail' (Google did
-  // not answer), 'hit' }], v.ti: which one it is at, v.hold: 1 = it is searched for, 2 = the ads of its advertisers (v.H) are read
+  // v.T: [{ n: a name, by, at: see who.mjs, r: what came of it: 'none' (no such advertiser), 'ads' (k of its m ads were read, none is for the app; s more are pictures that
+  // do not tell for what), 'only' (k such pictures, and nothing else), 'here' (its k ads were read these days, for another app), 'list' (it is in the owner's list, with
+  // none for the app), 'left' (the tool knows it, but the owner did not confirm it there, under the company co: its ads are not read), 'fail' (Google did not answer), 'hit',
+  // a: its advertisers at Google: [[id, name]] }], v.ti: which one it is at, v.hold: 1 = it is searched for, 2 = the ads of its advertisers (v.H) are read
   async try(S) {
     const { env, v, now, Q } = S;
     if (!v.T) {
@@ -531,8 +536,8 @@ const STEPS = {
       const T = L.map(({ n, by, at }) => ({ n: text(n, 100), by, at }));
       // (the app gets another try: Google was asked for some of them these days)
       for (const x of T) {
-        const was = x.by !== 'seen' && v.T0?.find((y) => y.n === x.n && ['none', 'ads', 'only'].includes(y.r) && likely(y) >= likely(x));
-        if (was) Object.assign(x, { r: was.r, k: was.k, m: was.m });
+        const was = x.by !== 'seen' && v.T0?.find((y) => y.n === x.n && (y.r === 'none' || (y.a && ['ads', 'only'].includes(y.r))) && likely(y) >= likely(x));
+        if (was) Object.assign(x, came(was));
       }
       Object.assign(v, { T, ti: 0, lt: 0, rv: RULES, p: now });
       delete v.T0;
@@ -790,7 +795,7 @@ export async function view(env, id, now = Date.now()) {
   const out = v.out === 'ok' && !a ? 'zero' : v.out || '';
   return { id, st: r.st, at: r.at, names: v.names || [], k: v.k || 0, adv: v.adv || [], ...Object.fromEntries(['n', 'o', 'u', 'i'].map((k) => [k, v[k] || 0])), a, l, w, old: +(r.st === 'land' && v.q === 1), out: r.st === 'land' ? (a ? 'ok' : 'zero') : out, co: v.co || '', ok: v.ok ?? 0, quiet: idle ? 0 : Math.max(0, now - (v.p || r.at)), first: first || '', er: v.er > 2 ? 1 : 0, ...(v.T ? { T: toldOf(v), ti: v.ti || 0 } : {}) };
 }
-export const toldOf = (v) => (v.T || []).map(({ n, by, at, r, k, m }) => ({ n, by, at: at || [], r: r || '', k: k || 0, m: m || 0 }));
+export const toldOf = (v) => (v.T || []).map((x) => ({ n: x.n, by: x.by, at: x.at || [], ...came({ ...x, r: x.r || '' }) }));
 
 // The tool's helper: only the owner's own Chrome reads at Google. An extension there keeps a Google tab open, and the tool's script in that tab does the
 // reading. For the page: { s: its state, t: ms the tab was last heard, r: ms until which Google wants a rest, u: the tool's address }, null = not known. s:
