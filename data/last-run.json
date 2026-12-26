@@ -110,31 +110,30 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 2269,
+    "snaps": 1267,
     "miss": 0,
-    "changed": 2,
+    "changed": 1,
     "sweep": {
-      "due": 1478,
-      "apps": 78,
-      "req": 1000,
-      "ok": 996,
+      "due": 443,
+      "apps": 16,
+      "req": 200,
+      "ok": 199,
       "fail": 0,
-      "na": 4,
+      "na": 1,
       "dropped": 0,
       "changed": 0,
-      "stop": "request limit (1000)",
-      "zz": 103,
-      "zzMain": 95,
+      "stop": "request limit (200)",
+      "zz": 18,
+      "zzMain": 18,
       "late": 0,
-      "min": 5.2
+      "min": 1
     },
     "icons": {
-      "pairs": 2,
-      "same": 0,
-      "diff": 2,
+      "pairs": 1,
+      "same": 1,
+      "diff": 0,
       "fail": 0
     },
-    "dropped": 30,
     "apps": 2285,
     "wrote": true
   },
@@ -142,32 +141,90 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1798251643403,
-    "mode": "daily",
+    "at": 1798269382395,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25048
+        "rows": 25352
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13244
+        "rows": 13316
+      },
+      "search": {
+        "req": 147,
+        "ok": 147,
+        "fail": 0,
+        "rows": 4067
+      },
+      "rot": {
+        "req": 15,
+        "ok": 15,
+        "fail": 0,
+        "rows": 414
+      },
+      "similar": {
+        "req": 4,
+        "ok": 3,
+        "fail": 1,
+        "rows": 24
+      },
+      "dev": {
+        "req": 4,
+        "ok": 4,
+        "fail": 0,
+        "rows": 27
       }
     },
-    "rows": 15650,
-    "cands": 11,
-    "pages": 0,
+    "rows": 16752,
+    "cands": 18,
+    "pages": 18,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "video-player": 2,
+      "message": 2,
+      "calendar": 1
+    },
+    "found": [
+      [
+        "com.rinwave.sakuro",
+        "video-player"
+      ],
+      [
+        "com.dailytubbeit.mediaplayr.app",
+        "video-player"
+      ],
+      [
+        "com.nksuite.nkall",
+        "message"
+      ],
+      [
+        "com.kelvemo.scheduloom",
+        "calendar"
+      ],
+      [
+        "photoable.sms.messages.chat.messenger.montage.llc",
+        "message"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 172227,
-    "req": 240
+    "cut": "lists",
+    "ms": 553990,
+    "req": 430,
+    "slots": {
+      "groups": [
+        2,
+        3
+      ],
+      "done": [],
+      "searches": 231,
+      "asked": 22
+    }
   },
   "suggest": 113,
   "searchCut": [
@@ -222,5 +279,17 @@
   "series": {
     "added": 97,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1798269382383,
+    "apps": 2284,
+    "due": 1278,
+    "later": 1006,
+    "ok": 1257,
+    "fail": 21,
+    "stop": null,
+    "missing": 10,
+    "pauses": 0,
+    "series": 89
   }
 }
