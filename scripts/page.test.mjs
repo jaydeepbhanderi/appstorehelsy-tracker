@@ -1743,7 +1743,8 @@ test('page: Marketing sources: the other companies that were looked into, what c
   const end = (L, tot) => text(m(`RDO.none({names:['Example Dev'],T:o},${tot})`, L));
   assert.equal(end(T.slice(0, 2)), "Google's ad library has no advertiser named “Example Dev”, and no ad for this app was found at the 2 other companies that can be behind it. Either it has no Google ads, or they run under a name that it shows nowhere.");
   assert.equal(end(T.slice(0, 1), 40), "Google's ad library has no advertiser named “Example Dev”, and no ad for this app was found at the one other company that can be behind it. With only 40 installs so far it probably has no ads yet.");
-  assert.match(end(T), /at the 8 other companies that can be behind it\. The ads of “Twin Example Person” were not read, because it is not approved in your competitor panel: look at them at Google ↗ ?\.$/);
+  assert.match(end(T), /at the 8 other companies that can be behind it\. The ads of “Twin Example Person” were not read, because it is not approved in your competitor panel, where it is under “Exa&#60;b&#62;mple”: look at them at Google ↗ ?\.$/);
+  assert.match(end([x('Two Of Them', 'twin', 'left', { a: [['AR0000023', 'TWO OF THEM'], ['AR0000024', 'Two Of Them']] })]), /at the one other company that can be behind it\. The ads of “Two Of Them” were not read, because it is not approved in your competitor panel: look at them at Google: TWO OF THEM ↗ ?, Two Of Them ↗ ?\.$/);
   assert.match(end([]), /, and nothing that the app shows names another company\. Either /);
 });
 

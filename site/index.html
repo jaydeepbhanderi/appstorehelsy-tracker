@@ -2355,7 +2355,8 @@ const RDR={
  fail:()=>'Google did not answer',
  hit:()=>'Found: its ads lead to this app',
 };
-// (its ads at Google, for a look with one's own eyes)
+// (its ads at Google, for a look with one's own eyes; a name can stand for several advertisers)
+const rdSee=a=>a.length===1?adOut(adLib(a[0][0]),'look at them at Google'):`look at them at Google: ${a.map(([id,n])=>adOut(adLib(id),esc(n))).join(', ')}`;
 const rdAt=x=>x.r!=='hit'&&x.a?.length?`<small>At Google: ${x.a.map(([id,n])=>adOut(adLib(id),esc(n))).join(', ')}</small>`:'';
 const rdList=(T,at=-1)=>`<ol class="rdt">${T.map((x,i)=>`<li class="${x.r==='hit'?'hit':i===at?'now':['ads','here','only','left'].includes(x.r)?'':'no'}"><div><b>${esc(x.n)}</b><small>${rdFrom(x)}</small></div><div class="at">${own(RDR,x.r)?.(x)||(i===at?'Looked into now':at<0?'Not looked into':'')}${rdAt(x)}</div></li>`).join('')}</ol>`;
 const rdTried=j=>j.T?.length?`<details class="msd"><summary>${j.T.length===1?'The company that was looked into':`The ${j.T.length} companies that were looked into`}</summary>${rdList(j.T)}</details>`:'';
@@ -2363,9 +2364,9 @@ const rdTried=j=>j.T?.length?`<details class="msd"><summary>${j.T.length===1?'Th
 const RDO={
  none:(j,tot)=>{
   const T=j.T,n=T?.length,few=tot!=null&&tot<1e3,left=(T||[]).filter(x=>x.r==='left'&&x.a?.length);
-  return `Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}${!T?'. Its ads may run under the name of another company':n?`, and no ad for this app was found at the ${n===1?'one other company':`${n} other companies`} that can be behind it`:', and nothing that the app shows names another company'}.${left.map(x=>` The ads of ${rdQ(x.n)} were not read, because it is not approved in your competitor panel: ${x.a.map(([id])=>adOut(adLib(id),'look at them at Google')).join(', ')}.`).join('')}${few?` With only ${adPl(tot,'install')} so far it probably has no ads yet.`:T&&!left.length?' Either it has no Google ads, or they run under a name that it shows nowhere.':''}`;
+  return `Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}${!T?'. Its ads may run under the name of another company':n?`, and no ad for this app was found at the ${n===1?'one other company':`${n} other companies`} that can be behind it`:', and nothing that the app shows names another company'}.${left.map(x=>` The ads of ${rdQ(x.n)} were not read, because it is not approved in your competitor panel${x.co?`, where it is under ${rdQ(x.co)}`:''}: ${rdSee(x.a)}.`).join('')}${few?` With only ${adPl(tot,'install')} so far it probably has no ads yet.`:T&&!left.length?' Either it has no Google ads, or they run under a name that it shows nowhere.':''}`;
  },
- known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}${j.ok<1&&j.adv[0]?.id?` Or ${adOut(adLib(j.adv[0].id),'look at them at Google')}.`:''}`,
+ known:j=>`${rdQ(j.adv[0]?.n||j.names[0])} is in your competitor panel already${j.co?`, under ${rdQ(j.co)}`:''}. ${j.ok>0?'Its ads are read there every day, and none of them is for this app so far.':j.ok<0?'It is left out there: take it back there, and its ads show here.':'It waits there for your OK: approve it there, and its ads show here.'}${j.ok<1&&j.adv.length?` Or ${rdSee(j.adv.map(x=>[x.id,x.n]))}.`:''}`,
  stop:j=>j.a?'The last reading was stopped early, so the older one stays.':'Stopped before an ad for this app was found.',
  late:j=>"Nothing came for two days, so it ended."+(j.hp?'':" Is your competitor panel's helper on? The top right of that panel tells."),
  fail:()=>"Google's ad library did not answer.",
