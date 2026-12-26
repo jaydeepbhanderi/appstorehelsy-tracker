@@ -253,15 +253,27 @@ async function bare(S, s) {
 }
 // Its older ads, while no other company waits. true = there are some to come
 async function older(S, s) {
-  const { env, v, now } = S;
+  const { env, v, now, Q } = S;
   if (v.q !== 1) return false;
   const on = v.adv.filter((x) => s.on('list', x.id));
   const more = s.failed > 1 ? [] : v.adv.filter((x) => s.more[x.id]);
   const few = more.filter((x) => s.pages[x.id] < EACH);
   const left = few.length ? few : Object.values(s.pages).reduce((a, b) => a + b, 0) < ALL ? more : [];
   const end = S.free ? on.filter((x) => s.more[x.id] && !left.includes(x)) : on;
+  const yes = (ar) => ((v.oy = ar), tool(env, v, [[`UPDATE advertisers SET approved = CASE ar_id WHEN ?3 THEN 1 ELSE -1 END WHERE company_id = ${MY}`, ar]]));
   if (end.length) await tool(env, v, end.map((x) => [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list' AND json_extract(payload, '$.arId') = ?3`, x.id]));
-  if (left.length && S.free && !on.some((x) => !end.includes(x))) await tool(env, v, [job(now, 'list', LIST(left[0].id), 3)]);
+  if (left.length && S.free) {
+    // An app that was asked for has few ads so far: they are among these, so they come before the tool's own lists of the day. Else they come after those
+    const first = Q.some((x) => (v.A[x.id]?.[0] || 0) < LOOK) ? 1 : 3;
+    const ar = on.find((x) => !end.includes(x))?.id;
+    if (v.of !== first || !ar) Object.assign(v, { of: first, ol: now });
+    const [, [tab]] = await tool(env, v, [
+      ar ? [`UPDATE jobs SET priority = ?3 WHERE company_id = ${MY} AND kind = 'list' AND state = 'queued' AND priority <> ?3`, first] : job(now, 'list', LIST(left[0].id), first),
+      [SEEN],
+    ]);
+    // (its helper is at work, and still it does not take this list: maybe it takes only those of advertisers with a yes, as this one had for its newest ads)
+    if (ar && first === 1 && v.oy !== ar && now - Math.max(v.ol, v.p) > QUIET && now - (+tab?.t || 0) * 1000 < 2 * MIN) await yes(ar);
+  } else if (v.oy) await yes('');
   if (!left.length) v.q = v.adv.some((x) => s.more[x.id]) || s.failed ? 2 : 0;
   return left.length > 0;
 }

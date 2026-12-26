@@ -110,6 +110,36 @@ test('an app with a few of the many ads of its company: they come with the older
   assert.deepEqual([many.g().n, many.g().ccn, many.count('lookup')], [70, 15, 15]);
 });
 
+test("the tool has lists of its own to read: the older ads of a company come before them when an app that was asked for has few ads so far, else after them", need, async () => {
+  const lib = { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 3000]] };
+  const mine = (w) => w.tool.q("SELECT priority AS p FROM jobs WHERE company_id > 1 AND kind = 'list' AND state = 'queued'").map((x) => x.p);
+  const left = (w) => w.tool.q("SELECT COUNT(*) AS n FROM jobs WHERE company_id = 1 AND state = 'queued'")[0].n;
+  // yes: the tool reads only the lists of advertisers that were confirmed
+  for (const [few, yes] of [[1, 0], [1, 1], [0, 0]]) {
+    const w = world({ lib, own: 1, ads: { AR0000009: some(3000, (i) => (few ? (i > 199 && i % 10 === 7 ? 'app' : 'other') : i % 2 ? 'other' : 'app')) } });
+    for (let i = 0; i < 90; i++) w.tool.run("INSERT INTO jobs VALUES (?, 1, 'list', ?, 2, 'queued', 5, 5, 0)", 100 + i, JSON.stringify({ arId: `AR5${i}` }));
+    Object.assign(w, { most: 1, yes, steps: 20 });
+    await start(w.env, ID, w.t);
+    assert.ok(await w.go(20, 'land'));
+    await w.go(3);
+    if (!few) {
+      // (they wait for all of the tool's own lists)
+      const n = left(w);
+      assert.deepEqual([mine(w), w.g().n, w.g().sn], [[3], 100, 200]);
+      await w.go(10);
+      assert.deepEqual([left(w), w.g().n, w.g().sn], [n - 10, 100, 200]);
+    } else {
+      if (yes) assert.deepEqual([mine(w), w.g().n, (await w.go(6), w.g().n > 0), w.tool.q('SELECT approved AS ok FROM advertisers WHERE company_id > 1')], [[1], 0, true, [{ ok: 1 }]]);
+      await w.go(2);
+      // (15 are enough: the rest of them comes later)
+      assert.ok(w.g().n >= 15 && w.g().n < 40 && w.g().sn < 600 && left(w) > 70, JSON.stringify([w.g().n, w.g().sn, left(w)]));
+      assert.deepEqual(mine(w), [3]);
+    }
+    assert.ok(await w.go(200, 'done'));
+    assert.deepEqual([w.g().n, w.g().sn, w.g().ccn, w.entry()], [few ? 80 : 500, 1000, 15, []]);
+  }
+});
+
 test('its ads of an earlier reading stay when the newest ads of its company have none of it', need, async () => {
   const lib = { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 3000]] };
   for (const [last, n, sn] of [[2999, 10, 605], [1500, 10, 605], [900, 0, 900]]) {
