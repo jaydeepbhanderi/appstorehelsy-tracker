@@ -2343,7 +2343,7 @@ const rdOnce=g=>{
 // Nobody at Google has its developer's names: the other companies that can be behind the app (cloudflare/who.mjs), T: [{ n: name, by, at: ad networks (where the name
 // comes from), r, k, m (what came of it: STEPS.try in cloudflare/read.mjs) }], ti: which one it is at now
 const RDA={google:'AdMob',unity:'Unity',pangle:'Pangle',mintegral:'Mintegral',vungle:'Vungle',inmobi:'InMobi',applovin:'AppLovin',ironsource:'ironSource'};
-const RDB={snap:()=>'Pays for its Snapchat ads',kin:()=>'Advertises another app of this developer',own:()=>"Its developer's name, shorter",page:()=>'Named on its website or privacy page',site:n=>`Has the same website${n&&`, at ${n}`}`,file:n=>`Ad account in its app-ads.txt${n&&`: ${n}`}`,word:()=>'From its package name, title or website'};
+const RDB={seen:()=>'Known from the search for another app',snap:()=>'Pays for its Snapchat ads',kin:()=>'Advertises another app of this developer',own:()=>"Its developer's name, shorter",page:()=>'Named on its website or privacy page',site:n=>`Has the same website${n&&`, at ${n}`}`,file:n=>`Ad account in its app-ads.txt${n&&`: ${n}`}`,word:()=>'From its package name, title or website'};
 const rdFrom=x=>own(RDB,x.by)?.((x.at||[]).map(k=>own(RDA,k)).filter(Boolean).join(', '))||'';
 const RDR={
  none:()=>'No such advertiser at Google',
@@ -2792,6 +2792,9 @@ function gxCo(id){
  if(c.by==='d')N.sort((y,z)=>XS.d(y.a,z.a));
  const few=innerWidth<=700?6:12,S=c.app&&N.find(y=>y.a.id===c.app),G=c.app?c.G.get(c.app):null;
  if(c.app&&!c.G.has(c.app))gxGet(id,c.app);
+ // (of a company of the competitor panel: every ad of the app, whoever pays for it; its own ones are counted anew with them)
+ const ax=v.k&&S&&G?.g?G.g:null,ot=ax?ax.adv.filter(y=>y.co!==v.n):[],on=ot.reduce((t,y)=>t+(y.k||0),0);
+ if(ax&&ax.n>on)S.n=ax.n-on;
  const L=c.all?N:N.slice(0,few);if(S&&!L.includes(S))L.push(S);
  const app=y=>`<li data-k="${esc(y.a.id)}"><button type="button" data-gxa="${esc(y.a.id)}" aria-pressed="${y===S}">${gxIc(y.a.t,y.a.ic,42)}<span><b>${esc(y.a.t)}</b><small><b>${fmt(y.n)}</b> ${y.n===1?'ad':'ads'}${y.a.gone?' · removed from Google Play':y.a.day!=null?` · ${mDayV(y.a)}/day`:''}</small><i style="--p:${Math.max(3,Math.round(y.n/mx*100))}%"></i></span></button></li>`;
  const from=v.k?`From your competitor panel, where its ads are read every day. Copied here ${gxWhen(at)}.`:`Read ${gxWhen(v.once||at)}: ${v.cut?`its newest ${adPl(v.ads,'ad')}, it has more`:v.ads===1?'its only ad':`all its ${adPl(v.ads,'ad')}`}${v.su?`; ${fmt(v.su)} of them could not be opened`:''}${v.sp?`; ${adPl(v.sp,'picture ad')} ${v.sp===1?'does':'do'} not tell which app`:''}.${v.cw?` The countries of ${adPl(v.cw,'more ad')} come by themselves.`:''}`;
@@ -2802,7 +2805,7 @@ function gxCo(id){
 ${GXL.bad?`<p class="rdw">${gxErr(GXL.bad)}</p>`:''}<p class="mut">${from}</p>${adv.length>1?`<p class="mut">Its ${adv.length} advertisers at Google: ${adv.slice(0,12).map(y=>`${adOut(adLib(y.id),esc(y.n||y.id))} ${fmt(y.k||0)}`).join(' · ')}${adv.length>12?` + ${adv.length-12}`:''}</p>`:''}
 <dl class="gxk">${[[fmt(v.ads),v.ads===1?'ad':'ads'],[fmt(v.r),`running ${adNow(g)}`],[fmt(v.apps),(v.apps===1?'app':'apps')+' with ads'],[gxCc(v),v.cw?'countries so far':'countries'],[v.f?adD(v.f):'—','first ad']].map(([b,t])=>`<div><dt>${t}</dt><dd>${b}</dd></div>`).join('')}</dl></section>
 ${N.length?`<section class="sec" aria-labelledby="gxh4"><div class="shd"><h3 id="gxh4">Its apps <span class="mut">${fmt(v.apps)} with ads</span></h3>${N.length>1?`<div class="sg" role="group" aria-label="Order">${[['n','Most ads'],['d','Installs a day']].map(([k,t])=>`<button type="button" data-gxo="${k}" aria-pressed="${c.by===k}">${t}</button>`).join('')}</div>`:''}</div><ul class="gxq">${L.map(app).join('')}</ul>${N.length>L.length?`<button type="button" class="btn msv" data-gxall>All ${fmt(N.length)} apps</button>`:''}
-<p class="gxx">${S?`Below: only the ads of <b>${esc(S.a.t)}</b>. <a href="#search/app/${esc(encodeURIComponent(S.a.id))}">Open the app ›</a> <a href="#search/app/${esc(encodeURIComponent(S.a.id))}/ads">Its marketing sources ›</a> <button type="button" class="btn lnk" data-gxa="">Show the ads of all its apps</button>`:N.length>1?'Click an app to see only its ads below.':''}</p></section>`:''}
+<p class="gxx">${S?`Below: ${ax?`all ${adPl(ax.n,'Google ad')}`:v.k?'all Google ads':'only the ads'} of <b>${esc(S.a.t)}</b>${on?`, ${fmt(on)} of them by ${ot.length===1&&ot[0].n?esc(ot[0].n):'other advertisers'}`:''}. <a href="#search/app/${esc(encodeURIComponent(S.a.id))}">Open the app ›</a> <a href="#search/app/${esc(encodeURIComponent(S.a.id))}/ads">Its marketing sources ›</a> <button type="button" class="btn lnk" data-gxa="">Show the ads of all its apps</button>`:N.length>1?'Click an app to see only its ads below.':''}</p></section>`:''}
 ${J?adMat(J)+adSec(P,J,now):`<section class="sec"><p class="mut" role="status">${G?.err?`${gxErr(G.err)} <button type="button" class="btn lnk" data-gxr>Try again</button>`:'Loading its ads…'}</p></section>`}
 <p class="note">Google's ads: what its ad library (Ads Transparency Center) shows of this company, worldwide. ${v.k?'':'Read once: not refreshed by itself. '}Installs a day: worldwide, as everywhere in this panel.</p>`;
 }

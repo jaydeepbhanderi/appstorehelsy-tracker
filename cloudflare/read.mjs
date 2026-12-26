@@ -28,7 +28,7 @@
 //          (Google did not answer), kept (the owner gave the entry another name: it stays, v.co)
 //
 // Every statement for the tool's tables reaches only this entry (by its name and time) and what hangs on it, never anything else there.
-import { NAMES, bare as plain, fail, googleAds, googleOf, rowsOf, sameName, text } from './ads.mjs';
+import { NAMES, bare as plain, fail, googleAds, googleOf, nameKey, rowsOf, sameName, text } from './ads.mjs';
 import { advOf, copy, countOf, gOf, gather, idOf, save } from './company.mjs';
 import { TEMP } from './logins.mjs';
 import { filesOf, isPreview, kindOf, previewOf } from './preview.mjs';
@@ -315,13 +315,22 @@ const clear = (v) => {
   for (const k of ['n', 'o', 'u', 'a', 'k', 'w', 'i', 'tr', 'x', 'odd', 'os', 'ot', 'j', 'h', 'hw', 'H']) delete v[k];
   return Object.assign(v, { A: {} });
 };
+// The surest names: more of their ads are read
+const likely = (x) => x.at?.length > 1 || ['seen', 'snap', 'kin', 'page', 'site'].includes(x.by);
+// What came of one, for the next apps: table tried { k: its name, as companies are told apart, at: ms, v: JSON: { n: name, r, k, m: as in v.T, d: 1 = it was one of the
+// surest, apps: [those that its ads lead to] } }
+const note = (env, x, now, apps = []) => env.DB.prepare('INSERT INTO tried (k, at, v) VALUES (?1, ?2, ?3) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(nameKey(x.n) || plain(x.n), now, json({ n: x.n, r: x.r, k: x.k || 0, m: x.m || 0, d: +likely(x), apps })).run();
+const noted = async (env, n, since) => JSON.parse((await env.DB.prepare('SELECT v FROM tried WHERE k = ? AND at > ?').bind(nameKey(n) || plain(n), since).first('v')) || 'null');
 // What is known of a company without asking Google. null = nothing, undefined = its ads are read just now: later
-async function heard({ env, id, now }, n) {
+async function heard({ env, id, now, Q }, x) {
+  const n = x.n;
   const own = (a) => sameName(a, n);
   const c = (await env.DB.prepare("SELECT json_extract(v, '$.names') AS names, json_extract(v, '$.ads') AS k FROM cos WHERE at > ?").bind(now - 7 * DAY).all()).results.find((x) => JSON.parse(x.names || '[]').some(own));
   if (c) return { r: 'here', k: c.k };
   if (await sameAs(env, id, own)) return undefined;
-  return (await env.COMPANIES.prepare(NAMES[2]).all()).results.some((x) => own(x.l)) ? { r: 'list' } : null;
+  if ((await env.COMPANIES.prepare(NAMES[2]).all()).results.some((y) => own(y.l))) return { r: 'list' };
+  const t = await noted(env, n, now - 7 * DAY);
+  return t && t.d >= +likely(x) && !Q.some((y) => t.apps.includes(y.id)) ? { r: t.r, k: t.k, m: t.m } : null;
 }
 // The search for the name x.n. -> '' = not yet, or its advertisers' ads are read next (v.hold = 2); else what came of it
 async function sought(S, x) {
@@ -344,7 +353,11 @@ async function sought(S, x) {
     ...L.map((y) => job(now, 'list', LIST(y.id), v.tf)),
     ...(word ? [job(now, 'discover', { name: word }, 1)] : []),
   ]);
-  if (!L.length && !word) return last?.state === 'failed' ? 'fail' : 'none';
+  if (!L.length && !word) {
+    if (last?.state === 'failed') return 'fail';
+    await note(env, { ...x, r: 'none' }, now);
+    return 'none';
+  }
   v.p = now;
   if (word) x.w = 1;
   else Object.assign(v, { hold: 2, H: L.map((y) => advOf(y.id, y.n, y.c, y.m)) });
@@ -372,9 +385,8 @@ async function into(S, x) {
     Object.assign(v, { hold: 0, p: now });
     return 'hit';
   }
-  const likely = x.at?.length > 1 || ['snap', 'kin', 'page', 'site'].includes(x.by);
   const on = v.H.filter((y) => s.on('list', y.id));
-  const full = on.filter((y) => (s.pages[y.id] || 0) >= TRY[+(!likely || y.id !== v.H[0].id)]);
+  const full = on.filter((y) => (s.pages[y.id] || 0) >= TRY[+(!likely(x) || y.id !== v.H[0].id)]);
   if (full.length) await tool(env, v, full.map((y) => [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list' AND state = 'queued' AND json_extract(payload, '$.arId') = ?3`, y.id]));
   if (await open(S, s)) return '';
   const not = v.ot > 2 || v.np > now;
@@ -386,9 +398,16 @@ async function into(S, x) {
   // (the tool opens what this program does not know. When that is only a few of them, it is not waited for long)
   const left = v.u > 0 && (await leave(S, s)) && now - v.p < (not || v.u > v.o / 10 ? 2 * QUIET : 2 * MIN);
   if (on.length > full.length || wait || left) return '';
-  // none of them is for the app
+  // none of them is for the app. (No ads any more: this program ended right after it had put them away)
+  const had = v.n ? null : await noted(env, x.n, now - 10 * MIN);
+  if (had) {
+    Object.assign(x, { k: had.k, m: had.m });
+    clear(v);
+    return had.r;
+  }
   const r = v.o > v.u ? 'ads' : v.o ? 'fail' : v.n ? 'only' : s.failed ? 'fail' : 'ads';
   Object.assign(x, { k: v.o ? v.o - v.u : v.n, m: v.H.reduce((a, y) => a + (y.m || 0), 0) });
+  if (r !== 'fail') await note(env, { ...x, r }, now, (await tool(env, v, [[`SELECT DISTINCT pkg AS p FROM creative_packages WHERE cr_id IN ${CR} LIMIT 1000`]]))[0].map((y) => y.p));
   await tool(env, v, [[`DELETE FROM jobs WHERE company_id = ${MY} AND state = 'queued' AND kind IN ('list', 'orphan')`], ...away()]);
   clear(v);
   return r;
@@ -509,7 +528,7 @@ const STEPS = {
         // (its ads came meanwhile, with those of another company)
         if (await env.DB.prepare("SELECT 1 AS n FROM ads WHERE id IN (SELECT value FROM json_each(?1)) AND json_extract(v, '$.g.n') > 0 UNION ALL SELECT 1 FROM coads WHERE app IN (SELECT value FROM json_each(?1)) AND co LIKE 'AR%' LIMIT 1").bind(json(Q.map((y) => y.id))).first()) return over(S, 'ok');
         // (one at a time asks Google for a company: the others of the line come first)
-        const had = S.calm ? await heard(S, x.n) : undefined;
+        const had = S.calm ? await heard(S, x) : undefined;
         if (had === undefined) {
           S.gap = 2 * SOON;
           return 'try';
@@ -536,6 +555,8 @@ const STEPS = {
     const on = v.adv.filter((x) => s.on('list', x.id));
     const full = on.filter((x) => (s.pages[x.id] || 0) >= PAGES[+(v.adv.length > 1)]);
     if (full.length) await enough(S, full);
+    // (its place in the list tells it too: this program can end right after enough())
+    else if (!on.length && !s.failed && v.adv.some((x) => s.more[x.id])) v.q = 1;
     const more = on.length > full.length;
     await open(S, s);
     if (more && now - v.p < LATE) return 'list';
@@ -865,9 +886,10 @@ export async function stop(env, id) {
     env.DB.prepare(`UPDATE reads SET st = 'tidy', t = 0, v = json_set(v, '$.out', 'stop') WHERE ${at} AND st IN ('find', 'try', 'list', 'open')`).bind(id),
   ]);
 }
-// Apps that ended without an advertiser before this program looked into other companies: once more by itself, one after the other, while nothing else is in the line
+// Apps that ended without an advertiser before this program looked into other companies, or before it saw an ad for them among those of such a company: once more by
+// itself, one after the other, while nothing else is in the line
 const missed = (env, now) =>
-  env.DB.prepare(`UPDATE reads SET at = ?1, t = 0, st = 'wait', v = json_object('t', json_extract(v, '$.t'), 'names', json(json_extract(v, '$.names')), 'p', ?1) WHERE id = (SELECT id FROM reads WHERE st = 'done' AND json_extract(v, '$.out') = 'none' AND json_type(v, '$.T') IS NULL AND json_extract(v, '$.hid') IS NULL AND at > ?1 - ${30 * DAY} AND id NOT LIKE 'n:%' ORDER BY at DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM reads WHERE st IN ('wait', 'find', 'try', 'list', 'open')) AND (SELECT COUNT(*) FROM reads WHERE at > ?1 - ${DAY} AND json_type(v, '$.T') IS NOT NULL) < ${TRIED}`)
+  env.DB.prepare(`UPDATE reads SET at = ?1, t = 0, st = 'wait', v = json_object('t', json_extract(v, '$.t'), 'names', json(json_extract(v, '$.names')), 'p', ?1) WHERE id = (SELECT id FROM reads WHERE st = 'done' AND json_extract(v, '$.out') = 'none' AND (json_type(v, '$.T') IS NULL OR EXISTS (SELECT 1 FROM tried t, json_each(t.v, '$.apps') j WHERE t.at > ifnull(json_extract(reads.v, '$.e'), 0) AND (j.value = reads.id OR j.value IN (SELECT app FROM wants WHERE rd = reads.id)))) AND json_extract(v, '$.hid') IS NULL AND at > ?1 - ${30 * DAY} AND id NOT LIKE 'n:%' ORDER BY at DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM reads WHERE st IN ('wait', 'find', 'try', 'list', 'open')) AND (SELECT COUNT(*) FROM reads WHERE at > ?1 - ${DAY} AND json_type(v, '$.T') IS NOT NULL) < ${TRIED}`)
     .bind(now)
     .run();
 // The timer: the page can be closed. Steps until shortly before it comes again.

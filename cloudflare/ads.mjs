@@ -106,7 +106,10 @@ const CC = new Map(Array.from({ length: ISO.length / 5 }, (_, i) => [2000 + +ISO
 
 // ?1 = the app, ?2 = now (s). Every ad of the app, with o: 1 = running: shown within the 3 days before the tool last looked at its
 // advertiser (one that it has not looked at for 10 days: within the 3 days before that).
-const M = `WITH m AS (SELECT p.cr_id AS cr, c.ar_id AS ar, c.first_shown AS f, c.last_shown AS z, ifnull(c.last_shown >= max(ifnull(v.last_scan_at, 0), ?2 - 864000) - 259200, 0) AS o FROM creative_packages p JOIN creatives c ON c.cr_id = p.cr_id LEFT JOIN advertisers v ON v.ar_id = c.ar_id WHERE p.pkg = ?1)`;
+const adsOf = (from) => `WITH m AS (SELECT c.cr_id AS cr, c.ar_id AS ar, c.first_shown AS f, c.last_shown AS z, ifnull(c.last_shown >= max(ifnull(v.last_scan_at, 0), ?2 - 864000) - 259200, 0) AS o FROM ${from})`;
+const APPS_ADS = adsOf('creative_packages p JOIN creatives c ON c.cr_id = p.cr_id LEFT JOIN advertisers v ON v.ar_id = c.ar_id WHERE p.pkg = ?1');
+// The same with ?1 = a company of the list: every ad of the advertisers that the owner confirmed for it
+const COS_ADS = adsOf('creatives c LEFT JOIN advertisers v ON v.ar_id = c.ar_id WHERE c.ar_id IN (SELECT ar_id FROM advertisers WHERE company_id = ?1 AND approved = 1)');
 const A = 'FROM m JOIN creative_assets a ON a.cr_id = m.cr';
 const COUNTS = "COUNT(DISTINCT m.cr) AS n, COUNT(DISTINCT CASE WHEN m.o THEN m.cr END) AS r, MIN(m.f) AS f, MAX(m.z) AS z, MAX(printf('%012d', ifnull(m.z, 0)) || ' ' || m.ar || ' ' || m.cr) AS x"; // x: the ad that was shown last
 // a picture's number at Google (the same picture comes in several sizes: with a "?" part). Other pictures are the app's own icon.
@@ -120,8 +123,7 @@ const ENTRY = `o.name LIKE '${TEMP}%'`;
 // The companies of the list that an app is of (as the tool itself shows its apps: not those of accounts the owner left out, or did not confirm and
 // that only an ad led to)
 const OF = `SELECT p.pkg AS id, p.company_id AS k, o.name AS co FROM apps p JOIN companies o ON o.id = p.company_id LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE NOT ${ENTRY} AND (a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads')) AND p.pkg`;
-export const SQL = {
-  app: `${OF} = ?1`,
+const asks = (M) => ({
   sum: `${M} SELECT COUNT(*) AS n, SUM(o) AS r, SUM(f >= ?2 - 2592000) AS m, MIN(f) AS f, MAX(z) AS z, (SELECT COUNT(DISTINCT a.yt_id) ${A} WHERE a.yt_id <> '') AS kv, (SELECT COUNT(DISTINCT ${PIC}) ${A} WHERE ${SIM}) AS ki, (SELECT COUNT(*) FROM (SELECT 1 ${A} WHERE a.headline <> '' AND ifnull(a.layout, '') = '' AND NOT ifnull(${SIM}, 0) GROUP BY a.headline, a.description)) AS kt, (SELECT COUNT(*) FROM m AS q WHERE EXISTS (SELECT 1 FROM creative_regions r WHERE r.cr_id = q.cr)) AS ccn FROM m`,
   adv: `${M} SELECT m.ar AS id, v.legal_name AS n, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, ifnull(${ENTRY}, 0) AS tmp, MAX(v.last_scan_at) AS t, COUNT(*) AS ads, SUM(m.o) AS r, MIN(m.f) AS f, MAX(m.z) AS z FROM m LEFT JOIN advertisers v ON v.ar_id = m.ar LEFT JOIN companies o ON o.id = v.company_id GROUP BY m.ar ORDER BY ads DESC, id LIMIT 30`,
   mon: `${M} SELECT strftime('%Y-%m', f, 'unixepoch') AS m, COUNT(*) AS n FROM m WHERE f > 0 GROUP BY 1 ORDER BY 1 DESC LIMIT 60`,
@@ -133,6 +135,13 @@ export const SQL = {
   top: `${M} SELECT t, COUNT(DISTINCT cr) AS n FROM (SELECT m.cr AS cr, a.headline AS t ${A} WHERE a.headline <> '' UNION ALL SELECT m.cr, a.description ${A} WHERE a.description <> '') GROUP BY t ORDER BY n DESC, t LIMIT 12`,
   plc: `${M} SELECT ${PLACE} AS p, COUNT(DISTINCT m.cr) AS n ${A} GROUP BY 1 ORDER BY n DESC, p`,
   reg: `${M} SELECT r.region AS c, COUNT(DISTINCT r.cr_id) AS n FROM m JOIN creative_regions r ON r.cr_id = m.cr GROUP BY r.region ORDER BY n DESC, c LIMIT 260`,
+});
+export const SQL = { app: `${OF} = ?1`, ...asks(APPS_ADS) };
+const SQL_CO = {
+  ...asks(COS_ADS),
+  // each of its apps, and an app for each of its most used videos
+  apps: `${COS_ADS} SELECT p.pkg AS p, COUNT(*) AS n, SUM(m.o) AS r FROM m JOIN creative_packages p ON p.cr_id = m.cr GROUP BY p.pkg ORDER BY n DESC, p`,
+  of: `${COS_ADS} SELECT a.yt_id AS y, MIN(p.pkg) AS p ${A} JOIN creative_packages p ON p.cr_id = m.cr WHERE a.yt_id <> '' GROUP BY a.yt_id ORDER BY COUNT(DISTINCT m.cr) DESC, MAX(m.z) DESC, y LIMIT 60`,
 };
 const AR = /^AR\d{5,30}$/;
 const adOf = (x) => {
@@ -269,6 +278,26 @@ export async function googleOf(env, id, now) {
   const keys = Object.keys(SQL);
   const got = await env.COMPANIES.batch(keys.map((k) => env.COMPANIES.prepare(SQL[k]).bind(...(k === 'app' ? [id] : [id, Math.floor(now / 1000)]))));
   return googleAds(Object.fromEntries(keys.map((k, i) => [k, got[i].results])), now);
+}
+// Every ad of an app, whoever pays for it, for the page "Ads" (many.mjs). What is kept for the app's own page goes along, so that both say the same
+export async function allOf(env, id, now) {
+  const { ks, ...g } = await googleOf(env, id, now);
+  if (!g.n) throw fail('none');
+  if (!g.once) await env.DB.prepare("UPDATE ads SET v = json_set(v, '$.g', json(?1)) WHERE id = ?2").bind(JSON.stringify(g), id).run();
+  return g;
+}
+// All ads of a company of the list, however many it has. k: its number, co: its name. -> { g, apps: [{ p: app, n: ads, r: running }], of: Map video -> app }
+export async function companyAds(env, k, co, now) {
+  const R = { app: [{ k, co }] };
+  const keys = Object.keys(SQL_CO);
+  // (a few at a time: what the tool itself asks its tables comes in between)
+  for (let i = 0; i < keys.length; i += 4) {
+    const L = keys.slice(i, i + 4);
+    const got = await env.COMPANIES.batch(L.map((q) => env.COMPANIES.prepare(SQL_CO[q]).bind(k, Math.floor(now / 1000))));
+    L.forEach((q, j) => (R[q] = got[j].results));
+  }
+  const { ks, ...g } = googleAds(R, now);
+  return { g, apps: R.apps, of: new Map(R.of.map((x) => [x.y, x.p])) };
 }
 
 // The app is not in the list, or has no ads there: its company by the names behind it. Sure: its account is one of the list (by: dev), or a

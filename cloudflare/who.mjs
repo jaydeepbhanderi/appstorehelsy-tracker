@@ -2,6 +2,7 @@
 // more companies. These are names to try, nothing more: only an advertiser whose ads lead to the app is its company.
 //
 //   leadsOf(env, v, names) -> [{ n: a name, by: where it stands (below), at: [ad networks] }], the surest first, MOST at most:
+//     seen   its ads lead to the app: that showed while it was looked into for another one (read.mjs, table tried)
 //     snap   it pays for this app's ads in Snapchat's open library
 //     kin    its ads lead to another app of the same developer account (the companies that were read already, company.mjs)
 //     own    the developer's name without what companies have in common, "Example" of "Example Games LLC": its sister companies have it too
@@ -9,7 +10,7 @@
 //     site   it has the same website, in an ad network's public list of its sellers
 //     file   it holds an account that the app-ads.txt of the app's website, privacy page or e-mail address names as the developer's own, or has the same
 //            website as the holder of such a one. Developers put accounts of ad partners there too: first come those that several networks have
-//     word   only a word: of the package name or of the website's address, or the app's title
+//     word   only a word: the app's own name, a word of its package name or of its website's address
 //
 // The lists of sellers (sellers.json) and app-ads.txt are files made for machines (IAB Tech Lab). Nothing here needs a key.
 import { bare, core, nameKey, onOwn, playOf, sameName, sellerOf, siteOf, snapBy, text, textOf } from './ads.mjs';
@@ -53,10 +54,12 @@ const UP = "[\\p{Lu}\\p{N}][\\p{L}\\p{M}\\p{N}&'’.-]*"; // (a word with a capi
 const LEGAL = "(?:Private Limited|PRIVATE LIMITED|Pvt\\.? ?Ltd|Pte\\.? ?Ltd|PTE\\.? ?LTD|Pty\\.? ?Ltd|Company Limited|COMPANY LIMITED|C[oO]\\.?,? ?L(?:td|TD)|Limited|LIMITED|Ltd|LTD|L\\.L\\.C|LLC|LLP|Inc|INC|Incorporated|Corp|CORP|Corporation|GmbH|S\\.A\\.S|SAS|S\\.A|S\\.L|S\\.R\\.L|SRL|B\\.V|BV|Oy|ApS|PLC|FZCO|FZE|FZ-?LLC|DMCC|JSC|Joint Stock Company|JOINT STOCK COMPANY|Sdn\\.? Bhd|SDN\\.? BHD|s\\.r\\.o|d\\.o\\.o|A\\.Ş|Anonim Şirketi|Limited Şirketi|[Ss]p\\. z o\\.o)";
 const SAYS = [
   new RegExp(`((?:${UP},? (?:& )?){1,6}?${LEGAL})(?![\\p{L}\\p{N}])`, 'gu'),
-  new RegExp(`(?:(?:created|developed|operated|owned|published|provided|built|run|made) by|©|\\([cC]\\)|[Cc]opyright|Company[^.]{0,120}? refers to)(?: ?\\d{4}(?: ?[-–] ?\\d{4})?)?,? (${UP}(?: ${UP}){0,4})`, 'gu'),
+  new RegExp(`(?:(?:[Cc]reated|[Dd]eveloped|[Oo]perated|[Oo]wned|[Pp]ublished|[Pp]rovided|[Bb]uilt|[Rr]un|[Mm]ade) by|©|\\([cC]\\)|[Cc]opyright|Company[^.]{0,120}? refers to)(?: ?\\d{4}(?: ?[-–] ?\\d{4})?)?,? (${UP}(?: ${UP}){0,4})`, 'gu'),
 ];
 // (what stands before a name in a sentence, and sentences in capital letters)
 const FIRST = /^(?:the|this|our|by|at|of|and|or|we|us|you|copyright|company|developer|publisher|owner|contact|from|to|in|with|for|about|e-?mail|address|name|data|controller|legal|entity|operator|provider|all|rights|reserved|privacy|policy|terms|app|application|welcome|if|when|as|is|\d{4})(?:[\s,:.]+|$)/i;
+// (and what follows one: "© Example Studio Back to top")
+const LAST = /\s+(?:back|home|all|privacy|terms|contact|about|menu|top|policy|policies|cookies?|rights|reserved|designed|powered|follow|download|learn|read|last|effective|updated|version|support|faqs?|blog|login|sign|skip|get|made|the|this|and|or|by|in|is|with|for|to|of|on|at|from|we|our|you|your|it|its|e-?mail|copyright|welcome)$/i;
 const PROSE = /\b(shall|be|is|are|was|were|will|not|no|may|any|such|liabilit\w*|warrant\w*|includ\w*|extent|applicable|damages|purposes?|without|under|unless|your|their|its|that|which)\b/;
 const SIGN = { amp: '&', quot: '"', apos: "'", nbsp: ' ', copy: '©', ndash: '-', mdash: '-', rsquo: "'" };
 export function companiesIn(page, title = '') {
@@ -75,10 +78,11 @@ export function companiesIn(page, title = '') {
       for (let was = ''; was !== n; ) {
         was = n;
         n = n.replace(FIRST, '');
+        if (i) n = n.replace(LAST, '');
         if (its && bare(n).startsWith(`${its} `)) n = n.slice(title.length).trim();
       }
       // (only a legal form is left, or a word that begins a sentence; the app itself is no company)
-      if (wordsOf(n).join('').length < (i ? 4 : 2) || !usable(n) || PROSE.test(bare(n)) || (i && (bare(n) === its || wordsOf(n).every((w) => WHAT.has(w))))) continue;
+      if (wordsOf(n).join('').length < (i ? 4 : 2) || !usable(n) || PROSE.test(bare(n)) || (i && (LAST.test(` ${n}`) || bare(n) === its || wordsOf(n).every((w) => WHAT.has(w))))) continue;
       const x = L.find((y) => sameName(y.n, n));
       if (x) x.k++;
       else L.push({ n, k: 1, i });
@@ -171,17 +175,21 @@ export function groupsOf(acc) {
 
 // ---- Words
 
-// (its name without what follows it)
-const titleOf = (p) => text(p?.t, 100).split(/\s[-–—|:]\s|[:|™®]/)[0].trim();
+// (its title without what follows it)
+const partsOf = (p) => text(p?.t, 100).split(/\s[-–—|:]\s|[:|™®]/).map((x) => x.trim()).filter(Boolean);
+const titleOf = (p) => partsOf(p)[0] || '';
 function wordsIn(id, p, names) {
   const flat = (s) => bare(s).replace(/ /g, '');
-  const has = [...names, p.t].map(flat).filter((x) => x.length >= 5);
+  const dev = names.map(flat).filter((x) => x.length >= 5);
+  const has = [...dev, flat(p.t)].filter((x) => x.length >= 5);
   const tells = (w) => flat(w).length >= 5 && !COMMON.has(flat(w)) && !WHAT.has(flat(w)) && !has.some((h) => h.includes(flat(w)) || flat(w).includes(h));
   // ("com.example.photos": the second one, mostly)
   const pkg = id.split('.').slice(0, -1).find((w, i) => (i || w.length > 4) && !['apps', 'games', 'mobile', 'studio'].includes(w));
   const title = titleOf(p);
   const own = bare(title).split(' ').filter((w) => !COMMON.has(w) && !WHAT.has(w)).join('').length >= 5;
-  return [pkg, ...hostsOf(p).map((h) => rootOf(h).split('.')[0].replace(/-/g, ' '))].filter((w) => w && tells(w)).concat(own ? [title] : []);
+  // (the part of the title that is one word of the package name: "Example Reels" of "Short Drama: Example Reels", com.short.drama.examplereels)
+  const its = partsOf(p).filter((x) => (x.includes(' ') || !(COMMON.has(flat(x)) || WHAT.has(flat(x)))) && flat(x).length >= 6 && id.toLowerCase().split(/[._]/).some((w) => w.includes(flat(x))) && !dev.some((h) => h.includes(flat(x)))).slice(0, 1);
+  return [...its, ...[pkg, ...hostsOf(p).map((h) => rootOf(h).split('.')[0].replace(/-/g, ' '))].filter((w) => w && tells(w)), ...(own ? [title] : [])];
 }
 
 // ---- All of it. v: { id, p, w, s } as ads.mjs keeps it, names: those that were searched for already; seen(ads): the ads that Snapchat has of it, when it had
@@ -194,6 +202,7 @@ export async function leadsOf(env, { id, p, w, s }, names, seen = () => {}) {
   const kin = p.acc
     ? (await env.DB.prepare("SELECT DISTINCT json_extract(o.v, '$.n') AS n FROM coads c JOIN cos o ON o.id = c.co WHERE c.co LIKE 'AR%' AND c.app IN (SELECT id FROM apps WHERE json_extract(v, '$.acc') = ?) LIMIT 3").bind(p.acc).all()).results.map((x) => x.n)
     : [];
+  const its = (await env.DB.prepare("SELECT json_extract(t.v, '$.n') AS n FROM tried t WHERE EXISTS (SELECT 1 FROM json_each(t.v, '$.apps') WHERE value = ?) ORDER BY t.at DESC LIMIT 3").bind(id).all()).results.map((x) => x.n);
   const at = [...new Set(hosts.flatMap((h) => [h, rootOf(h)]))].slice(0, 6);
   const web = [...new Set([p.pp, p.web])].filter(Boolean);
   const got = await few([...at.map((h) => async () => (await get(`https://${h}/app-ads.txt`)) || get(`https://www.${h}/app-ads.txt`)), ...web.map((u) => () => get(u))], (f) => f());
@@ -226,28 +235,34 @@ export async function leadsOf(env, { id, p, w, s }, names, seen = () => {}) {
   const add = (by, L, nets = [], max = 3) => {
     for (const n of once(L.map((x) => text(x, 100)))) {
       // (searched for already; the developer's name without its other words is a new question)
-      const had = [...names, ...out.map((y) => y.n)].some((y) => bare(y) === stem(n)) || (by !== 'own' && names.some((y) => sameName(y, n)));
+      const x = out.find((y) => sameName(y.n, n));
+      const had = [...names, ...out.filter((y) => y !== x).map((y) => y.n)].some((y) => bare(y) === stem(n)) || (by !== 'own' && names.some((y) => sameName(y, n)));
       if (max < 1 || had || !usable(n)) continue;
       max--;
-      const x = out.find((y) => sameName(y.n, n));
       if (!x) out.push({ n, by, at: nets });
+      // (a list writes it as the company does: "Example Fun" of examplefun.com)
+      else if (x.by === 'word' && by === 'file') Object.assign(x, { n, by, at: nets });
       else if (!x.at.length) x.at = nets;
     }
   };
+  add('seen', its);
   add('snap', (s?.ads || []).map((x) => x.by));
   add('kin', kin);
   add('own', [p.legal, p.dev].filter((n) => n && isFirm(n)).map(stem));
   add('page', pages.flatMap((x) => companiesIn(x, titleOf(p))));
   add('site', site.map((x) => x.n), [...new Set(site.map((x) => x.at))]);
-  for (const g of G) add('file', g.L, g.at, g.at.length > 1 ? 3 : 1);
+  const [many, one] = [G.filter((g) => g.at.length > 1), G.filter((g) => g.at.length === 1)];
+  for (const g of many) add('file', g.L, g.at, 3);
   add('word', wordsIn(id, p, names), [], 2);
+  for (const g of one) add('file', g.L, g.at, 1);
   for (const g of G) add('file', g.L.slice(1), g.at, 2);
   const L = out.slice(0, MOST);
   // Snapchat's library tells for which apps somebody paid: who paid for this one there comes first
   const paid = await snapBy(id, L.filter((x) => x.by !== 'snap').map((x) => x.n));
   if (paid.length) await seen(paid);
-  for (const x of L) if (paid.some((y) => sameName(y.by, x.n))) x.by = 'snap';
-  return L.sort((x, y) => (y.by === 'snap') - (x.by === 'snap'));
+  for (const x of L) if (x.by !== 'seen' && paid.some((y) => sameName(y.by, x.n))) x.by = 'snap';
+  const sure = (x) => ['snap', 'seen'].indexOf(x.by);
+  return L.sort((x, y) => sure(y) - sure(x));
 }
 
 // For the line (read.mjs): of the first apps of one developer. play() -> Google Play's ask, see ads() in ads.mjs

@@ -562,7 +562,7 @@ test("the button for an app's Google ads (read.mjs): the owner alone, only from 
   // an app that nobody opened there; then one that somebody did
   const { tool } = world();
   globalThis.fetch = s.w.fetch;
-  env.COMPANIES = { ...tool, prepare: (sql) => (assert.match(sql, /^SELECT /), tool.prepare(sql)) }; // (it only reads there)
+  env.COMPANIES = { ...tool, prepare: (sql) => (assert.match(sql, /^(SELECT|WITH) /), tool.prepare(sql)) }; // (it only reads there)
   assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [404, 'none']);
   env.DB.db.prepare("INSERT INTO ads VALUES ('com.sample.app', 1, 9e15, 1, '', '', ?)").run(JSON.stringify({ id: 'com.sample.app', g: { in: 0, n: 0 }, p: { t: 'Sample', dev: 'Sample dev', legal: 'ACME WORKS LTD' }, w: null }));
   const [status, st, x] = await ask('/search/read', go);

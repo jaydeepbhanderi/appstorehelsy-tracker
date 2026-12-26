@@ -760,6 +760,9 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     - website ni `app-ads.txt` file na "DIRECT" account kona chhe. Google, Unity, Pangle, Mintegral, Vungle, InMobi, AppLovin ane ironSource
       potani yaadi (`sellers.json`) jaher rakhe chhe. Ek j company na ghana account ek sathe gantay chhe, ad partner na account nahi;
     - package name, title ke website no alag padto shabd.
+  - Joyeli company nu parinam yaad rahe chhe (table `tried`): ek athvadiyu te biji app mate fari vanchati nathi. Ane teni ads je je apps par
+    lai jay chhe te pan yaad rahe chhe: tema thi koi app ni company shodhvani hoy to e company pahela tapasay chhe, ane pahela "nathi malyu"
+    kahyu hoy tevi app pote fari tapasay chhe.
   - Vadhu ma vadhu 10 naam. Darek ni thodi j ads (100-300) vanchay chhe, ane **jeni ad kharekhar aa app par lai jay te j company gantay chhe**: khali
     naam sarkhu hovathi kai manay nahi. Te male to teni badhi ads aave chhe, ane page kahe chhe ke te naam kya thi malyu. Na male to page darek
     company nu parinam batave chhe, ane bijani ads nu kai sachvatu nathi.
@@ -816,8 +819,9 @@ panu par aave chhe. Paisa vali koi API ke BigQuery vaprati nathi.
   Topics, Market ke Search ma **Select apps** dabavo, apps par click karo (50 sudhi), pachhi **Get their ads**. Je line na samjay ke Google Play
   par na hoy te box ma j rahe chhe, karan sathe.
 - **Ek company ek j vaar**: ek company ni 10 apps aapo to pan te ek j vaar vanchay chhe, badhi apps mate. Je company chhella 24 kalak ma vanchai
-  gai te fari vanchati nathi. Je company tool ni yaadi ma j chhe teni ads rah joya vagar tya thi copy thay chhe (company nu panu 6 kalak pachhi
-  kholo to fari).
+  gai te fari vanchati nathi. Je company tool ni yaadi ma j chhe teni **badhi** ads rah joya vagar tya thi copy thay chhe (company nu panu 6 kalak
+  pachhi kholo to fari). App dabavo to teni badhi ads ahi pan etli j hoy chhe jetli teni Marketing sources ma: bija
+  advertiser ni pan, jo koi hoy.
 - **Line**: darek company kya pahonchi (Advertiser, List of its ads, Opening the ads), ketli ads mali, ane ketlo samay lagshe tevo andaaj (chhelli
   10 company na samay parthi; helper chalu na hoy to andaaj nathi). Ads aave etle te **Ready** ma jay chhe; desho pachhi pote umeray chhe.
   **Stop** / **Remove**. Page bandh karo to pan chale chhe.

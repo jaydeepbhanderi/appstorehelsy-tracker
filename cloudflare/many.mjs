@@ -9,11 +9,12 @@
 //                       brought nothing], per: s that a company takes in the line, all: s until the last one is here (null = not known), co: [those that are ready: { id, at, … see
 //                       cos in company.mjs }] and a: { app: [title, icon] } (both only when v is another one than asked with), miss: 1 = some titles still come }
 //   GET /search/many.json?co=<company>   { id, at, v: as in cos, g: all of its ads, apps: [[ads, running, the app as in search.mjs row()], …] }
-//   GET /search/many.json?co=<company>&app=<app>   { g: its ads for this app }
+//   GET /search/many.json?co=<company>&app=<app>   { g: its ads for this app. Of a company of the tool's list: all ads of the app, whoever pays for them, as on the
+//                       app's own page (g.adv: x.co = the company) }
 //
 // G: what it needs of search.mjs: behind([apps]) -> Map app -> { t, ic, dc, dev, legal }, first([accounts]) -> Map account -> its first app, fill([apps]) -> Map app -> as in
-// the table apps, later([apps]) -> true = these come after the answer, row(id, app)
-import { fail, listed, text } from './ads.mjs';
+// the table apps, later([apps]) -> true = these come after the answer, wait(promise): goes on after the answer, row(id, app)
+import { allOf, fail, listed, text } from './ads.mjs';
 import { copy } from './company.mjs';
 import { add, helper, namesOf, stop, toldOf, want } from './read.mjs';
 import { APP, DAY } from '../scripts/play.mjs';
@@ -177,19 +178,36 @@ export async function list(env, G, now, had = '') {
   const miss = ids.filter((id) => !A.has(id)).slice(0, 100);
   return { ...res, co, a: Object.fromEntries(A), ...(miss.length && (await G.later(miss)) ? { miss: 1 } : {}) };
 }
+// Companies of the tool's list that an earlier version copied, with their newest 3,000 ads only: a few in a run of the timer
+export async function renew(env, now) {
+  const L = (await env.DB.prepare("SELECT id, v FROM cos WHERE id LIKE 'k%' AND json_extract(v, '$.all') IS NULL ORDER BY at DESC LIMIT 3").all()).results;
+  for (const { id, v } of L) {
+    const { k, ask, rd } = JSON.parse(v);
+    const n = await copy(env, k, now, { ask, rd }).catch((e) => console.error(`many: ${e.message}`));
+    // (the tool has nothing of it any more, or does not answer: again when it is opened)
+    if (!n) await env.DB.prepare("UPDATE cos SET v = json_set(v, '$.all', 0) WHERE id = ?").bind(id).run();
+  }
+  return L.length;
+}
 export async function one(env, G, id, app, now) {
-  let c = await env.DB.prepare('SELECT at, v FROM cos WHERE id = ?').bind(id).first();
+  const its = () => env.DB.prepare('SELECT at, v FROM cos WHERE id = ?').bind(id).first();
+  let c = await its();
   if (!c) throw fail('none');
   const get = (a) => env.DB.prepare('SELECT v FROM coads WHERE co = ? AND app = ?').bind(id, a).first('v');
   if (app) {
     const g = await get(app);
     if (!g) throw fail('none');
-    return { g: JSON.parse(g) };
+    return { g: id[0] === 'k' ? await allOf(env, app, now) : JSON.parse(g) };
   }
-  const { k, ask, rd } = JSON.parse(c.v);
-  if (k && now - c.at > OLD) {
-    await copy(env, k, now, { ask, rd }).catch((e) => console.error(`many: ${e.message}`));
-    c = await env.DB.prepare('SELECT at, v FROM cos WHERE id = ?').bind(id).first();
+  const { k, ask, rd, all } = JSON.parse(c.v);
+  if (k && (!all || now - c.at > OLD)) {
+    const again = copy(env, k, now, { ask, rd }).catch((e) => console.error(`many: ${e.message}`));
+    // (a large company takes some seconds: meanwhile the page shows what is there)
+    if (all) G.wait(again);
+    else {
+      await again;
+      c = await its();
+    }
   }
   const L = (await env.DB.prepare("SELECT app AS id, json_extract(v, '$.n') AS n, json_extract(v, '$.r') AS r FROM coads WHERE co = ? AND app <> '' ORDER BY n DESC, app LIMIT 400").bind(id).all()).results;
   const A = await G.fill(L.map((x) => x.id));

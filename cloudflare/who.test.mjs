@@ -39,6 +39,10 @@ test('a page names companies: with their legal form, or as the one who made it; 
     <p>THE SERVICE IS PROVIDED AS IS AND WITHOUT ANY WARRANTIES LIMITED BY LAW. We use Google LLC, Unity Technologies, AppLovin Corporation and Appvestor ApS.</p>
     <p>Contact: Maria &#38; Sons Example GmbH, Somewhere 1. Photos: Magic Album was made by Photos.</p><footer>© 2024-2026 Lake Example Studio. All rights reserved</footer></body></html>`;
   assert.deepEqual(companiesIn(page, 'Magic Album'), ['River Example Co., Ltd', 'Maria & Sons Example GmbH', 'Example Fun', 'Lake Example Studio']);
+  // (what follows the name on the page is no part of it)
+  assert.deepEqual(companiesIn('<footer>© 2026 Hill Studio <a>Back to top</a></footer>'), ['Hill Studio']);
+  assert.deepEqual(companiesIn('Made by Sunny Fields Privacy Policy Terms of Use'), ['Sunny Fields']);
+  assert.deepEqual(companiesIn('Copyright 2026 Back Home All'), []);
   for (const odd of ['', null, undefined, '<<<>>>', '&#99999999;', 'Limited', 'Our Company Limited', 'our Pvt. Ltd', '© 2026']) assert.deepEqual(companiesIn(odd), [], String(odd));
   // (a very long page takes no time)
   const t = Date.now();
@@ -121,10 +125,10 @@ test('the names of other companies, the surest first', need, async () => {
     ['Hill Example Ltd', 'site', 'unity'], // (the website of the developer's e-mail address)
     ['FIRST FUN LTD', 'file', 'google,unity'],
     ['Fun Holding Example Ltd', 'file', 'google,unity'], // (the same website as that one)
+    ['sunnyfield', 'word', ''], // (a word of its own tells as much as one account)
+    ['River Example', 'file', 'vungle'], // (from riverexample.com too; as that list writes it)
     ['Third Example Works Inc.', 'file', 'google'],
     ['Second Works', 'file', 'pangle'],
-    ['River Example', 'file', 'vungle'],
-    ['sunnyfield', 'word', ''],
   ]);
   // (no reseller, no ad partner, nobody whom the file does not name; the developer's own name was searched for already)
   assert.ok(!JSON.stringify(L).match(/Reseller|Appvestor|Nobody|Maria/));
@@ -148,6 +152,12 @@ test("who pays for the app's ads on Snapchat, and who advertises another app of 
   // known from the page of the app
   const again = await leadsOf(w.env, { id: 'com.sunnyfield.album', p: P, w: W, s: { ads: [{ by: 'Payer Example Ltd' }] } }, NAMES);
   assert.deepEqual(said(again)[0], ['Payer Example Ltd', 'snap', '']);
+  // an ad for the app was seen while a company was looked into for another one: that company before all
+  const put = (k, at, v) => w.own.run('INSERT INTO tried (k, at, v) VALUES (?, ?, ?)', k, at, JSON.stringify(v));
+  put('seenexample', 5, { n: 'Seen Example Ltd', r: 'ads', apps: ['com.other.app', 'com.sunnyfield.album'] });
+  put('secondworks', 6, { n: 'Second Works', r: 'ads', apps: ['com.sunnyfield.album'] });
+  put('lakeexamplemedia', 7, { n: 'Lake Example Media Ltd', r: 'ads', apps: ['com.other.app', 'com.sunnyfield.albums'] });
+  assert.deepEqual(said(await leadsOf(w.env, { id: 'com.sunnyfield.album', p: P, w: W, s: null }, NAMES)).slice(0, 4), [['Second Works', 'seen', 'pangle'], ['Seen Example Ltd', 'seen', ''], ['Kin Example Inc', 'kin', ''], ['Lake Example Media Ltd', 'page', '']]);
 });
 
 test("a developer's name without the words that all companies have; at most ten names", need, async () => {
@@ -160,6 +170,23 @@ test("a developer's name without the words that all companies have; at most ten 
   // (a website that many companies have tells nothing)
   net({ sites: { 'example.org': { '/app-ads.txt': '' } }, lists: { 'unity.com': L.map(([id, n]) => [id, n, 'example.org']) } });
   assert.deepEqual(said(await leadsOf(w.env, { id: 'com.sunnyfield.album', p: { ...P, web: 'https://example.org', pp: '', mh: [] }, w: null, s: null }, NAMES)), [['sunnyfield', 'word', '']]);
+});
+
+test("the app's own name: the part of its title that its package name has too, and it is not cut off by many accounts", need, async () => {
+  const w = world();
+  net({});
+  const of = async (id, t, more = {}) => said(await leadsOf(w.env, { id, p: { ...P, web: '', pp: '', mh: [], t, ...more }, w: null, s: null }, NAMES)).map((x) => `${x[0]}, ${x[1]}`);
+  assert.deepEqual(await of('com.drama.short.greenreels', 'Drama Short: Green Reels'), ['Green Reels, word']);
+  assert.deepEqual(await of('com.wizzle.chat', 'Wizzle - Chat Now'), ['Wizzle, word']);
+  // (general words alone, or a title that the package name does not have, are not asked for)
+  assert.deepEqual(await of('com.abc.def', 'Photo Gallery: Album & Vault'), []);
+  assert.deepEqual(await of('com.gallery.photos', 'Gallery'), []);
+  assert.deepEqual(await of('com.maria.greenreels', 'Maria: Green Reels'), ['Green Reels, word']);
+  // thirty accounts of one network each: its own name still comes before them
+  const L = Array.from({ length: 30 }, (_, i) => [`${100 + i}`, `Company ${'abcdefghijklmnopqrstuvwxyzabcd'[i]}${'mnopqrstuvwxyzabcdefghijklmnop'[i]}xample Ltd`, `c${i}.example`]);
+  net({ sites: { 'example.org': { '/app-ads.txt': L.map(([id]) => `unity.com, ${id}, DIRECT`).join('\n') } }, lists: { 'unity.com': L } });
+  const got = await of('com.drama.short.greenreels', 'Drama Short: Green Reels', { web: 'https://example.org' });
+  assert.deepEqual([got.length, got[0]], [MOST, 'Green Reels, word']);
 });
 
 test('for the line: what is kept of the app, and Google Play is asked for what was not kept before', need, async () => {

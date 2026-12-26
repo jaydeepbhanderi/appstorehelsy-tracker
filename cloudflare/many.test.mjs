@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { googleOf } from './ads.mjs';
 import { copy, gOf, gather } from './company.mjs';
-import { linesOf, list, one, press } from './many.mjs';
+import { linesOf, list, one, press, renew } from './many.mjs';
 import { filesOf, isPreview, kindOf, previewOf } from './preview.mjs';
 import { step } from './read.mjs';
 import { HOUR, ID, MIN, empty, fields, file, link, need, sec, some, still, world } from './testing.mjs';
@@ -36,6 +36,7 @@ const play = (apps = {}, accounts = {}) => {
     first: async (L) => new Map(L.filter((a) => accounts[a]).map((a) => [a, accounts[a]])),
     fill: async (L) => new Map(L.filter((id) => apps[id]).map((id) => [id, { t: apps[id][0] }])),
     later: async (L) => (G.later_ = L).length > 0,
+    wait: (p) => (G.rest = p),
     row: (id, a) => ({ id, t: a.t }),
   };
   return G;
@@ -128,7 +129,10 @@ test('a company of the tool: copied again when it is opened hours later; its ads
   assert.deepEqual([first[1], first[2], first[3]], [2, 2, [[1, 0, { id: 'com.acme.one', t: 'One' }]]]);
   w.tool.run("INSERT INTO creatives VALUES ('CR0100002', 'AR0000001', 'x', NULL, 5, 6, 'pending', NULL, 0)");
   assert.deepEqual((await see(5)).slice(0, 2), [first[0], 2]);
-  assert.deepEqual((await see(6 * 60)).slice(1, 3), [3, 3]);
+  // (nobody waits for it: what is there shows, the new copy is there for the next look)
+  assert.deepEqual((await see(6 * 60)).slice(0, 2), [first[0], 2]);
+  await G.rest;
+  assert.deepEqual((await see(1)).slice(1, 3), [3, 3]);
   // "Read again" does the same at once
   w.tool.run("DELETE FROM creatives WHERE cr_id = 'CR0100002'");
   await press(w.env, G, { again: 'k1' }, w.t);
@@ -137,6 +141,44 @@ test('a company of the tool: copied again when it is opened hours later; its ads
   // (the company is not there any more: what was copied stays)
   w.tool.run('DELETE FROM companies');
   assert.equal((await see(7 * 60))[1], 2);
+  await G.rest;
+  assert.equal((await see(1))[1], 2);
+});
+
+test('a company of the tool with very many ads: all of them count, for each of its apps too; an app shows all of its ads, as its own page does', need, async () => {
+  const w = world(LIB);
+  const G = play(APPS);
+  const { tool } = w;
+  tool.run("DELETE FROM creatives; DELETE FROM creative_packages; DELETE FROM creative_assets; DELETE FROM creative_regions");
+  tool.run("INSERT INTO advertisers (ar_id, company_id, legal_name, region, approved, last_scan_at) VALUES ('AR0000007', 1, 'Not looked at yet', 'US', 0, 5), ('AR0000006', NULL, 'Somebody else', 'US', 0, 5)");
+  // 4,000 ads, the newest first: 3,200 of the one app, then 800 of the other one; and 5 of others for that one
+  tool.run(`WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4005) INSERT INTO creatives SELECT printf('CR%07d', i), CASE WHEN i > 4003 THEN 'AR0000006' WHEN i > 4000 THEN 'AR0000007' ELSE 'AR0000001' END, 'x', NULL, ${sec(w.t)} - i * 600, ${sec(w.t)} - i * 60, 'done', 5, 0 FROM n`);
+  tool.run("INSERT INTO creative_packages SELECT cr_id, CASE WHEN cr_id > 'CR0003200' THEN 'com.acme.two' ELSE 'com.acme.one' END FROM creatives");
+  tool.run("INSERT INTO creative_assets SELECT cr_id, 0, 'Line', NULL, NULL, printf('video%06d', substr(cr_id, 3) % 700), NULL, '', NULL, 1 FROM creatives");
+  const all = async (id, app = '') => (await one(w.env, G, id, app, w.t)).g;
+  const said = async () => { const x = await one(w.env, G, 'k1', '', w.t); return [x.v.ads, x.g.n, x.g.k.v, x.v.apps, x.apps.map(([n, r, a]) => [a.id, n]), x.v.top.map(([a, n]) => [a, n])]; };
+  await add(w, G, 'com.acme.one');
+  await step(w.env, w.t);
+  const now = [4000, 4000, 700, 2, [['com.acme.one', 3200], ['com.acme.two', 800]], [['com.acme.one', 3200], ['com.acme.two', 800]]];
+  assert.deepEqual(await said(), now);
+  // its older app: every ad for it, with who pays for them; and the page of the app itself says the same from now on
+  w.own.run('INSERT INTO ads VALUES (?, 1, 1, 1, ?, ?, ?)', 'com.acme.two', '', '', JSON.stringify({ id: 'com.acme.two', at: 1, g: { n: 3, once: 7 }, p: { t: 'Two' } }));
+  const g = await all('k1', 'com.acme.two');
+  assert.deepEqual([g.n, g.adv.map((x) => [x.id, x.k, x.co])], [805, [['AR0000001', 800, 'Acme'], ['AR0000007', 3, undefined], ['AR0000006', 2, undefined]]]);
+  const kept = JSON.parse(w.own.q("SELECT v FROM ads WHERE id = 'com.acme.two'")[0].v);
+  assert.deepEqual([kept.g, kept.p.t, 'ks' in g], [g, 'Two', false]);
+  await assert.rejects(all('k1', 'com.other.app'), { code: 'none' });
+  // copied by an earlier version, with its newest 3,000 only: copied anew when it is opened, and by the timer
+  const old = () => w.own.run("UPDATE cos SET v = json_set(json_remove(v, '$.all'), '$.ads', 3000)");
+  old();
+  assert.deepEqual(await said(), now);
+  old();
+  assert.deepEqual([await renew(w.env, w.t), await renew(w.env, w.t)], [1, 0]);
+  assert.deepEqual(await said(), now);
+  // the tool does not know it any more: it stays, and the timer does not ask for it all the time
+  old();
+  tool.run('DELETE FROM companies');
+  assert.deepEqual([await renew(w.env, w.t), await renew(w.env, w.t), (await said())[0]], [1, 0, 3000]);
 });
 
 test('a typed name that no advertiser has: the owner chooses one of those that Google shows, or removes it', need, async () => {
@@ -255,6 +297,10 @@ test('every ad of a company gathered at once says the same for an app as the que
   }
   // the company as a whole; without an advertiser of its own there is nothing, and no such company is something else
   assert.equal(await copy(w.env, 1, w.t), 79);
+  const its = JSON.parse(w.own.q("SELECT v FROM coads WHERE co = 'k1' AND app = ''")[0].v);
+  const both = gOf(await gather(w.env, '(SELECT ar_id FROM advertisers WHERE company_id = ?1 AND approved = 1)', [1], w.t), '');
+  assert.deepEqual([its.in, its.co], [1, ['Acme']]);
+  for (const k of Object.keys(both).filter((x) => !['in', 'co', 'ks'].includes(x))) assert.deepEqual(its[k], both[k], `the company: ${k}`);
   const [c] = w.own.q('SELECT v FROM cos').map((x) => JSON.parse(x.v));
   assert.deepEqual([c.n, c.k, c.ads, c.apps, c.st.length, c.adv.map((a) => [a.id, a.k])], ['Acme', 1, 79, 2, 4, [['AR0000001', 79]]]);
   tool.run("INSERT INTO companies VALUES (5, 'Empty', 5, 7)");

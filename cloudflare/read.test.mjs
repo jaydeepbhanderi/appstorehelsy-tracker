@@ -139,6 +139,29 @@ test("the tool has lists of its own to read: the older ads of a company come bef
   }
 });
 
+test('this program ends right after it told the tool that the newest ads are enough: the older ones come all the same', need, async () => {
+  const w = world({ own: 1, lib: { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 260]] }, ads: { AR0000009: some(260) } });
+  // (what it knew of that is not written down)
+  let [told, lost] = [0, 0];
+  w.tool.o.fail = (sql) => (told += /^UPDATE advertisers SET baseline_done = 1/.test(sql)) < 0;
+  w.own.o.fail = (sql) => told === 1 && !lost && /^UPDATE reads SET st = /.test(sql) && !!++lost;
+  await start(w.env, ID, w.t);
+  assert.ok(await w.go(30, 'land'));
+  assert.deepEqual([told, lost, w.g().n, w.g().sn, w.g().cut], [1, 1, 100, 200, 1]);
+  assert.ok(await w.go(60, 'done'));
+  assert.deepEqual([w.g().n, w.g().sn, w.g().cut, w.entry()], [130, 260, undefined, []]);
+});
+
+test('this program ends right after it put the ads of another company away: what came of it is known', need, async () => {
+  const w = world({ own: 1, leads: [{ n: 'Small Maker Ltd', by: 'site', at: [] }], lib: { 'Small Maker Ltd': [['AR0000031', 'Small Maker Ltd', 'IN', 30]] }, ads: { AR0000031: some(30, () => 'two') } });
+  let [gone, lost] = [0, 0];
+  w.tool.o.fail = (sql) => (gone += /^DELETE FROM creatives /.test(sql)) < 0;
+  w.own.o.fail = (sql) => w.own.q('SELECT * FROM tried').length === 1 && !lost && /^UPDATE reads SET st = /.test(sql) && !!++lost;
+  await start(w.env, ID, w.t);
+  assert.ok(await w.go(40, 'done'));
+  assert.deepEqual([lost, gone > 0, told(await w.see()), JSON.parse(w.own.q('SELECT v FROM tried')[0].v).apps], [1, true, [['Small Maker Ltd', 'ads', 30]], ['com.example.two']]);
+});
+
 test('its ads of an earlier reading stay when the newest ads of its company have none of it', need, async () => {
   const lib = { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 3000]] };
   for (const [last, n, sn] of [[2999, 10, 605], [1500, 10, 605], [900, 0, 900]]) {
@@ -1000,6 +1023,56 @@ test('apps that ended without an advertiser before: the timer looks into other c
   for (let i = 0; i < 60; i++) await run();
   assert.deepEqual(reads(w), { 'com.example.long': 'done', 'com.example.hidden': 'done', 'com.example.tried': 'done', 'com.example.ok': 'done', 'n:a name': 'done', [ID]: 'done', [next2]: 'done' });
   assert.deepEqual(w.entry(), []);
+});
+
+test('what came of another company is known for the next apps: it is not asked for again for a week, and an app that its ads lead to gets it by itself', need, async () => {
+  const [THREE, FIVE, SIX, SEVEN] = ['three', 'five', 'six', 'seven'].map((x) => `com.example.${x}`);
+  const maker = { n: 'Small Maker Ltd', by: 'word', at: [] };
+  const nobody = { n: 'Nobody Knows Investment Inc', by: 'file', at: ['google'] };
+  const w = world({ own: 1, lib: { 'Small Maker Ltd': [['AR0000031', 'Small Maker Ltd', 'IN', 250]] }, ads: { AR0000031: some(250, (i) => (i % 5 ? 'two' : 'three')) } });
+  const L = { [ID]: [maker, nobody], [FIVE]: [nobody, maker], [SIX]: [{ ...maker, by: 'site' }], [SEVEN]: [maker], [THREE]: [{ ...maker, by: 'seen' }] };
+  w.hooks = { leads: async (ids) => L[ids[0]] };
+  const app = (id) => w.open(id, { p: { t: id, dev: `The ${id.split('.')[2]} maker`, legal: '' } });
+  const tried = () => w.own.q('SELECT k, at, v FROM tried ORDER BY k').map((x) => [x.k, x.at, JSON.parse(x.v)]);
+  // an app that ended with none of them, the day before
+  app(THREE);
+  w.own.run("INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, 'done', ?)", THREE, w.t - 24 * HOUR, JSON.stringify({ t: 'Three', names: ['The three maker'], out: 'none', T: [{ ...nobody, r: 'none' }], e: w.t - 23 * HOUR }));
+  await start(w.env, ID, w.t);
+  assert.ok(await w.go(30, 'done'));
+  assert.deepEqual([(await w.see()).out, told(await w.see())], ['none', [['Small Maker Ltd', 'ads', 100], ['Nobody Knows Investment Inc', 'none', 0]]]);
+  assert.deepEqual(tried().map(([k, at, v]) => [k, at <= w.t && at > w.t - 30 * MIN, { ...v, apps: v.apps.sort() }]), [
+    ['nobodyknowsinvestment', true, { n: 'Nobody Knows Investment Inc', r: 'none', k: 0, m: 0, d: 0, apps: [] }],
+    ['smallmaker', true, { n: 'Small Maker Ltd', r: 'ads', k: 100, m: 250, d: 0, apps: [THREE, 'com.example.two'] }],
+  ]);
+  // the next app: both are known, nobody is asked
+  const asked = () => [w.count('discover Small'), w.count('discover Nobody'), w.count('list')];
+  const was = asked();
+  app(FIVE);
+  await start(w.env, FIVE, w.t);
+  assert.ok(await w.go(30, 'done', FIVE));
+  assert.deepEqual([(await w.see(FIVE)).out, told(await w.see(FIVE)), asked()], ['none', [['Nobody Knows Investment Inc', 'none', 0], ['Small Maker Ltd', 'ads', 100]], was]);
+  // one that it is surely behind: more of its ads are read than before
+  app(SIX);
+  await start(w.env, SIX, w.t);
+  assert.ok(await w.go(30, 'done', SIX));
+  assert.deepEqual([told(await w.see(SIX)), asked()], [[['Small Maker Ltd', 'ads', 250]], [was[0] + 1, was[1], was[2] + 3]]);
+  assert.deepEqual([tried().length, tried()[1][2].d, tried()[1][2].k], [2, 1, 250]);
+  // the app of the day before: the timer takes it up by itself, and it gets the ads
+  let next = w.t + MIN;
+  const run = () => timer(w.env, { ...w.hooks, clock: () => w.t, sleep: async (ms) => { for (w.t += ms; w.t >= next; next += MIN) w.work(); } });
+  for (let i = 0; i < 40 && ((await w.see(THREE)).out !== 'ok' || reads(w)[THREE] !== 'done'); i++) await run();
+  assert.deepEqual([(await w.see(THREE)).out, told(await w.see(THREE)), w.g(THREE).n, w.g(THREE).adv.map((a) => a.n)], ['ok', [['Small Maker Ltd', 'hit', 0]], 50, ['Small Maker Ltd']]);
+  // (its ads are read now: they are here for all others; the ones that ended with none stay as they are)
+  for (let i = 0; i < 10; i++) await run();
+  assert.deepEqual([reads(w), w.entry()], [{ [THREE]: 'done', [ID]: 'done', [FIVE]: 'done', [SIX]: 'done' }, []]);
+  // a week later it is asked for again
+  w.own.run('DELETE FROM cos');
+  w.t += 7 * 24 * HOUR;
+  app(SEVEN);
+  const then = asked();
+  await start(w.env, SEVEN, w.t);
+  assert.ok(await w.go(30, 'done', SEVEN));
+  assert.deepEqual([told(await w.see(SEVEN)), asked()[0]], [[['Small Maker Ltd', 'ads', 100]], then[0] + 1]);
 });
 
 test('other companies are looked into for 30 apps a day at most; the first ones come before the lists of the tool itself', need, async () => {

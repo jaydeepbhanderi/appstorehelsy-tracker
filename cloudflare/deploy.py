@@ -56,7 +56,8 @@ CREATE INDEX IF NOT EXISTS cos_at ON cos (at);
 CREATE TABLE IF NOT EXISTS coads (co TEXT NOT NULL, app TEXT NOT NULL, at INTEGER NOT NULL, v TEXT NOT NULL, PRIMARY KEY (co, app));
 CREATE INDEX IF NOT EXISTS coads_app ON coads (app, at);
 CREATE TABLE IF NOT EXISTS raws (id TEXT PRIMARY KEY, at INTEGER NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS raws_k ON raws (k);"""
+CREATE INDEX IF NOT EXISTS raws_k ON raws (k);
+CREATE TABLE IF NOT EXISTS tried (k TEXT PRIMARY KEY, at INTEGER NOT NULL, v TEXT NOT NULL) WITHOUT ROWID;"""
 # files: the first one is the program, the others are the modules it uses (their names in the account: the same paths)
 PROGRAMS = {
     'logins': {'files': ['cloudflare/logins.mjs'], 'tables': TABLES, 'cron': '11,41 * * * *', 'path': '/logins*'},

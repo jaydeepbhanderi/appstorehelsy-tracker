@@ -41,7 +41,7 @@
 //   meta  { k, v: JSON }
 //   ads   (ads.mjs) { id, seen: ms when somebody last opened it, due: ms when it is read again, t: ms when it was read, site:
 //         its developer's website, co: JSON, the names of its companies (only when they are sure), v: JSON, the answer }
-//   reads, wants, raws (read.mjs), cos, coads (company.mjs)
+//   reads, wants, raws, tried (read.mjs), cos, coads (company.mjs)
 import { ads, again } from './ads.mjs';
 import { sent, signedIn } from './logins.mjs';
 import * as many from './many.mjs';
@@ -411,6 +411,7 @@ const forMany = (env, ctx, now) => ({
     if (L.length) ctx.waitUntil(fill(env, L, now));
     return L.length > 0;
   },
+  wait: (p) => ctx.waitUntil(p),
   row: (id, a) => row(id, a, dayOf(now)),
 });
 // Apps of ads that Google Play does not have (removed, or never there in the big countries) are not asked for again for a week: { app: ms }
@@ -528,6 +529,7 @@ async function clean(env, now) {
     env.DB.prepare("DELETE FROM reads WHERE st = 'done' AND at < ?").bind(now - KEEP_APP),
     env.DB.prepare('DELETE FROM wants WHERE rd NOT IN (SELECT id FROM reads)'),
     env.DB.prepare('DELETE FROM raws WHERE at < ?').bind(now - KEEP_APP),
+    env.DB.prepare('DELETE FROM tried WHERE at < ?').bind(now - KEEP_APP),
     env.DB.prepare('DELETE FROM cos WHERE id NOT IN (SELECT id FROM cos ORDER BY at DESC, id LIMIT ?)').bind(MAX_COS),
     env.DB.prepare('DELETE FROM coads WHERE co NOT IN (SELECT id FROM cos)'),
   ]);
@@ -611,6 +613,7 @@ export default {
     if (new Date(now).getUTCMinutes() < 5) await clean(env, now);
     await topics(env, now);
     await accounts(env, now);
+    if (env.COMPANIES) await many.renew(env, now).catch((e) => console.error(`many: ${e.message}`));
     const n = await again(env, now, () => mayAsk(env, now));
     if (n) await meta(env, 'ads', { t: now, n }).run();
   },
