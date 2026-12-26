@@ -9,7 +9,7 @@
 //      shown (s), k: { v, i, t }: how many videos, pictures, texts, adv: [advertiser accounts], mo: [[month, new ads]], v:
 //      [videos], i: [pictures], t: [texts], pl: [[place, ads]], lg: [[language, ads]], ms: [[line, ads]], cc: [[country, ads]],
 //      ccn: ads whose countries are known }. null = there is no such tool. Of a company that is not in the list: read once for the
-//      owner (read.mjs), with once: ms when, part: 1 = it is still being read, and sn, su, sp, cut, up, cw, iw: see keep() there (missing when it was
+//      owner (read.mjs; an app that nobody asked for then takes it from the table coads, company.mjs), with once: ms when, part: 1 = it is still being read, and sn, su, sp, cut, up, cw, iw: see keep() there (missing when it was
 //      another app of this company that the owner asked for)
 //   p  the app as Google Play shows it: { t, dev, ic, acc, dc: country of the account, legal: legal name behind it, web: website }
 //   w  who earns with its ads, from app-ads.txt on the developer's website (a file made for machines: IAB Tech Lab): { L: the AdMob
@@ -114,17 +114,19 @@ const PIC = `CASE WHEN ${SIM} THEN CASE WHEN instr(a.image_url, '?') THEN substr
 const PLACE = `CASE WHEN a.layout IN ('uac_youtube_video_v2', 'youtube_player_media_mobile', 'youtube_video') THEN 'video' WHEN a.layout = 'youtube_vertical_player_media_mobile' THEN 'shorts' WHEN a.layout = 'youtube_home' THEN 'home' WHEN a.layout <> '' THEN a.layout WHEN a.yt_id <> '' THEN 'video' WHEN ${SIM} THEN 'picture' WHEN a.headline <> '' THEN 'text' ELSE '' END`;
 // (read.mjs gives a company an entry there for a short time: it is none of the list)
 const ENTRY = `o.name LIKE '${TEMP}%'`;
+// The companies of the list that an app is of (as the tool itself shows its apps: not those of accounts the owner left out, or did not confirm and
+// that only an ad led to)
+const OF = `SELECT p.pkg AS id, p.company_id AS k, o.name AS co FROM apps p JOIN companies o ON o.id = p.company_id LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE NOT ${ENTRY} AND (a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads')) AND p.pkg`;
 export const SQL = {
-  // (as the tool itself shows its apps: not those of accounts the owner left out, or did not confirm and that only an ad led to)
-  app: `SELECT p.company_id AS k, o.name AS co FROM apps p JOIN companies o ON o.id = p.company_id LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE p.pkg = ?1 AND NOT ${ENTRY} AND (a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads'))`,
+  app: `${OF} = ?1`,
   sum: `${M} SELECT COUNT(*) AS n, SUM(o) AS r, SUM(f >= ?2 - 2592000) AS m, MIN(f) AS f, MAX(z) AS z, (SELECT COUNT(DISTINCT a.yt_id) ${A} WHERE a.yt_id <> '') AS kv, (SELECT COUNT(DISTINCT ${PIC}) ${A} WHERE ${SIM}) AS ki, (SELECT COUNT(*) FROM (SELECT 1 ${A} WHERE a.headline <> '' AND ifnull(a.layout, '') = '' AND NOT ifnull(${SIM}, 0) GROUP BY a.headline, a.description)) AS kt, (SELECT COUNT(*) FROM m AS q WHERE EXISTS (SELECT 1 FROM creative_regions r WHERE r.cr_id = q.cr)) AS ccn FROM m`,
   adv: `${M} SELECT m.ar AS id, v.legal_name AS n, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, ifnull(${ENTRY}, 0) AS tmp, MAX(v.last_scan_at) AS t, COUNT(*) AS ads, SUM(m.o) AS r, MIN(m.f) AS f, MAX(m.z) AS z FROM m LEFT JOIN advertisers v ON v.ar_id = m.ar LEFT JOIN companies o ON o.id = v.company_id GROUP BY m.ar ORDER BY ads DESC, id LIMIT 30`,
   mon: `${M} SELECT strftime('%Y-%m', f, 'unixepoch') AS m, COUNT(*) AS n FROM m WHERE f > 0 GROUP BY 1 ORDER BY 1 DESC LIMIT 60`,
   vid: `${M} SELECT a.yt_id AS y, ${COUNTS} ${A} WHERE a.yt_id <> '' GROUP BY a.yt_id ORDER BY n DESC, z DESC, y LIMIT 150`,
   // the text shown with a video: the one that most of its ads have
-  say: `${M} SELECT y, d, c FROM (SELECT a.yt_id AS y, b.description AS d, b.cta AS c, ROW_NUMBER() OVER (PARTITION BY a.yt_id ORDER BY COUNT(DISTINCT m.cr) DESC, b.description) AS q ${A} JOIN creative_assets b ON b.cr_id = m.cr AND b.layout <> '' AND b.description <> '' WHERE a.yt_id <> '' GROUP BY a.yt_id, b.description, b.cta) WHERE q = 1`,
+  say: `${M} SELECT y, d, c FROM (SELECT a.yt_id AS y, b.description AS d, b.cta AS c, ROW_NUMBER() OVER (PARTITION BY a.yt_id ORDER BY COUNT(DISTINCT m.cr) DESC, b.description, b.cta) AS q ${A} JOIN creative_assets b ON b.cr_id = m.cr AND b.layout <> '' AND b.description <> '' WHERE a.yt_id <> '' GROUP BY a.yt_id, b.description, b.cta) WHERE q = 1`,
   pic: `${M} SELECT ${PIC} AS i, ${COUNTS} ${A} WHERE ${SIM} GROUP BY 1 ORDER BY n DESC, z DESC, i LIMIT 200`,
-  txt: `${M} SELECT ifnull(a.layout, '') AS l, ifnull(a.headline, '') AS h, ifnull(a.description, '') AS d, ifnull(a.cta, '') AS b, ${PIC} AS i, ${COUNTS} ${A} WHERE a.headline <> '' OR a.description <> '' GROUP BY 1, 2, 3, 4, 5 ORDER BY n DESC, z DESC, h, d LIMIT 1500`,
+  txt: `${M} SELECT ifnull(a.layout, '') AS l, ifnull(a.headline, '') AS h, ifnull(a.description, '') AS d, ifnull(a.cta, '') AS b, ${PIC} AS i, ${COUNTS} ${A} WHERE a.headline <> '' OR a.description <> '' GROUP BY 1, 2, 3, 4, 5 ORDER BY n DESC, z DESC, h, d, b, l, i LIMIT 1500`,
   top: `${M} SELECT t, COUNT(DISTINCT cr) AS n FROM (SELECT m.cr AS cr, a.headline AS t ${A} WHERE a.headline <> '' UNION ALL SELECT m.cr, a.description ${A} WHERE a.description <> '') GROUP BY t ORDER BY n DESC, t LIMIT 12`,
   plc: `${M} SELECT ${PLACE} AS p, COUNT(DISTINCT m.cr) AS n ${A} GROUP BY 1 ORDER BY n DESC, p`,
   reg: `${M} SELECT r.region AS c, COUNT(DISTINCT r.cr_id) AS n FROM m JOIN creative_regions r ON r.cr_id = m.cr GROUP BY r.region ORDER BY n DESC, c LIMIT 260`,
@@ -180,6 +182,85 @@ export function googleAds(R, now) {
     ccn: s.ccn || 0,
   };
 }
+// The same answers as those statements give (but app), for some of the ads that are read already (company.mjs: a whole company at once, then for each
+// of its apps). W: { v: Map advertiser -> { n, c, k, ok, t, co, tmp }, a: Map ad -> its assets [{ l, h, d, b, y, i }], r: Map ad -> [regions] },
+// ads: [{ cr, ar, f, z, o }], now: s
+const up = (x, y) => (x === y ? 0 : x == null || (y != null && x < y) ? -1 : 1);
+const least = (x, y) => (x == null ? y : y == null ? x : Math.min(x, y));
+const most = (x, y) => (x == null ? y : y == null ? x : Math.max(x, y));
+const simOf = (u) => (/^https:\/\/tpc\.googlesyndication\.com\/simgad\//i.test(u || '') ? u.slice(41).split('?')[0] : null);
+const placeOf = (a, i) => {
+  if (['uac_youtube_video_v2', 'youtube_player_media_mobile', 'youtube_video'].includes(a.l)) return 'video';
+  if (a.l === 'youtube_vertical_player_media_mobile') return 'shorts';
+  if (a.l === 'youtube_home') return 'home';
+  return a.l || (a.y ? 'video' : i !== null ? 'picture' : a.h ? 'text' : '');
+};
+export function rowsOf(W, ads, now) {
+  const T = () => {
+    const M = new Map();
+    return {
+      // (an ad counts once for a key)
+      add(m, ...key) {
+        const k = JSON.stringify(key);
+        const x = M.get(k) || M.set(k, { key, s: new Set(), r: 0, f: null, z: null, x: '' }).get(k);
+        if (x.s.has(m.cr)) return;
+        x.s.add(m.cr);
+        if (m.o) x.r++;
+        x.f = least(x.f, m.f);
+        x.z = most(x.z, m.z);
+        const at = `${String(m.z || 0).padStart(12, '0')} ${m.ar} ${m.cr}`;
+        if (at > x.x) x.x = at;
+      },
+      rows: (names, max, then = []) =>
+        [...M.values()]
+          .map((x) => ({ ...Object.fromEntries(names.map((n, i) => [n, x.key[i]])), n: x.s.size, r: x.r, f: x.f, z: x.z, x: x.x }))
+          .sort((a, b) => b.n - a.n || (then.includes('z') ? (b.z ?? -1) - (a.z ?? -1) : 0) || then.filter((k) => k !== 'z').reduce((o, k) => o || up(a[k], b[k]), 0))
+          .slice(0, max),
+      size: () => M.size,
+    };
+  };
+  const [adv, mon, vid, say, pic, txt, top, plc, reg, only] = Array.from({ length: 10 }, T);
+  const sum = { n: ads.length, r: 0, m: 0, f: null, z: null, ccn: 0 };
+  for (const m of ads) {
+    if (m.o) sum.r++;
+    if (m.f != null && m.f >= now - 2592000) sum.m++;
+    sum.f = least(sum.f, m.f);
+    sum.z = most(sum.z, m.z);
+    adv.add(m, m.ar);
+    if (m.f > 0) mon.add(m, new Date(m.f * 1000).toISOString().slice(0, 7));
+    for (const c of W.r.get(m.cr) || []) reg.add(m, c);
+    if (W.r.get(m.cr)?.length) sum.ccn++;
+    const A = W.a.get(m.cr) || [];
+    for (const a of A) {
+      const i = simOf(a.i);
+      if (a.y) {
+        vid.add(m, a.y);
+        for (const b of A) if (b.l && b.d) say.add(m, a.y, b.d, b.b ?? null);
+      }
+      if (i !== null) pic.add(m, i);
+      if (a.h || a.d) txt.add(m, a.l || '', a.h || '', a.d || '', a.b || '', i ?? '');
+      if (a.h && !a.l && i === null) only.add(m, a.h, a.d ?? null);
+      if (a.h) top.add(m, a.h);
+      if (a.d) top.add(m, a.d);
+      plc.add(m, placeOf(a, i));
+    }
+  }
+  const said = new Map();
+  for (const x of say.rows(['y', 'd', 'c'], 1e9, ['d', 'c'])) if (!said.has(x.y)) said.set(x.y, x);
+  return {
+    app: [],
+    sum: [{ ...sum, kv: vid.size(), ki: pic.size(), kt: only.size() }],
+    adv: adv.rows(['id'], 30, ['id']).map(({ n, x, ...y }) => ({ ...y, ads: n, ...((v) => ({ n: v?.n ?? null, c: v?.c ?? null, k: v?.k ?? null, ok: v?.ok ?? null, co: v?.co ?? null, tmp: v?.tmp ?? 0, t: v?.t ?? null }))(W.v.get(y.id)) })),
+    mon: mon.rows(['m'], 1e9).sort((a, b) => up(b.m, a.m)).slice(0, 60),
+    vid: vid.rows(['y'], 150, ['z', 'y']),
+    say: [...said.values()],
+    pic: pic.rows(['i'], 200, ['z', 'i']),
+    txt: txt.rows(['l', 'h', 'd', 'b', 'i'], 1500, ['z', 'h', 'd', 'b', 'l', 'i']),
+    top: top.rows(['t'], 12, ['t']),
+    plc: plc.rows(['p'], 1e9, ['p']),
+    reg: reg.rows(['c'], 260, ['c']),
+  };
+}
 export async function googleOf(env, id, now) {
   if (!env.COMPANIES) return null;
   const keys = Object.keys(SQL);
@@ -193,13 +274,30 @@ export async function googleOf(env, id, now) {
 // several accounts in its app-ads.txt (file). And that company's advertiser accounts at Google, or one with exactly such a name.
 // -> the number of the AdMob account that told it
 const SURE = ['dev', 'legal', 'seller'];
+const firm = (n) => core(n) !== bare(n); // (with a legal form)
 export const NAMES = [
   `SELECT a.company_id AS k, o.name AS co, a.name AS n, a.dev_legal AS l FROM accounts a JOIN companies o ON o.id = a.company_id WHERE a.approved = 1 AND NOT ${ENTRY}`,
   `SELECT l.company_id AS k, o.name AS co, l.name AS l FROM legal_names l JOIN companies o ON o.id = l.company_id WHERE NOT ${ENTRY}`,
   `SELECT v.ar_id AS id, v.legal_name AS l, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, v.ads_max AS m FROM advertisers v LEFT JOIN companies o ON o.id = v.company_id WHERE o.name IS NULL OR NOT ${ENTRY}`,
 ];
+const byDev = (accounts, p) => (p?.dev ? accounts.filter((x) => x.n === p.dev && (!nameKey(x.l) || !nameKey(p.legal) || nameKey(x.l) === nameKey(p.legal))) : []);
+const byFirm = ([accounts, legal, adv], n) => (nameKey(n) ? [...accounts, ...legal, ...adv.filter((x) => x.ok === 1)].filter((x) => x.co && nameKey(x.l) === nameKey(n)) : []);
+// For many apps and names at once (many.mjs): L: [{ id: an app, dev, legal }, or { name: what somebody typed }] -> for each { k: the number of its company in the list, co:
+// its name } when that is sure, else null
+export async function listed(env, L) {
+  if (!env.COMPANIES) return L.map(() => null);
+  const run = (sql, ...a) => env.COMPANIES.prepare(sql).bind(...a);
+  const [apps, all, ...T] = (await env.COMPANIES.batch([run(`${OF} IN (SELECT value FROM json_each(?))`, JSON.stringify(L.map((x) => x.id || ''))), run(`SELECT o.id AS k, o.name AS co FROM companies o WHERE NOT ${ENTRY}`), ...NAMES.map((q) => run(q))])).map((x) => x.results);
+  return L.map((p) => {
+    const x = p.name
+      ? all.find((y) => sameName(y.co, p.name)) || T[0].find((y) => sameName(y.n, p.name)) || byFirm(T, p.name)[0]
+      : apps.find((y) => y.id === p.id) || byDev(T[0], p)[0] || (firm(p.legal) && byFirm(T, p.legal)[0]);
+    return x ? { k: x.k, co: text(x.co, 60) } : null;
+  });
+}
 async function byName(env, id, g, p, w) {
-  const [accounts, legal, adv] = (await env.COMPANIES.batch(NAMES.map((q) => env.COMPANIES.prepare(q)))).map((x) => x.results);
+  const T = (await env.COMPANIES.batch(NAMES.map((q) => env.COMPANIES.prepare(q)))).map((x) => x.results);
+  const [accounts, , adv] = T;
   const ks = new Set(g.ks);
   const take = (by, rows) => {
     if (ks.size || !rows.length) return;
@@ -207,17 +305,15 @@ async function byName(env, id, g, p, w) {
     for (const x of rows) ks.add(x.k);
     g.co = [...new Set(rows.map((x) => text(x.co, 60)).filter(Boolean))];
   };
-  const named = [...accounts, ...legal, ...adv.filter((x) => x.ok === 1)];
-  const rows = (n) => (nameKey(n) ? named.filter((x) => x.co && nameKey(x.l) === nameKey(n)) : []);
-  if (p?.dev) take('dev', accounts.filter((x) => x.n === p.dev && (!nameKey(x.l) || !nameKey(p.legal) || nameKey(x.l) === nameKey(p.legal))));
-  const firm = (n) => core(n) !== bare(n); // (with a legal form)
+  const rows = (n) => byFirm(T, n);
+  take('dev', byDev(accounts, p));
   if (firm(p?.legal)) take('legal', rows(p.legal));
   if (firm(w?.name)) take('seller', rows(w.name));
   take('name', [...rows(p?.legal), ...rows(w?.name)]);
   const site = siteKey(w);
   if (!ks.size && site) {
     const x = await env.DB.prepare("SELECT co FROM ads WHERE site = ? AND co <> '' AND id <> ? ORDER BY t DESC LIMIT 1").bind(site, id).first('co');
-    if (x) take('site', JSON.parse(x).flatMap((co) => named.filter((y) => y.co === co).slice(0, 1)));
+    if (x) take('site', JSON.parse(x).flatMap((co) => [...T[0], ...T[1], ...adv.filter((y) => y.ok === 1)].filter((y) => y.co === co).slice(0, 1)));
   }
   const keys = [p?.legal, w?.name];
   let pub = '';
@@ -430,8 +526,9 @@ async function read(env, id, old, now, ask) {
   };
   let [g, p1, e] = await Promise.all([part('g', () => googleOf(env, id, now)), part('p', () => google(() => playOf(ask, id, now))), part('e', () => google(() => eventsNow(ask, id, now)))]);
   const p = p1 || old?.p || null; // (not on Google Play any more: as it was)
-  // (what was read once for the owner stays until the tool itself has ads of the app, or its company)
-  const had = old?.g?.once ? old.g : null;
+  // (what was read once for the owner, for this app or another one of its company, stays until the tool itself has ads of the app, or its company)
+  let had = old?.g?.once ? old.g : null;
+  if (!had && g && !g.n && !g.in) had = JSON.parse((await env.DB.prepare("SELECT v FROM coads WHERE app = ? AND co LIKE 'AR%' ORDER BY at DESC LIMIT 1").bind(id).first('v')) || 'null');
   if (had && g && (g.once || (had.n && !g.n))) g = had;
   if (!old && !p && !g?.in) throw fail(no.includes('p') ? (ask ? 'google' : 'busy') : 'none');
   const names = [...(g?.adv || []).filter((x) => x.k).sort((x, y) => y.r - x.r).slice(0, 2).map((x) => x.n), p?.legal, p?.dev].filter(Boolean);

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import worker, { COUNTRIES, countApp, dueAfter, row, wordsOf } from './search.mjs';
+import { link, some as ads, world } from './testing.mjs';
 import { DAY, dayOf, detailsCall, listingOf, plain } from '../scripts/play.mjs';
 
 const { DatabaseSync } = (await import('node:sqlite').catch(() => ({}))) ?? {};
@@ -520,20 +521,25 @@ test('once a day a small search of its own says whether Google Play answers this
   assert.match(last().err, /google HTTP 403/);
 });
 
+// Like the panel's page, with the owner's login: -> [status, error or state, the answer]
+const asOwner = ({ env, now }) => async (path, { email = 'owner@example.com', body, method = body ? 'POST' : 'GET', ...h } = {}) => {
+  const headers = { 'sec-fetch-site': 'same-origin', ...(method === 'POST' ? { origin: 'https://panel.example' } : {}), ...(email ? { 'cf-access-jwt-assertion': await token(now(), email) } : {}), ...h };
+  const real = Date.now;
+  const later = [];
+  Date.now = now;
+  try {
+    const r = await worker.fetch(new Request('https://panel.example' + path, { method, headers, body: body && (typeof body === 'string' ? body : JSON.stringify(body)) }), env, { waitUntil: (p) => later.push(p) });
+    const x = await r.json();
+    await Promise.all(later);
+    return [r.status, x.error || x.st, x];
+  } finally {
+    Date.now = real;
+  }
+};
 test("the button for an app's Google ads (read.mjs): the owner alone, only from the panel's page", need, async () => {
-  const { env, q, now, clock, timer } = setup();
-  const ask = async (path, { email = 'owner@example.com', body, method = body ? 'POST' : 'GET', ...h } = {}) => {
-    const headers = { 'sec-fetch-site': 'same-origin', ...(method === 'POST' ? { origin: 'https://panel.example' } : {}), ...(email ? { 'cf-access-jwt-assertion': await token(now(), email) } : {}), ...h };
-    const real = Date.now;
-    Date.now = now;
-    try {
-      const r = await worker.fetch(new Request('https://panel.example' + path, { method, headers, body: body && (typeof body === 'string' ? body : JSON.stringify(body)) }), env, { waitUntil() {} });
-      const x = await r.json();
-      return [r.status, x.error || x.st, x];
-    } finally {
-      Date.now = real;
-    }
-  };
+  const s = setup();
+  const { env, q, now, clock, timer } = s;
+  const ask = asOwner(s);
   const go = { body: { id: 'com.sample.app' } };
   const see = '/search/read.json?id=com.sample.app';
   // nobody is the owner as long as none is set
@@ -554,12 +560,13 @@ test("the button for an app's Google ads (read.mjs): the owner alone, only from 
   assert.deepEqual(await ask(see), [200, '', { id: 'com.sample.app', st: '', hp: null }]);
   assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [404, 'none']);
   // an app that nobody opened there; then one that somebody did
-  const L = [{ id: 'AR0000001', l: 'Sample Works Limited', c: 'IN', k: 1, ok: 1, co: 'Sample group', m: 9 }];
-  env.COMPANIES = { prepare: (sql) => { assert.match(sql, /^SELECT /); return { all: async () => ({ results: L }), first: async () => ({ x: null, st: null, t: String(clock(0) / 1000 - 60), r: 0 }) }; } };
+  const { tool } = world();
+  globalThis.fetch = s.w.fetch;
+  env.COMPANIES = { ...tool, prepare: (sql) => (assert.match(sql, /^SELECT /), tool.prepare(sql)) }; // (it only reads there)
   assert.deepEqual((await ask('/search/read', go)).slice(0, 2), [404, 'none']);
-  env.DB.db.prepare("INSERT INTO ads VALUES ('com.sample.app', 1, 9e15, 1, '', '', ?)").run(JSON.stringify({ id: 'com.sample.app', g: { in: 0, n: 0 }, p: { t: 'Sample', dev: 'Sample dev', legal: 'SAMPLE WORKS LTD' }, w: null }));
+  env.DB.db.prepare("INSERT INTO ads VALUES ('com.sample.app', 1, 9e15, 1, '', '', ?)").run(JSON.stringify({ id: 'com.sample.app', g: { in: 0, n: 0 }, p: { t: 'Sample', dev: 'Sample dev', legal: 'ACME WORKS LTD' }, w: null }));
   const [status, st, x] = await ask('/search/read', go);
-  assert.deepEqual([status, st, x.out, x.co, x.ok, x.names], [200, 'done', 'known', 'Sample group', 1, ['SAMPLE WORKS LTD', 'Sample dev']]);
+  assert.deepEqual([status, st, x.out, x.co, x.ok, x.names], [200, 'done', 'known', 'Acme', 1, ['ACME WORKS LTD', 'Sample dev']]);
   assert.deepEqual((await ask(see))[2], x);
   // the tool does not answer: it waits, and can be stopped
   env.COMPANIES = { prepare: () => { throw new Error('D1_ERROR'); } };
@@ -569,8 +576,60 @@ test("the button for an app's Google ads (read.mjs): the owner alone, only from 
   // what is over goes after 60 days
   clock(24 * 59);
   await timer();
-  assert.equal(q('SELECT COUNT(*) AS n FROM reads')[0].n, 1);
+  assert.deepEqual(q('SELECT (SELECT COUNT(*) FROM reads) AS r, (SELECT COUNT(*) FROM wants) AS w').map((y) => [y.r, y.w]), [[1, 1]]);
   clock(24 * 2);
   await timer();
-  assert.equal(q('SELECT COUNT(*) AS n FROM reads')[0].n, 0);
+  assert.deepEqual(q('SELECT (SELECT COUNT(*) FROM reads) AS r, (SELECT COUNT(*) FROM wants) AS w').map((y) => [y.r, y.w]), [[0, 0]]);
+});
+
+test('the page "Ads" (many.mjs): apps and companies are typed, their names come from Google Play, and their ads into the tables', need, async () => {
+  const other = { 'com.example.other': { t: 'Other app', n: 70, dev: 'Example Studio', acc: 5 }, 'com.example.new': { t: 'New app', n: 5, dev: 'New Maker', acc: 6 } };
+  const s = setup({ apps: { 'com.example.sand': { t: 'Example Sand', n: 5000, dev: 'Example Sand Limited', acc: 5 }, 'com.acme.one': { t: 'One', n: 9, dev: 'Acme Apps', acc: 7 }, ...other } });
+  const { env, w, q, now, clock } = s;
+  const ask = asOwner(s);
+  env.OWNER = 'owner@example.com';
+  // the made-up tool beside the made-up Google Play
+  const t = world({ own: 1, lib: { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 60]] }, ads: { AR0000009: ads(60) } });
+  globalThis.fetch = (u, o) => (String(u).startsWith(link('')) ? t.fetch(String(u)) : w.fetch(u, o));
+  env.COMPANIES = t.tool;
+  const go = (add) => ({ body: { add } });
+  for (const [path, o] of [['/search/many.json', {}], ['/search/many', go('x y')]]) {
+    assert.deepEqual((await ask(path, { ...o, email: 'friend@example.com' })).slice(0, 2), [403, 'owner']);
+    assert.deepEqual((await ask(path, { ...o, email: '' })).slice(0, 2), [403, 'login']);
+    assert.deepEqual((await ask(path, { ...o, 'sec-fetch-site': 'cross-site' })).slice(0, 2), [403, 'other']);
+  }
+  assert.deepEqual((await ask('/search/many', { ...go('x y'), origin: 'https://evil.example' })).slice(0, 2), [403, 'other']);
+  assert.deepEqual((await ask('/search/many')).slice(0, 2), [405, 'method']);
+  for (const body of [{}, { add: 7 }, { again: 'a b' }, { stop: 5 }, { drop: "x'y" }, { pick: ['com.a.b'] }, []]) assert.deepEqual((await ask('/search/many', { body })).slice(0, 2), [400, 'id'], JSON.stringify(body));
+  assert.deepEqual((await ask('/search/many.json?co=AR0000009')).slice(0, 2), [404, 'none']);
+  const empty = (await ask('/search/many.json'))[2];
+  assert.deepEqual([empty.line, empty.no, empty.co, empty.a, empty.all, empty.v], [[], [], [], {}, 0, '0-0']);
+  // an app, one of the tool's list, one that is not there, and the page of a developer
+  const [status, , x] = await ask('/search/many', go('https://play.google.com/store/apps/details?id=com.example.sand&hl=en\ncom.acme.one\ncom.not.there\nhttps://play.google.com/store/apps/dev?id=6'));
+  assert.equal(status, 200);
+  assert.deepEqual(x.said, [['https://play.google.com/store/apps/details?id=com.example.sand&hl=en', 'new', 'Example Sand'], ['com.acme.one', 'panel', 'One'], ['com.not.there', 'none', ''], ['https://play.google.com/store/apps/dev?id=6', 'new', 'New Maker']]);
+  assert.deepEqual(x.line.map((y) => [y.id, y.st, y.t, y.n, y.app, y.na]), [['k1', 'copy', 'Acme', 'Acme', [['com.acme.one', 'One', 'ic-com.acme.one']], 1], ['com.example.sand', 'wait', 'Example Sand', 'Example Sand Limited', [['com.example.sand', 'Example Sand', 'ic-com.example.sand']], 1], ['com.example.new', 'wait', 'New Maker', 'New Maker', [['com.example.new', 'New app', 'ic-com.example.new']], 1]].filter((y) => y[1] !== 'copy'));
+  // the first one is there already; the page asks every few seconds, and the line goes on with that
+  assert.deepEqual(x.co.map((y) => [y.id, y.n, y.k, y.ads, y.adv, y.names]), [['k1', 'Acme', 1, 2, undefined, undefined]]);
+  let y;
+  for (let i = 0; i < 300 && !(y?.co?.length === 2); i++) {
+    clock(1 / 360);
+    t.t = now();
+    if (i % 6 === 0) t.work();
+    [, , y] = await ask('/search/many.json?v=' + (y || x).v);
+  }
+  assert.deepEqual(y.co.map((c) => [c.id, c.n, c.c, c.ads, c.apps, c.top.map((a) => a[0])]), [['AR0000009', 'Example Sand Limited', 'hk', 60, 2, ['com.example.other', 'com.example.sand']], ['k1', 'Acme', 'in', 2, 1, ['com.acme.one']]]);
+  assert.deepEqual([y.a['com.example.sand'], y.a['com.acme.one'], y.line.map((l) => [l.id, l.st])], [['Example Sand', 'ic-com.example.sand'], ['One', 'ic-com.acme.one'], [['com.example.new', 'find']]]);
+  // (nothing new: the companies are not sent again)
+  assert.equal((await ask('/search/many.json?v=' + y.v))[2].co, undefined);
+  // the company's page: its apps as in the lists of the panel; one that the panel did not know is asked from Google Play and followed
+  const [, , c] = await ask('/search/many.json?co=AR0000009');
+  assert.deepEqual([c.id, c.v.ads, c.g.n, c.apps.map(([n, r, a]) => [n, r, a.id, a.t, a.n])], ['AR0000009', 60, 60, [[30, 30, 'com.example.other', 'Other app', 70], [30, 30, 'com.example.sand', 'Example Sand', 5000]]]);
+  assert.deepEqual(q("SELECT id FROM apps WHERE id = 'com.example.other'").length, 1);
+  const [, , a] = await ask('/search/many.json?co=AR0000009&app=com.example.sand');
+  assert.deepEqual([a.g.n, a.g.once > 0, a.g.v.length], [30, true, 30]);
+  assert.deepEqual((await ask('/search/many.json?co=AR0000009&app=com.not.of.it')).slice(0, 2), [404, 'none']);
+  // taken off the page
+  assert.deepEqual((await ask('/search/many', { body: { drop: 'AR0000009' } }))[2].co.map((z) => z.id), ['k1']);
+  assert.equal(q("SELECT COUNT(*) AS n FROM coads WHERE co = 'AR0000009'")[0].n, 0);
 });

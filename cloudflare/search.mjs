@@ -17,6 +17,7 @@
 //   GET /search/ads.json?id=<app id>[&new=1]   where and how the app is advertised (ads.mjs): read when somebody opens it, for
 //                         that app alone; new = read again now
 //   POST /search/read, GET /search/read.json   the owner alone: the button "Get its Google ads" and how far it is (read.mjs)
+//   POST /search/many, GET /search/many.json   the owner alone: the page "Ads", the Google ads of many apps and companies (many.mjs)
 //   Errors: { error: a word of ERR }, with its status.
 //
 // Nothing here says who searched for what: the lists are kept under their words alone, and the program's log has no words.
@@ -40,11 +41,12 @@
 //   meta  { k, v: JSON }
 //   ads   (ads.mjs) { id, seen: ms when somebody last opened it, due: ms when it is read again, t: ms when it was read, site:
 //         its developer's website, co: JSON, the names of its companies (only when they are sure), v: JSON, the answer }
-//   reads (read.mjs)
+//   reads, wants, raws (read.mjs), cos, coads (company.mjs)
 import { ads, again } from './ads.mjs';
 import { sent, signedIn } from './logins.mjs';
-import { helper, start, step, stop, timer, view } from './read.mjs';
-import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
+import * as many from './many.mjs';
+import { helper, namesOf, start, step, stop, timer, view } from './read.mjs';
+import { ADDRESS, APP, DAY, FIELDS, LISTING, accountCall, accountOf, addCount, behindOf, dateOf, dayOf, detailsCall, detailsOf, devCountryOf, historyOf, isLate, lateCount, listOf, listingOf, nameCall, numbersOf, playPost, searchCall, suggestOf, trimDays, updating } from '../scripts/play.mjs';
 
 const HOUR = 36e5;
 const FRESH = DAY; // a list is asked for again after 24 hours
@@ -54,6 +56,7 @@ const FOLLOW = 60; // days an app is counted every night after a list last had i
 const GONE = 3; // checks in a row without an app, a day apart: removed
 const HISTORY = 365; // days of an app's daily installs kept
 const MAX_APPS = 400000; // more: those no list has shown for the longest time are forgotten (never the removed ones)
+const MAX_COS = 500; // companies on the page "Ads", the latest ones
 const TOPICS = 'https://raw.githubusercontent.com/jaydeepbhanderi/appstorehelsy-tracker/main/data/apps.json';
 const READ = 8; // accounts of them a run
 const PER_RUN = 1000;
@@ -62,7 +65,7 @@ const PAUSE = 5 * 60e3; // after Google asked to slow down
 const WORLD = ['us', 'in', 'br', 'id'];
 // the panel's countries (config.json "countries", CN on the page)
 export const COUNTRIES = ['us', 'in', 'br', 'id', 'de', 'gb', 'mx', 'tr', 'vn', 'ph', 'jp', 'eg', 'pk', 'bd', 'ng', 'sa', 'ru', 'fr', 'it', 'es', 'th', 'kr'];
-const ERR = { words: 400, id: 400, country: 400, login: 403, other: 403, owner: 403, none: 404, path: 404, method: 405, many: 429, google: 502, busy: 503 };
+const ERR = { words: 400, id: 400, country: 400, login: 403, other: 403, owner: 403, none: 404, path: 404, method: 405, soon: 409, many: 429, google: 502, busy: 503 };
 
 const answer = (o, status = 200) =>
   new Response(JSON.stringify(o), {
@@ -369,10 +372,84 @@ async function accountById(env, id, now) {
   return x.acc;
 }
 
+// ---- The owner's line of companies (read.mjs) and the page "Ads" (many.mjs)
+
+// The names behind an app that nobody opened yet
+const named = (env, ctx) => async (id, now) => {
+  const v = await ads(env, ctx, id, now, () => mayAsk(env, now));
+  return namesOf(v.p, v.w);
+};
+// A step of the line can take 15 seconds: the answer waits for it a moment only, the rest is done after it.
+async function soon(env, ctx, now) {
+  const p = step(env, now, { names: named(env, ctx) }).catch((e) => console.error(`read: ${e.message}`));
+  ctx.waitUntil(p);
+  await Promise.race([p, new Promise((r) => setTimeout(r, 1500))]);
+}
+// What many.mjs needs of this program
+const forMany = (env, ctx, now) => ({
+  async behind(ids) {
+    const legal = new Map();
+    const found = await details(await mayAsk(env, now), ids.map((id) => [id, asks()]), FIELDS, (id, d) => legal.set(id, behindOf(d).legal));
+    ctx.waitUntil(counted(env, found, now).then((rows) => env.DB.batch(putApps(env, rows))).catch((e) => console.error(`many: not saved: ${e.message}`)));
+    return new Map([...found].map(([id, { t, ic, dc, dev }]) => [id, { t, ic, dc, dev, legal: legal.get(id) }]));
+  },
+  async first(accs) {
+    const ask = await mayAsk(env, now);
+    const L = accs.map(async (acc) => {
+      let id = [...(await ofAccount(env, acc))].find(([, a]) => !a.gone)?.[0];
+      for (const cc of id ? [] : WORLD.slice(0, 3)) if ((id = (await listOf(ask, accountCall(acc), cc))[0])) break;
+      return [acc, id];
+    });
+    return new Map((await Promise.all(L)).filter(([, id]) => id));
+  },
+  fill: (ids) => fill(env, ids, now),
+  async later(ids) {
+    const L = await unknown(env, ids, now);
+    if (L.length) ctx.waitUntil(fill(env, L, now));
+    return L.length > 0;
+  },
+  row: (id, a) => row(id, a, dayOf(now)),
+});
+// Apps of ads that Google Play does not have (removed, or never there in the big countries) are not asked for again for a week: { app: ms }
+const nope = async (env, now) => Object.fromEntries(Object.entries(JSON.parse((await env.DB.prepare("SELECT v FROM meta WHERE k = 'nope'").first('v')) || '{}')).filter(([, t]) => now - t < 7 * DAY));
+const unknown = async (env, ids, now) => {
+  const no = await nope(env, now);
+  return ids.filter((id) => APP.test(id) && !no[id]);
+};
+// Apps from the table; those that are not in it yet from Google Play (200 at most), and they are followed from now on
+async function fill(env, ids, now) {
+  const had = await readApps(env, ids);
+  try {
+    const L = (await unknown(env, ids.filter((id) => !had.has(id)), now)).slice(0, 200);
+    if (!L.length) return had;
+    const rows = await counted(env, await details(await mayAsk(env, now), L.map((id) => [id, asks()])), now);
+    for (const [id, , , a] of rows) had.set(id, a);
+    const no = [...Object.entries(await nope(env, now)), ...L.filter((id) => !had.has(id)).map((id) => [id, now])].slice(-3000);
+    await env.DB.batch([...putApps(env, rows), meta(env, 'nope', Object.fromEntries(no))]);
+  } catch (e) {
+    console.error(`many: ${e.message}`);
+  }
+  return had;
+}
+async function owners(env, ctx, what, press, x, p, now) {
+  if (what === 'read') {
+    const id = press ? x?.id : p('id');
+    if (typeof id !== 'string' || !APP.test(id)) throw fail('id');
+    if (press) await (x.stop ? stop : start)(env, id, now);
+    await soon(env, ctx, now);
+    return { ...(await view(env, id, now)), hp: await helper(env, now) };
+  }
+  const G = forMany(env, ctx, now);
+  if (!press && p('co')) return many.one(env, G, p('co'), p('app'), now);
+  const said = press && (await many.press(env, G, x, now));
+  await soon(env, ctx, now);
+  return { ...(await many.list(env, G, now, p('v'))), ...(said ? { said } : {}) };
+}
+
 async function get(request, env, ctx, now) {
   const u = new URL(request.url);
-  const press = u.pathname === '/search/read';
-  const what = press || /^\/search\/(q|dev|app|ads|read)\.json$/.exec(u.pathname)?.[1];
+  const press = /^\/search\/(read|many)$/.exec(u.pathname)?.[1];
+  const what = press || /^\/search\/(q|dev|app|ads|read|many)\.json$/.exec(u.pathname)?.[1];
   if (!what) throw fail('path');
   if (request.method !== (press ? 'POST' : 'GET')) throw fail('method');
   // (another site could make a signed-in browser ask here)
@@ -381,14 +458,11 @@ async function get(request, env, ctx, now) {
   const email = await signedIn(request, env, now);
   if (!email) throw fail('login');
   const p = (k) => u.searchParams.get(k) || '';
-  if (press || what === 'read') {
+  if (what === 'read' || what === 'many') {
     // (it makes the owner's own tool work: nobody else has it)
     if (email !== String(env.OWNER || '').trim().toLowerCase()) throw fail('owner');
     if (press && request.headers.get('origin') !== `https://${env.HOST}`) throw fail('other');
-    const x = press ? await sent(request) : { id: p('id') };
-    if (typeof x?.id !== 'string' || !APP.test(x.id)) throw fail('id');
-    await (press ? (x.stop ? stop : start)(env, x.id, now) : step(env, now));
-    return { ...(await view(env, x.id, now)), hp: await helper(env, now) };
+    return owners(env, ctx, what, press, press && (await sent(request)), p, now);
   }
   if (what === 'q') {
     const q = wordsOf(p('q'));
@@ -449,6 +523,10 @@ async function clean(env, now) {
     env.DB.prepare(`DELETE FROM lists WHERE t < ? AND NOT EXISTS (SELECT 1 FROM apps WHERE apps.id = substr(lists.k, 3) AND ${lasting})`).bind(now - KEEP_APP),
     env.DB.prepare(`DELETE FROM apps WHERE id IN (SELECT id FROM apps WHERE NOT (${lasting}) ORDER BY seen LIMIT max(0, (SELECT COUNT(*) FROM apps) - ?))`).bind(MAX_APPS),
     env.DB.prepare("DELETE FROM reads WHERE st = 'done' AND at < ?").bind(now - KEEP_APP),
+    env.DB.prepare('DELETE FROM wants WHERE rd NOT IN (SELECT id FROM reads)'),
+    env.DB.prepare('DELETE FROM raws WHERE at < ?').bind(now - KEEP_APP),
+    env.DB.prepare('DELETE FROM cos WHERE id NOT IN (SELECT id FROM cos ORDER BY at DESC, id LIMIT ?)').bind(MAX_COS),
+    env.DB.prepare('DELETE FROM coads WHERE co NOT IN (SELECT id FROM cos)'),
   ]);
 }
 // The apps of the panel's topics, read once a day: followed like the apps of a search. Their accounts go to the table meta.
@@ -521,7 +599,7 @@ export default {
   },
   async scheduled(event, env, ctx, now = Date.now()) {
     // (beside the others: it waits between its steps)
-    ctx.waitUntil(timer(env).catch((e) => console.error(`read: ${e.message}`)));
+    ctx.waitUntil(timer(env, { names: named(env, ctx) }).catch((e) => console.error(`read: ${e.message}`)));
     await trial(env, now);
     const r = await count(env, now);
     if (r.n || r.err) await meta(env, 'count', { t: now, ...r }).run();
