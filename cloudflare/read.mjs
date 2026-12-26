@@ -17,7 +17,7 @@
 //   list   the list of that advertiser's ads is read, the newest first (PAGES)
 //   open   the ads are opened: which app each one is for, its texts, video or picture. Meanwhile the next company of the line begins
 //   land   its ads show (tables cos and coads, see company.mjs), but some still come: its older ads (up to ALL, only while no other company waits), the
-//          countries of the newest ones of the apps that were asked for (LOOK), and what is behind a picture. The tool asks Google for these last,
+//          countries of the ads of the apps that were asked for (up to LOOK of each), and what is behind a picture. The tool asks Google for these last,
 //          after its own lists of the day, so it can take hours: LATE at most
 //   tidy   it is over, the entry goes away: first what waits in the tool's queue, REST later the rest
 //   copy   a company of the tool's own list: its ads are there already
@@ -35,7 +35,7 @@ import { DAY } from '../scripts/play.mjs';
 const MIN = 60e3;
 const LOCK = MIN; // a step has ended by then
 const PAGES = [2, 1]; // 100 ads each: of one advertiser, and of each one when there are several
-const ALL = [10, 5]; // the same with its older ads
+const [ALL, EACH] = [10, 5]; // the same with its older ads: of all of them together, and of each one at least (what small ones leave goes to a large one)
 const OPEN = 40; // ads opened here in a step
 const RUN = 600; // the same in a run of the timer (it may ask others 1,000 times)
 const LOOK = 15; // ads of an app whose countries are asked for (a question to Google for each; of several apps of a company twice as many together)
@@ -67,6 +67,7 @@ const MY = '(SELECT id FROM companies WHERE name = ?1 AND created_at = ?2)';
 const THEIR = `(SELECT ar_id FROM advertisers WHERE company_id = ${MY})`; // its advertisers
 const CR = `(SELECT cr_id FROM creatives WHERE ar_id IN ${THEIR})`; // their ads
 const BLANK = 'NOT EXISTS (SELECT 1 FROM creative_assets a WHERE a.cr_id = c.cr_id AND a.vidx = 0)'; // an ad c without its texts and pictures
+const ASKED = 'ifnull(c.vars_at, 0) > 1 OR c.vars_try < 0'; // one whose countries Google was asked for (see countries())
 const CLOSED = `c.preview_url IS NOT NULL AND NOT EXISTS (SELECT 1 FROM creative_packages p WHERE p.cr_id = c.cr_id) AND ${BLANK}`; // one that was not opened yet
 const tool = async (env, v, list) => (await env.COMPANIES.batch(list.map(([sql, ...a]) => env.COMPANIES.prepare(sql).bind(v.m, v.s, ...a)))).map((x) => x.results);
 const SEEN = "SELECT (SELECT value FROM settings WHERE key = 'assist_seen_at') AS t FROM companies WHERE name = ?1 AND created_at = ?2"; // t: s when its helper's tab was heard of last
@@ -104,6 +105,8 @@ async function keep(S, last, early = false) {
     if (!asked.has(x.id) && x.own) continue;
     const g = { ...gOf(W, x.id), ...more(x.id) };
     if (!(x.part || whole || (last ? x.n <= g.n : x.n < 1))) continue;
+    // (it had ads when more of them were read, or others: none among the newest ones does not tell that it has none)
+    if (x.n && !g.n && v.q) continue;
     if (!g.adv.length) g.adv = (v.adv || []).map((y) => ({ id: y.id, n: y.n, c: y.c, k: 0 }));
     put.push(env.DB.prepare("UPDATE ads SET v = json_set(v, '$.g', json(?1)) WHERE id = ?2").bind(json(g), x.id));
   }
@@ -158,7 +161,8 @@ async function take(S, found) {
   return 'list';
 }
 // How far the ads are: v.n listed, v.o of them can be opened, v.u not opened yet, v.a of an app, v.k: how many apps, v.w / v.i ads and pictures that Google is still
-// asked about, v.tr: how often it did not answer, v.A: { app that was asked for: [its ads, those whose countries are asked for, those whose countries are known] }.
+// asked about, v.tr: how often it did not answer, v.A: { app that was asked for: [its ads, those whose countries are asked for, those whose countries are known, all that
+// Google was ever asked about] }.
 async function look(S) {
   const { env, v, now, Q } = S;
   const got = await tool(env, v, [
@@ -168,14 +172,14 @@ async function look(S) {
     [`UPDATE creatives SET vars_at = 1 WHERE vars_at IS NULL AND vars_try >= ${TRIES - 50} AND ar_id IN ${THEIR}`],
     [`SELECT COUNT(*) AS n, ifnull(SUM(c.preview_url IS NOT NULL), 0) AS o, ifnull(SUM(${CLOSED}), 0) AS u, ifnull(SUM(c.preview_url IS NOT NULL AND c.vars_at IS NULL), 0) AS w, ifnull(SUM(c.preview_url IS NULL AND c.vars_at IS NULL), 0) AS i, ifnull(SUM(CASE WHEN c.vars_at IS NULL THEN c.vars_try + 50 END), 0) AS tr FROM creatives c WHERE c.ar_id IN ${THEIR}`],
     [`SELECT COUNT(DISTINCT cr_id) AS a, COUNT(DISTINCT pkg) AS k FROM creative_packages WHERE cr_id IN ${CR}`],
-    [`SELECT p.pkg AS p, COUNT(*) AS a, SUM(c.vars_at IS NULL) AS w, SUM(ifnull(c.vars_at, 0) > 1) AS l, SUM(c.preview_url IS NOT NULL AND ${BLANK}) AS x FROM creatives c JOIN creative_packages p ON p.cr_id = c.cr_id WHERE c.ar_id IN ${THEIR} AND p.pkg IN (SELECT value FROM json_each(?3)) GROUP BY p.pkg`, json(Q.map((x) => x.id))],
+    [`SELECT p.pkg AS p, COUNT(*) AS a, SUM(c.vars_at IS NULL) AS w, SUM(ifnull(c.vars_at, 0) > 1) AS l, SUM(${ASKED}) AS t, SUM(c.preview_url IS NOT NULL AND ${BLANK}) AS x FROM creatives c JOIN creative_packages p ON p.cr_id = c.cr_id WHERE c.ar_id IN ${THEIR} AND p.pkg IN (SELECT value FROM json_each(?3)) GROUP BY p.pkg`, json(Q.map((x) => x.id))],
     [`SELECT kind, state, json_extract(payload, '$.arId') AS ar FROM jobs WHERE company_id = ${MY} AND state IN ('queued', 'running', 'failed')`],
     [`SELECT ar_id AS id, pages, token IS NOT NULL AND finished_at IS NULL AS more FROM scan_state WHERE ar_id IN ${THEIR}`],
     [`SELECT c.cr_id AS cr, c.preview_url AS u FROM creatives c WHERE c.ar_id IN ${THEIR} AND c.preview_url IS NOT NULL AND ${BLANK} AND c.cr_id NOT IN (SELECT value FROM json_each(?3)) ORDER BY c.last_shown DESC, c.cr_id LIMIT ${OPEN}`, json(v.odd || [])],
   ]);
   const [ads, apps, its, jobs, scans, next] = got.slice(2);
   Object.assign(v, ads[0], apps[0]);
-  v.A = Object.fromEntries(its.map((x) => [x.p, [x.a, x.w, x.l]]));
+  v.A = Object.fromEntries(its.map((x) => [x.p, [x.a, x.w, x.l, x.t]]));
   const on = (kind, ar) => jobs.some((j) => j.kind === kind && (j.state === 'queued' || j.state === 'running') && (!ar || j.ar === ar));
   const pages = Object.fromEntries(scans.map((s) => [s.id, s.pages]));
   const was = v.x;
@@ -251,25 +255,29 @@ async function bare(S, s) {
 async function older(S, s) {
   const { env, v, now } = S;
   if (v.q !== 1) return false;
-  const most = ALL[+(v.adv.length > 1)];
   const on = v.adv.filter((x) => s.on('list', x.id));
-  const left = s.failed > 1 ? [] : v.adv.filter((x) => s.more[x.id] && s.pages[x.id] < most);
-  const end = S.free ? on.filter((x) => s.pages[x.id] >= most) : on;
+  const more = s.failed > 1 ? [] : v.adv.filter((x) => s.more[x.id]);
+  const few = more.filter((x) => s.pages[x.id] < EACH);
+  const left = few.length ? few : Object.values(s.pages).reduce((a, b) => a + b, 0) < ALL ? more : [];
+  const end = S.free ? on.filter((x) => s.more[x.id] && !left.includes(x)) : on;
   if (end.length) await tool(env, v, end.map((x) => [`DELETE FROM jobs WHERE company_id = ${MY} AND kind = 'list' AND json_extract(payload, '$.arId') = ?3`, x.id]));
   if (left.length && S.free && !on.some((x) => !end.includes(x))) await tool(env, v, [job(now, 'list', LIST(left[0].id), 3)]);
   if (!left.length) v.q = v.adv.some((x) => s.more[x.id]) || s.failed ? 2 : 0;
   return left.length > 0;
 }
-// The countries of the newest ads of the apps that were asked for, or of the company's newest ones. true = Google is asked now
+// The countries of the newest ads of the apps that were asked for, or of the company's newest ones. Some ads of an app come later, with the company's older
+// ones: then it goes on, until LOOK. true = Google is asked now
 async function countries(S) {
   const { env, v, Q } = S;
-  const done = (v.ca ||= []);
-  const L = Q.length ? Q.map((x) => x.id).filter((x) => v.A[x]?.[0] && !done.includes(x)) : done.length ? [] : [''];
-  if (!L.length || !(v.o - v.u)) return false;
-  done.push(...L);
+  // (v.ca: { app: how many ads it had when Google was asked }; a list of the apps in rows from before)
+  if (!v.ca || Array.isArray(v.ca)) v.ca = Object.fromEntries((v.ca || []).map((x) => [x, 0]));
   const n = Math.max(2, Math.min(LOOK, Math.floor((2 * LOOK) / Q.length)));
+  const L = Q.length ? Q.map((x) => x.id).filter((x) => v.A[x]?.[0] > (v.ca[x] || 0) && v.A[x][3] < n) : '' in v.ca ? [] : [''];
+  if (!L.length || !(v.o - v.u)) return false;
+  for (const x of L) v.ca[x] = v.A[x]?.[0] || 1;
+  // (those that it was asked about before count too)
   const newest = L[0]
-    ? `SELECT cr FROM (SELECT c.cr_id AS cr, ROW_NUMBER() OVER (PARTITION BY p.pkg ORDER BY c.last_shown DESC, c.cr_id) AS q FROM creatives c JOIN creative_packages p ON p.cr_id = c.cr_id WHERE p.pkg IN (SELECT value FROM json_each(?3)) AND c.ar_id IN ${THEIR} AND c.preview_url IS NOT NULL) WHERE q <= ?4`
+    ? `SELECT cr FROM (SELECT c.cr_id AS cr, ROW_NUMBER() OVER (PARTITION BY p.pkg ORDER BY (${ASKED}) DESC, c.last_shown DESC, c.cr_id) AS q FROM creatives c JOIN creative_packages p ON p.cr_id = c.cr_id WHERE p.pkg IN (SELECT value FROM json_each(?3)) AND c.ar_id IN ${THEIR} AND c.preview_url IS NOT NULL) WHERE q <= ?4`
     : `SELECT c.cr_id FROM creatives c WHERE json_valid(?3) AND c.ar_id IN ${THEIR} AND c.preview_url IS NOT NULL ORDER BY c.last_shown DESC, c.cr_id LIMIT ?4`;
   await tool(env, v, [[`UPDATE creatives SET vars_at = NULL, vars_try = -50 WHERE vars_at = 1 AND vars_try >= 0 AND cr_id IN (${newest})`, json(L), n]]);
   return true;

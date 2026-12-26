@@ -61,7 +61,7 @@ test("the whole way: the company's ads are read once, and nothing of it stays in
   }
 });
 
-test('a large company: its newest 200 ads come first, then up to 1,000; of several advertisers 100, then 500 each', need, async () => {
+test('a large company: its newest 200 ads come first, then up to 1,000; of several advertisers 100, then 500 of each one, or 1,000 together', need, async () => {
   const lib = { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 3000]] };
   const w = world({ lib, own: 1, ads: { AR0000009: some(3000, (i) => (i % 10 ? 'other' : 'app')) } });
   const before = w.all();
@@ -78,7 +78,51 @@ test('a large company: its newest 200 ads come first, then up to 1,000; of sever
   assert.ok(await two.go(9, 'land'));
   assert.deepEqual(two.g().adv.map((a) => [a.id, a.k]), [['AR0000009', 50], ['AR0000010', 50]]);
   assert.ok(await two.go(90, 'done'));
-  assert.deepEqual([two.g().sn, two.g().adv.map((a) => [a.id, a.k])], [650, [['AR0000009', 250], ['AR0000010', 75]]]);
+  // (the small one has only 150: the large one gets what it leaves of the 1,000)
+  assert.deepEqual([two.g().sn, two.g().adv.map((a) => [a.id, a.k])], [950, [['AR0000009', 400], ['AR0000010', 75]]]);
+  const big = world({ lib: { 'Example Sand Limited': [...lib['Example Sand Limited'], ['AR0000010', 'Example Sand Ltd', 'CY', 3000]] }, ads: { AR0000009: some(3000), AR0000010: some(3000) } });
+  await start(big.env, ID, big.t);
+  assert.ok(await big.go(120, 'done'));
+  assert.deepEqual([big.g().sn, big.g().adv.map((a) => [a.id, a.k])], [1000, [['AR0000009', 250], ['AR0000010', 250]]]);
+});
+
+test('an app with a few of the many ads of its company: they come with the older ones, and the countries of all of them', need, async () => {
+  // (as it was for a real game: none among the newest 105, a few with every 100 more)
+  const lib = { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 3000], ['AR0000010', 'Example Sand Ltd', 'HK', 3], ['AR0000011', 'EXAMPLE SAND LTD', 'HK', 2]] };
+  const ads = { AR0000009: some(3000, (i) => (i > 99 && i % 50 === 7 ? 'app' : 'other')), AR0000010: some(3, () => 'other'), AR0000011: some(2, () => 'other') };
+  for (const own of [1, 0]) {
+    const w = world({ lib, ads, own });
+    const before = w.all();
+    await start(w.env, ID, w.t);
+    w.steps = 20;
+    assert.ok(await w.go(40, 'land'));
+    assert.deepEqual([w.g().n, w.g().sn, w.g().cut, (await w.see()).out], [0, 105, 1, 'zero']);
+    assert.ok(await w.go(200, 'done'));
+    const g = w.g();
+    assert.deepEqual([g.n, g.sn, g.cut, g.ccn, g.cw], [14, 805, 1, 14, undefined]);
+    // (no ad twice, and of an app with many ads only 15)
+    assert.equal(w.count('lookup'), 14);
+    assert.deepEqual(w.all(), before);
+  }
+  const many = world({ lib, own: 1, ads: { ...ads, AR0000009: some(3000, (i) => (i > 99 && i % 10 === 7 ? 'app' : 'other')) } });
+  await start(many.env, ID, many.t);
+  assert.ok(await many.go(200, 'done'));
+  assert.deepEqual([many.g().n, many.g().ccn, many.count('lookup')], [70, 15, 15]);
+});
+
+test('its ads of an earlier reading stay when the newest ads of its company have none of it', need, async () => {
+  const lib = { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 3000]] };
+  for (const [last, n, sn] of [[2999, 10, 605], [1500, 10, 605], [900, 0, 900]]) {
+    const w = world({ lib, own: 1, ads: { AR0000009: some(last === 900 ? 900 : 3000, () => 'other') } });
+    const had = { once: NOW - 24 * HOUR, up: NOW - 24 * HOUR, in: 0, co: [], n: 10, r: 10, sn: 605, su: 0, sp: 0, cut: 1, adv: [{ id: 'AR0000009', n: 'Example Sand Limited', c: 'hk', k: 10 }] };
+    w.own.run("UPDATE ads SET v = json_set(v, '$.g', json(?)) WHERE id = ?", JSON.stringify(had), ID);
+    await start(w.env, ID, w.t);
+    w.steps = 20;
+    assert.ok(await w.go(200, 'done'));
+    // (all of its ads were read, and none is for the app: that is said)
+    assert.deepEqual([w.g().n, w.g().sn, (await w.see()).out], [n, sn, n ? 'ok' : 'zero']);
+    if (n) assert.deepEqual(w.g(), had);
+  }
 });
 
 test('its older ads wait while other companies are in the line', need, async () => {
