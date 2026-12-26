@@ -6,7 +6,7 @@
 //         name, c: country, k: its number in the tool's list, adv: [{ id, n, c, k: ads, r: running }], ads, r, apps: how many have ads, f, z: first and
 //         last day shown (s), cc: countries known, st: [stills for its card: 'y<YouTube video>' or 'i<picture>'], top: [[app, ads, running], …], names:
 //         [all names it is known by], ask: [the apps it was read for], rd: its row in the table reads, sn, su, sp, cut, once: as in g (ads.mjs), all: 1 =
-//         one of the tool's list, with every ad it has there (without: copied by an earlier version, which took the newest 3,000) } }
+//         one of the tool's list, with every ad it has there (else the timer copies it anew: see renew() in many.mjs; why: what came in between when it did) } }
 //   coads { co: the company, app: '' = all of its ads, at, v: JSON: g as in ads.mjs, of its newest ads (MOST). For an app of one of the tool's list only { n:
 //         ads, r: running }: its ads are asked for when the owner opens them, see one() in many.mjs }
 import { companyAds, googleAds, rowsOf, sameName, text } from './ads.mjs';
@@ -122,12 +122,15 @@ export async function idOf(env, adv) {
   const had = await env.DB.prepare("SELECT id FROM cos WHERE id LIKE 'AR%' AND EXISTS (SELECT 1 FROM json_each(cos.v, '$.adv') AS a WHERE json_extract(a.value, '$.id') IN (SELECT value FROM json_each(?))) ORDER BY at DESC LIMIT 1").bind(JSON.stringify(adv.map((x) => x.id))).first('id');
   return had || adv[0].id;
 }
-// A company of the tool's list: all ads of the advertisers that the owner confirmed for it. -> how many, null = there is no such company
-export async function copy(env, k, now, x = {}) {
+// A company of the tool's list: all ads of the advertisers that the owner confirmed for it. -> how many, null = there is no such company, -1 = it has more
+// than most: left as it is
+export async function copy(env, k, now, x = {}, most = Infinity) {
   const co = await env.COMPANIES.prepare(`SELECT name FROM companies WHERE id = ?1 AND name NOT LIKE '${TEMP}%'`).bind(k).first('name');
   if (!co) return null;
   const n = text(co, 60);
-  const { g, apps, of } = await companyAds(env, k, n, now);
+  const got = await companyAds(env, k, n, now, most);
+  if (!got) return -1;
+  const { g, apps, of } = got;
   if (!g.n) return 0;
   const adv = g.adv.map((y) => ({ ...advOf(y.id, y.n, y.c), k: y.k, r: y.r }));
   const names = [n, ...adv.map((y) => y.n)].filter((a, i, l) => l.findIndex((b) => sameName(a, b)) === i).slice(0, 12);

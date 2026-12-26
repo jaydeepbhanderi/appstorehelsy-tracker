@@ -779,9 +779,9 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     mangeli company o ni ads, dar 5 minute ma vadhu ma vadhu 600. Je file no prakar te jaanto nathi te tool kholay chhe (ane teva thoda
     namuna `raws` table ma rahe chhe, jethi pachhi shikhvi shakay).
   - Nani company thodi minute ma aavi jay chhe. Juni ads (1,000 sudhi) khali tyare vanchay chhe jyare biji company line ma na hoy: moti
-    company ni app ni ads ghani vaar tema j male chhe, ane tena desh pan (15 ads sudhi) puchhay chhe. Mangeli app ni ads 15 thi ochhi hoy
-    to juni ads tool ni potani yaadi thi pahela vanchay chhe, nahitar pachhi. Page tyare ketli ads vanchai te kahe chhe ("older ads of its
-    company (305 so far)"). Page bandh karo to pan chale chhe.
+    company ni app ni ads ghani vaar tema j male chhe, ane tena desh pan (15 ads sudhi) puchhay chhe. Te tool ni potani yaadi thi pahela
+    vanchay chhe, ane jeni mangeli app ni ads 15 thi ochhi chhe te sauthi pahela; 3 thi vadhu company ni juni ads baki hoy to baki ni tool
+    ni yaadi pachhi. Page tyare ketli ads vanchai te kahe chhe ("older ads of its company (305 so far)"). Page bandh karo to pan chale chhe.
     **Stop**: tya sudhi maleli ads rahe chhe.
   - **Desho sauthi chhelle**: tool pahela potani yaadi ni badhi company o vanche chhe, pachhi j ads na desh puchhe chhe. Tene ghanu kaam hoy
     to ads turant dekhay chhe ane biji company no varo aave chhe, ane desho (ke je picture ads app nathi kaheti teni pachhal shu chhe) pachhi
@@ -821,7 +821,8 @@ panu par aave chhe. Paisa vali koi API ke BigQuery vaprati nathi.
 - **Ek company ek j vaar**: ek company ni 10 apps aapo to pan te ek j vaar vanchay chhe, badhi apps mate. Je company chhella 24 kalak ma vanchai
   gai te fari vanchati nathi. Je company tool ni yaadi ma j chhe teni **badhi** ads rah joya vagar tya thi copy thay chhe (company nu panu 6 kalak
   pachhi kholo to fari). App dabavo to teni badhi ads ahi pan etli j hoy chhe jetli teni Marketing sources ma: bija
-  advertiser ni pan, jo koi hoy.
+  advertiser ni pan, jo koi hoy. 20,000 thi vadhu ads vali company nana tukda ma gantay chhe (ek sathe puchhva thi tool nu database atki jay), ane te
+  kaam dar 5 minute no timer kare chhe: ads ni sankhya puri hoy chhe, pan video, photo, text ane desh ni yaadi sauthi navi 20,000 ads ni.
 - **Line**: darek company kya pahonchi (Advertiser, List of its ads, Opening the ads), ketli ads mali, ane ketlo samay lagshe tevo andaaj (chhelli
   10 company na samay parthi; helper chalu na hoy to andaaj nathi). Ads aave etle te **Ready** ma jay chhe; desho pachhi pote umeray chhe.
   **Stop** / **Remove**. Page bandh karo to pan chale chhe.

@@ -1,7 +1,7 @@
 // The page "Ads" (many.mjs), what it gathers of a company (company.mjs), and the reader of Google's previews (preview.mjs), on the made-up tool of testing.mjs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { googleOf } from './ads.mjs';
+import { MANY, googleOf } from './ads.mjs';
 import { copy, gOf, gather } from './company.mjs';
 import { linesOf, list, one, press, renew } from './many.mjs';
 import { filesOf, isPreview, kindOf, previewOf } from './preview.mjs';
@@ -175,10 +175,63 @@ test('a company of the tool with very many ads: all of them count, for each of i
   old();
   assert.deepEqual([await renew(w.env, w.t), await renew(w.env, w.t)], [1, 0]);
   assert.deepEqual(await said(), now);
-  // the tool does not know it any more: it stays, and the timer does not ask for it all the time
+  // the tables gave no answer when an earlier version of the timer was at it (all: 0): once more
+  w.own.run("UPDATE cos SET v = json_set(v, '$.all', 0, '$.ads', 3000)");
+  assert.deepEqual([await renew(w.env, w.t), (await said())[0], w.own.q("SELECT v FROM cos")[0].v.includes('why')], [1, 4000, false]);
+  // they give none now: what is there stays, and the timer does not ask for it all the time. When the owner opens it, it is tried at once
+  const why = () => JSON.parse(w.own.q('SELECT v FROM cos')[0].v).why;
+  old();
+  tool.o.fail = (q) => q.includes('json_group_array') || q.includes('yt_id');
+  assert.deepEqual([await renew(w.env, w.t), await renew(w.env, w.t), (await said())[0], why()], [1, 0, 3000, 'D1_ERROR: made to fail']);
+  tool.o.fail = null;
+  assert.deepEqual([(await said())[0], why()], [4000, undefined]);
+  // the tool does not know it any more: it stays
   old();
   tool.run('DELETE FROM companies');
-  assert.deepEqual([await renew(w.env, w.t), await renew(w.env, w.t), (await said())[0]], [1, 0, 3000]);
+  assert.deepEqual([await renew(w.env, w.t), await renew(w.env, w.t), (await said())[0], why()], [1, 0, 3000, 'no ads']);
+});
+
+test('more ads than the tables can answer for in one go: counted in parts, the lists are of the newest ones; the timer does it, no answer waits for it', need, async () => {
+  const w = world(LIB);
+  const G = play(APPS);
+  const { tool } = w;
+  tool.run('DELETE FROM creatives; DELETE FROM creative_packages; DELETE FROM creative_assets; DELETE FROM creative_regions');
+  tool.run("INSERT INTO advertisers (ar_id, company_id, legal_name, region, approved, last_scan_at) VALUES ('AR0000007', 1, 'Acme Two', 'US', 1, 5), ('AR0000006', NULL, 'Somebody else', 'US', 0, 5)");
+  // 45,000 ads, the newest first, of two advertisers in turn: 40,000 of the one app, then 5,000 of the other one; and 50 of others for the first one, the oldest.
+  // Each video is that of 90 ads one after the other; the first ad has no first day
+  const n = 2 * MANY + 5000;
+  tool.run(`WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${n + 50}) INSERT INTO creatives SELECT printf('CR%07d', i), CASE WHEN i > ${n} THEN 'AR0000006' WHEN i % 3 = 0 THEN 'AR0000007' ELSE 'AR0000001' END, 'x', NULL, CASE WHEN i > 1 THEN ${sec(w.t)} - i * 600 END, ${sec(w.t)} - i * 60, 'done', 5, 0 FROM n`);
+  tool.run(`INSERT INTO creative_packages SELECT cr_id, CASE WHEN cr_id > printf('CR%07d', ${n}) THEN 'com.acme.one' WHEN cr_id > printf('CR%07d', ${2 * MANY}) THEN 'com.acme.two' ELSE 'com.acme.one' END FROM creatives`);
+  tool.run("INSERT INTO creative_assets SELECT cr_id, 0, 'Line', NULL, NULL, printf('video%06d', (substr(cr_id, 3) - 1) / 90), NULL, '', NULL, 1 FROM creatives");
+  tool.run("INSERT INTO creative_regions SELECT cr_id, 2356 + (cr_id > printf('CR%07d', 30000)) * 484, NULL, NULL FROM creatives");
+  await add(w, G, 'com.acme.one');
+  // the page asks: it is left to the timer, which tells how many there are
+  await step(w.env, w.t);
+  assert.deepEqual([(await list(w.env, G, w.t)).line.map((x) => x.st), w.own.q('SELECT * FROM cos')], [['copy'], []]);
+  const most = [];
+  const { batch } = tool;
+  tool.batch = (L) => (most.push(L.length), batch(L));
+  await step(w.env, (w.t += MIN), w.hooks);
+  assert.ok(Math.max(...most) <= 3, `${most}`);
+  const x = await one(w.env, G, 'k1', '', w.t);
+  const newest = Math.ceil(MANY / 90);
+  assert.deepEqual([x.v.ads, x.g.n, x.g.nw, x.g.k.v, x.apps.map(([k, r, a]) => [a.id, k]), x.v.apps, x.g.cc, x.v.cc], [n, n, MANY, newest, [['com.acme.one', 2 * MANY], ['com.acme.two', 5000]], 2, [['in', MANY]], 1]);
+  assert.deepEqual(x.g.adv.map((a) => [a.n, a.k]), [['Acme Works Limited', n - n / 3], ['Acme Two', n / 3]]);
+  // (the same as in one go)
+  const all = tool.q(`SELECT COUNT(*) AS n, MIN(first_shown) AS f, MAX(last_shown) AS z, SUM(first_shown >= ${sec(w.t) - 30 * 86400}) AS m, SUM(last_shown >= CASE ar_id WHEN 'AR0000001' THEN ${sec(w.t) - 3600} ELSE ${sec(w.t) - 864000} END - 259200) AS r FROM creatives WHERE ar_id <> 'AR0000006'`)[0];
+  const { f, z, m, r } = x.g;
+  assert.deepEqual({ n: x.g.n, f, z, m }, { n: all.n, f: all.f, z: all.z, m: all.m });
+  assert.deepEqual([x.g.mo.reduce((a, y) => a + y[1], 0), x.g.mo.map((y) => y[0]).join() === [...x.g.mo].map((y) => y[0]).sort().join(), x.g.v[0].n, x.v.adv.map((a) => a.r).reduce((a, b) => a + b, 0)], [n - 1, true, 90, r]);
+  // its app: with the ads of others, on its own page as well
+  const { g } = await one(w.env, G, 'k1', 'com.acme.one', w.t);
+  const own = await googleOf(w.env, 'com.acme.one', w.t);
+  assert.deepEqual([g.n, g.nw, g.k.v, g.adv.map((a) => a.k), g.co, own.n], [2 * MANY + 50, MANY, newest, [26667, 13333, 50], ['Acme'], g.n]);
+  // hours later: what is there shows, and the timer copies it
+  tool.run("DELETE FROM creatives WHERE cr_id = 'CR0044000'");
+  const ads = async (h) => (await one(w.env, G, 'k1', '', (w.t += h * HOUR))).v.ads;
+  assert.equal(await ads(7), n);
+  await G.rest;
+  assert.deepEqual([await ads(0), await renew(w.env, w.t), await ads(0), await renew(w.env, w.t)], [n, 1, n - 1, 0]);
 });
 
 test('a typed name that no advertiser has: the owner chooses one of those that Google shows, or removes it', need, async () => {

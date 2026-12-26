@@ -110,19 +110,21 @@ test('an app with a few of the many ads of its company: they come with the older
   assert.deepEqual([many.g().n, many.g().ccn, many.count('lookup')], [70, 15, 15]);
 });
 
-test("the tool has lists of its own to read: the older ads of a company come before them when an app that was asked for has few ads so far, else after them", need, async () => {
+test("the tool has lists of its own to read: the older ads of a company come before them; when many want theirs, only those of an app that has few ads so far", need, async () => {
   const lib = { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 3000]] };
   const mine = (w) => w.tool.q("SELECT priority AS p FROM jobs WHERE company_id > 1 AND kind = 'list' AND state = 'queued'").map((x) => x.p);
   const left = (w) => w.tool.q("SELECT COUNT(*) AS n FROM jobs WHERE company_id = 1 AND state = 'queued'")[0].n;
-  for (const few of [1, 0]) {
+  for (const [few, others] of [[1, 0], [0, 0], [1, 3], [0, 3]]) {
     const w = world({ lib, own: 1, ads: { AR0000009: some(3000, (i) => (few ? (i > 199 && i % 10 === 7 ? 'app' : 'other') : i % 2 ? 'other' : 'app')) } });
     for (let i = 0; i < 90; i++) w.tool.run("INSERT INTO jobs VALUES (?, 1, 'list', ?, 2, 'queued', 5, 5, 0)", 100 + i, JSON.stringify({ arId: `AR5${i}` }));
+    // (their turn is far away)
+    for (let i = 0; i < others; i++) w.own.run("INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, ?, 'land', ?)", `com.later.n${i}`, w.t + 1 + i, w.t + 1e12, JSON.stringify({ q: 1, p: w.t, z: w.t, adv: [], names: ['Later'] }));
     Object.assign(w, { most: 1, steps: 20 });
     await start(w.env, ID, w.t);
     assert.ok(await w.go(20, 'land'));
     assert.deepEqual([(await w.see()).old, (await w.see()).n], [1, 200]);
     await w.go(3);
-    if (!few) {
+    if (!few && others) {
       // (they wait for all of the tool's own lists)
       const n = left(w);
       assert.deepEqual([mine(w), w.g().n, w.g().sn], [[3], 100, 200]);
@@ -130,9 +132,9 @@ test("the tool has lists of its own to read: the older ads of a company come bef
       assert.deepEqual([left(w), w.g().n, w.g().sn], [n - 10, 100, 200]);
     } else {
       await w.go(2);
-      // (15 are enough: the rest of them comes later)
-      assert.ok(w.g().n >= 15 && w.g().n < 40 && w.g().sn < 600 && left(w) > 70, JSON.stringify([w.g().n, w.g().sn, left(w)]));
-      assert.deepEqual(mine(w), [3]);
+      // (when many want theirs, 15 for the app are enough: the rest of them comes later)
+      if (others) assert.ok(w.g().n >= 15 && w.g().n < 40 && w.g().sn < 600 && left(w) < 90 && mine(w)[0] === 3, JSON.stringify([w.g().n, w.g().sn, left(w), mine(w)]));
+      else assert.ok(w.g().sn >= 600 && w.g().sn < 1000 && left(w) === 90 && mine(w)[0] === 1, JSON.stringify([w.g().sn, left(w), mine(w)]));
     }
     assert.ok(await w.go(200, 'done'));
     assert.deepEqual([w.g().n, w.g().sn, w.g().ccn, w.entry(), (await w.see()).old], [few ? 80 : 500, 1000, 15, [], 0]);
@@ -851,6 +853,22 @@ test("nobody has its developer's names: the other companies that can be behind t
     w.did.length = 0;
     await start(w.env, ID, (w.t += 2 * 24 * HOUR));
     assert.deepEqual((await w.see()).names, ['RIGHT ONE TECHNOLOGY CO., LTD', 'Example Sand Limited', 'Example Studio']);
+  }
+});
+
+test('the other company has several advertisers: when the ads of one lead to the app, the others of that name are read as well', need, async () => {
+  const lib = { 'Right One Games Ltd': [['AR0000021', 'RIGHT ONE GAMES LIMITED', 'HK', 250], ['AR0000022', 'Right One Games Ltd', 'VN', 60], ['AR0000023', 'Right One Games Co., Ltd', 'HK', 30], ['AR0000024', 'Somebody Right', 'HK', 80]] };
+  const ads = { AR0000021: some(250, (i) => (i % 10 ? 'two' : 'app')), AR0000022: some(60, (i) => (i % 2 ? 'two' : 'app')), AR0000023: some(30, all('two')) };
+  for (const most of [1, 6]) {
+    const w = Object.assign(world({ leads: [{ n: 'Right One Games Ltd', by: 'file', at: ['unity'] }], lib, ads, own: 1 }), { most, steps: 20 });
+    const before = w.all();
+    await start(w.env, ID, w.t);
+    // (its page: the ads of all of them are there at the first look, or soon after)
+    assert.ok(await w.go(60, 'land'));
+    assert.ok(w.g().n >= 40, `${w.g().n}`);
+    assert.ok(await w.go(200, 'done'));
+    assert.deepEqual([(await w.see()).out, told(await w.see()).map((x) => x.slice(0, 2)), w.g().n, w.g().adv.map((a) => [a.id, a.k])], ['ok', [['Right One Games Ltd', 'hit']], 55, [['AR0000022', 30], ['AR0000021', 25]]]);
+    assert.deepEqual([JSON.parse(w.own.q("SELECT v FROM cos WHERE id LIKE 'AR%'")[0].v).adv.map((a) => a.id).sort(), w.all()], [['AR0000021', 'AR0000022', 'AR0000023'], before]);
   }
 });
 

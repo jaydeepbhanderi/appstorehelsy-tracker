@@ -104,12 +104,15 @@ const ISO =
   '004af008al010aq012dz016as020ad024ao028ag031az032ar036au040at044bs048bh050bd051am052bb056be060bm064bt068bo070ba072bw074bv076br084bz086io090sb092vg096bn100bg104mm108bi112by116kh120cm124ca132cv136ky140cf144lk148td152cl156cn158tw162cx166cc170co174km175yt178cg180cd184ck188cr191hr192cu196cy203cz204bj208dk212dm214do218ec222sv226gq231et232er233ee234fo238fk239gs242fj246fi248ax250fr254gf258pf260tf262dj266ga268ge270gm275ps276de288gh292gi296ki300gr304gl308gd312gp316gu320gt324gn328gy332ht334hm336va340hn344hk348hu352is356in360id364ir368iq372ie376il380it384ci388jm392jp398kz400jo404ke408kp410kr414kw417kg418la422lb426ls428lv430lr434ly438li440lt442lu446mo450mg454mw458my462mv466ml470mt474mq478mr480mu484mx492mc496mn498md499me500ms504ma508mz512om516na520nr524np528nl531cw533aw534sx535bq540nc548vu554nz558ni562ne566ng570nu574nf578no580mp581um583fm584mh585pw586pk591pa598pg600py604pe608ph612pn616pl620pt624gw626tl630pr634qa638re642ro643ru646rw652bl654sh659kn660ai662lc663mf666pm670vc674sm678st682sa686sn688rs690sc694sl702sg703sk704vn705si706so710za716zw724es728ss729sd732eh740sr744sj748sz752se756ch760sy762tj764th768tg772tk776to780tt784ae788tn792tr795tm796tc798tv800ug804ua807mk818eg826gb831gg832je833im834tz840us850vi854bf858uy860uz862ve876wf882ws887ye894zm983xk';
 const CC = new Map(Array.from({ length: ISO.length / 5 }, (_, i) => [2000 + +ISO.slice(i * 5, i * 5 + 3), ISO.slice(i * 5 + 3, i * 5 + 5)]));
 
-// ?1 = the app, ?2 = now (s). Every ad of the app, with o: 1 = running: shown within the 3 days before the tool last looked at its
-// advertiser (one that it has not looked at for 10 days: within the 3 days before that).
-const adsOf = (from) => `WITH m AS (SELECT c.cr_id AS cr, c.ar_id AS ar, c.first_shown AS f, c.last_shown AS z, ifnull(c.last_shown >= max(ifnull(v.last_scan_at, 0), ?2 - 864000) - 259200, 0) AS o FROM ${from})`;
-const APPS_ADS = adsOf('creative_packages p JOIN creatives c ON c.cr_id = p.cr_id LEFT JOIN advertisers v ON v.ar_id = c.ar_id WHERE p.pkg = ?1');
-// The same with ?1 = a company of the list: every ad of the advertisers that the owner confirmed for it
-const COS_ADS = adsOf('creatives c LEFT JOIN advertisers v ON v.ar_id = c.ar_id WHERE c.ar_id IN (SELECT ar_id FROM advertisers WHERE company_id = ?1 AND approved = 1)');
+// ?1 = what they are the ads of, ?2 = now (s). from: the table creatives as c, and what it is joined with. Every ad with o: 1 = running: shown within the 3 days
+// before the tool last looked at its advertiser (one that it has not looked at for 10 days: within the 3 days before that).
+const adsOf = (from, which = '') => `WITH m AS (SELECT c.cr_id AS cr, c.ar_id AS ar, c.first_shown AS f, c.last_shown AS z, ifnull(c.last_shown >= max(ifnull(v.last_scan_at, 0), ?2 - 864000) - 259200, 0) AS o FROM ${from} LEFT JOIN advertisers v ON v.ar_id = c.ar_id${which})`;
+// Of an app: every ad that leads to it. Of a company of the list: every ad of the advertisers that the owner confirmed for it. [all of them, where their IDs stand]
+const CONFIRMED = 'ar_id IN (SELECT ar_id FROM advertisers WHERE company_id = ?1 AND approved = 1)';
+const ITS = {
+  app: [adsOf('creative_packages p JOIN creatives c ON c.cr_id = p.cr_id', ' WHERE p.pkg = ?1'), 'creative_packages WHERE pkg = ?1'],
+  co: [adsOf('creatives c', ` WHERE c.${CONFIRMED}`), `creatives WHERE ${CONFIRMED}`],
+};
 const A = 'FROM m JOIN creative_assets a ON a.cr_id = m.cr';
 const COUNTS = "COUNT(DISTINCT m.cr) AS n, COUNT(DISTINCT CASE WHEN m.o THEN m.cr END) AS r, MIN(m.f) AS f, MAX(m.z) AS z, MAX(printf('%012d', ifnull(m.z, 0)) || ' ' || m.ar || ' ' || m.cr) AS x"; // x: the ad that was shown last
 // a picture's number at Google (the same picture comes in several sizes: with a "?" part). Other pictures are the app's own icon.
@@ -125,8 +128,8 @@ const ENTRY = `o.name LIKE '${TEMP}%'`;
 const OF = `SELECT p.pkg AS id, p.company_id AS k, o.name AS co FROM apps p JOIN companies o ON o.id = p.company_id LEFT JOIN accounts a ON a.company_id = p.company_id AND a.name = p.account_name WHERE NOT ${ENTRY} AND (a.name IS NULL OR a.approved = 1 OR (a.approved = 0 AND a.found_via <> 'ads')) AND p.pkg`;
 const asks = (M) => ({
   sum: `${M} SELECT COUNT(*) AS n, SUM(o) AS r, SUM(f >= ?2 - 2592000) AS m, MIN(f) AS f, MAX(z) AS z, (SELECT COUNT(DISTINCT a.yt_id) ${A} WHERE a.yt_id <> '') AS kv, (SELECT COUNT(DISTINCT ${PIC}) ${A} WHERE ${SIM}) AS ki, (SELECT COUNT(*) FROM (SELECT 1 ${A} WHERE a.headline <> '' AND ifnull(a.layout, '') = '' AND NOT ifnull(${SIM}, 0) GROUP BY a.headline, a.description)) AS kt, (SELECT COUNT(*) FROM m AS q WHERE EXISTS (SELECT 1 FROM creative_regions r WHERE r.cr_id = q.cr)) AS ccn FROM m`,
-  adv: `${M} SELECT m.ar AS id, v.legal_name AS n, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, ifnull(${ENTRY}, 0) AS tmp, MAX(v.last_scan_at) AS t, COUNT(*) AS ads, SUM(m.o) AS r, MIN(m.f) AS f, MAX(m.z) AS z FROM m LEFT JOIN advertisers v ON v.ar_id = m.ar LEFT JOIN companies o ON o.id = v.company_id GROUP BY m.ar ORDER BY ads DESC, id LIMIT 30`,
-  mon: `${M} SELECT strftime('%Y-%m', f, 'unixepoch') AS m, COUNT(*) AS n FROM m WHERE f > 0 GROUP BY 1 ORDER BY 1 DESC LIMIT 60`,
+  adv: `${M} SELECT m.ar AS id, v.legal_name AS n, v.region AS c, v.company_id AS k, v.approved AS ok, o.name AS co, ifnull(${ENTRY}, 0) AS tmp, MAX(v.last_scan_at) AS t, COUNT(*) AS ads, SUM(m.o) AS r, SUM(m.f >= ?2 - 2592000) AS m, MIN(m.f) AS f, MAX(m.z) AS z FROM m LEFT JOIN advertisers v ON v.ar_id = m.ar LEFT JOIN companies o ON o.id = v.company_id GROUP BY m.ar ORDER BY ads DESC, id`,
+  mon: `${M} SELECT strftime('%Y-%m', f, 'unixepoch') AS m, COUNT(*) AS n FROM m WHERE f > 0 GROUP BY 1 ORDER BY 1 DESC`,
   vid: `${M} SELECT a.yt_id AS y, ${COUNTS} ${A} WHERE a.yt_id <> '' GROUP BY a.yt_id ORDER BY n DESC, z DESC, y LIMIT 150`,
   // the text shown with a video: the one that most of its ads have
   say: `${M} SELECT y, d, c FROM (SELECT a.yt_id AS y, b.description AS d, b.cta AS c, ROW_NUMBER() OVER (PARTITION BY a.yt_id ORDER BY COUNT(DISTINCT m.cr) DESC, b.description, b.cta) AS q ${A} JOIN creative_assets b ON b.cr_id = m.cr AND b.layout <> '' AND b.description <> '' WHERE a.yt_id <> '' GROUP BY a.yt_id, b.description, b.cta) WHERE q = 1`,
@@ -136,13 +139,22 @@ const asks = (M) => ({
   plc: `${M} SELECT ${PLACE} AS p, COUNT(DISTINCT m.cr) AS n ${A} GROUP BY 1 ORDER BY n DESC, p`,
   reg: `${M} SELECT r.region AS c, COUNT(DISTINCT r.cr_id) AS n FROM m JOIN creative_regions r ON r.cr_id = m.cr GROUP BY r.region ORDER BY n DESC, c LIMIT 260`,
 });
-export const SQL = { app: `${OF} = ?1`, ...asks(APPS_ADS) };
-const SQL_CO = {
-  ...asks(COS_ADS),
-  // each of its apps, and an app for each of its most used videos
-  apps: `${COS_ADS} SELECT p.pkg AS p, COUNT(*) AS n, SUM(m.o) AS r FROM m JOIN creative_packages p ON p.cr_id = m.cr GROUP BY p.pkg ORDER BY n DESC, p`,
-  of: `${COS_ADS} SELECT a.yt_id AS y, MIN(p.pkg) AS p ${A} JOIN creative_packages p ON p.cr_id = m.cr WHERE a.yt_id <> '' GROUP BY a.yt_id ORDER BY COUNT(DISTINCT m.cr) DESC, MAX(m.z) DESC, y LIMIT 60`,
-};
+// the same for a company, with each of its apps, and an app for each of its most used videos
+const asksCo = (M) => ({
+  ...asks(M),
+  apps: `${M} SELECT p.pkg AS p, COUNT(*) AS n, SUM(m.o) AS r FROM m JOIN creative_packages p ON p.cr_id = m.cr GROUP BY p.pkg ORDER BY n DESC, p`,
+  of: `${M} SELECT a.yt_id AS y, MIN(p.pkg) AS p ${A} JOIN creative_packages p ON p.cr_id = m.cr WHERE a.yt_id <> '' GROUP BY a.yt_id ORDER BY COUNT(DISTINCT m.cr) DESC, MAX(m.z) DESC, y LIMIT 60`,
+});
+export const SQL = { app: `${OF} = ?1`, ...asks(ITS.app[0]) };
+const SQL_CO = asksCo(ITS.co[0]);
+// More ads than that are too many for these in one go: the tool's tables answer nobody else meanwhile, and give up after half a minute. They are counted in
+// parts then, and the lists (videos, pictures, texts, places, countries) are made of the newest ones
+export const MANY = 20000;
+const both = (f) => Object.fromEntries(Object.entries(ITS).map(([of, x]) => [of, f(...x)]));
+const COUNT = both((all, ids) => `SELECT COUNT(*) AS n FROM ${ids}`);
+const PART = both((all, ids) => asksCo(adsOf(`(SELECT cr_id FROM ${ids} LIMIT ${MANY} OFFSET ?3) i JOIN creatives c ON c.cr_id = i.cr_id`)));
+const NEWEST = both((all) => `${all} SELECT json_group_array(cr) AS ids FROM (SELECT cr FROM m ORDER BY z DESC, cr LIMIT ${MANY})`);
+const THESE = asksCo(adsOf('json_each(?1) i JOIN creatives c ON c.cr_id = i.value'));
 const AR = /^AR\d{5,30}$/;
 const adOf = (x) => {
   const [, ar, cr] = String(x ?? '').split(' ');
@@ -154,7 +166,7 @@ const line = (s, max) => text(String(s ?? '').replace(/(?:\s*!@~)+\s*/g, ' – '
 export function googleAds(R, now) {
   const s = R.sum[0] || {};
   const count = (x) => ({ n: x.n, r: x.r || 0, f: x.f || null, z: x.z || null, x: adOf(x.x) });
-  const adv = R.adv.filter((x) => AR.test(x.id || '')).map((x) => ({ id: x.id, n: text(x.n, 120), c: /^[A-Z]{2}$/i.test(x.c || '') ? x.c.toLowerCase() : '', ...(x.co && x.ok === 1 && !x.tmp ? { co: text(x.co, 60) } : {}), k: x.ads, r: x.r || 0, f: x.f || null, z: x.z || null }));
+  const adv = R.adv.filter((x) => AR.test(x.id || '')).slice(0, 30).map((x) => ({ id: x.id, n: text(x.n, 120), c: /^[A-Z]{2}$/i.test(x.c || '') ? x.c.toLowerCase() : '', ...(x.co && x.ok === 1 && !x.tmp ? { co: text(x.co, 60) } : {}), k: x.ads, r: x.r || 0, f: x.f || null, z: x.z || null }));
   // which text stands with a picture, and the ads that are nothing but text
   const with_ = new Map();
   const texts = [];
@@ -183,7 +195,7 @@ export function googleAds(R, now) {
     z: s.z || null,
     k: { v: s.kv || 0, i: s.ki || 0, t: s.kt || 0 },
     adv,
-    mo: R.mon.filter((x) => x.m).map((x) => [x.m, x.n]).reverse(),
+    mo: R.mon.filter((x) => x.m).slice(0, 60).map((x) => [x.m, x.n]).reverse(),
     v: R.vid.filter((x) => /^[\w-]{11}$/.test(x.y)).map((x) => ({ y: x.y, ...count(x), ...say.get(x.y) })),
     i: R.pic.filter((x) => /^[\w-]{4,40}$/.test(x.i)).map((x) => ({ i: x.i, ...count(x), ...with_.get(x.i) })),
     t: texts.slice(0, 150),
@@ -192,6 +204,7 @@ export function googleAds(R, now) {
     ms: R.top.map((x) => [line(x.t, 200), x.n]),
     cc: R.reg.filter((x) => CC.has(x.c)).map((x) => [CC.get(x.c), x.n]),
     ccn: s.ccn || 0,
+    ...(R.nw ? { nw: R.nw } : {}),
   };
 }
 // The same answers as those statements give (but app), for some of the ads that are read already (company.mjs: a whole company at once, then for each
@@ -273,11 +286,58 @@ export function rowsOf(W, ads, now) {
     reg: reg.rows(['c'], 260, ['c']),
   };
 }
+// The rows of several parts of its ads as one: by = what they are told apart by, add = the numbers that are added up
+function join(parts, by, add) {
+  const M = new Map();
+  for (const x of parts.flat()) {
+    const y = M.get(x[by]);
+    if (!y) M.set(x[by], { ...x });
+    else {
+      for (const k of add) y[k] = (y[k] || 0) + (x[k] || 0);
+      if (x.f) y.f = Math.min(y.f || x.f, x.f);
+      if (x.z) y.z = Math.max(y.z || 0, x.z);
+    }
+  }
+  return [...M.values()];
+}
+// What the tool's tables say about the ads of an app or of a company (of: as in ITS, id: ?1), however many there are: the rows for googleAds(). most: null = there are more than that
+async function rowsBy(env, of, id, now, most = Infinity) {
+  const t = Math.floor(now / 1000);
+  const R = {};
+  const ask = async (Q, keys, ...x) => {
+    const got = await env.COMPANIES.batch(keys.map((k) => env.COMPANIES.prepare(Q[k]).bind(...(k === 'app' ? [id] : x))));
+    keys.forEach((k, i) => (R[k] = got[i].results));
+  };
+  const n = await env.COMPANIES.prepare(COUNT[of]).bind(id).first('n');
+  if (n > most) return null;
+  let [Q, x, keys, all] = [of === 'co' ? SQL_CO : SQL, id, Object.keys(of === 'co' ? SQL_CO : SQL), null];
+  if (n > MANY) {
+    const L = ['adv', 'mon', ...(of === 'co' ? ['apps'] : [])];
+    const parts = L.map(() => []);
+    for (let at = 0; at < n; at += MANY) {
+      await ask(PART[of], L, id, t, at);
+      L.forEach((k, i) => parts[i].push(R[k]));
+    }
+    const [adv, mon, apps] = parts;
+    all = {
+      adv: join(adv, 'id', ['ads', 'r', 'm']).sort((a, b) => b.ads - a.ads || (a.id < b.id ? -1 : 1)),
+      mon: join(mon, 'm', ['n']).sort((a, b) => (a.m < b.m ? 1 : -1)),
+      ...(apps ? { apps: join(apps, 'p', ['n', 'r']).sort((a, b) => b.n - a.n || (a.p < b.p ? -1 : 1)) } : {}),
+      nw: MANY,
+    };
+    x = await env.COMPANIES.prepare(NEWEST[of]).bind(id, t).first('ids');
+    [Q, keys] = [{ ...THESE, app: SQL.app }, keys.filter((k) => !L.includes(k))];
+  }
+  // (a few at a time: what the tool itself asks its tables comes in between)
+  const few = n > MANY / 10 ? 2 : keys.length;
+  for (let i = 0; i < keys.length; i += few) await ask(Q, keys.slice(i, i + few), x, t);
+  if (!all) return R;
+  // (what of all its ads is, instead of what of the newest ones is)
+  const { ads, r, m, f, z } = join(all.adv.map((y) => ({ ...y, one: 1 })), 'one', ['ads', 'r', 'm'])[0] || {};
+  return { ...R, ...all, sum: [{ ...R.sum[0], n: ads, r, m, f, z }] };
+}
 export async function googleOf(env, id, now) {
-  if (!env.COMPANIES) return null;
-  const keys = Object.keys(SQL);
-  const got = await env.COMPANIES.batch(keys.map((k) => env.COMPANIES.prepare(SQL[k]).bind(...(k === 'app' ? [id] : [id, Math.floor(now / 1000)]))));
-  return googleAds(Object.fromEntries(keys.map((k, i) => [k, got[i].results])), now);
+  return env.COMPANIES ? googleAds(await rowsBy(env, 'app', id, now), now) : null;
 }
 // Every ad of an app, whoever pays for it, for the page "Ads" (many.mjs). What is kept for the app's own page goes along, so that both say the same
 export async function allOf(env, id, now) {
@@ -286,17 +346,11 @@ export async function allOf(env, id, now) {
   if (!g.once) await env.DB.prepare("UPDATE ads SET v = json_set(v, '$.g', json(?1)) WHERE id = ?2").bind(JSON.stringify(g), id).run();
   return g;
 }
-// All ads of a company of the list, however many it has. k: its number, co: its name. -> { g, apps: [{ p: app, n: ads, r: running }], of: Map video -> app }
-export async function companyAds(env, k, co, now) {
-  const R = { app: [{ k, co }] };
-  const keys = Object.keys(SQL_CO);
-  // (a few at a time: what the tool itself asks its tables comes in between)
-  for (let i = 0; i < keys.length; i += 4) {
-    const L = keys.slice(i, i + 4);
-    const got = await env.COMPANIES.batch(L.map((q) => env.COMPANIES.prepare(SQL_CO[q]).bind(k, Math.floor(now / 1000))));
-    L.forEach((q, j) => (R[q] = got[j].results));
-  }
-  const { ks, ...g } = googleAds(R, now);
+// All ads of a company of the list. k: its number, co: its name. -> { g, apps: [{ p: app, n: ads, r: running }], of: Map video -> app }; null = it has more than most
+export async function companyAds(env, k, co, now, most) {
+  const R = await rowsBy(env, 'co', k, now, most);
+  if (!R) return null;
+  const { ks, ...g } = googleAds({ ...R, app: [{ k, co }] }, now);
   return { g, apps: R.apps, of: new Map(R.of.map((x) => [x.y, x.p])) };
 }
 
