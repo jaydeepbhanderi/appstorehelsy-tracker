@@ -753,7 +753,7 @@ test('page: New apps open with the apps released in the last 30 days, and every 
       'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
       'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},acSel=b=>{OUT.ac=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
       // (PAGE: with it AGE0, what the filter opens with; DAY: with it istDay)
-      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
+      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -848,7 +848,7 @@ test("page: a topic's first two days: an app without a daily number yet shows it
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{};',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
-      ...['PAGE', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
+      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -1444,7 +1444,7 @@ const timers = [];
 const M = vm.createContext({ document: { body: { classList: { contains: () => false } } }, IntersectionObserver: class { observe() {} }, URL, clearTimeout() {}, setTimeout: (f, ms) => timers.push([f, ms]) });
 vm.runInContext(
   [
-    "let RT={t:'gallery',s:'',app:'a.b',x:'/ads'},A=[],MI=null,XC=new Map(),XR=new Map(),innerWidth=1360;const ICO={schedule:'M1',group:'M2'},$=()=>null,icon=()=>'<i></i>',dayV=a=>String(a.day),mDayV=dayV,XI='';let OWN=false,ask=null,askSend=null;const isOwn=()=>OWN;",
+    "let RT={t:'gallery',s:'',app:'a.b',x:'/ads'},A=[],MI=null,XC=new Map(),XR=new Map(),innerWidth=1360;const ICO={schedule:'M1',group:'M2'},$=()=>null,icon=()=>'<i></i>',dayV=a=>String(a.day),mDayV=dayV,acMark=()=>'',XI='';let OWN=false,ask=null,askSend=null,HS=[],HI=0;const isOwn=()=>OWN,ls={get:()=>null,set(){}};",
     ...['own', 'esc', 'fmt', 'trim', 'sh', 'pct', 'isO', 'MON', 'p2', 'dstr', 'when', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'LIA', 'IMG', 'LRE', 'mIcon', 'xOne', 'appAt'].map(decl),
     lines.slice(lines.findIndex((l) => l.startsWith('// ---- Marketing sources of one app')), lines.findIndex((l) => l.startsWith('// ---- App details page'))).join('\n'),
   ].join('\n'),
@@ -1586,14 +1586,16 @@ test("page: Marketing sources: the owner's button for an app whose company is no
   const adv = [{ id: 'AR0000011', n: 'EXAMPLE MEDIA LTD', c: 'in' }];
   const steps = (h) => [...h.matchAll(/<li(?: class="(\w+)")?><i style="--p:(\d+)%"><\/i><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map((x) => [x[1] || '', ...x.slice(2)]);
   assert.match(says(none, far('wait', { first: 'Sand and Co' })), /^Waiting: the ads for “Sand and Co” are read first\. It starts by itself\. .+ Cancel$/);
+  // (nobody is before it: the last reading of the same company is still being cleared away)
+  assert.match(says(none, far('wait')), /^Waiting: it starts in a few minutes\. You can leave this page\. Cancel$/);
   const find = box(none, far('find', { k: 1 }));
-  assert.match(text(find), /^Getting the Google ads of “Example Media Ltd” Small companies take about 5 minutes, .+ You can leave this page\. Stop /);
-  assert.deepEqual(steps(find), [['', '40', 'Advertiser', 'Searching “Some Dev”'], ['no', '4', 'List of its ads', ''], ['no', '0', 'Opening the ads', ''], ['no', '0', 'Countries', '']]);
-  assert.deepEqual(steps(box(none, far('list', { adv: [...adv, ...adv], n: 1200, o: 1000, u: 800 }))), [['ok', '100', 'Advertiser', 'EXAMPLE MEDIA LTD, India + 1'], ['', '100', 'List of its ads', '1,200 so far'], ['no', '20', 'Opening the ads', '200 of 1,000'], ['no', '0', 'Countries', '']]);
+  assert.match(text(find), /^Getting the Google ads of “Example Media Ltd” This takes a few minutes\. .+ You can leave this page\. Stop /);
+  assert.deepEqual(steps(find), [['', '40', 'Advertiser', 'Searching “Some Dev”'], ['no', '4', 'List of its ads', ''], ['no', '0', 'Opening the ads', '']]);
+  assert.deepEqual(steps(box(none, far('list', { adv: [...adv, ...adv], n: 1200, o: 1000, u: 800 }))), [['ok', '100', 'Advertiser', 'EXAMPLE MEDIA LTD, India + 1'], ['', '100', 'List of its ads', '1,200 so far'], ['no', '20', 'Opening the ads', '200 of 1,000']]);
   const open = box(none, far('open', { adv, n: 700, o: 700, u: 300, a: 12, l: 3, w: 9 }));
   assert.match(text(open), /^Getting the Google ads of “EXAMPLE MEDIA LTD” 12 ads for this app so far\. /);
-  assert.deepEqual(steps(open).slice(1), [['ok', '100', 'List of its ads', '700'], ['', '57', 'Opening the ads', '400 of 700, about 8 minutes left'], ['no', '25', 'Countries', '3 of 12 ads']]);
-  assert.deepEqual(steps(box(none, far('open', { adv, n: 9, o: 5, u: 0, i: 4 }))).slice(2), [['ok', '100', 'Opening the ads', '5 of 5'], ['no', '0', 'Countries', '4 pictures to look up']]);
+  assert.deepEqual(steps(open).slice(1), [['ok', '100', 'List of its ads', '700'], ['', '57', 'Opening the ads', '400 of 700']]);
+  assert.deepEqual(steps(box(none, far('open', { adv, n: 9, o: 5, u: 0, i: 4 }))).slice(2), [['ok', '100', 'Opening the ads', '5 of 5']]);
   for (const st of ['find', 'list', 'open']) assert.deepEqual(presses(box(none, far(st))), ['stop: Stop']);
   // nothing came for a while: what the owner can do
   assert.match(says(none, far('list', { quiet: 9 * 6e4 })), /^Getting the Google ads of “Example Media Ltd” Nothing new for 9 minutes: your competitor panel's helper is not reading at Google now\. .+ goes on by itself\. If it is stopped, start it at the top right of that panel\. Stop/);
@@ -1608,7 +1610,7 @@ test("page: Marketing sources: the owner's button for an app whose company is no
   assert.doesNotMatch(says(none, null, { c: { err: 'net', f: 1 } }), /Could not/);
   assert.match(says(none, null, { c: { err: 'net', f: 1, k: true } }), /Could not reach the program\. .+ Get its Google ads$/);
   assert.match(says(none, far('open'), { c: { err: 'google', f: 3 } }), /Could not reach your competitor panel\. Please try again in a minute\. Stop/);
-  assert.match(says(none, null, { c: { err: 'many', f: 1, k: true } }), /Five apps wait already, or 20 were read today/);
+  assert.match(says(none, null, { c: { err: 'many', f: 1, k: true } }), /50 companies wait already, or 100 were read today/);
 });
 
 test("page: Marketing sources: the competitor panel's helper: its state, and what to do, for the owner alone", () => {
@@ -1773,6 +1775,174 @@ test('page: Marketing sources: the button asks its program: one question at a ti
   await wait();
   assert.equal(timers.length, k);
   m('OWN=false;RDC.clear();ask=askSend=null');
+});
+
+// ---- The page "Ads" (#ads, the owner alone; its answers: cloudflare/many.mjs). It uses the parts of the Marketing sources above.
+vm.runInContext("const xA=y=>({...y,id:String(y.id||''),t:String(y.t||y.id||''),day:y.d??null,gone:y.gone||null}),XS={d:(x,y)=>(y.day??-1)-(x.day??-1)},plural=(n,s)=>`${n} ${s}${n===1?'':'s'}`,adSec_=0;", M);
+const inLine = (st, o = {}) => ({ id: 'AR0000022', st, at, t: 'com.b.two', n: 'Second Example Inc.', c: 'us', app: [['com.b.two', 'Two Tiles', '']], na: 1, a: 0, o: 0, u: 0, k: 0, sec: null, quiet: 0, er: 0, ...o });
+const comp = (o = {}) => ({ id: 'AR0000011', at: Date.now() - 6e4, n: 'Example Media Ltd', c: 'hk', ads: 860, r: 765, apps: 7, f: ago(200), z: ago(0), cc: 12, cw: 0, once: Date.now() - 6e4, st: ['yabcdefghijk', 'i1234567890'], top: [['a.b', 500, 400], ['c.d', 360, 365]], ...o });
+const ended = (out, o = {}) => ({ id: 'com.x.y', at, t: 'com.x.y', names: ['Nobody Works'], out, co: '', ok: 0, app: [['com.x.y', 'X and Y', '']], na: 1, ...o });
+const listOf = (o = {}) => ({ v: '1-1', hp: { s: 'on', t: Date.now() - 12e3, r: 0, u: '' }, line: [], no: [], per: 60, all: null, co: [], a: {}, miss: 0, ...o });
+const ads = (o, say = null) => m("(()=>{OWN=true;RT={t:'ads',s:'',app:'',x:''};Object.assign(GXL,{j:o.j,w:'',x:null,q:[],err:'',f:0,bad:'',txt:'',say:o.say});return gxList()})()", { j: listOf(o), say });
+
+test('page: Ads: the line says how far each company is and how long it takes, and what to do when the helper is not on', () => {
+  const row = (x, o = {}) => text(ads({ line: [x], all: 100, ...o }).split('<ul class="gxl">')[1].split('</ul>')[0]);
+  assert.equal(row(inLine('find', { sec: 100 })), 'T Second Example Inc. Two Tiles and its other apps Searching Google for “Second Example Inc.” about 2 min Stop');
+  assert.equal(row(inLine('list', { sec: 70, a: 1200, k: 3 })), 'T Second Example Inc. Two Tiles and its other apps Reading the list of its ads: 1,200 so far about 2 min 1,200 ads · 3 apps Stop');
+  assert.equal(row(inLine('open', { sec: 20, a: 1, o: 200, u: 60, k: 1 })), 'T Second Example Inc. Two Tiles and its other apps Opening its ads: 140 of 200 about 1 min 1 ad · 1 app Stop');
+  assert.equal(row(inLine('wait', { id: 'n:river works', n: '', t: 'River Works', app: [], na: 0, c: '' })), 'R River Works All its apps Next Remove');
+  // one that is copied from the competitor panel takes seconds: nothing to stop
+  assert.match(row(inLine('copy', { id: 'k7' })), /Taking its ads from your competitor panel$/);
+  assert.match(row(inLine('find', { app: [['a.a', 'One', ''], ['a.b', 'Two', ''], ['a.c', 'Three', '']], na: 9 })), /One, Two, Three \+ 6 and its other apps/);
+  const bars = (x) => [...ads({ line: [x] }).matchAll(/<i(?: class="(\w+)")? style="--p:(\d+)%">/g)].map((y) => (y[1] || '') + y[2]);
+  assert.deepEqual([bars(inLine('wait')), bars(inLine('list', { a: 100 })), bars(inLine('open', { o: 200, u: 50 }))], [['0', '0', '0'], ['ok100', '50', '0'], ['ok100', 'ok100', '75']]);
+  // the first one that waits is the next one
+  assert.deepEqual([...ads({ line: [inLine('open'), inLine('wait', { id: 'a.x' }), inLine('wait', { id: 'a.y' })] }).matchAll(/<small>(Next|Waiting)<\/small>/g)].map((x) => x[1]), ['Next', 'Waiting']);
+  // how long all of them take; without the helper nobody knows, and it is said what to do
+  const foot = (o, k = 1) => text(ads({ line: Array.from({ length: k }, (_, i) => inLine('wait', { id: 'a.' + i })), ...o }).split('<p class="gxf">')[1].split('</p>')[0]);
+  assert.match(foot({ all: 50 }), /^Its ads are here in about 1 minute , their countries a little later\. You can close this page/);
+  assert.match(foot({ all: 415 }, 3), /^The ads of all 3 are here in about 7 minutes , /);
+  assert.match(foot({ all: 7300 }, 3), /^The ads of all 3 are here in about 2 hours , /);
+  for (const s of ['away', 'hang', 'off', 'key']) assert.match(foot({ hp: { s, t: 0, r: 0, u: '' } }), /^They go on by themselves when the helper is back: nothing is lost\.$/, s);
+  assert.match(foot({ hp: { s: 'rest', t: 0, r: at, u: '' } }), /when Google's rest is over/);
+  assert.match(foot({ hp: null }), /^Your competitor panel does not answer right now\./);
+  // nothing new for a while, although the helper is on
+  assert.match(row(inLine('list', { quiet: 9 * 6e4 })), /Nothing new for 9 minutes\. It goes on by itself\./);
+  assert.doesNotMatch(row(inLine('list', { quiet: 9 * 6e4 }), { hp: { s: 'away', t: 0, r: 0, u: '' } }), /Nothing new/);
+  assert.match(row(inLine('list', { er: 1 })), /Your competitor panel does not answer\. It is asked again by itself\./);
+  // the helper: one line when it is well, else its box with what to do
+  const top = (h) => text(ads({ hp: h }).split('<form')[0]);
+  assert.equal(top({ s: 'on', t: Date.now() - 12e3, r: 0, u: '' }), 'Google ads of many apps Google ads helper: on last heard 12 s ago');
+  assert.match(top({ s: 'away', t: at, r: 0, u: '' }), /^Google ads of many apps Google ads helper: off since .+ Open Chrome on the computer /);
+});
+
+test('page: Ads: what became of the lines that were typed; those that did not work stay in the box', async () => {
+  const say = (L) => text(ads({}, L).split('<div class="gxy" role="status">')[1].split('</div>')[0]);
+  assert.equal(say([['a', 'new', 'A'], ['b', 'new', 'B'], ['c', 'line', 'C'], ['d', 'here', 'D'], ['e', 'here', 'E'], ['f', 'panel', 'F'], ['com.no.no', 'none', ''], ['!!', 'what', ''], ['z', 'many', '']]),
+    '2 companies added to the line · 1 in line already, with its company · 2 read in the last 24 hours: they are below under “Ready” · 1 from your competitor panel, without waiting. com.no.no is not on Google Play. !! is no app link, app ID or company name. z did not fit any more: 50 at a time, and 100 companies a day.');
+  assert.equal(say([]), '');
+  // one question at a time; the list is asked for with what the page has of it; titles that were missing are asked for again
+  const L = [];
+  const asked = () => L.map((x) => x[0]);
+  const wait = () => new Promise((r) => setImmediate(r));
+  M.reply = (what) => new Promise((r) => L.push([what, (j, status = 200) => r({ ok: status === 200, status, json: async () => j })]));
+  M.draws = 0;
+  m("OWN=true;RT={t:'ads',s:'',app:'',x:''};GXC.clear();Object.assign(GXL,{j:null,w:'',x:null,q:[],err:'',f:0,bad:'',m:0,t:0,txt:'later line',say:null});ask=(u)=>reply(u);askSend=(u,x)=>reply(u+' '+JSON.stringify(x));gxDraw=()=>draws++;selBar=()=>{}");
+  timers.length = 0;
+  m('gxAsk()');
+  m("gxAsk({add:'com.a.a\\nnope'})");
+  m("gxAsk({stop:'com.x.y'})");
+  assert.deepEqual(asked(), ['search/many.json']);
+  L.shift()[1](listOf({ co: [comp()], a: { 'a.b': ['A', ''] }, line: [inLine('wait')] }));
+  await wait();
+  assert.deepEqual(asked(), ['search/many?v=1-1 {"add":"com.a.a\\nnope"}']);
+  L.shift()[1](listOf({ co: undefined, a: undefined, line: [inLine('wait')], said: [['com.a.a', 'new', 'A'], ['nope', 'none', '']] }));
+  await wait();
+  assert.deepEqual([m('GXL.txt'), m('GXL.j.co.length'), m("GXL.j.a['a.b'][0]"), asked()[0]], ['nope\nlater line', 1, 'A', 'search/many?v=1-1 {"stop":"com.x.y"}']);
+  // a click that fails: why, and the list stays
+  L.shift()[1]({ error: 'none' }, 404);
+  await wait();
+  assert.deepEqual([m('GXL.bad'), m('GXL.err'), m('GXL.j.line.length'), timers.at(-1)[1]], ['none', '', 1, 5000]);
+  // lines that did not get through are in the box again
+  m("GXL.txt='';gxAsk({add:'com.a.a\\nTwo'})");
+  L.shift()[1]({ error: 'many' }, 429);
+  await wait();
+  assert.deepEqual([m('GXL.txt'), m('GXL.bad')], ['com.a.a\nTwo', 'many']);
+  const next = async (j, status) => { timers.at(-1)[0](); const q = L.shift(); q[1](j, status); await wait(); return q[0]; };
+  M.document.hidden = false;
+  assert.equal(await next(listOf({ co: [comp()], miss: 1 })), 'search/many.json?v=1-1');
+  assert.equal(timers.at(-1)[1], 5000);
+  assert.equal(await next(listOf({ co: [comp()], a: { 'a.b': ['A', ''] } })), 'search/many.json'); // (the titles that were missing)
+  assert.equal(timers.at(-1)[1], 60000);
+  // it does not answer: later and later; nobody is signed in any more: no question more
+  await next({}, 500);
+  await next({}, 500);
+  assert.deepEqual([m('GXL.err'), m('GXL.f'), timers.at(-1)[1], m('GXL.j.co.length')], ['off', 2, 20000, 1]);
+  const n = timers.length;
+  await next({}, 401);
+  assert.deepEqual([m('GXL.err'), timers.length], ['login', n]);
+  // a company that was read once more is fetched again when it is the open one
+  m("Object.assign(GXL,{err:'',f:0});RT={t:'ads',s:'AR0000011',app:'',x:''};GXC.set('AR0000011',{j:{at:5,v:{},g:{}},w:0,err:'',G:new Map(),app:'',by:'n',all:false});gxAsk()");
+  L.shift()[1](listOf({ v: '2-2', co: [comp()] }));
+  await wait();
+  assert.deepEqual(asked(), ['search/many.json?co=AR0000011']);
+  L.shift()[1]({ at: 9, id: 'AR0000011', v: {}, g: goog(), apps: [] });
+  await wait();
+  assert.equal(m("GXC.get('AR0000011').j.at"), 9);
+  // taken away: back at the list
+  m("RT={t:'ads',s:'AR0000011',app:'',x:''};globalThis.location={hash:''};gxAsk({drop:'AR0000011'})");
+  L.shift()[1](listOf({ v: '3-3' }));
+  await wait();
+  assert.deepEqual([m('location.hash'), m("GXC.has('AR0000011')"), m('GXL.j.co.length')], ['ads', false, 0]);
+  m('OWN=false;ask=askSend=null;GXL.j=null');
+});
+
+test('page: Ads: the companies that are here, and those that brought nothing', () => {
+  const card = (o) => text(ads({ co: [comp(o)], a: { 'a.b': ['One', ''], 'c.d': ['Two', ''] } }).split('<ul class="gxc">')[1].split('</ul>')[0]);
+  assert.match(card(), /^Example Media Ltd Running O T \+5 more ads 860 apps with ads 7 countries 12 Read (?:today|yesterday), \d\d:\d\d All its ads ›$/);
+  assert.match(card({ r: 0 }), /^Example Media Ltd Not running /);
+  // read once, days ago: nobody knows whether they run now
+  assert.match(card({ once: Date.now() - 9 * 864e5 }), /^Example Media Ltd Ran on \d+ \w{3} O T /);
+  assert.match(card({ once: undefined, k: 7 }), /Running .+ From your competitor panel /);
+  assert.match(card({ cc: 0, cw: 40 }), /countries so far – Read/);
+  assert.match(card({ ads: 1, apps: 1, top: [['c.d', 1, 1]], cc: 0 }), /T ad 1 app with ads 1 countries 0 /);
+  const order = (by) => { m('GXS=o', by); const L = [...ads({ co: [comp({ id: 'AR0000001', at: 3, ads: 5, apps: 9 }), comp({ id: 'AR0000002', at: 2, ads: 9, apps: 1 }), comp({ id: 'k3', at: 1, ads: 7, apps: 9 })] }).matchAll(/<li data-k="([^"]+)"><div class="tp">/g)].map((x) => x[1]); m("GXS='at'"); return L; };
+  assert.deepEqual([order('at'), order('n'), order('a')], [['AR0000001', 'AR0000002', 'k3'], ['AR0000002', 'k3', 'AR0000001'], ['k3', 'AR0000001', 'AR0000002']]);
+  assert.match(ads({ co: Array.from({ length: 30 }, (_, i) => comp({ id: 'AR10000' + i })) }), /data-gxm>Show more \(6 left\)</);
+  assert.match(text(ads({})), /No company here yet\. Paste the links of the apps above, or open a list in Topics, Market or Search and press “Select apps”\./);
+  // why without ads, and what can be done
+  const no = (x) => { const h = ads({ no: [x] }).split('<ul class="gxw">')[1].split('</ul>')[0]; return [text(h), [...h.matchAll(/data-gx="(\w+)"/g)].map((y) => y[1]).join()]; };
+  assert.deepEqual(no(ended('zero', { na: 3 })), ['X X and Y + 2 apps “Nobody Works” is an advertiser at Google, but has no ads there. Try again Remove', 'again,drop']);
+  assert.match(no(ended('none'))[0], /Google's ad library has no advertiser named “Nobody Works”\./);
+  assert.match(no(ended('late'))[0], /Nothing came for two days, so it ended\./);
+  const [t, b] = no(ended('pick', { ch: [{ id: 'AR0000055', n: 'Nobody Works Inc.', c: 'us', m: 40 }, { id: 'AR0000056', n: 'Nobody Works II', c: '', m: 0 }] }));
+  assert.deepEqual([t, b], ['X X and Y Google has no advertiser named exactly “Nobody Works”. Is it one of these? Nobody Works Inc. about 40 ads Nobody Works II Try again Remove', 'pick,pick,again,drop']);
+  assert.equal(no(ended('known', { co: 'Acme', ok: 0 }))[1], 'drop');
+  assert.match(text(ads({ no: [ended('constructor')] })), /It ended without ads\./);
+});
+
+test('page: Ads: one company: its numbers, its apps, and only the ads of the app that is picked', () => {
+  const v = { ...comp(), adv: [{ id: 'AR0000011', n: 'Example Media Ltd', c: 'hk', k: 800, r: 700 }, { id: 'AR0000012', n: 'Example Media Ltd', c: 'hk', k: 60, r: 65 }], su: 4, sp: 1 };
+  const one = (o = {}, { G = [], ...c } = {}, x = '') => m("(()=>{OWN=true;RT={t:'ads',s:'AR0000011',app:'',x:''};Object.assign(GXL,{j:o.L,bad:'',arm:o.x});GXC.clear();GXC.set('AR0000011',{j:o.j,w:0,err:'',G:new Map(o.G),app:'',by:'n',all:false,...o.c});const h=gxCo('AR0000011'),J=gxJ();ADO='now';return[h,J&&J.g.n]})()",
+    { L: listOf(), j: { id: 'AR0000011', at: v.at, v: { ...v, ...o }, g: goog({ n: 860 }), apps: [[500, 400, { id: 'a.b', t: 'One', d: 10 }], [360, 365, { id: 'c.d', t: 'Two', d: 900 }], [3, 0, { id: 'gone.app' }]] }, c, G, x });
+  const [h, n] = one();
+  const t = text(h);
+  assert.equal(n, 860);
+  assert.match(t, /^← Ads Example Media Ltd Running Read again Open at Google ↗ Remove Read today, \d\d:\d\d: all its 860 ads; 4 of them could not be opened; 1 picture ad does not tell which app\. Its 2 advertisers at Google: /);
+  assert.match(t, /ads 860 running now 765 apps with ads 7 countries 12 first ad 8 Jun 2026 Its apps 7 with ads Most ads Installs a day O One 500 ads · 10\/day T Two 360 ads · 900\/day g gone\.app 3 ads Click an app to see only its ads below\. Ad material /);
+  assert.match(t, /Its strategy in short /);
+  assert.match(h, /href="https:\/\/adstransparency\.google\.com\/advertiser\/AR0000011\?region=anywhere"/);
+  // by installs a day
+  assert.deepEqual([...one({}, { by: 'd' })[0].matchAll(/data-gxa="([^"]+)"/g)].map((x) => x[1]), ['c.d', 'a.b', 'gone.app']);
+  // one app: its own ads, when they are here
+  const [h2, n2] = one({}, { app: 'c.d', G: [['c.d', { g: goog({ n: 360 }) }]] });
+  assert.equal(n2, 360);
+  assert.match(text(h2), /Below: only the ads of Two \. Open the app › Its marketing sources › Show the ads of all its apps Ad material /);
+  assert.match(h2, /data-gxa="c\.d" aria-pressed="true"/);
+  assert.match(text(one({}, { app: 'c.d', G: [['c.d', null]] })[0]), /Show the ads of all its apps Loading its ads… /);
+  assert.match(text(one({}, { app: 'c.d', G: [['c.d', { err: 'google' }]] })[0]), /Show the ads of all its apps Google Play did not answer\. Try again /);
+  // cut, still coming, from the competitor panel; the second click of Remove
+  assert.match(text(one({ cut: 1, su: 0, sp: 0, cw: 9 })[0]), /: its newest 860 ads, it has more\. The countries of 9 more ads come by themselves\. /);
+  assert.match(text(one({ k: 7, once: undefined })[0]), /Copy again Open at Google ↗ Remove From your competitor panel, where its ads are read every day\. Copied here today, /);
+  assert.match(text(one({}, {}, 'AR0000011')[0]), /Really remove\?/);
+  m("OWN=false;GXL.j=null;GXL.arm='';GXC.clear();RT={t:'gallery',s:'',app:'a.b',x:'/ads'}");
+});
+
+test('page: Ads: addresses, times, and every name of a company, app or advertiser written as text', () => {
+  assert.deepEqual(['AR1234567', 'k7', 'k', 'AR12', 'n:river', 'AR1234567/x', '<b>', 'K7'].map((s) => m('gxId(o)', s)), ['AR1234567', 'k7', '', '', '', '', '', '']);
+  assert.deepEqual([1, 59, 61, 5000, 5400, 90000].map((s) => m('gxMin(o)', s)), ['about 1 min', 'about 1 min', 'about 2 min', 'about 84 min', 'about 2 hours', 'about 25 hours']);
+  const now = new Date();
+  const noon = (d) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - d, 12, 5).getTime();
+  assert.deepEqual([m('gxWhen(o)', noon(0)), m('gxWhen(o)', noon(1)), m('gxWhen(o)', noon(2))], ['today, 12:05', 'yesterday, 12:05', m('when(o)', noon(2))]);
+  const X = '"><img src=x onerror=1>';
+  const page = [
+    ads({ line: [inLine('find', { n: X, t: X, app: [['a.b', X, X]] }), inLine('wait', { id: X, n: X, c: X })], no: [ended('pick', { id: X, names: [X], app: [['a.b', X, '']], ch: [{ id: X, n: X, c: X, m: 1 }] }), ended('known', { co: X })], co: [comp({ id: X, n: X, c: X, st: ['y' + X, 'i' + X], top: [[X, 1, 1]] })], a: { [X]: [X, X] }, hp: { s: 'away', t: 1, r: 0, u: 'https://x/' + X } }, [[X, 'none', X], [X, 'new', X]]),
+    m("(()=>{OWN=true;RT={t:'ads',s:'AR0000011',app:'',x:''};GXL.j=null;GXC.clear();GXC.set('AR0000011',{j:o,w:0,err:'',G:new Map(),app:'',by:'n',all:false});const h=gxCo('AR0000011');GXC.clear();OWN=false;RT={t:'gallery',s:'',app:'a.b',x:'/ads'};return h})()", { id: 'AR0000011', at, v: { ...comp(), n: X, c: X, adv: [{ id: 'AR0000011', n: X, c: X, k: 1 }, { id: X, n: X, k: 1 }, { id: 'AR0000012', n: X, k: 2 }] }, g: goog(), apps: [[1, 1, { id: X, t: X, ic: X }]] }),
+  ].join('');
+  assert.ok(page.includes(m('esc(o)', X)));
+  assert.doesNotMatch(page, /<img src=x|<img [^>"]*onerror/);
+  // (no attribute but the page's own ones: a name cannot close its quotes)
+  for (const tag of page.match(/<[a-z][^>]*>/g)) assert.doesNotMatch(tag.replace(/"[^"]*"/g, ''), /onerror|img src=x/, tag);
 });
 
 test('page: Marketing sources: every name, text and address of an ad is written as text', () => {
