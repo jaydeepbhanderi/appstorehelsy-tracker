@@ -1,0 +1,68 @@
+name: PlayStoreSPY page
+
+# A change of the page itself (site/index.html) goes to Bunny at once, a minute after the push: built with the data that main has, nothing
+# is asked of Google Play. A job of its own, next to the data runs (daily.yml): those take 20 to 60 minutes, and a page that was pushed
+# during one of them had to wait for its end. It commits nothing. By hand: Actions -> "PlayStoreSPY page" -> Run workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/index.html'
+      - '.github/workflows/page.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: page
+  cancel-in-progress: false
+
+jobs:
+  page:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # As in topic.yml: about 20 requests once a day at most, else only for the apps of a topic that is new today. A problem is only a
+      # warning.
+      - name: Developers' countries
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node scripts/country.mjs
+
+      - name: Build page data
+        run: node scripts/build.mjs
+
+      # A data run (daily.yml) or a request (topic.yml) can save newer data while this run builds or uploads, and upload at the same time:
+      # before the upload, and once more after it, main is checked, and when it moved the page is built again with what is there and
+      # uploaded (see topic.yml).
+      - name: Upload page to Bunny
+        env:
+          BUNNY_STORAGE_PASSWORD: ${{ secrets.BUNNY_STORAGE_PASSWORD }}
+        run: |
+          rev=$(git rev-parse HEAD)
+          sync() {
+            git fetch -q origin main || return 1
+            if git diff --quiet "$rev" FETCH_HEAD -- data topics site/index.html; then return 1; fi
+            echo "main moved during this run: building the page again with its latest data and topics."
+            git restore --source=FETCH_HEAD --worktree -- data topics site/icons site/index.html
+            rev=$(git rev-parse FETCH_HEAD)
+            node scripts/country.mjs || true
+            node scripts/build.mjs || exit 1
+          }
+          sync || true
+          node scripts/upload.mjs
+          if sync; then node scripts/upload.mjs; fi

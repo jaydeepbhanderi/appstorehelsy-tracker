@@ -406,6 +406,9 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
   dekhay chhe, etle lambi atak saamanya rite roj laal dekhay chhe (GitHub te run pan chhode to j nahi).
 - Code push par (file badlo tyare) page fari bane ane upload thay chhe, pan navi apps ni shodh ke install aankda nathi
   levata (minute bachava); te aagla 3 kalak na run ma thay chhe. Nava topic ne "on" karo tyare moto run turant chale chhe.
+- Khali page (`site/index.html`) badlay to te alag kaam chhe (`.github/workflows/page.yml`): 1-2 minute ma chadhi jay chhe, koi data
+  run chaltu hoy to pan teni rah joya vagar. Data na run ane topic request upload karta pahela ane pachhi main nu chhellu page lai le
+  chhe, etle juno page paachho kyarey nathi aavto.
 - Roj 200 thi ochha install vali apps (ane jena roj na install haju khabar nathi ane 1 lakh thi ochha kul install) no
   aankdo divas ma tran vaar levay chhe (moto run ma, ane pachhi dar 9 kalake: saamanya rite 07:17 ane 16:17 UTC na run
   ma); baki badhi apps dar 3 kalake (minutes bachava). 12 kalake (be vaar) leta, Google no update ek divas 10:17 pehla ane
@@ -541,6 +544,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `data/` (baaki) | Itihas: install aankda, chart kram, desh no andaaj. Roj GitHub pote save kare chhe. |
 | `data/archive/` | Topic niyam pachhi bahar kadheli gallery apps no juno data (jarur pade to paachhu laavi shakay) |
 | `.github/workflows/daily.yml` | Roj nu ane dar 3 kalak nu automatic kaam (page na data file `site/t` git ma roj ek vaar save thay chhe) |
+| `.github/workflows/page.yml` | Page (`site/index.html`) badlay tyare tene turant BunnyCDN par mukhe chhe |
 | `.github/workflows/market.yml` | Market nu roj nu kaam (24 kalak ma ek vaar) |
 | `.github/workflows/aftercall.yml` | After call ni tapas, topics na darek run pachhi |
 | `.github/workflows/topic.yml` | Page parthi aavela topic request (issue): navo topic, Refresh, Track daily, Stop daily, Remove; jawab issue par |

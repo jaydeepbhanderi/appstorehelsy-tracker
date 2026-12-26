@@ -130,7 +130,7 @@ jobs:
 
       # A daily or quick run (daily.yml) can save newer data while this run builds or uploads, and upload at the same
       # time. The newest data must be uploaded last: before the upload, and once more after it, main is checked; when
-      # its data or topics moved, the page is built again with them and uploaded (a few seconds, no Google Play).
+      # its data, topics or page (page.yml) moved, the page is built again with them and uploaded (a few seconds, no Google Play).
       - name: Upload page to Bunny
         id: upload
         if: steps.build.outcome == 'success'
@@ -140,9 +140,9 @@ jobs:
           rev=$(git rev-parse HEAD)
           sync() {
             git fetch -q origin main || return 1
-            if git diff --quiet "$rev" FETCH_HEAD -- data topics; then return 1; fi
+            if git diff --quiet "$rev" FETCH_HEAD -- data topics site/index.html; then return 1; fi
             echo "main moved during this run: building the page again with its latest data and topics."
-            git restore --source=FETCH_HEAD --worktree -- data topics site/icons
+            git restore --source=FETCH_HEAD --worktree -- data topics site/icons site/index.html
             rev=$(git rev-parse FETCH_HEAD)
             node scripts/country.mjs || true
             node scripts/build.mjs || exit 1

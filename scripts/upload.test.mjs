@@ -516,3 +516,91 @@ test('upload: started through a symlinked folder, the script still runs (here: n
     fs.rmdirSync(tmp);
   }
 });
+
+// ---- The three jobs that upload the page (read as text: no YAML library), their upload steps run as GitHub runs them
+const FLOWS = Object.fromEntries(['daily', 'topic', 'page'].map((n) => [n, fs.readFileSync(new URL(`../.github/workflows/${n}.yml`, import.meta.url), 'utf8')]));
+const uploadStep = (name) => {
+  const yml = FLOWS[name];
+  const i = yml.indexOf('- name: Upload page to Bunny');
+  const end = yml.indexOf('\n      - ', i + 1);
+  const s = yml.slice(i, end < 0 ? undefined : end);
+  return s.slice(s.indexOf('run: |\n') + 7).replace(/^ {10}/gm, '');
+};
+
+test('page.yml: a change of the page has a job of its own: on main, reading rights, not in the line of the data runs', () => {
+  const { page, daily } = FLOWS;
+  assert.match(page, /branches: \[main\]\n {4}paths:\n {6}- 'site\/index\.html'\n {6}- '\.github\/workflows\/page\.yml'\n/);
+  assert.match(page, /permissions:\n {2}contents: read\n/);
+  assert.match(page, /if: github\.ref == 'refs\/heads\/main'\n/);
+  assert.notEqual(/group: (.+)/.exec(page)[1], /group: (.+)/.exec(daily)[1]);
+  assert.ok(!/contents: write|github\.event|inputs\./.test(page));
+  // a push of the page, or of a test, starts no data run (it could go on to collect for an hour)
+  const paths = [...daily.slice(0, daily.indexOf('\npermissions:')).matchAll(/^ {6}- '([^']+)'$/gm)].map((m) => m[1]);
+  assert.deepEqual(paths, ['scripts/**', '!scripts/*.test.mjs', 'topics/**', 'config.json', 'package.json', '.github/workflows/daily.yml']);
+});
+
+test('the upload steps: what main has last is uploaded last, and no run puts an older page back', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upload-step-'));
+  const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'init.defaultBranch=main', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const put = (cwd, files) => {
+    for (const [f, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(cwd, f)), { recursive: true });
+      fs.writeFileSync(path.join(cwd, f), text);
+    }
+  };
+  try {
+    // instead of node: notes each step with the page and the data it finds; during the first upload somebody pushes (next.sh)
+    fs.mkdirSync(path.join(dir, 'bin'));
+    fs.writeFileSync(
+      path.join(dir, 'bin', 'node'),
+      '#!/bin/sh\necho "$(basename "$1" .mjs) $(cat site/index.html) $(cat data/x.json) $(cat topics/t.json)" >> "$LOG"\nif [ "$1" = scripts/upload.mjs ] && [ -f "$NEXT" ]; then mv "$NEXT" "$NEXT.done"; sh "$NEXT.done" >/dev/null 2>&1; fi\n',
+      { mode: 0o755 },
+    );
+    let n = 0;
+    // before: pushed after this run's checkout; during: pushed while it uploads -> what the step did
+    const run = (flow, { before, during } = {}) => {
+      const d = path.join(dir, String(n++));
+      const [origin, mine, other, log, next] = ['origin.git', 'mine', 'other', 'log', 'next.sh'].map((f) => path.join(d, f));
+      fs.mkdirSync(d);
+      git(d, 'init', '-q', '--bare', origin);
+      git(d, 'clone', '-q', origin, other);
+      put(other, { 'site/index.html': 'page1', 'data/x.json': 'data1', 'topics/t.json': 'topic1', 'data/once/a.json': '1', 'site/icons/a.webp': 'a' });
+      const push = (files) => {
+        put(other, files);
+        git(other, 'add', '-A');
+        git(other, 'commit', '-q', '-m', 'x');
+        git(other, 'push', '-q', 'origin', 'HEAD:main');
+      };
+      push({});
+      git(d, 'clone', '-q', '-b', 'main', origin, mine);
+      const rev = git(mine, 'rev-parse', 'HEAD');
+      // (the run's own build, not in git)
+      put(mine, { 'site/data.json': 'built' });
+      if (before) push(before);
+      if (during) {
+        put(other, during);
+        fs.writeFileSync(next, `cd '${other}' && git add -A && git -c user.name=t -c user.email=t@example.com commit -q -m y && git push -q origin HEAD:main\n`);
+      }
+      fs.writeFileSync(path.join(d, 'step.sh'), uploadStep(flow));
+      const env = { PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`, HOME: d, LOG: log, NEXT: next, BUILT_WITH: rev };
+      execFileSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', path.join(d, 'step.sh')], { cwd: mine, env, stdio: ['ignore', 'pipe', 'pipe'] });
+      assert.equal(fs.readFileSync(path.join(mine, 'site/data.json'), 'utf8'), 'built');
+      return fs.readFileSync(log, 'utf8').trim().split('\n');
+    };
+    const page = { 'site/index.html': 'page2' };
+    for (const flow of ['daily', 'topic', 'page']) {
+      assert.deepEqual(run(flow), ['upload page1 data1 topic1'], flow);
+      // a page pushed before or during the upload: the last upload has it
+      const [a, b] = [run(flow, { before: page }), run(flow, { during: page })];
+      assert.deepEqual([a.at(-1), a.filter((l) => l.startsWith('upload')).length], ['upload page2 data1 topic1', 1], flow);
+      assert.deepEqual(b.filter((l) => l.startsWith('upload')), ['upload page1 data1 topic1', 'upload page2 data1 topic1'], flow);
+      // so has a topic that was requested meanwhile, and both together; the page is built again with it before that
+      const c = run(flow, { before: page, during: { 'topics/t.json': 'topic2' } });
+      assert.deepEqual(c.slice(-2), ['build page2 data1 topic2', 'upload page2 data1 topic2'], flow);
+      // data that another run saved: a data run has its own; the other two build with it
+      if (flow !== 'daily') assert.deepEqual(run(flow, { during: { 'data/x.json': 'data2' } }).slice(-2), ['build page1 data2 topic1', 'upload page1 data2 topic1'], flow);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
