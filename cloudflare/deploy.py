@@ -6,14 +6,18 @@
 
 logins  the owner's "Logins" and "Activity" lists, the topic requests and the companies' names (cloudflare/logins.mjs), at
         /logins* of the panel
-search  the panel's Search and the account pages (cloudflare/search.mjs), the apps' marketing sources (cloudflare/ads.mjs) and, for the
-        owner, the Google ads of whole companies (cloudflare/read.mjs, many.mjs, company.mjs, preview.mjs, who.mjs), at /search* of the panel
+search  the panel's Search and the account pages (cloudflare/search.mjs), the apps' marketing sources (cloudflare/ads.mjs) and the
+        Google ads of whole companies (cloudflare/read.mjs, many.mjs, company.mjs, preview.mjs, who.mjs), at /search* of the panel
 
 For both, needed the first time only (later without them, what is there stays):
 OWNER=<email>  who sees the lists and has the button
 COMPANIES_DB=<name of a D1 database>  the tables of the owner's own tool with the list of companies and their ads: only read,
         except for what the button puts there for a short time and takes away again. May be missing.
-COMPANIES_URL=<https address of that tool>  for the owner's link to it, next to the state of its helper. May be missing.
+COMPANIES_URL=<https address of that tool>  for the link to it, next to the state of its helper. May be missing.
+
+Only for search, and only when it is new:
+HELPER=<folder of the tool's extension for Chrome, with its manifest.json>  it goes into the program's own database (never into the
+        repository, never onto the CDN): signed-in people load it down on the page that tells how it is installed.
 
 It reads the program's files from the folder above its own. Makes, when they are not there: the program's tables (a D1
 database with the program's name), the program (a Worker), its timer and its address; for logins also a key that can only
@@ -22,10 +26,13 @@ off): only the panel's, behind its login. Changes nothing else; prints names, ne
 To take a program away: delete its Worker and its D1 database; for logins also the API token "PlayStoreSPY Logins list: read
 login record".
 """
+import base64
+import io
 import json
 import os
 import subprocess
 import sys
+import zipfile
 
 HOST = 'appstore.helsyreports.com'
 ZONE = 'helsyreports.com'
@@ -92,6 +99,23 @@ def cf(method, path, body=None, form=None, missing_ok=False):
     return j.get('result')
 
 
+def packed(folder):
+    """The extension in this folder: { v: its version, t: its name in Chrome, d: the folder's name, n: bytes of the zip, z: the zip, base64 }.
+    Its files stand in the zip without a folder: unpacked on a Mac and on Windows alike they are then in one with the zip's name."""
+    names = sorted(n for n in os.listdir(folder) if not n.startswith('.'))
+    if 'manifest.json' not in names or not all(os.path.isfile(os.path.join(folder, n)) for n in names):
+        sys.exit('HELPER: not the folder of an extension: nothing done')
+    with open(os.path.join(folder, 'manifest.json'), encoding='utf-8') as f:
+        m = json.load(f)
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+        for n in names:
+            z.write(os.path.join(folder, n), n)
+    if len(b.getvalue()) > 1000000:
+        sys.exit('HELPER: larger than 1 MB: nothing done')
+    return {'v': m['version'], 't': m['name'], 'd': os.path.basename(os.path.abspath(folder)), 'n': len(b.getvalue()), 'z': base64.b64encode(b.getvalue()).decode()}
+
+
 which = sys.argv[1] if len(sys.argv) > 1 else ''
 if which not in PROGRAMS:
     sys.exit('which program? python3 -I cloudflare/deploy.py ' + '|'.join(PROGRAMS))
@@ -102,6 +126,7 @@ files = []
 for name in P['files']:
     with open(os.path.join(ROOT, name), 'rb') as f:
         files.append((name, f.read()))
+helper = packed(os.environ['HELPER']) if which == 'search' and os.environ.get('HELPER') else None
 
 zone = cf('GET', '/zones?name=' + ZONE)[0]
 acc = '/accounts/' + zone['account']['id']
@@ -115,6 +140,9 @@ db = db[0] if db else cf('POST', acc + '/d1/database', {'name': NAME, 'primary_l
 for sql in P['tables'].split('\n'):
     cf('POST', acc + '/d1/database/' + db['uuid'] + '/query', {'sql': sql})
 print('tables: ' + NAME)
+if helper:
+    cf('POST', acc + '/d1/database/' + db['uuid'] + '/query', {'sql': "INSERT INTO meta (k, v) VALUES ('helper', ?1) ON CONFLICT (k) DO UPDATE SET v = excluded.v", 'params': [json.dumps(helper)]})
+    print('helper: %s %s, %d bytes' % (helper['t'], helper['v'], helper['n']))
 
 bindings = [
     {'type': 'd1', 'name': 'DB', 'id': db['uuid']},

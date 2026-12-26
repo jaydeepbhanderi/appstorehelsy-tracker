@@ -1,5 +1,5 @@
 // The Google ads of companies that are not in the owner's list: from the button "Get its Google ads" on the page of an app's marketing sources (ads.mjs),
-// and from the page "Ads" (many.mjs) for many apps and companies at once. Only the owner has them. They wait in a line. A company is read once, for
+// and from the page "Ads" (many.mjs) for many apps and companies at once. They wait in one line for everybody. A company is read once, for
 // all its apps. The owner's own tool (COMPANIES, see ads.mjs) asks Google, in its own way and at its own pace: for that it gets an entry for a short
 // time, named "TEMP – <company>", which goes away again when the ads are read. So the company does not become one of the list, and nothing of it is
 // followed. The ads that the tool has listed are opened here, most of them (preview.mjs); what this program does not know is left to the tool.

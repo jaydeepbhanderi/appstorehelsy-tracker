@@ -521,14 +521,15 @@ test('once a day a small search of its own says whether Google Play answers this
   assert.match(last().err, /google HTTP 403/);
 });
 
-// Like the panel's page, with the owner's login: -> [status, error or state, the answer]
-const asOwner = ({ env, now }) => async (path, { email = 'owner@example.com', body, method = body ? 'POST' : 'GET', ...h } = {}) => {
+// Like the panel's page, with somebody's login: -> [status, error or state, the answer] (a file: its response and bytes)
+const asked = ({ env, now }, who = 'friend@example.com') => async (path, { email = who, body, method = body ? 'POST' : 'GET', ...h } = {}) => {
   const headers = { 'sec-fetch-site': 'same-origin', ...(method === 'POST' ? { origin: 'https://panel.example' } : {}), ...(email ? { 'cf-access-jwt-assertion': await token(now(), email) } : {}), ...h };
   const real = Date.now;
   const later = [];
   Date.now = now;
   try {
     const r = await worker.fetch(new Request('https://panel.example' + path, { method, headers, body: body && (typeof body === 'string' ? body : JSON.stringify(body)) }), env, { waitUntil: (p) => later.push(p) });
+    if (r.headers.get('content-type') === 'application/zip') return [r.status, r, Buffer.from(await r.arrayBuffer())];
     const x = await r.json();
     await Promise.all(later);
     return [r.status, x.error || x.st, x];
@@ -536,18 +537,14 @@ const asOwner = ({ env, now }) => async (path, { email = 'owner@example.com', bo
     Date.now = real;
   }
 };
-test("the button for an app's Google ads (read.mjs): the owner alone, only from the panel's page", need, async () => {
+test("the button for an app's Google ads (read.mjs): for everybody who is signed in, only from the panel's page", need, async () => {
   const s = setup();
   const { env, q, now, clock, timer } = s;
-  const ask = asOwner(s);
+  const ask = asked(s);
   const go = { body: { id: 'com.sample.app' } };
   const see = '/search/read.json?id=com.sample.app';
-  // nobody is the owner as long as none is set
-  assert.deepEqual((await ask(see, { email: '' })).slice(0, 2), [403, 'login']);
-  assert.deepEqual((await ask(see)).slice(0, 2), [403, 'owner']);
-  env.OWNER = 'Owner@example.com ';
+  env.OWNER = 'owner@example.com';
   for (const [path, o] of [[see, {}], ['/search/read', go]]) {
-    assert.deepEqual((await ask(path, { ...o, email: 'friend@example.com' })).slice(0, 2), [403, 'owner']);
     assert.deepEqual((await ask(path, { ...o, email: '' })).slice(0, 2), [403, 'login']);
     assert.deepEqual((await ask(path, { ...o, 'sec-fetch-site': 'cross-site' })).slice(0, 2), [403, 'other']);
   }
@@ -586,21 +583,20 @@ test('the page "Ads" (many.mjs): apps and companies are typed, their names come 
   const other = { 'com.example.other': { t: 'Other app', n: 70, dev: 'Example Studio', acc: 5 }, 'com.example.new': { t: 'New app', n: 5, dev: 'New Maker', acc: 6 } };
   const s = setup({ apps: { 'com.example.sand': { t: 'Example Sand', n: 5000, dev: 'Example Sand Limited', acc: 5 }, 'com.acme.one': { t: 'One', n: 9, dev: 'Acme Apps', acc: 7 }, ...other } });
   const { env, w, q, now, clock } = s;
-  const ask = asOwner(s);
-  env.OWNER = 'owner@example.com';
+  const ask = asked(s);
+  env.OWNER = 'Owner@example.com ';
   // the made-up tool beside the made-up Google Play
   const t = world({ own: 1, lib: { 'Example Sand Limited': [['AR0000009', 'Example Sand Limited', 'HK', 60]] }, ads: { AR0000009: ads(60) } });
   globalThis.fetch = (u, o) => (String(u).startsWith(link('')) ? t.fetch(String(u)) : w.fetch(u, o));
   env.COMPANIES = t.tool;
   const go = (add) => ({ body: { add } });
   for (const [path, o] of [['/search/many.json', {}], ['/search/many', go('x y')]]) {
-    assert.deepEqual((await ask(path, { ...o, email: 'friend@example.com' })).slice(0, 2), [403, 'owner']);
     assert.deepEqual((await ask(path, { ...o, email: '' })).slice(0, 2), [403, 'login']);
     assert.deepEqual((await ask(path, { ...o, 'sec-fetch-site': 'cross-site' })).slice(0, 2), [403, 'other']);
   }
   assert.deepEqual((await ask('/search/many', { ...go('x y'), origin: 'https://evil.example' })).slice(0, 2), [403, 'other']);
   assert.deepEqual((await ask('/search/many')).slice(0, 2), [405, 'method']);
-  for (const body of [{}, { add: 7 }, { again: 'a b' }, { stop: 5 }, { drop: "x'y" }, { pick: ['com.a.b'] }, []]) assert.deepEqual((await ask('/search/many', { body })).slice(0, 2), [400, 'id'], JSON.stringify(body));
+  for (const body of [{}, { add: 7 }, { again: 'a b' }, { stop: 5 }, { drop: "x'y" }, { pick: ['com.a.b'] }, []]) assert.deepEqual((await ask('/search/many', { body, email: 'owner@example.com' })).slice(0, 2), [400, 'id'], JSON.stringify(body));
   assert.deepEqual((await ask('/search/many.json?co=AR0000009')).slice(0, 2), [404, 'none']);
   const empty = (await ask('/search/many.json'))[2];
   assert.deepEqual([empty.line, empty.no, empty.co, empty.a, empty.all, empty.v], [[], [], [], {}, 0, '0-0']);
@@ -629,7 +625,34 @@ test('the page "Ads" (many.mjs): apps and companies are typed, their names come 
   const [, , a] = await ask('/search/many.json?co=AR0000009&app=com.example.sand');
   assert.deepEqual([a.g.n, a.g.once > 0, a.g.v.length], [30, true, 30]);
   assert.deepEqual((await ask('/search/many.json?co=AR0000009&app=com.not.of.it')).slice(0, 2), [404, 'none']);
-  // taken off the page
-  assert.deepEqual((await ask('/search/many', { body: { drop: 'AR0000009' } }))[2].co.map((z) => z.id), ['k1']);
+  // taken off the page, for everybody: only by the owner (nobody is that as long as none is set)
+  const drop = { body: { drop: 'AR0000009' } };
+  assert.deepEqual((await ask('/search/many', drop)).slice(0, 2), [403, 'owner']);
+  env.OWNER = undefined;
+  for (const email of ['owner@example.com', 'undefined']) assert.deepEqual((await ask('/search/many', { ...drop, email })).slice(0, 2), [403, 'owner']);
+  env.OWNER = 'Owner@example.com ';
+  assert.deepEqual((await ask('/search/many.json'))[2].co.map((z) => z.id), ['AR0000009', 'k1']);
+  assert.deepEqual((await ask('/search/many', { ...drop, email: 'owner@example.com' }))[2].co.map((z) => z.id), ['k1']);
   assert.equal(q("SELECT COUNT(*) AS n FROM coads WHERE co = 'AR0000009'")[0].n, 0);
+});
+
+test('the helper that reads at Google: everybody who is signed in can load it down, nobody else', need, async () => {
+  const s = setup();
+  const ask = asked(s);
+  const [info, zip] = ['/search/helper.json', '/search/helper.zip'];
+  // it is there only after a deploy has put it there
+  for (const path of [info, zip]) assert.deepEqual((await ask(path)).slice(0, 2), [404, 'none']);
+  const bytes = Buffer.from([0x50, 0x4b, 3, 4, 0, 255, 128, 10, 13]);
+  const x = { v: '1.2.0', t: 'Example Helper', d: 'example "../helper', n: bytes.length };
+  s.env.DB.db.prepare("INSERT INTO meta VALUES ('helper', ?)").run(JSON.stringify({ ...x, z: bytes.toString('base64') }));
+  assert.deepEqual((await ask(info))[2], x);
+  const [status, r, got] = await ask(zip);
+  assert.deepEqual([status, got.equals(bytes)], [200, true]);
+  assert.deepEqual(['content-disposition', 'cache-control', 'x-content-type-options', 'cross-origin-resource-policy'].map((h) => r.headers.get(h)), ['attachment; filename="examplehelper.zip"', 'no-store', 'nosniff', 'same-origin']);
+  for (const path of [info, zip]) {
+    assert.deepEqual((await ask(path, { email: '' })).slice(0, 2), [403, 'login']);
+    assert.deepEqual((await ask(path, { 'sec-fetch-site': 'cross-site' })).slice(0, 2), [403, 'other']);
+    assert.deepEqual((await ask(path, { body: {} })).slice(0, 2), [405, 'method']);
+  }
+  assert.deepEqual((await ask('/search/helper')).slice(0, 2), [404, 'path']);
 });

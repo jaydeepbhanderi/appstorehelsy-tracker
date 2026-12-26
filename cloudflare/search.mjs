@@ -16,8 +16,12 @@
 //                         left Google Play the last one read, with at: ms when; null: none was read) }
 //   GET /search/ads.json?id=<app id>[&new=1]   where and how the app is advertised (ads.mjs): read when somebody opens it, for
 //                         that app alone; new = read again now
-//   POST /search/read, GET /search/read.json   the owner alone: the button "Get its Google ads" and how far it is (read.mjs)
-//   POST /search/many, GET /search/many.json   the owner alone: the page "Ads", the Google ads of many apps and companies (many.mjs)
+//   POST /search/read, GET /search/read.json   the button "Get its Google ads" and how far it is (read.mjs)
+//   POST /search/many, GET /search/many.json   the page "Ads", the Google ads of many apps and companies (many.mjs). Only the owner takes a company off it
+//   GET /search/helper.json   the extension for Chrome that reads those ads at Google (read.mjs helper()), for the page that tells how it is installed: { v: its version,
+//                         t: its name in Chrome, d: its folder, n: bytes of the next one }
+//   GET /search/helper.zip    the extension itself. It is the owner's own and not in this repository: deploy.py puts it into the table meta
+//   All of this is for everybody who is signed in.
 //   Errors: { error: a word of ERR }, with its status.
 //
 // Nothing here says who searched for what: the lists are kept under their words alone, and the program's log has no words.
@@ -38,7 +42,7 @@
 //   apps  { id, seen: ms when a list last had it, due: ms of its next count, v: JSON, details + history (play.mjs addCount) +
 //         acc: its account, cc: the country that showed it, and when Google Play does not show it: gone: ms of the first check
 //         without it, miss: checks in a row without it (one a day), mt: ms of the latest of them }
-//   meta  { k, v: JSON }
+//   meta  { k, v: JSON }; k = helper: { v, t, d, n: see helper.json above, z: the zip, base64 }
 //   ads   (ads.mjs) { id, seen: ms when somebody last opened it, due: ms when it is read again, t: ms when it was read, site:
 //         its developer's website, co: JSON, the names of its companies (only when they are sure), v: JSON, the answer }
 //   reads, wants, raws, tried (read.mjs), cos, coads (company.mjs)
@@ -68,11 +72,8 @@ const WORLD = ['us', 'in', 'br', 'id'];
 export const COUNTRIES = ['us', 'in', 'br', 'id', 'de', 'gb', 'mx', 'tr', 'vn', 'ph', 'jp', 'eg', 'pk', 'bd', 'ng', 'sa', 'ru', 'fr', 'it', 'es', 'th', 'kr'];
 const ERR = { words: 400, id: 400, country: 400, login: 403, other: 403, owner: 403, none: 404, path: 404, method: 405, soon: 409, many: 429, google: 502, busy: 503 };
 
-const answer = (o, status = 200) =>
-  new Response(JSON.stringify(o), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' },
-  });
+const HEAD = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' };
+const answer = (o, status = 200) => (o instanceof Response ? o : new Response(JSON.stringify(o), { status, headers: { ...HEAD, 'content-type': 'application/json; charset=utf-8' } }));
 const fail = (code, why) => Object.assign(new Error(why || code), { code });
 const at = (o, p) => p.reduce((x, k) => x?.[k], o);
 
@@ -373,7 +374,7 @@ async function accountById(env, id, now) {
   return x.acc;
 }
 
-// ---- The owner's line of companies (read.mjs) and the page "Ads" (many.mjs)
+// ---- The line of companies whose Google ads are read (read.mjs), and the page "Ads" (many.mjs)
 
 // The names behind an app that nobody opened yet
 const named = (env, ctx) => async (id, now) => {
@@ -435,7 +436,7 @@ async function fill(env, ids, now) {
   }
   return had;
 }
-async function owners(env, ctx, what, press, x, p, now) {
+async function theAds(env, ctx, what, press, x, p, now, owner) {
   if (what === 'read') {
     const id = press ? x?.id : p('id');
     if (typeof id !== 'string' || !APP.test(id)) throw fail('id');
@@ -445,15 +446,26 @@ async function owners(env, ctx, what, press, x, p, now) {
   }
   const G = forMany(env, ctx, now);
   if (!press && p('co')) return many.one(env, G, p('co'), p('app'), now);
+  // (what was read is gone then, for everybody)
+  if (press && x?.drop && !owner) throw fail('owner');
   const said = press && (await many.press(env, G, x, now));
   await soon(env, ctx, now);
   return { ...(await many.list(env, G, now, p('v'))), ...(said ? { said } : {}) };
 }
 
+// The helper: what it is, or (file) the zip itself
+async function theHelper(env, file) {
+  const x = JSON.parse((await env.DB.prepare(`SELECT ${file ? 'v' : "json_remove(v, '$.z') AS v"} FROM meta WHERE k = 'helper'`).first('v')) || 'null');
+  if (!x) throw fail('none');
+  if (!file) return x;
+  return new Response(Uint8Array.from(atob(x.z), (c) => c.charCodeAt(0)), { headers: { ...HEAD, 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${String(x.d).replace(/[^\w-]/g, '')}.zip"` } });
+}
+
 async function get(request, env, ctx, now) {
   const u = new URL(request.url);
   const press = /^\/search\/(read|many)$/.exec(u.pathname)?.[1];
-  const what = press || /^\/search\/(q|dev|app|ads|read|many)\.json$/.exec(u.pathname)?.[1];
+  const file = u.pathname === '/search/helper.zip';
+  const what = press || (file ? 'helper' : /^\/search\/(q|dev|app|ads|read|many|helper)\.json$/.exec(u.pathname)?.[1]);
   if (!what) throw fail('path');
   if (request.method !== (press ? 'POST' : 'GET')) throw fail('method');
   // (another site could make a signed-in browser ask here)
@@ -463,11 +475,10 @@ async function get(request, env, ctx, now) {
   if (!email) throw fail('login');
   const p = (k) => u.searchParams.get(k) || '';
   if (what === 'read' || what === 'many') {
-    // (it makes the owner's own tool work: nobody else has it)
-    if (email !== String(env.OWNER || '').trim().toLowerCase()) throw fail('owner');
     if (press && request.headers.get('origin') !== `https://${env.HOST}`) throw fail('other');
-    return owners(env, ctx, what, press, press && (await sent(request)), p, now);
+    return theAds(env, ctx, what, press, press && (await sent(request)), p, now, email === String(env.OWNER || '').trim().toLowerCase());
   }
+  if (what === 'helper') return theHelper(env, file);
   if (what === 'q') {
     const q = wordsOf(p('q'));
     if (!q) throw fail('words');

@@ -1,8 +1,8 @@
-// The page "Ads" (the owner alone): the Google ads of many apps and companies at once. What is typed or picked there goes into the line of read.mjs, every
+// The page "Ads": the Google ads of many apps and companies at once. What is typed or picked there goes into the line of read.mjs, every
 // company once; one that is in the owner's own tool already is copied from there. What was read stands in the tables cos and coads (company.mjs).
 //
 //   POST /search/many   { add: lines, each the link or ID of an app, the link of a developer's page, or a company's name }, or one of { again: a company or
-//                       row, stop: a row, drop: a company or row, pick: [a row, the advertiser that the owner chose for it] }. Answers like the next one, with
+//                       row, stop: a row, drop: a company or row, pick: [a row, the advertiser that was chosen for it] }. Answers like the next one, with
 //                       said: [[the line, what became of it, its name], …]: new, line, here, many: see add() in read.mjs; panel: the company is one of the tool's
 //                       list; none: not on Google Play; what: not understood. 409 soon: again, while its last reading is not over
 //   GET /search/many.json[?v=<v of the last answer>]   { v, hp: see helper() in read.mjs, line: [the companies in the line, see lineOf()], no: [those that
@@ -92,7 +92,7 @@ async function typed(env, s, now, G) {
 // A company of the tool's list
 const again = (env, k, co, now) => env.DB.prepare("INSERT INTO reads (id, at, t, st, v) VALUES (?1, ?2, 0, 'copy', ?3) ON CONFLICT (id) DO UPDATE SET at = excluded.at, t = 0, st = 'copy', v = excluded.v WHERE reads.st = 'done'").bind(`k${k}`, now, json({ t: co, names: [co], k, p: now }));
 
-// A company that is ready, or one that brought nothing, is read once more. adv: the advertiser that the owner chose for it
+// A company that is ready, or one that brought nothing, is read once more. adv: the advertiser that was chosen for it
 async function reread(env, id, now, adv) {
   const c = adv ? null : await env.DB.prepare('SELECT v FROM cos WHERE id = ?').bind(id).first('v');
   const x = c && JSON.parse(c);
