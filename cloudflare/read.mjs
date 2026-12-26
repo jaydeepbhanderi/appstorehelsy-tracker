@@ -317,7 +317,9 @@ const clear = (v) => {
   return Object.assign(v, { A: {} });
 };
 // The surest names: more of their ads are read
-const likely = (x) => x.at?.length > 1 || ['seen', 'snap', 'kin', 'page', 'site'].includes(x.by);
+const likely = (x) => x.at?.length > 1 || ['seen', 'snap', 'kin', 'web', 'page', 'site', 'twin'].includes(x.by);
+// How the names are found (who.mjs) got better: apps that ended with none of them before get another try, see missed(). (2: other developer accounts)
+const RULES = 2;
 // What came of one, for the next apps: table tried { k: its name, as companies are told apart, at: ms, v: JSON: { n: name, r, k, m: as in v.T, d: 1 = it was one of the
 // surest, apps: [those that its ads lead to] } }
 const note = (env, x, now, apps = []) => env.DB.prepare('INSERT INTO tried (k, at, v) VALUES (?1, ?2, ?3) ON CONFLICT (k) DO UPDATE SET at = excluded.at, v = excluded.v').bind(nameKey(x.n) || plain(x.n), now, json({ n: x.n, r: x.r, k: x.k || 0, m: x.m || 0, d: +likely(x), apps })).run();
@@ -520,14 +522,23 @@ const STEPS = {
       if ((v.lt || 0) < 3) {
         await said((v.lt || 0) + 1);
         L = await S.leads(Q.map((x) => x.id), v.names, now).catch(async (e) => {
-          if ((v.er || 0) >= 20) return [];
+          // (without what Google Play has)
+          if ((v.er || 0) >= 20) return S.leads(Q.map((x) => x.id), v.names, now, true).catch(() => []);
           await said(v.lt || 0);
           throw e;
         });
       }
-      Object.assign(v, { T: L.map(({ n, by, at }) => ({ n: text(n, 100), by, at })), ti: 0, lt: 0, p: now });
+      const T = L.map(({ n, by, at }) => ({ n: text(n, 100), by, at }));
+      // (the app gets another try: Google was asked for some of them these days)
+      for (const x of T) {
+        const was = x.by !== 'seen' && v.T0?.find((y) => y.n === x.n && ['none', 'ads', 'only'].includes(y.r) && likely(y) >= likely(x));
+        if (was) Object.assign(x, { r: was.r, k: was.k, m: was.m });
+      }
+      Object.assign(v, { T, ti: 0, lt: 0, rv: RULES, p: now });
+      delete v.T0;
     }
     for (let x; (x = v.T[v.ti]); v.ti++) {
+      if (x.r) continue;
       if (!v.hold) {
         // (its ads came meanwhile, with those of another company)
         if (await env.DB.prepare("SELECT 1 AS n FROM ads WHERE id IN (SELECT value FROM json_each(?1)) AND json_extract(v, '$.g.n') > 0 UNION ALL SELECT 1 FROM coads WHERE app IN (SELECT value FROM json_each(?1)) AND co LIKE 'AR%' LIMIT 1").bind(json(Q.map((y) => y.id))).first()) return over(S, 'ok');
@@ -895,10 +906,10 @@ export async function stop(env, id) {
     env.DB.prepare(`UPDATE reads SET st = 'tidy', t = 0, v = json_set(v, '$.out', 'stop') WHERE ${at} AND st IN ('find', 'try', 'list', 'open')`).bind(id),
   ]);
 }
-// Apps that ended without an advertiser before this program looked into other companies, or before it saw an ad for them among those of such a company: once more by
-// itself, one after the other, while nothing else is in the line
+// Apps that ended without an advertiser before this program looked into other companies the way it does now (RULES), or before it saw an ad for them among those of such
+// a company: once more by itself, one after the other, while nothing else is in the line. (T0: what came of the companies in the last days)
 const missed = (env, now) =>
-  env.DB.prepare(`UPDATE reads SET at = ?1, t = 0, st = 'wait', v = json_object('t', json_extract(v, '$.t'), 'names', json(json_extract(v, '$.names')), 'p', ?1) WHERE id = (SELECT id FROM reads WHERE st = 'done' AND json_extract(v, '$.out') = 'none' AND (json_type(v, '$.T') IS NULL OR EXISTS (SELECT 1 FROM tried t, json_each(t.v, '$.apps') j WHERE t.at > ifnull(json_extract(reads.v, '$.e'), 0) AND (j.value = reads.id OR j.value IN (SELECT app FROM wants WHERE rd = reads.id)))) AND json_extract(v, '$.hid') IS NULL AND at > ?1 - ${30 * DAY} AND id NOT LIKE 'n:%' ORDER BY at DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM reads WHERE st IN ('wait', 'find', 'try', 'list', 'open')) AND (SELECT COUNT(*) FROM reads WHERE at > ?1 - ${DAY} AND json_type(v, '$.T') IS NOT NULL) < ${TRIED}`)
+  env.DB.prepare(`UPDATE reads SET at = ?1, t = 0, st = 'wait', v = json_object('t', json_extract(v, '$.t'), 'names', json(json_extract(v, '$.names')), 'p', ?1, 'T0', json(CASE WHEN ifnull(json_extract(v, '$.e'), at) > ?1 - ${7 * DAY} THEN ifnull(json_extract(v, '$.T'), '[]') ELSE '[]' END)) WHERE id = (SELECT id FROM reads WHERE st = 'done' AND json_extract(v, '$.out') = 'none' AND (ifnull(json_extract(v, '$.rv'), 0) < ${RULES} OR EXISTS (SELECT 1 FROM tried t, json_each(t.v, '$.apps') j WHERE t.at > ifnull(json_extract(reads.v, '$.e'), 0) AND (j.value = reads.id OR j.value IN (SELECT app FROM wants WHERE rd = reads.id)))) AND json_extract(v, '$.hid') IS NULL AND at > ?1 - ${30 * DAY} AND id NOT LIKE 'n:%' ORDER BY at DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM reads WHERE st IN ('wait', 'find', 'try', 'list', 'open')) AND (SELECT COUNT(*) FROM reads WHERE at > ?1 - ${DAY} AND json_type(v, '$.T') IS NOT NULL) < ${TRIED}`)
     .bind(now)
     .run();
 // The timer: the page can be closed. Steps until shortly before it comes again.

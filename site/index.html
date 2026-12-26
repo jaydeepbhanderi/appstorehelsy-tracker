@@ -2343,7 +2343,7 @@ const rdOnce=g=>{
 // Nobody at Google has its developer's names: the other companies that can be behind the app (cloudflare/who.mjs), T: [{ n: name, by, at: ad networks (where the name
 // comes from), r, k, m (what came of it: STEPS.try in cloudflare/read.mjs) }], ti: which one it is at now
 const RDA={google:'AdMob',unity:'Unity',pangle:'Pangle',mintegral:'Mintegral',vungle:'Vungle',inmobi:'InMobi',applovin:'AppLovin',ironsource:'ironSource'};
-const RDB={seen:()=>'Known from the search for another app',snap:()=>'Pays for its Snapchat ads',kin:()=>'Advertises another app of this developer',own:()=>"Its developer's name, shorter",page:()=>'Named on its website or privacy page',site:n=>`Has the same website${n&&`, at ${n}`}`,file:n=>`Ad account in its app-ads.txt${n&&`: ${n}`}`,word:()=>'From its package name, title or website'};
+const RDB={seen:()=>'Known from the search for another app',snap:()=>'Pays for its Snapchat ads',kin:()=>'Advertises another app of this developer',web:()=>'Advertises an app that has the same website',twin:()=>'Has another developer account with the same website',own:()=>"Its developer's name, shorter",page:()=>'Named on its website or privacy page',site:n=>`Has the same website${n&&`, at ${n}`}`,file:n=>`Ad account in its app-ads.txt${n&&`: ${n}`}`,word:()=>'From its package name, title or website'};
 const rdFrom=x=>own(RDB,x.by)?.((x.at||[]).map(k=>own(RDA,k)).filter(Boolean).join(', '))||'';
 const RDR={
  none:()=>'No such advertiser at Google',
@@ -2402,7 +2402,7 @@ function rdBox(J,W){
  if(j?.st==='try'){
   const T=j.T||[],n=T.length,late=j.quiet>6e5;
   return box(j.first?`<b>Waiting:</b> the ads for ${rdQ(j.first)} are read first.`:`<b>Looking for the company behind its ads${n?`: ${Math.min(j.ti+1,n)} of ${n}`:''}</b>`,[`Google's ad library has no advertiser named ${j.names.map(rdQ).join(' or ')}. So other companies that can be behind this app are looked into, one after the other: only one whose ads lead to this app counts.`,
-   j.first?'It goes on by itself. You can leave this page.':!n?'Their names are gathered first: from its website, its privacy page and the public lists of the ad networks. This starts within a few minutes.':late?rdLate(Math.round(j.quiet/6e4),0,j.hp):`This takes about ${Math.max(2,2*(n-j.ti))} minutes. ${RDK}`,j.er?RDX:''],btn('stop','Stop'),' on',n?rdList(T,j.ti):'');
+   j.first?'It goes on by itself. You can leave this page.':!n?'Their names are gathered first: from its website, its privacy page, other developer accounts with the same website and the public lists of the ad networks. This starts within a few minutes.':late?rdLate(Math.round(j.quiet/6e4),0,j.hp):`This takes about ${Math.max(2,2*T.filter((x,i)=>i>=j.ti&&!x.r).length)} minutes. ${RDK}`,j.er?RDX:''],btn('stop','Stop'),' on',n?rdList(T,j.ti):'');
  }
  if(rdOn(j)){
   const at=['find','list','open'].indexOf(j.st),op=j.o-j.u,late=j.quiet>(at<2?4:10)*6e4,min=Math.round(j.quiet/6e4);

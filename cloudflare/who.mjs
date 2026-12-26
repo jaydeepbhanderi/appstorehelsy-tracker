@@ -5,14 +5,18 @@
 //     seen   its ads lead to the app: that showed while it was looked into for another one (read.mjs, table tried)
 //     snap   it pays for this app's ads in Snapchat's open library
 //     kin    its ads lead to another app of the same developer account (the companies that were read already, company.mjs)
+//     web    its ads lead to an app of a twin, see below (these companies too)
 //     own    the developer's name without what companies have in common, "Example" of "Example Games LLC": its sister companies have it too
 //     page   the app's privacy page or website names it
 //     site   it has the same website, in an ad network's public list of its sellers
 //     file   it holds an account that the app-ads.txt of the app's website, privacy page or e-mail address names as the developer's own, or has the same
 //            website as the holder of such a one. Developers put accounts of ad partners there too: first come those that several networks have
 //     word   only a word: the app's own name, a word of its package name or of its website's address
+//     twin   it has another developer account on Google Play, whose apps have the same website, privacy page or e-mail address as this one's: many companies
+//            have several accounts. Looked for among the apps that the panel follows
 //
 // The lists of sellers (sellers.json) and app-ads.txt are files made for machines (IAB Tech Lab). Nothing here needs a key.
+import { APP, MAKER, accountCall, detailsCall, listOf, makerOf } from '../scripts/play.mjs';
 import { bare, core, nameKey, onOwn, playOf, sameName, sellerOf, siteOf, snapBy, text, textOf } from './ads.mjs';
 
 export const MOST = 10;
@@ -94,15 +98,69 @@ export function companiesIn(page, title = '') {
 // ---- Websites
 
 // Where everybody can have a website under the same last part (x.vercel.app); x.co.uk and x.com.vn: see rootOf()
-const HOSTS = new Set('vercel.app netlify.app github.io gitlab.io web.app firebaseapp.com pages.dev workers.dev blogspot.com wordpress.com wixsite.com weebly.com notion.site carrd.co webflow.io framer.website framer.app framer.ai godaddysites.com myshopify.com chatgpt.site lovable.app replit.app herokuapp.com onrender.com azurewebsites.net amazonaws.com cloudfront.net strikingly.com square.site altervista.org 000webhostapp.com infinityfreeapp.com glitch.me surge.sh hatenablog.com tistory.com jimdosite.com yolasite.com site123.me tilda.ws tiiny.site base44.app gamma.site bubbleapps.io my.id web.id eu.org'.split(' '));
+const HOSTS = new Set('vercel.app netlify.app github.io gitlab.io web.app firebaseapp.com pages.dev workers.dev blogspot.com wordpress.com wixsite.com weebly.com notion.site carrd.co webflow.io framer.website framer.app framer.ai godaddysites.com myshopify.com chatgpt.site lovable.app replit.app herokuapp.com onrender.com azurewebsites.net amazonaws.com cloudfront.net strikingly.com square.site altervista.org 000webhostapp.com infinityfreeapp.com glitch.me surge.sh hatenablog.com tistory.com jimdosite.com yolasite.com site123.me tilda.ws tiiny.site base44.app gamma.site bubbleapps.io my.id web.id biz.id eu.org io.vn id.vn pro.vn biz.vn info.vn name.vn ai.vn zzz.com.ua dothome.co.kr jimdofree.com deed.page super.site bitbucket.io appspot.com b-cdn.net r2.dev duckdns.org dyndns.org free.nf ct.ws zendesk.com'.split(' '));
+// (all of the address tells whose it is: name.s3.region.amazonaws.com)
+const WHOLE = /\.(amazonaws\.com|run\.app|myqcloud\.com|aliyuncs\.com|digitaloceanspaces\.com|core\.windows\.net)$/;
 export function rootOf(host) {
   const p = String(host ?? '').toLowerCase().split('.').filter(Boolean);
-  const two = p.slice(-2).join('.');
-  return p.slice(HOSTS.has(two) || /^(co|com|net|org|ac|or|ne|go)\.[a-z]{2}$/.test(two) ? -3 : -2).join('.');
+  const end = (n) => p.slice(-n).join('.');
+  if (WHOLE.test(p.join('.'))) return p.join('.');
+  return end(HOSTS.has(end(3)) ? 4 : HOSTS.has(end(2)) || /^(co|com|net|org|ac|or|ne|go)\.[a-z]{2}$/.test(end(2)) ? 3 : 2);
 }
+const SAME = 8; // (so many can have the same website and still be one company)
+// Services that have the pages or files of many: their address tells nothing about whose these are
+const SERVICE = /^s3[.-][a-z0-9.-]*amazonaws\.com$|(^|\.)((app-?)?ads-?txt\.[a-z]+|jk-txt\.com|cas-apps\.com|privacypolicycenter\.com|privacyforapps\.in|flycricket\.io|backblazeb2\.com|githubusercontent\.com|githack\.com|jsdelivr\.net|googleapis\.com|telegra\.ph|goo\.gl|bit\.ly)$/;
 const MAIL = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|proton|protonmail|pm|gmx|mail|yandex|ya|qq|foxmail|163|126|sina|rediffmail|zoho|zohomail|naver|hanmail|daum|tutanota|duck|hey|fastmail)\.[a-z]{2,4}(\.[a-z]{2})?$/;
 // The app's own ones: of its website, its privacy page and its e-mail addresses
 export const hostsOf = (p) => [...new Set([siteOf(p?.web), siteOf(p?.pp), ...(p?.mh || []).filter((h) => !MAIL.test(h))].map((h) => h.replace(/^(www|m)\./, '')))].filter((h) => h.includes('.') && onOwn(h));
+// (that tell who it is)
+export const sitesOf = (p) => [...new Set(hostsOf(p).filter((h) => !SERVICE.test(h)).map(rootOf))];
+
+// ---- Other developer accounts on Google Play
+
+// Who makes the apps that the panel follows (its own public list, scripts/country.mjs), and the other apps of the accounts accs: [{ id, acc, n: the legal name, w: [its
+// websites] }]. Asked for when it is needed, 100 apps in a request, and nothing of it is kept
+const FOLLOWED = 'https://raw.githubusercontent.com/jaydeepbhanderi/appstorehelsy-tracker/main/data/dev-country.json';
+export async function makersOf(ask, accs) {
+  const ids = new Set();
+  // (what does not come is left out; after that nothing more is asked for)
+  let off = false;
+  const or = async (what, f) => {
+    try {
+      return off ? [] : await f();
+    } catch (e) {
+      // (Google Play asks for a rest: all of it later)
+      if (e.code === 'busy') throw e;
+      off = what !== 'list';
+      console.error(`who: ${what}: ${e.message}`);
+      return [];
+    }
+  };
+  const put = (L) => L.forEach((id) => APP.test(id) && ids.add(id));
+  put(await or('list', async () => {
+    const r = await fetch(FOLLOWED, { signal: AbortSignal.timeout(12e3) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return Object.keys((await r.json()).a);
+  }));
+  for (const a of accs) put(await or('account', () => listOf(ask, accountCall(a), 'us', 60)));
+  const L = [...ids];
+  const parts = Array.from({ length: Math.ceil(L.length / 100) }, (_, i) => L.slice(i * 100, i * 100 + 100));
+  const one = async (part) => {
+    const got = await ask('Ws7gDc', '/store/apps/details', 'us', part.map((id) => detailsCall(id, MAKER)));
+    return part.map((id, i) => ({ id, ...makerOf(got.get(i + 1)) })).filter((x) => x.acc);
+  };
+  return (await few(parts, (part) => or('apps', () => one(part)))).flat().map((x) => ({ id: x.id, acc: x.acc, n: x.legal || x.dev, w: sitesOf(x) }));
+}
+// The accounts that have a website of this app, or of another app of its account: { L: [their names, companies first], ids: [their apps], its: [the apps of its own account] }
+export function twinsOf(p, R) {
+  const its = R.filter((x) => x.acc === p.acc);
+  const on = new Map([...sitesOf(p), ...its.flatMap((x) => x.w)].map((d) => [d, new Set()]));
+  const others = R.filter((x) => x.acc !== p.acc && x.w.some((d) => on.has(d)));
+  for (const x of others) for (const d of x.w) on.get(d)?.add(x.acc);
+  // (one that many have is the website of a service)
+  const T = others.filter((x) => x.w.some((d) => on.get(d)?.size <= SAME));
+  return { L: once(T.map((x) => x.n)).sort((a, b) => isFirm(b) - isFirm(a)), ids: T.map((x) => x.id), its: its.map((x) => x.id) };
+}
 
 // ---- Accounts at ad networks
 
@@ -189,21 +247,23 @@ function wordsIn(id, p, names) {
   const own = bare(title).split(' ').filter((w) => !COMMON.has(w) && !WHAT.has(w)).join('').length >= 5;
   // (the part of the title that is one word of the package name: "Example Reels" of "Short Drama: Example Reels", com.short.drama.examplereels)
   const its = partsOf(p).filter((x) => (x.includes(' ') || !(COMMON.has(flat(x)) || WHAT.has(flat(x)))) && flat(x).length >= 6 && id.toLowerCase().split(/[._]/).some((w) => w.includes(flat(x))) && !dev.some((h) => h.includes(flat(x)))).slice(0, 1);
-  return [...its, ...[pkg, ...hostsOf(p).map((h) => rootOf(h).split('.')[0].replace(/-/g, ' '))].filter((w) => w && tells(w)), ...(own ? [title] : [])];
+  return [...its, ...[pkg, ...sitesOf(p).map((d) => d.split('.')[0].replace(/-/g, ' '))].filter((w) => w && tells(w)), ...(own ? [title] : [])];
 }
 
 // ---- All of it. v: { id, p, w, s } as ads.mjs keeps it, names: those that were searched for already; seen(ads): the ads that Snapchat has of it, when it had
-// none under the developer's own names
-export async function leadsOf(env, { id, p, w, s }, names, seen = () => {}) {
+// none under the developer's own names; R: see makersOf()
+export async function leadsOf(env, { id, p, w, s }, names, seen = () => {}, R = []) {
   if (!p) return [];
   const hosts = hostsOf(p);
-  const mine = new Set(hosts.map(rootOf));
+  const mine = new Set(sitesOf(p));
   const get = (url) => textOf(url).catch(() => '');
-  const kin = p.acc
-    ? (await env.DB.prepare("SELECT DISTINCT json_extract(o.v, '$.n') AS n FROM coads c JOIN cos o ON o.id = c.co WHERE c.co LIKE 'AR%' AND c.app IN (SELECT id FROM apps WHERE json_extract(v, '$.acc') = ?) LIMIT 3").bind(p.acc).all()).results.map((x) => x.n)
-    : [];
+  // Whose ads, as far as they were read, lead to one of these apps, or to one of this account
+  const whose = async (ids, acc = '') =>
+    (await env.DB.prepare("SELECT DISTINCT json_extract(o.v, '$.n') AS n FROM coads c JOIN cos o ON o.id = c.co WHERE c.co LIKE 'AR%' AND (c.app IN (SELECT value FROM json_each(?1)) OR c.app IN (SELECT id FROM apps WHERE json_extract(v, '$.acc') = nullif(?2, ''))) LIMIT 3").bind(JSON.stringify(ids), acc).all()).results.map((x) => x.n);
+  const twin = twinsOf(p, R);
+  const [kin, by] = [await whose(twin.its, p.acc), twin.ids.length ? await whose(twin.ids) : []];
   const its = (await env.DB.prepare("SELECT json_extract(t.v, '$.n') AS n FROM tried t WHERE EXISTS (SELECT 1 FROM json_each(t.v, '$.apps') WHERE value = ?) ORDER BY t.at DESC LIMIT 3").bind(id).all()).results.map((x) => x.n);
-  const at = [...new Set(hosts.flatMap((h) => [h, rootOf(h)]))].slice(0, 6);
+  const at = [...new Set(hosts.flatMap((h) => (SERVICE.test(h) ? [h] : [h, rootOf(h)])))].slice(0, 6);
   const web = [...new Set([p.pp, p.web])].filter(Boolean);
   const got = await few([...at.map((h) => async () => (await get(`https://${h}/app-ads.txt`)) || get(`https://www.${h}/app-ads.txt`)), ...web.map((u) => () => get(u))], (f) => f());
   const [files, pages] = [got.slice(0, at.length), got.slice(at.length)];
@@ -227,7 +287,7 @@ export async function leadsOf(env, { id, p, w, s }, names, seen = () => {}) {
   // Who else has the same website as the app, or as the holder of such an account. (One that many have tells nothing)
   const same = new Map([...mine, ...acc.map((x) => x.d)].filter(Boolean).map((d) => [d, []]));
   for (const [net, L] of Object.entries(S)) for (const [, n, host] of L) if (host) same.get(rootOf(host))?.push({ at: net, n, d: rootOf(host), k: 0 });
-  const others = (d) => (new Set(same.get(d).map((x) => nameKey(x.n) || bare(x.n))).size > 8 ? [] : same.get(d).filter((x) => usable(x.n)));
+  const others = (d) => (new Set(same.get(d).map((x) => nameKey(x.n) || bare(x.n))).size > SAME ? [] : same.get(d).filter((x) => usable(x.n)));
   const site = [...acc.filter((x) => mine.has(x.d)), ...[...mine].flatMap(others)].sort((x, y) => isForm(y) - isForm(x));
   const G = groupsOf([...acc.filter((x) => !mine.has(x.d)), ...[...same.keys()].filter((d) => !mine.has(d)).flatMap(others)]).filter((g) => g.at.length);
 
@@ -248,12 +308,14 @@ export async function leadsOf(env, { id, p, w, s }, names, seen = () => {}) {
   add('seen', its);
   add('snap', (s?.ads || []).map((x) => x.by));
   add('kin', kin);
+  add('web', by);
   add('own', [p.legal, p.dev].filter((n) => n && isFirm(n)).map(stem));
   add('page', pages.flatMap((x) => companiesIn(x, titleOf(p))));
   add('site', site.map((x) => x.n), [...new Set(site.map((x) => x.at))]);
   const [many, one] = [G.filter((g) => g.at.length > 1), G.filter((g) => g.at.length === 1)];
   for (const g of many) add('file', g.L, g.at, 3);
   add('word', wordsIn(id, p, names), [], 2);
+  add('twin', twin.L, [], 4);
   for (const g of one) add('file', g.L, g.at, 1);
   for (const g of G) add('file', g.L.slice(1), g.at, 2);
   const L = out.slice(0, MOST);
@@ -265,15 +327,21 @@ export async function leadsOf(env, { id, p, w, s }, names, seen = () => {}) {
   return L.sort((x, y) => sure(y) - sure(x));
 }
 
-// For the line (read.mjs): of the first apps of one developer. play() -> Google Play's ask, see ads() in ads.mjs
+// For the line (read.mjs): of the first apps of one developer. play() -> Google Play's ask, see ads() in ads.mjs; null = without Google Play, which does not answer
 export async function leads(env, ids, names, now, play) {
-  const out = [];
+  const ask = play && (await play());
+  const V = [];
   for (const id of ids.slice(0, 2)) {
     const v = JSON.parse((await env.DB.prepare('SELECT v FROM ads WHERE id = ?').bind(id).first('v')) || '{}');
     // (kept from before this program asked for them)
-    if (!v.p?.mh) v.p = (await playOf(await play(), id, now)) || v.p;
-    const seen = (ads) => env.DB.prepare("UPDATE ads SET v = json_set(v, '$.s', json(?1)) WHERE id = ?2").bind(JSON.stringify({ at: now, ads: ads.slice(0, 100) }), id).run();
-    for (const x of await leadsOf(env, { ...v, id }, [...names, ...out.map((y) => y.n)], seen)) out.push(x);
+    if (!v.p?.mh && ask) v.p = (await playOf(ask, id, now)) || v.p;
+    if (v.p) V.push({ ...v, id });
+  }
+  const R = ask && V.length ? await makersOf(ask, [...new Set(V.map((v) => v.p.acc).filter(Boolean))]) : [];
+  const out = [];
+  for (const v of V) {
+    const seen = (ads) => env.DB.prepare("UPDATE ads SET v = json_set(v, '$.s', json(?1)) WHERE id = ?2").bind(JSON.stringify({ at: now, ads: ads.slice(0, 100) }), v.id).run();
+    for (const x of await leadsOf(env, v, [...names, ...out.map((y) => y.n)], seen, R)) out.push(x);
   }
   return out.slice(0, MOST + 4);
 }

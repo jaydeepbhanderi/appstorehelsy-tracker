@@ -467,6 +467,9 @@ export const pagesOf = (d) => {
   const mh = [at(f, [1, 0]), at(f, [4, 1, 0])].map((x) => /@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\s*$/i.exec(str(x, 200))?.[1].toLowerCase()).filter(Boolean);
   return { pp: /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(pp) ? pp : '', mh: [...new Set(mh)] };
 };
+// Only that, for many apps at once: the fields to ask for, and of such an answer { acc, dev, legal, web, pp, mh }
+export const MAKER = [F.title, F.developer, ADDRESS, PRIVACY];
+export const makerOf = (d) => ({ acc: accountOf(d), dev: detailsOf(d)?.dev || '', ...behindOf(d), ...pagesOf(d) });
 
 // ---- "Events & offers" that an app shows on its page now (one request can ask for 10 apps)
 

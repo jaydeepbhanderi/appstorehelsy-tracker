@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ID, NOW, need, world } from './testing.mjs';
-import { MOST, companiesIn, directOf, groupsOf, hostsOf, leads, leadsOf, near, rootOf, stem } from './who.mjs';
+import { MOST, companiesIn, directOf, groupsOf, hostsOf, leads, leadsOf, makersOf, near, rootOf, sitesOf, stem, twinsOf } from './who.mjs';
 
 const logs = [];
 console.error = (...a) => logs.push(a.join(' '));
@@ -51,9 +51,13 @@ test('a page names companies: with their legal form, or as the one who made it; 
 });
 
 test('websites: the part that belongs to one company; the pages where many have theirs are none', () => {
-  for (const [h, r] of [['www.example.com', 'example.com'], ['apps.example.co.uk', 'example.co.uk'], ['my-app.vercel.app', 'my-app.vercel.app'], ['a.my-app.vercel.app', 'my-app.vercel.app'], ['example.com.vn', 'example.com.vn'], ['', '']]) assert.equal(rootOf(h), r, h);
+  for (const [h, r] of [['www.example.com', 'example.com'], ['apps.example.co.uk', 'example.co.uk'], ['my-app.vercel.app', 'my-app.vercel.app'], ['a.my-app.vercel.app', 'my-app.vercel.app'], ['example.com.vn', 'example.com.vn'], ['www.example.io.vn', 'example.io.vn'], ['a.example.dothome.co.kr', 'example.dothome.co.kr'], ['example.s3.eu-west-1.amazonaws.com', 'example.s3.eu-west-1.amazonaws.com'], ['', '']]) assert.equal(rootOf(h), r, h);
   assert.deepEqual(hostsOf({ web: 'https://www.example.com/x', pp: 'https://sites.google.com/view/example', mh: ['gmail.com', 'example.com', 'mail.example.org', 'yahoo.co.in'] }), ['example.com', 'mail.example.org']);
   assert.deepEqual([hostsOf(null), hostsOf({ web: 'no link', pp: '' })], [[], []]);
+  // a service that keeps the pages or files of many: its file is the app's own one, but the address does not tell who that is
+  const p = { web: 'https://h1.app-ads-txt.com/', pp: 'https://s3.eu-west-1.amazonaws.com/some/policy.html', mh: ['mail.example.org'] };
+  assert.deepEqual([hostsOf(p), sitesOf(p)], [['h1.app-ads-txt.com', 's3.eu-west-1.amazonaws.com', 'mail.example.org'], ['example.org']]);
+  assert.deepEqual(sitesOf({ web: 'https://my-ads-txt.example.com', pp: 'https://pages.flycricket.io/x', mh: ['gmail.com'] }), ['example.com']);
 });
 
 test("the accounts that an app-ads.txt names as the developer's own", () => {
@@ -77,6 +81,66 @@ test('accounts of one company belong together, by name or website; first the one
     { at: ['pangle'], L: ['Lone Example'] },
   ]);
   assert.deepEqual(groupsOf([]), []);
+});
+
+test('other developer accounts with the same website, companies first; a website that many have is a service', () => {
+  const x = (id, acc, n, ...w) => ({ id: `com.example.${id}`, acc, n, w });
+  const p = { acc: '1', web: 'https://www.example.com/a', pp: '', mh: ['gmail.com'] };
+  const R = [
+    x('mine', '1', 'Maria Example Person', 'example.com', 'example.net'), // (another app of the account has one more website)
+    x('two', '2', 'Peter Example Person', 'example.com'),
+    x('three', '3', 'Hill Example Ltd', 'example.net', 'example.org'),
+    x('four', '3', 'Hill Example Ltd', 'example.net'),
+    x('five', '4', 'Lake Example GmbH', 'example.org'), // (only the website of a twin: that is no twin)
+    x('six', '5', 'No Website Inc'),
+  ];
+  const ids = (...L) => L.map((k) => `com.example.${k}`);
+  assert.deepEqual(twinsOf(p, R), { L: ['Hill Example Ltd', 'Peter Example Person'], ids: ids('two', 'three', 'four'), its: ids('mine') });
+  assert.deepEqual([twinsOf(p, []), twinsOf({ acc: '1' }, R.slice(1)), twinsOf({ acc: '9', web: 'https://sites.google.com/view/x' }, R)], Array(3).fill({ L: [], ids: [], its: [] }));
+  // eight others can be one company, nine are not
+  const many = (n) => Array.from({ length: n }, (_, i) => x(`x${i}`, `${10 + i}`, `Number ${'abcdefghi'[i]} Ltd`, 'example.com'));
+  assert.deepEqual([twinsOf(p, many(8)).L.length, twinsOf(p, many(9)), twinsOf(p, [...R, ...many(8)]).L], [8, { L: [], ids: [], its: [] }, ['Hill Example Ltd']]);
+});
+
+// A made-up Google Play: { app: { acc, legal, dev, web, pp, mail } }
+function store(apps) {
+  const w = { asked: [], fail: null };
+  w.ask = async (rpc, page, cc, calls) => {
+    w.asked.push([rpc, calls.length]);
+    if (w.fail?.(rpc)) throw w.fail(rpc);
+    if (rpc === 'MRTdke') {
+      const s = [];
+      s[21] = [Object.keys(apps).filter((id) => apps[id].acc === JSON.parse(calls[0])[2][3][0]).map((id) => [[id, 7]])];
+      return new Map([[1, [[null, [null, s]]]]]);
+    }
+    return new Map(calls.map((c, i) => {
+      const a = apps[JSON.parse(c)[5][0][0]];
+      const link = (u) => u && [null, null, null, null, null, [null, null, u]];
+      return [i + 1, a && [null, [null, null, [['An app'], { 69: [a.dev || '', [], a.acc], 70: [link(a.web), a.mail && [a.mail], null, null, [a.legal || '', [], ['1 Street\nIndia']]], 100: [link(a.pp)] }]]]];
+    }));
+  };
+  return w;
+}
+
+test('who makes the apps that the panel follows, and the other apps of an account; what does not answer is left out', async () => {
+  const list = Object.fromEntries(Array.from({ length: 250 }, (_, i) => [`com.example.n${i}`, { acc: `${100 + i}`, legal: `Number ${i}`, web: `https://n${i}.example` }]));
+  const w = store({ ...list, 'com.example.other': { acc: '100', dev: 'By Its Name', pp: 'https://www.example.org/privacy', mail: 'x@mail.example.org' } });
+  const followed = (r) => (globalThis.fetch = async (u) => (assert.match(String(u), /^https:\/\/raw\.githubusercontent\.com\/.*\/data\/dev-country\.json$/), r()));
+  followed(() => Response.json({ v: 1, day: '2026-12-26', a: { ...Object.fromEntries(Object.keys(list).map((id) => [id, 'in'])), 'com.example.gone': '', 'no id': '' } }));
+  const R = await makersOf(w.ask, ['100']);
+  assert.deepEqual([R.length, R[0], R.at(-1)], [251, { id: 'com.example.n0', acc: '100', n: 'Number 0', w: ['n0.example'] }, { id: 'com.example.other', acc: '100', n: 'By Its Name', w: ['example.org'] }]);
+  assert.deepEqual(w.asked, [['MRTdke', 1], ['Ws7gDc', 100], ['Ws7gDc', 100], ['Ws7gDc', 52]]);
+  // the list does not come: the apps of the account
+  logs.length = 0;
+  followed(() => new Response('no', { status: 404 }));
+  assert.deepEqual((await makersOf(w.ask, ['100'])).map((x) => x.id), ['com.example.n0', 'com.example.other']);
+  assert.deepEqual(logs, ['who: list: HTTP 404']);
+  // Google Play does not answer: nothing more is asked for. It wants a rest: all of it later
+  w.asked.length = 0;
+  w.fail = () => new Error('HTTP 500');
+  assert.deepEqual([await makersOf(w.ask, ['100', '101']), w.asked.length], [[], 1]);
+  w.fail = (rpc) => (rpc === 'Ws7gDc' ? Object.assign(new Error('HTTP 429'), { code: 'busy' }) : null);
+  await assert.rejects(makersOf(w.ask, ['100']), /429/);
 });
 
 // ---- All of it. sites: { host: { path: text } }, lists: { host: [[id, name, website]] }, snap: { a payer: [apps] }
@@ -160,6 +224,29 @@ test("who pays for the app's ads on Snapchat, and who advertises another app of 
   assert.deepEqual(said(await leadsOf(w.env, { id: 'com.sunnyfield.album', p: P, w: W, s: null }, NAMES)).slice(0, 4), [['Second Works', 'seen', 'pangle'], ['Seen Example Ltd', 'seen', ''], ['Kin Example Inc', 'kin', ''], ['Lake Example Media Ltd', 'page', '']]);
 });
 
+test('other developer accounts with the same website: their names, and who advertises their apps', need, async () => {
+  const w = world();
+  net(WEB);
+  w.own.run("INSERT INTO cos (id, at, v) VALUES ('AR0000060', 1, '{\"n\":\"Their Maker Ltd\"}'), ('AR0000061', 1, '{\"n\":\"Its Own Maker Ltd\"}')");
+  w.own.run("INSERT INTO coads (co, app, at, v) VALUES ('AR0000060', 'com.example.twin', 1, '{}'), ('AR0000061', 'com.example.sister', 1, '{}')");
+  const x = (id, acc, n, ...d) => ({ id: `com.example.${id}`, acc, n, w: d });
+  const R = [x('sister', '77', 'Maria Example Person', 'magic-album.example'), x('twin', '78', 'Peter Example Person', 'magic-album.example'), x('twin2', '79', 'Twin Example Ltd', 'riverexample.com'), x('twin3', '80', 'MARIA EXAMPLE PERSON', 'magic-album.example'), x('no', '81', 'Nobody Else Ltd', 'nobody.example')];
+  const L = said(await leadsOf(w.env, { id: 'com.sunnyfield.album', p: P, w: W, s: null }, NAMES, undefined, R));
+  // (after what the app itself names; a person with two accounts was searched for already)
+  assert.deepEqual(L, [
+    ['Its Own Maker Ltd', 'kin', ''],
+    ['Their Maker Ltd', 'web', ''],
+    ['Lake Example Media Ltd', 'page', ''],
+    ['Hill Example Ltd', 'site', 'unity'],
+    ['FIRST FUN LTD', 'file', 'google,unity'],
+    ['Fun Holding Example Ltd', 'file', 'google,unity'],
+    ['sunnyfield', 'word', ''],
+    ['River Example', 'file', 'vungle'],
+    ['Twin Example Ltd', 'twin', ''],
+    ['Peter Example Person', 'twin', ''],
+  ]);
+});
+
 test("a developer's name without the words that all companies have; at most ten names", need, async () => {
   const w = world();
   const L = Array.from({ length: 30 }, (_, i) => [`${100 + i}`, `Company ${'abcdefghijklmnopqrstuvwxyzabcd'[i]}${'mnopqrstuvwxyzabcdefghijklmnop'[i]}xample Ltd`, `c${i}.example`]);
@@ -193,8 +280,10 @@ test('for the line: what is kept of the app, and Google Play is asked for what w
   const w = world();
   net({ ...WEB, snap: { 'Second Works': [ID] } });
   w.own.run('UPDATE ads SET v = ? WHERE id = ?', JSON.stringify({ id: ID, p: P, w: W, s: null }), ID);
-  const L = await leads(w.env, [ID], NAMES, NOW, () => assert.fail('Google Play is not needed'));
+  // (null: Google Play does not answer)
+  const L = await leads(w.env, [ID], NAMES, NOW, null);
   assert.deepEqual(said(L)[0], ['Second Works', 'snap', 'pangle']);
+  assert.ok(!L.some((x) => x.by === 'twin'));
   // (its ads there show on the page of the app)
   assert.deepEqual(JSON.parse(w.own.q('SELECT v FROM ads WHERE id = ?', ID)[0].v).s.ads.map((x) => x.by), ['Second Works']);
   // kept from before: asked once more. When Google Play asks for a rest, the line tries it later
@@ -204,7 +293,13 @@ test('for the line: what is kept of the app, and Google Play is asked for what w
   const ask = async () => (n++, new Map());
   assert.ok((await leads(w.env, [ID], NAMES, NOW, async () => ask)).length > 3);
   assert.ok(n > 0);
-  // several apps of a developer: the first two, each name once
-  const two = await leads(w.env, [ID, 'com.example.never.opened', 'com.example.third'], NAMES, NOW, async () => ask);
+  // the other developer accounts: once for all apps of the developer, of which the first two count, each name once
+  const TWO = 'com.example.second';
+  const g = store({ [ID]: { acc: '77', web: P.web }, [TWO]: { acc: '77', web: 'https://second.example/' }, 'com.example.twin': { acc: '78', legal: 'Twin Example Ltd', web: 'http://second.example' } });
+  w.open(TWO, { p: { ...P, web: 'https://second.example/' } });
+  const { fetch: rest } = globalThis;
+  globalThis.fetch = (u, o) => (String(u).endsWith('/dev-country.json') ? Response.json({ a: { 'com.example.twin': 'in' } }) : rest(u, o));
+  const two = await leads(w.env, [ID, TWO, 'com.example.never.opened'], NAMES, NOW, async () => g.ask);
   assert.equal(new Set(two.map((x) => x.n)).size, two.length);
+  assert.deepEqual([two.filter((x) => x.by === 'twin').map((x) => x.n), g.asked], [['Twin Example Ltd'], [['Ws7gDc', 1], ['MRTdke', 1], ['Ws7gDc', 3]]]);
 });

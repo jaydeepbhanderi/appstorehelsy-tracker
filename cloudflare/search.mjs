@@ -381,7 +381,7 @@ const named = (env, ctx) => async (id, now) => {
   return namesOf(v.p, v.w);
 };
 // The timer has the time for it: the names of other companies that can be behind an app, see who.mjs
-const hooks = (env, ctx) => ({ names: named(env, ctx), leads: (ids, names, now) => leads(env, ids, names, now, () => mayAsk(env, now)) });
+const hooks = (env, ctx) => ({ names: named(env, ctx), leads: (ids, names, now, last) => leads(env, ids, names, now, last ? null : () => mayAsk(env, now)) });
 // A step of the line can take 15 seconds: the answer waits for it a moment only, the rest is done after it.
 async function soon(env, ctx, now) {
   const p = step(env, now, { names: named(env, ctx) }).catch((e) => console.error(`read: ${e.message}`));

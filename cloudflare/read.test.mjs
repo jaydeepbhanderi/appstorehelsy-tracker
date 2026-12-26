@@ -971,12 +971,14 @@ test('the names of other companies: only the timer has the time for them; when G
   w.hooks = hooks;
   assert.ok(await on(w, 5, async () => (await w.see()).T?.length === 5));
   assert.equal((await w.see()).er, 0);
-  // never: there are none then
-  const u = world({ own: 1 });
-  u.hooks = { leads: async () => { throw new Error('busy'); } };
-  await start(u.env, ID, u.t);
-  assert.ok(await u.go(40, 'done'));
-  assert.deepEqual([(await u.see()).out, (await u.see()).T], ['none', []]);
+  // never: those that can be found without it, or none
+  for (const some of [[{ n: 'Nobody Knows Investment Inc', by: 'file', at: ['google'] }], null]) {
+    const u = world({ own: 1 });
+    u.hooks = { leads: async (ids, names, now, last) => { if (last && some) return some; throw new Error('busy'); } };
+    await start(u.env, ID, u.t);
+    assert.ok(await u.go(40, 'done'));
+    assert.deepEqual([(await u.see()).out, told(await u.see())], ['none', some ? [['Nobody Knows Investment Inc', 'none', 0]] : []]);
+  }
   // the program is ended each time while it gathers them (nothing comes back, nothing is thrown): it goes on without them after three times
   const z = world({ own: 1 });
   const lt = () => z.own.q("SELECT json_extract(v, '$.lt') AS n FROM reads")[0].n;
@@ -1021,7 +1023,7 @@ test('apps that ended without an advertiser before: the timer looks into other c
   const old = (id, v, at = w.t - 24 * HOUR, st = 'done') => w.own.run('INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, ?, ?)', id, at, st, JSON.stringify({ t: 'Old', names: ['Example Sand Limited', 'Example Studio'], out: 'none', p: at, ch: [], ...v }));
   old(ID, {});
   old('com.example.hidden', { hid: 1 });
-  old('com.example.tried', { T: [] });
+  old('com.example.tried', { T: [], rv: 2 });
   old('com.example.ok', { out: 'ok' });
   old('com.example.long', {}, w.t - 31 * 24 * HOUR);
   old('n:a name', { names: ['A Name'] });
@@ -1041,6 +1043,31 @@ test('apps that ended without an advertiser before: the timer looks into other c
   for (let i = 0; i < 60; i++) await run();
   assert.deepEqual(reads(w), { 'com.example.long': 'done', 'com.example.hidden': 'done', 'com.example.tried': 'done', 'com.example.ok': 'done', 'n:a name': 'done', [ID]: 'done', [next2]: 'done' });
   assert.deepEqual(w.entry(), []);
+});
+
+test('the names are found in a better way than when an app ended: it gets another try by itself, and Google is asked for the new ones only', need, async () => {
+  const L = [
+    { n: 'Small Maker Ltd', by: 'word', at: [] },
+    { n: 'Nobody Knows Investment Inc', by: 'file', at: ['google'] },
+    { n: 'Did Not Answer Ltd', by: 'file', at: ['google'] },
+    { n: 'First Fun Limited', by: 'site', at: ['unity'] },
+    { n: 'Acme Works Limited', by: 'word', at: [] },
+    { n: 'Right One Games Ltd', by: 'twin', at: [] },
+  ];
+  const did = [{ ...L[0], r: 'ads', k: 100, m: 900 }, { ...L[1], r: 'none' }, { ...L[2], r: 'fail' }, { ...L[3], by: 'word', r: 'ads', k: 100, m: 700 }, { ...L[4], r: 'here', k: 5 }];
+  for (const [e, asked] of [[1, ['Did Not Answer Ltd', 'First Fun Limited', 'Right One Games Ltd']], [8, ['Small Maker Ltd', 'Nobody Knows Investment Inc', 'Did Not Answer Ltd', 'First Fun Limited', 'Right One Games Ltd']]]) {
+    const w = world({ ...OTHERS, leads: L, own: 1 });
+    w.own.run("INSERT INTO reads (id, at, t, st, v) VALUES (?, ?, 0, 'done', ?)", ID, w.t - e * 24 * HOUR, JSON.stringify({ t: 'Old', names: ['Example Sand Limited', 'Example Studio'], out: 'none', T: did }));
+    let next = w.t + MIN;
+    const run = () => timer(w.env, { ...w.hooks, clock: () => w.t, sleep: async (ms) => { for (w.t += ms; w.t >= next; next += MIN) w.work(); } });
+    for (let i = 0; i < 40 && (await w.see()).out !== 'ok'; i++) await run();
+    // (those with an answer keep it; one that did not answer, or is surer now, is asked for again)
+    assert.deepEqual([L.map((x) => x.n).filter((n) => w.count(`discover ${n}`)), w.g().adv.map((a) => a.n)], [asked, ['RIGHT ONE TECHNOLOGY CO., LTD']], `${e} days`);
+    const T = told(await w.see());
+    assert.deepEqual([T[1], T[4], T[5]], [['Nobody Knows Investment Inc', 'none', 0], ['Acme Works Limited', 'list', 0], ['Right One Games Ltd', 'hit', 0]]);
+    if (e < 7) assert.deepEqual(T[0], ['Small Maker Ltd', 'ads', 100]);
+    assert.equal(w.own.q("SELECT json_extract(v, '$.rv') AS rv, json_type(v, '$.T0') AS T0 FROM reads")[0].T0, null);
+  }
 });
 
 test('what came of another company is known for the next apps: it is not asked for again for a week, and an app that its ads lead to gets it by itself', need, async () => {

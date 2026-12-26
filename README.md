@@ -759,7 +759,10 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     - website ane privacy page par lakheli company; te j website ad network ni jaher yaadi ma biji kai company ni chhe;
     - website ni `app-ads.txt` file na "DIRECT" account kona chhe. Google, Unity, Pangle, Mintegral, Vungle, InMobi, AppLovin ane ironSource
       potani yaadi (`sellers.json`) jaher rakhe chhe. Ek j company na ghana account ek sathe gantay chhe, ad partner na account nahi;
-    - package name, title ke website no alag padto shabd.
+    - package name, title ke website no alag padto shabd;
+    - Google Play na bija developer account jeni apps ma e j website, privacy page ke e-mail address lakhelu hoy (ghani company pase ghana
+      account hoy chhe). E panel ni badhi topic apps ma jovay chhe: Google Play ek vaar ma 100 app na javab aape chhe, etle badhi 1-2 second ma
+      vanchay chhe ane tema nu kai sachvatu nathi. 8 thi vadhu account ni website kai kaheti nathi (te koi service ni hoy chhe).
   - Joyeli company nu parinam yaad rahe chhe (table `tried`): ek athvadiyu te biji app mate fari vanchati nathi. Ane teni ads je je apps par
     lai jay chhe te pan yaad rahe chhe: tema thi koi app ni company shodhvani hoy to e company pahela tapasay chhe, ane pahela "nathi malyu"
     kahyu hoy tevi app pote fari tapasay chhe.
@@ -767,7 +770,8 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
     naam sarkhu hovathi kai manay nahi. Te male to teni badhi ads aave chhe, ane page kahe chhe ke te naam kya thi malyu. Na male to page darek
     company nu parinam batave chhe, ane bijani ads nu kai sachvatu nathi.
   - Ama lagbhag 15-30 minute lage, etle te line ma sauthi chhelle chale chhe: biji company rah joti hoy to te pahela. 24 kalak ma vadhu ma vadhu 30
-    app. Pahela "nathi malyu" thi puri thayeli app (30 divas sudhi ni) program pote ek vaar aa rite fari jue chhe.
+    app. Pahela "nathi malyu" thi puri thayeli app (30 divas sudhi ni) program pote ek vaar fari jue chhe jyare naam shodhvani rit sudhre
+    (`RULES`, `cloudflare/read.mjs`): te divaso ma puchhayela naam fari puchhata nathi.
   - Aa rite pan badhu malatu nathi: ghani company agency na naam thi advertise kare chhe, ane te naam kyay jaher nathi.
   - **Google ads helper** (khali malik na login ma, darek app na Marketing sources page par): te helper ni sthiti. *on* ke *ready*: badhu
     barabar. *resting until …*: Google e rest mangi chhe, pachhi pote chalu thay chhe. *stuck*, *off*, *paused*, *not connected*: page kahe chhe
