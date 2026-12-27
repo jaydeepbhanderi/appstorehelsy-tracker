@@ -122,32 +122,31 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 2567,
+    "snaps": 1494,
     "miss": 0,
-    "changed": 1,
+    "changed": 4,
     "sweep": {
-      "due": 1731,
-      "apps": 75,
-      "req": 1000,
-      "ok": 996,
+      "due": 630,
+      "apps": 14,
+      "req": 200,
+      "ok": 200,
       "fail": 0,
-      "na": 4,
+      "na": 0,
       "dropped": 0,
       "changed": 0,
-      "stop": "request limit (1000)",
-      "zz": 96,
-      "zzMain": 76,
+      "stop": "request limit (200)",
+      "zz": 19,
+      "zzMain": 17,
       "late": 0,
-      "min": 4
+      "min": 0.8
     },
     "icons": {
-      "pairs": 25,
-      "same": 2,
-      "diff": 23,
+      "pairs": 2,
+      "same": 0,
+      "diff": 2,
       "fail": 0
     },
-    "dropped": 27,
-    "apps": 2582,
+    "apps": 2583,
     "wrote": true
   },
   "base": [],
@@ -156,32 +155,169 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798334971575,
-    "mode": "daily",
+    "at": 1798355521597,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25254
+        "rows": 25427
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13109
+        "rows": 13161
+      },
+      "search": {
+        "req": 159,
+        "ok": 159,
+        "fail": 0,
+        "rows": 4436
+      },
+      "rot": {
+        "req": 148,
+        "ok": 148,
+        "fail": 0,
+        "rows": 3677
+      },
+      "similar": {
+        "req": 10,
+        "ok": 9,
+        "fail": 1,
+        "rows": 85
+      },
+      "dev": {
+        "req": 10,
+        "ok": 10,
+        "fail": 0,
+        "rows": 60
       }
     },
-    "rows": 15719,
-    "cands": 29,
-    "pages": 0,
+    "rows": 17683,
+    "cands": 61,
+    "pages": 61,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "calendar": 3,
+      "short-drama": 7,
+      "gallery": 1,
+      "video-player": 1,
+      "message": 1,
+      "arrow": 4,
+      "phone-call-and-caller-id": 5,
+      "alarm": 1
+    },
+    "found": [
+      [
+        "com.dawatemustafa.urducalendar",
+        "calendar"
+      ],
+      [
+        "com.tranquiltmt.glimmora",
+        "short-drama"
+      ],
+      [
+        "com.dramamunch.thebes.app",
+        "short-drama"
+      ],
+      [
+        "com.nexvora.photovault",
+        "gallery"
+      ],
+      [
+        "com.vidgauge.gesture.videoplayer",
+        "video-player"
+      ],
+      [
+        "com.maylua.tutien",
+        "short-drama"
+      ],
+      [
+        "com.globsat.playtv4k.caller",
+        "message"
+      ],
+      [
+        "com.veyro.arrowpuzzle",
+        "arrow"
+      ],
+      [
+        "com.kiwishort.tv",
+        "short-drama"
+      ],
+      [
+        "com.twinklegames.arrow.cube3d",
+        "arrow"
+      ],
+      [
+        "true.caller.spam.detector",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.hkyy.dramapro",
+        "short-drama"
+      ],
+      [
+        "st.ows.arrow3d",
+        "arrow"
+      ],
+      [
+        "com.vconekt.arrowjam",
+        "arrow"
+      ],
+      [
+        "phone.id.faker.real.one",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "another.caller.id.changer",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "caller.phone.id.fakecall",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "photo.music.ringtone.withcall.theme.callerid",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "kr.fourwheels.myduty",
+        "calendar"
+      ],
+      [
+        "com.softhearts.softcalender",
+        "calendar"
+      ],
+      [
+        "com.thindev.alarmclock.timer.stopwatch",
+        "alarm"
+      ],
+      [
+        "com.voxdrama.short.drama.reels",
+        "short-drama"
+      ],
+      [
+        "com.maylua.dramaaudio",
+        "short-drama"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 166965,
-    "req": 240
+    "cut": "lists",
+    "ms": 533778,
+    "req": 629,
+    "slots": {
+      "groups": [
+        7,
+        0
+      ],
+      "done": [
+        7
+      ],
+      "searches": 193,
+      "asked": 152
+    }
   },
   "searchCut": [
     "gallery",
@@ -232,5 +368,17 @@
   "series": {
     "added": 21,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1798355521580,
+    "apps": 2597,
+    "due": 1513,
+    "later": 1084,
+    "ok": 1496,
+    "fail": 17,
+    "stop": null,
+    "missing": 7,
+    "pauses": 0,
+    "series": 114
   }
 }
