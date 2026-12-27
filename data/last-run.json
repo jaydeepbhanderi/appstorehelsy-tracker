@@ -122,30 +122,9 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 1494,
+    "snaps": 2289,
     "miss": 0,
-    "changed": 4,
-    "sweep": {
-      "due": 630,
-      "apps": 14,
-      "req": 200,
-      "ok": 200,
-      "fail": 0,
-      "na": 0,
-      "dropped": 0,
-      "changed": 0,
-      "stop": "request limit (200)",
-      "zz": 19,
-      "zzMain": 17,
-      "late": 0,
-      "min": 0.8
-    },
-    "icons": {
-      "pairs": 2,
-      "same": 0,
-      "diff": 2,
-      "fail": 0
-    },
+    "changed": 13,
     "apps": 2583,
     "wrote": true
   },
@@ -155,168 +134,120 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798355521597,
+    "at": 1798369768772,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25427
+        "rows": 25697
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13161
+        "rows": 13206
       },
       "search": {
         "req": 159,
         "ok": 159,
         "fail": 0,
-        "rows": 4436
+        "rows": 4401
       },
       "rot": {
-        "req": 148,
-        "ok": 148,
+        "req": 162,
+        "ok": 162,
         "fail": 0,
-        "rows": 3677
+        "rows": 3858
       },
       "similar": {
-        "req": 10,
-        "ok": 9,
-        "fail": 1,
-        "rows": 85
+        "req": 9,
+        "ok": 5,
+        "fail": 4,
+        "rows": 45
       },
       "dev": {
-        "req": 10,
-        "ok": 10,
+        "req": 9,
+        "ok": 9,
         "fail": 0,
-        "rows": 60
+        "rows": 29
       }
     },
-    "rows": 17683,
-    "cands": 61,
-    "pages": 61,
+    "rows": 17482,
+    "cands": 32,
+    "pages": 32,
     "pageFail": 0,
     "added": {
       "calendar": 3,
-      "short-drama": 7,
-      "gallery": 1,
       "video-player": 1,
-      "message": 1,
-      "arrow": 4,
-      "phone-call-and-caller-id": 5,
-      "alarm": 1
+      "arrow": 8
     },
     "found": [
       [
-        "com.dawatemustafa.urducalendar",
+        "com.prabanj.app",
         "calendar"
       ],
       [
-        "com.tranquiltmt.glimmora",
-        "short-drama"
-      ],
-      [
-        "com.dramamunch.thebes.app",
-        "short-drama"
-      ],
-      [
-        "com.nexvora.photovault",
-        "gallery"
-      ],
-      [
-        "com.vidgauge.gesture.videoplayer",
+        "com.vrplayer.vrvideoplayer.vrapp.videos360.vrvideos",
         "video-player"
       ],
       [
-        "com.maylua.tutien",
-        "short-drama"
-      ],
-      [
-        "com.globsat.playtv4k.caller",
-        "message"
-      ],
-      [
-        "com.veyro.arrowpuzzle",
+        "com.jiku.arrows",
         "arrow"
       ],
       [
-        "com.kiwishort.tv",
-        "short-drama"
-      ],
-      [
-        "com.twinklegames.arrow.cube3d",
+        "com.shevanggames.arrowgame",
         "arrow"
       ],
       [
-        "true.caller.spam.detector",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.hkyy.dramapro",
-        "short-drama"
-      ],
-      [
-        "st.ows.arrow3d",
+        "com.rghinfotech.tap.arrow.puzzle.game",
         "arrow"
       ],
       [
-        "com.vconekt.arrowjam",
+        "com.prooplayerr.arrow.beauty",
         "arrow"
       ],
       [
-        "phone.id.faker.real.one",
-        "phone-call-and-caller-id"
+        "com.arrow.girls.and",
+        "arrow"
       ],
       [
-        "another.caller.id.changer",
-        "phone-call-and-caller-id"
+        "com.puzzle.arrowdrift",
+        "arrow"
       ],
       [
-        "caller.phone.id.fakecall",
-        "phone-call-and-caller-id"
+        "com.playforge.arrowiq",
+        "arrow"
       ],
       [
-        "photo.music.ringtone.withcall.theme.callerid",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "kr.fourwheels.myduty",
+        "com.plus.calendarapp",
         "calendar"
       ],
       [
-        "com.softhearts.softcalender",
+        "net.captainpaul.lichviet",
         "calendar"
       ],
       [
-        "com.thindev.alarmclock.timer.stopwatch",
-        "alarm"
-      ],
-      [
-        "com.voxdrama.short.drama.reels",
-        "short-drama"
-      ],
-      [
-        "com.maylua.dramaaudio",
-        "short-drama"
+        "com.pi.arrow.linear",
+        "arrow"
       ]
     ],
     "stop": null,
-    "cut": "lists",
-    "ms": 533778,
-    "req": 629,
+    "cut": null,
+    "ms": 519810,
+    "req": 615,
     "slots": {
       "groups": [
-        7,
-        0
+        0,
+        1
       ],
       "done": [
-        7
+        0,
+        1
       ],
-      "searches": 193,
-      "asked": 152
+      "searches": 165,
+      "asked": 165
     }
   },
   "searchCut": [
@@ -370,15 +301,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798355521580,
-    "apps": 2597,
-    "due": 1513,
-    "later": 1084,
-    "ok": 1496,
-    "fail": 17,
-    "stop": null,
+    "at": 1798369768753,
+    "apps": 2609,
+    "due": 2585,
+    "later": 24,
+    "ok": 2284,
+    "fail": 15,
+    "stop": "time limit (17 min)",
     "missing": 7,
     "pauses": 0,
-    "series": 114
+    "series": 155
   }
 }
