@@ -122,10 +122,31 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 2289,
+    "snaps": 1556,
     "miss": 0,
-    "changed": 13,
-    "apps": 2583,
+    "changed": 0,
+    "sweep": {
+      "due": 676,
+      "apps": 0,
+      "req": 0,
+      "ok": 0,
+      "fail": 0,
+      "na": 0,
+      "dropped": 0,
+      "changed": 0,
+      "stop": "time limit",
+      "zz": 0,
+      "zzMain": 0,
+      "late": 0,
+      "min": 0
+    },
+    "icons": {
+      "pairs": 1,
+      "same": 0,
+      "diff": 1,
+      "fail": 0
+    },
+    "apps": 2599,
     "wrote": true
   },
   "base": [],
@@ -134,120 +155,69 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798369768772,
+    "at": 1798381995344,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25697
+        "rows": 25805
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13206
+        "rows": 13200
       },
       "search": {
-        "req": 159,
-        "ok": 159,
+        "req": 145,
+        "ok": 145,
         "fail": 0,
-        "rows": 4401
-      },
-      "rot": {
-        "req": 162,
-        "ok": 162,
-        "fail": 0,
-        "rows": 3858
+        "rows": 3972
       },
       "similar": {
-        "req": 9,
-        "ok": 5,
-        "fail": 4,
-        "rows": 45
+        "req": 1,
+        "ok": 1,
+        "fail": 0,
+        "rows": 7
       },
       "dev": {
-        "req": 9,
-        "ok": 9,
+        "req": 1,
+        "ok": 1,
         "fail": 0,
-        "rows": 29
+        "rows": 8
       }
     },
-    "rows": 17482,
-    "cands": 32,
-    "pages": 32,
+    "rows": 16586,
+    "cands": 2,
+    "pages": 2,
     "pageFail": 0,
     "added": {
-      "calendar": 3,
-      "video-player": 1,
-      "arrow": 8
+      "calendar": 2
     },
     "found": [
       [
-        "com.prabanj.app",
+        "com.dailydots.calendar.bengali",
         "calendar"
       ],
       [
-        "com.vrplayer.vrvideoplayer.vrapp.videos360.vrvideos",
-        "video-player"
-      ],
-      [
-        "com.jiku.arrows",
-        "arrow"
-      ],
-      [
-        "com.shevanggames.arrowgame",
-        "arrow"
-      ],
-      [
-        "com.rghinfotech.tap.arrow.puzzle.game",
-        "arrow"
-      ],
-      [
-        "com.prooplayerr.arrow.beauty",
-        "arrow"
-      ],
-      [
-        "com.arrow.girls.and",
-        "arrow"
-      ],
-      [
-        "com.puzzle.arrowdrift",
-        "arrow"
-      ],
-      [
-        "com.playforge.arrowiq",
-        "arrow"
-      ],
-      [
-        "com.plus.calendarapp",
+        "com.dailydots.calendar.marathi",
         "calendar"
-      ],
-      [
-        "net.captainpaul.lichviet",
-        "calendar"
-      ],
-      [
-        "com.pi.arrow.linear",
-        "arrow"
       ]
     ],
     "stop": null,
-    "cut": null,
-    "ms": 519810,
-    "req": 615,
+    "cut": "lists",
+    "ms": 549704,
+    "req": 390,
     "slots": {
       "groups": [
-        0,
-        1
+        6,
+        2
       ],
-      "done": [
-        0,
-        1
-      ],
-      "searches": 165,
-      "asked": 165
+      "done": [],
+      "searches": 259,
+      "asked": 7
     }
   },
   "searchCut": [
@@ -301,15 +271,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798369768753,
-    "apps": 2609,
-    "due": 2585,
-    "later": 24,
-    "ok": 2284,
-    "fail": 15,
-    "stop": "time limit (17 min)",
+    "at": 1798381995330,
+    "apps": 2611,
+    "due": 1563,
+    "later": 1048,
+    "ok": 1545,
+    "fail": 18,
+    "stop": null,
     "missing": 7,
     "pauses": 0,
-    "series": 155
+    "series": 974
   }
 }
