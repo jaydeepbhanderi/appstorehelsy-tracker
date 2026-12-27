@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS tried (k TEXT PRIMARY KEY, at INTEGER NOT NULL, v TEX
 # files: the first one is the program, the others are the modules it uses (their names in the account: the same paths)
 PROGRAMS = {
     'logins': {'files': ['cloudflare/logins.mjs'], 'tables': TABLES, 'cron': '11,41 * * * *', 'path': '/logins*'},
-    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/ads.mjs', 'cloudflare/read.mjs', 'cloudflare/many.mjs', 'cloudflare/company.mjs', 'cloudflare/preview.mjs', 'cloudflare/who.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
+    'search': {'files': ['cloudflare/search.mjs', 'cloudflare/ads.mjs', 'cloudflare/read.mjs', 'cloudflare/many.mjs', 'cloudflare/company.mjs', 'cloudflare/direct.mjs', 'cloudflare/preview.mjs', 'cloudflare/who.mjs', 'cloudflare/logins.mjs', 'scripts/play.mjs'], 'tables': SEARCH_TABLES, 'cron': '*/5 * * * *', 'path': '/search*'},
 }
 
 

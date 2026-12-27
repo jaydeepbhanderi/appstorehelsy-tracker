@@ -47,6 +47,7 @@
 //         its developer's website, co: JSON, the names of its companies (only when they are sure), v: JSON, the answer }
 //   reads, wants, raws, tried (read.mjs), cos, coads (company.mjs)
 import { ads, again } from './ads.mjs';
+import { trial as direct } from './direct.mjs';
 import { sent, signedIn } from './logins.mjs';
 import * as many from './many.mjs';
 import { helper, namesOf, start, step, stop, timer, view } from './read.mjs';
@@ -616,6 +617,8 @@ export default {
   async scheduled(event, env, ctx, now = Date.now()) {
     // (beside the others: it waits between its steps)
     ctx.waitUntil(timer(env, hooks(env, ctx)).catch((e) => console.error(`read: ${e.message}`)));
+    // (does Google's ad library answer this server? two hours, then it is over: direct.mjs)
+    if (env.TOOL) ctx.waitUntil(direct(env).catch((e) => console.error(`direct: ${e.message}`)));
     await trial(env, now);
     const r = await count(env, now);
     if (r.n || r.err) await meta(env, 'count', { t: now, ...r }).run();
