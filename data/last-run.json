@@ -122,30 +122,9 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 1556,
+    "snaps": 1451,
     "miss": 0,
-    "changed": 0,
-    "sweep": {
-      "due": 676,
-      "apps": 0,
-      "req": 0,
-      "ok": 0,
-      "fail": 0,
-      "na": 0,
-      "dropped": 0,
-      "changed": 0,
-      "stop": "time limit",
-      "zz": 0,
-      "zzMain": 0,
-      "late": 0,
-      "min": 0
-    },
-    "icons": {
-      "pairs": 1,
-      "same": 0,
-      "diff": 1,
-      "fail": 0
-    },
+    "changed": 7,
     "apps": 2599,
     "wrote": true
   },
@@ -155,69 +134,114 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798381995344,
+    "at": 1798403980767,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25805
+        "rows": 25321
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13200
+        "rows": 13001
       },
       "search": {
-        "req": 145,
-        "ok": 145,
+        "req": 151,
+        "ok": 151,
         "fail": 0,
-        "rows": 3972
+        "rows": 4159
       },
       "similar": {
-        "req": 1,
-        "ok": 1,
+        "req": 5,
+        "ok": 5,
         "fail": 0,
-        "rows": 7
+        "rows": 68
       },
       "dev": {
-        "req": 1,
-        "ok": 1,
+        "req": 5,
+        "ok": 5,
         "fail": 0,
-        "rows": 8
+        "rows": 20
       }
     },
-    "rows": 16586,
-    "cands": 2,
-    "pages": 2,
+    "rows": 16357,
+    "cands": 24,
+    "pages": 24,
     "pageFail": 0,
     "added": {
-      "calendar": 2
+      "arrow": 4,
+      "phone-call-and-caller-id": 1,
+      "short-drama": 3,
+      "message": 1,
+      "video-player": 2,
+      "calendar": 1
     },
     "found": [
       [
-        "com.dailydots.calendar.bengali",
-        "calendar"
+        "com.jgame.zenarrow",
+        "arrow"
       ],
       [
-        "com.dailydots.calendar.marathi",
+        "com.madmaxtech.arrowmaze",
+        "arrow"
+      ],
+      [
+        "com.realcall.spamcallblocker",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "games.jibi.arrows",
+        "arrow"
+      ],
+      [
+        "com.shortbox.drama",
+        "short-drama"
+      ],
+      [
+        "com.zhangyue.read.favornovel",
+        "short-drama"
+      ],
+      [
+        "com.fastdrama.watchseries.mini",
+        "short-drama"
+      ],
+      [
+        "nexus.blackbear.arrows",
+        "arrow"
+      ],
+      [
+        "com.messagessmartorganizer.smsorganizer",
+        "message"
+      ],
+      [
+        "com.maxplayer.videoplayer.musicplayer",
+        "video-player"
+      ],
+      [
+        "com.videoq.player",
+        "video-player"
+      ],
+      [
+        "com.madmaxtech.suryapanchang",
         "calendar"
       ]
     ],
     "stop": null,
     "cut": "lists",
-    "ms": 549704,
-    "req": 390,
+    "ms": 542730,
+    "req": 426,
     "slots": {
       "groups": [
         6,
         2
       ],
       "done": [],
-      "searches": 259,
-      "asked": 7
+      "searches": 252,
+      "asked": 0
     }
   },
   "searchCut": [
@@ -271,15 +295,14 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798381995330,
-    "apps": 2611,
-    "due": 1563,
-    "later": 1048,
-    "ok": 1545,
-    "fail": 18,
-    "stop": null,
-    "missing": 7,
+    "at": 1798403980745,
+    "apps": 2623,
+    "due": 2503,
+    "later": 120,
+    "ok": 1455,
+    "fail": 2,
+    "stop": "time limit (17 min)",
     "pauses": 0,
-    "series": 974
+    "series": 720
   }
 }
