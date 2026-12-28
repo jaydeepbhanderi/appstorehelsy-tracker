@@ -122,9 +122,9 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 1073,
+    "snaps": 2053,
     "miss": 0,
-    "changed": 4,
+    "changed": 19,
     "apps": 2640,
     "wrote": true
   },
@@ -134,163 +134,53 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798445112716,
+    "at": 1798463109933,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25154
+        "rows": 25282
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13075
+        "rows": 13106
       },
       "search": {
-        "req": 131,
-        "ok": 131,
+        "req": 159,
+        "ok": 159,
         "fail": 0,
-        "rows": 3635
+        "rows": 4453
       },
-      "similar": {
-        "req": 13,
-        "ok": 12,
+      "rot": {
+        "req": 45,
+        "ok": 44,
         "fail": 1,
-        "rows": 148
-      },
-      "dev": {
-        "req": 13,
-        "ok": 13,
-        "fail": 0,
-        "rows": 102
+        "rows": 1173
       }
     },
-    "rows": 16344,
-    "cands": 45,
-    "pages": 45,
+    "rows": 16663,
+    "cands": 11,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "phone-call-and-caller-id": 1,
-      "message": 1,
-      "arrow": 6,
-      "calendar": 3,
-      "short-drama": 8,
-      "video-player": 3,
-      "gallery": 2
-    },
-    "found": [
-      [
-        "com.truefriend.app",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.appandtools.deletedmessages",
-        "message"
-      ],
-      [
-        "com.arrowclick.arrowpuzzle.escape.arrow.puzzle",
-        "arrow"
-      ],
-      [
-        "com.zadyawmi.hijri",
-        "calendar"
-      ],
-      [
-        "com.puzzerax.reelafrika",
-        "short-drama"
-      ],
-      [
-        "games.arrowtrails.ink",
-        "arrow"
-      ],
-      [
-        "com.gameselegin.videoplayer21",
-        "video-player"
-      ],
-      [
-        "com.amorette.romance.drama",
-        "short-drama"
-      ],
-      [
-        "com.hurseygame.vanearrows",
-        "arrow"
-      ],
-      [
-        "de.opennoodle.gallery",
-        "gallery"
-      ],
-      [
-        "com.pathwin.cnxplayer",
-        "video-player"
-      ],
-      [
-        "com.populardrama.reels.watch.shortstory",
-        "short-drama"
-      ],
-      [
-        "com.AbsurdGames.ArrowPuzzle",
-        "arrow"
-      ],
-      [
-        "com.toonshort.drama",
-        "short-drama"
-      ],
-      [
-        "com.lvo.tvshort",
-        "short-drama"
-      ],
-      [
-        "com.friendlygames.beauty.arrows.tap.away.sexy.date.girls.tile.block.puzzle.game",
-        "arrow"
-      ],
-      [
-        "com.arrowember.snapdash",
-        "arrow"
-      ],
-      [
-        "com.im.reelora.short.drama.reels",
-        "short-drama"
-      ],
-      [
-        "com.tranquiltmt.silkreel",
-        "short-drama"
-      ],
-      [
-        "com.thegioimoicau.vn",
-        "calendar"
-      ],
-      [
-        "com.xt.lumiflick.shortdrama.show",
-        "short-drama"
-      ],
-      [
-        "kr.co.itamy.gallery",
-        "gallery"
-      ],
-      [
-        "com.okto29.turnos",
-        "calendar"
-      ],
-      [
-        "com.paradox.anx",
-        "video-player"
-      ]
-    ],
-    "stop": null,
-    "cut": "lists",
-    "ms": 580892,
-    "req": 443,
+    "added": {},
+    "found": [],
+    "stop": "HTTP 429",
+    "cut": null,
+    "ms": 501196,
+    "req": 445,
+    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
     "slots": {
       "groups": [
         2,
         3
       ],
       "done": [],
-      "searches": 224,
-      "asked": 4
+      "searches": 220,
+      "asked": 47
     }
   },
   "searchCut": [
@@ -347,14 +237,15 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798445112698,
+    "at": 1798463109914,
     "apps": 2649,
-    "due": 1468,
-    "later": 1181,
-    "ok": 1079,
-    "fail": 3,
-    "stop": "time limit (18 min)",
+    "due": 2636,
+    "later": 13,
+    "ok": 2048,
+    "fail": 7,
+    "stop": "time limit (16 min)",
+    "missing": 2,
     "pauses": 0,
-    "series": 135
+    "series": 824
   }
 }
