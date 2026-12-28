@@ -383,6 +383,24 @@ test('rules.about: an app without a topic word, by the first lines of its descri
   assert.deepEqual([film('Short dramas and movies', 'Movies and short dramas.'), film('Shows & movies', text), film('', text), film('Fun', text)], [true, true, true, true]);
 });
 
+test('topics/short-drama.json, gallery.json: names that only borrow the word stay out', () => {
+  const live = (id, must) => {
+    const f = path.join(ROOT, `topics/${id}.json`);
+    return fs.existsSync(f) ? compile({ ...JSON.parse(fs.readFileSync(f, 'utf8')), words: { must } }) : null;
+  };
+  const is = (T, genre, l) => l.map((t) => classify({ appId: 'a.b', title: t, genre, summary: 'An app of its kind.', description: 'Text that says nothing about it.' }, T, {}).keep);
+  const D = live('short-drama', ['shorts', 'drama', 'reels', 'daily episodes']);
+  if (D) {
+    assert.deepEqual(is(D, 'Entertainment', ['NoDramaVPN', 'DRAMA LIVE | دراما لايف', 'Mobile Pemkab Indrama', 'Indramayu TV', 'ReelMotion Video Studio', 'KDrama Quotes']), Array(6).fill(false));
+    assert.deepEqual(is(D, 'Entertainment', ['InDrama - Short Drama', 'MelodramaTV', 'DramaStudio: Reel Short Drama', 'Asian Drama & Football', 'Drama Live: Short Series']), Array(5).fill(true));
+  }
+  const G = live('gallery', []);
+  if (G) {
+    assert.deepEqual(is(G, 'Photography', ['Figurinhas - Álbum da Copa', 'Album Mundial 2026', 'Album Tracker: Sticker & Card', 'AI Album Cover Generator']), Array(4).fill(false));
+    assert.deepEqual(is(G, 'Photography', ['Album - Images & Videos', 'Gallery: Photo Album', 'Gallery']), Array(3).fill(true));
+  }
+});
+
 test('stays: an app judged again without its page, after the topic was changed', () => {
   const now = Date.UTC(2026, 11, 28);
   const T1 = typed({ must: ['drama'], exclude: ['maker'] });

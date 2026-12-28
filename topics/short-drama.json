@@ -33,7 +33,7 @@
     "apart": true,
     "like": {
       "shorts": "\\bshort[ -]?(?:form )?(?:series|episodes?|films?|movies?|tv|reels?|shows?|flix)",
-      "drama": "drama(?!t)|\\bmini[ -]?(?:series|serials?|episodes?)|minis[eé]ri|novel(?:a|inha)s? (?:curta|corta)s?|phim ngắn|短剧|短劇|ショートドラマ|숏 ?(?:드라마|폼)",
+      "drama": "(?<!\\bin)drama(?!ti|tu)|\\bmini[ -]?(?:series|serials?|episodes?)|minis[eé]ri|novel(?:a|inha)s? (?:curta|corta)s?|phim ngắn|短剧|短劇|ショートドラマ|숏 ?(?:드라마|폼)",
       "reels": "\\breel\\b|\\bmini[ -]?reels?"
     },
     "lead": {
@@ -43,12 +43,12 @@
     },
     "not": {
       "other": {
-        "title": "\\bmakers?\\b|\\bcreat(?:e|or|ors|ion)\\b|\\bedit(?:s|or|ors|ing)?\\b|\\bgenerat(?:e|or|ors|ion)\\b|\\btemplates?\\b|\\bdownload|\\bsav(?:e|er|ing)\\b|\\brepost|\\bblock|\\bscroll|\\bcount(?:er)?\\b|\\baudio|\\bbible\\b|\\bquran\\b|\\bislamic\\b|\\blearn|\\bbrowser\\b|\\bwallpapers?\\b"
+        "title": "\\bmakers?\\b|\\bcreat(?:e|or|ors|ion)\\b|\\bedit(?:s|or|ors|ing)?\\b|\\bgenerat(?:e|or|ors|ion)\\b|\\btemplates?\\b|\\bdownload|\\bsav(?:e|er|ing)\\b|\\brepost|\\bblock|\\bscroll|\\bcount(?:er)?\\b|\\baudio|\\bbible\\b|\\bquran\\b|\\bislamic\\b|\\blearn|\\bbrowser\\b|\\bwallpapers?\\b|vpn\\b|\\bvideo studio\\b|\\bquotes?\\b|مباريات|دراما لايف"
       }
     },
     "clear": {
       "for": ["shorts", "drama", "reels", "daily episodes"],
-      "is": "drama(?!t)|\\bmini[ -]?(?:series|serial|episodes?)|\\bshorts?[ -]?(?:series|episodes?)|短剧|短劇|ショートドラマ|숏드라마",
+      "is": "(?<!\\bin)drama(?!ti|tu)|\\bmini[ -]?(?:series|serial|episodes?)|\\bshorts?[ -]?(?:series|episodes?)|短剧|短劇|ショートドラマ|숏드라마",
       "not": "\\bstudio\\b|\\bai\\b|\\bcartoon|\\bplayer\\b|\\bmusic\\b|\\bringtones?\\b|\\bstickers?\\b|\\blive\\b|دراما لايف|\\bschool\\b|\\bclub\\b|\\bnovels?\\b|\\bfm\\b|\\bradio\\b|\\bsounds?|\\bquotes?\\b|\\bchat\\b|\\bvoice\\b|\\bcalls?\\b|\\bparty\\b|\\bfriends?\\b|\\bfans?\\b|\\bfandom\\b|\\bcommunity\\b|\\bdiary\\b|\\bhelper\\b|\\bskip|\\bkids?\\b|\\bk-?pop|\\bnews\\b|\\btrailers?\\b|\\bindramayu|\\bkorean\\b|跳过|小说"
     },
     "about": {
