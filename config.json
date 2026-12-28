@@ -85,7 +85,7 @@
     "listMaxMinutes": 40,
     "pageMaxMinutes": 56,
     "titlesDaily": 5000,
-    "titlesQuick": 3000,
+    "titlesQuick": 5000,
     "titleEveryDays": 30,
     "titleMaxMinutes": 15
   },

@@ -233,7 +233,7 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   Vadhu ma vadhu 16 minute.
 - **Roj ek vaar** (moto run): 22 desh na Top Free chart, topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
   apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
-- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma, 3,000 sudhi dar
+- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma ane 5,000 sudhi dar
   3 kalake; kadi na thayela, navi ane moti pehla): Google tena jevi apps batave chhe, ane te apps na naam pachhi na run ma shodhay
   chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati, badha naam thi search karya pachhi
   97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).

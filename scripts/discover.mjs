@@ -21,7 +21,7 @@
 //    (new apps of any size, older apps from minInstallsOld installs). A new app goes into data/apps.json with its
 //    first count (inst0, shown at once), and topics[id] = { why, fl, fd: found time, via, base, drops: 0 }.
 // 4. Similar apps and the developer page of each newly added new app (discovery.graphPerNewApp), one level deep.
-// One request at a time with pauses between (QUICK_GATE), many searches or apps in each; on HTTP 429/503 it waits a minute
+// Two requests at a time with pauses between (QUICK_GATE), many searches or apps in each; on HTTP 429/503 it waits a minute
 // once, then stops; it stops after discovery.quickMaxMinutes.
 // Play descriptions are untrusted text: only topics.mjs reads them (pattern counts); nothing here saves or shows them.
 //
@@ -231,10 +231,10 @@ export function makeGate({ n = 3, gapMs = 300, pauses = 0, pauseMs = 60e3, maxGa
   };
   return g;
 }
-// The quick pass's discovery gate (scripts/quick.mjs, batch.mjs): one request at a time, 0.7 s apart; one "too many
+// The quick pass's discovery gate (scripts/quick.mjs, batch.mjs): two requests at a time, 0.7 s after each; one "too many
 // requests" waits a minute and goes on slower, a second stops. many: enough to fill the requests (20 searches of a country), and
 // not more, as those on their way are still finished after a time limit.
-export const QUICK_GATE = Object.freeze({ n: 1, gapMs: 700, pauses: 1, pauseMs: 60e3, many: 240 });
+export const QUICK_GATE = Object.freeze({ n: 2, gapMs: 700, pauses: 1, pauseMs: 60e3, many: 240 });
 // When discover() stops starting list requests (ms): when the candidates found so far need the rest of the time, their
 // pages (per: ms for each, batch.mjs gives its own; else the gate's gap and 0.7 s: one request each) and a minute for the
 // similar-apps lookups of the new finds, but never before 60% of the time. Few candidates: the lists (the rotating searches

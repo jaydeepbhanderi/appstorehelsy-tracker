@@ -413,8 +413,8 @@ test('discover: the rotating searches after the other lists, judged like quick s
   assert.ok(r2.tried.has('gallery|us|en') && !r2.tried.has('gallery sug1|us|en') && !r2.tried.has('gallery sug2|in|en'));
 });
 
-test('quick gate: one request at a time, 0.7 s apart, one 1-minute pause, then it stops; quick.mjs uses it', async () => {
-  assert.deepEqual({ ...QUICK_GATE }, { n: 1, gapMs: 700, pauses: 1, pauseMs: 60000, many: 240 });
+test('quick gate: two requests at a time, 0.7 s after each, one 1-minute pause, then it stops; quick.mjs uses it', async () => {
+  assert.deepEqual({ ...QUICK_GATE }, { n: 2, gapMs: 700, pauses: 1, pauseMs: 60000, many: 240 });
   assert.equal(cfg.discovery.quickMaxMinutes, 16);
   const src = fs.readFileSync(path.join(ROOT, 'scripts/quick.mjs'), 'utf8');
   assert.match(src, /gate: batchGate\(QUICK_GATE\)/);

@@ -106,11 +106,11 @@ else if (started.length && (force || changed.length || now - (run?.disc?.at || 0
     mode: 'quick',
     extra: [...all, ...slots.quickJobs(started), ...titles],
     client,
-    // one request at a time, 0.7 s apart: Google Play says "too many requests" quickly to the shared GitHub machines
-    // (one 429 pauses a minute, a second one stops discovery until the next pass; the time cap cuts the end)
+    // two requests at a time, 0.7 s after each (one "too many requests" pauses a minute and goes on one at a time, a second
+    // one stops discovery until the next pass; the time cap cuts the end)
     gate: batchGate(QUICK_GATE),
-    // one at a time needs a longer window: the lists (new-apps charts first, then movers, then searches) get at least
-    // 60% of it, more when they found few candidates (discover.mjs listEndOf)
+    // the lists (new-apps charts first, then movers, then searches, the apps' names last) get at least 60% of the time, more
+    // when they found few candidates (discover.mjs listEndOf)
     deadline: now + (cfg.discovery?.quickMaxMinutes ?? 10) * 60e3,
     log: (s) => console.log(s),
   });
