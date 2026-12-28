@@ -1101,7 +1101,9 @@ h3 .msp{vertical-align:2px;margin-left:4px}
 .msb1 li.r::after{left:auto;right:0}
 .msb1 li:hover::after,.msb1 li:focus-visible::after{opacity:1}
 .msb2,.msq{margin:2px 0 0;padding:0;list-style:none;font-size:13px}
-.msb2 li{display:grid;grid-template-columns:20px minmax(74px,118px) minmax(0,1fr) auto;gap:8px;align-items:center;line-height:24px}
+.msr .mcw{margin:0 0 8px;line-height:1.45}.mcw b{font-weight:600;color:var(--ink2)}
+.msb2 li{display:grid;grid-template-columns:20px minmax(74px,118px) minmax(0,1fr) var(--w,60px);gap:8px;align-items:center;line-height:24px}
+.msb2 li>b{white-space:nowrap;text-align:right}.msb2 small{font-size:12px;font-weight:400;color:var(--mut)}
 .msb2 li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msb2 i{display:block;height:7px;border-radius:0 4px 4px 0}.msb2 i i{background:var(--acc)}
 .msb2 b,.msq b{font-weight:600;font-variant-numeric:tabular-nums}
@@ -1290,7 +1292,7 @@ body.gsel .lt tbody tr:has([aria-checked=true]){background:var(--accbg)}
  .gxi{grid-template-columns:minmax(0,1fr)}.gxi .btn.pri{width:100%}.gxi textarea{height:auto;min-height:100px}
  .gxl li{grid-template-columns:40px minmax(0,1fr) auto;gap:8px 11px}.gxl .ic img,.gxl .ic .ph{width:40px;height:40px}.gxl .r{order:2}.gxl .r:empty{display:none}.gxl .nm:has(~.r:empty){grid-column:2/-1}.gxl .pg{order:3;grid-column:1/3}.gxl .gxz{order:4;align-self:end}
  .gxw>li{grid-template-columns:40px minmax(0,1fr)}.gxw .gxu{grid-column:2}
- .gxk{grid-template-columns:repeat(3,minmax(0,1fr))}.gxk div{padding-right:6px}.gxk dd{font-size:17px;white-space:nowrap}
+ .gxk{grid-template-columns:repeat(3,minmax(0,1fr))}.gxk div{padding-right:6px}.gxk dt{font-size:12px}.gxk dd{font-size:17px;white-space:nowrap}
  .gxb{left:12px;right:12px;bottom:14px;justify-content:space-between;gap:8px;padding:9px 6px 9px 14px;transform:none}.gxb p{line-height:1.35;white-space:normal}.gxb p :is(b,span){display:block;margin:0}.gxb p span{font-size:12.5px}
 }
 @media(max-width:600px){.mode svg{display:none}.gxi textarea{font-size:16px}.hi ol>li{padding-left:40px}.hic s{display:none}}
@@ -2293,14 +2295,15 @@ function adBehind(W){
  if(host)R.push(row('Website',adOut(p.web,esc(host.replace(/^www\./i,''))),w.own&&!('.'+host.toLowerCase()).endsWith('.'+w.own)?`Its owner's website: ${esc(w.own)}`:''));
  return t||R.length?`<section class="sec" aria-labelledby="h-msb"><h3 id="h-msb">Who is behind it</h3>${t?`<p class="msl">${t.replace(/(<img[^>]*>)([.,])/g,'<span class="msj">$1$2</span>')}</p>`:''}<dl class="msw">${R.join('')}</dl></section>`:'';
 }
-// New ads a month, the countries, the lines its ads have most
+// New ads a month, the countries (g.cc: for each country how many of its ads Google's library says were shown there; it says that ad by ad, so of
+// g.ccn ads), the lines its ads have most
 function adMore(g){
  if(!g?.n)return'';
  const M=new Map(g.mo),B=[],d=new Date(),Y=d.getUTCFullYear(),N=d.getUTCMonth()+1,out=[];
  if(g.mo.length)for(let[y,m]=g.mo[0][0].split('-').map(Number);y<Y||y===Y&&m<=N;m===12?(y++,m=1):m++)B.push([y,m,M.get(`${y}-${p2(m)}`)||0]);
  const S=B.slice(-24),mx=Math.max(1,...S.map(x=>x[2])),top=S.findIndex(x=>x[2]===mx);
  if(S.length)out.push(`<div><h4>New Google ads a month</h4><ol class="msb1" style="--n:${S.length}">${S.map(([y,m,v],i)=>`<li${i<S.length/2?'':' class="r"'} tabindex="0" data-t="${MON[m-1]} ${y}: ${adPl(v,'new ad')}"><span class="sr">${MON[m-1]} ${y}: ${v}</span><i style="height:${v?Math.max(2,Math.round(v/mx*100)):0}%">${i===top||i===S.length-1&&v?`<b>${fmt(v)}</b>`:''}</i><small>${S.length<9||(S.length-1-i)%3===0?MON[m-1]:''}${m===1||!i?`<br>${y}`:''}</small></li>`).join('')}</ol>${B.length>S.length?`<p class="mut">${adPl(B.slice(0,-24).reduce((t,x)=>t+x[2],0),'ad')} before ${MON[S[0][1]-1]} ${S[0][0]}</p>`:''}</div>`);
- if(g.cc.length){const c1=g.cc[0][1];out.push(`<div><h4>Countries</h4><ul class="msb2">${g.cc.slice(0,8).map(([c,v])=>`<li>${fgI(c)}<span>${esc(adC(c))}</span><i><i style="width:${Math.max(2,Math.round(v/c1*100))}%"></i></i><b>${fmt(v)}</b></li>`).join('')}</ul>${g.cc.length>8?`<details class="msd"><summary>All ${g.cc.length} countries</summary><p>${g.cc.map(([c,v])=>`${esc(adC(c))} <b>${fmt(v)}</b>`).join(', ')}</p></details>`:''}<p class="mut">${g.ccn<g.n?`Counted in ${fmt(g.ccn)} of its ${fmt(g.n)} ads${g.cw?'; more are still being read':''}`:'Number of ads shown there'}</p></div>`)}
+ if(g.cc.length){const c1=g.cc[0][1];out.push(`<div><h4>Countries where its ads were shown</h4><p class="mut mcw">How many of its Google ads were shown in each country, now or earlier. One ad can run in many countries. These are <b>not installs or views</b>.</p><ul class="msb2" style="--w:${fmt(c1).length+4}ch">${g.cc.slice(0,8).map(([c,v])=>`<li>${fgI(c)}<span>${esc(adC(c))}</span><i><i style="width:${Math.max(2,Math.round(v/c1*100))}%"></i></i><b>${fmt(v)} <small>${v===1?'ad':'ads'}</small></b></li>`).join('')}</ul>${g.cc.length>8?`<details class="msd"><summary>All ${g.cc.length} countries</summary><p>Ads shown there: ${g.cc.map(([c,v])=>`${esc(adC(c))} <b>${fmt(v)}</b>`).join(', ')}</p></details>`:''}${g.ccn<g.n?`<p class="mut">Google tells the countries ad by ad: counted in ${fmt(g.ccn)} of its ${fmt(g.n)} ads${g.cw?' so far, more are still being read':g.once?' (only the newest ones are looked up)':''}.</p>`:''}</div>`)}
  if(g.ms.length>1){const lg=g.lg.filter(([l])=>l!=='-');out.push(`<div><h4>What its ads say most</h4><ol class="msq">${g.ms.slice(0,7).map(([s,v])=>`<li><span dir="auto">${esc(s)}</span><b>${fmt(v)}</b></li>`).join('')}</ol>${lg.length>1?`<p class="mut">Languages: ${esc(lg.slice(0,6).map(([l])=>adL(l)).join(', '))}${lg.length>6?` and ${lg.length-6} more`:''}</p>`:''}</div>`)}
  return out.length?`<div class="msr">${out.join('')}</div>`:'';
 }
@@ -2795,10 +2798,11 @@ function gxRow(x,h,next){
 }
 // (when it ran: of one that was read once, two days ago or longer, nobody knows whether it still does)
 const gxRun=(r,once)=>!r?['','Not running']:once&&Date.now()-once>2*DAY?['','Ran on '+adD(once/1e3).replace(/ \d+$/,'')]:['on','Running'];
-const gxCc=v=>v.cc||!v.cw?fmt(v.cc||0):'–';
+// (in how many countries its ads were shown; – = not known)
+const gxCc=v=>v.cc?fmt(v.cc):'–';
 function gxCard(x,T){
  const[p,t]=gxRun(x.r,x.once),I=x.top||[],n=(x.apps||0)-I.length;
- return `<li data-k="${esc(x.id)}"><div class="tp"><h4>${DCO(x.c)?fgI(x.c):''}<a href="#ads/${esc(x.id)}" title="${esc(x.n)}">${esc(x.n)}</a><span class="msp ${p}">${t}</span></h4><p class="gxa">${I.map(([id])=>{const y=own(T,id)||[id,''];return `<span title="${esc(y[0]||id)}">${gxIc(y[0]||id,y[1],34)}</span>`}).join('')}${n>0?`<em>+${fmt(n)} more</em>`:''}</p><dl class="gxn"><div><dt>${x.ads===1?'ad':'ads'}</dt><dd>${fmt(x.ads)}</dd></div><div><dt>${x.apps===1?'app':'apps'} with ads</dt><dd>${fmt(x.apps)}</dd></div><div><dt>${x.cw?'countries so far':'countries'}</dt><dd>${gxCc(x)}</dd></div></dl></div>
+ return `<li data-k="${esc(x.id)}"><div class="tp"><h4>${DCO(x.c)?fgI(x.c):''}<a href="#ads/${esc(x.id)}" title="${esc(x.n)}">${esc(x.n)}</a><span class="msp ${p}">${t}</span></h4><p class="gxa">${I.map(([id])=>{const y=own(T,id)||[id,''];return `<span title="${esc(y[0]||id)}">${gxIc(y[0]||id,y[1],34)}</span>`}).join('')}${n>0?`<em>+${fmt(n)} more</em>`:''}</p><dl class="gxn"><div><dt>${x.ads===1?'ad':'ads'}</dt><dd>${fmt(x.ads)}</dd></div><div><dt>${x.apps===1?'app':'apps'} with ads</dt><dd>${fmt(x.apps)}</dd></div><div><dt>${x.cw?'countries so far':x.cc===1?'country with ads':'countries with ads'}</dt><dd>${gxCc(x)}</dd></div></dl></div>
 <div class="gxm" aria-hidden="true">${(x.st||[]).map(s=>adMedia(s[0]==='y'?{k:'v',y:s.slice(1)}:{k:'i',i:s.slice(1)})).join('')}</div><p class="bt"><span>${x.k?'From the competitor panel':'Read'} ${gxWhen(x.at)}</span><b aria-hidden="true">All its ads ›</b></p></li>`;
 }
 // One that ended without ads: why, and what to do
@@ -2832,7 +2836,7 @@ function gxCo(id){
  return `${bk}
 <section class="sec" aria-labelledby="gxn"><div class="gxh"><h2>${DCO(v.c)?fgI(v.c):''}<span id="gxn" tabindex="-1">${esc(v.n)}</span><span class="msp ${p}">${pt}</span></h2><div class="gxu">${row?`<a class="btn" href="#ads">In line${row.sec!=null?`: ${gxMin(row.sec)}`:''}</a>`:gxDo('again',id,busy?'Adding…':v.k?'Copy again':'Read again')}${adv[0]?.id[0]==='A'?adOut(adLib(adv[0].id),'Open at Google','btn'):''}${isOwn()?gxDo('drop',id,GXL.arm===id?'Really remove?':'Remove',GXL.arm===id?' rm':' lnk'):''}</div></div>
 ${GXL.bad?`<p class="rdw">${gxErr(GXL.bad)}</p>`:''}<p class="mut">${from}</p>${adv.length>1?`<p class="mut">Its ${adv.length} advertisers at Google: ${adv.slice(0,12).map(y=>`${adOut(adLib(y.id),esc(y.n||y.id))} ${fmt(y.k||0)}`).join(' · ')}${adv.length>12?` + ${adv.length-12}`:''}</p>`:''}
-<dl class="gxk">${[[fmt(v.ads),v.ads===1?'ad':'ads'],[fmt(v.r),`running ${adNow(g)}`],[fmt(v.apps),(v.apps===1?'app':'apps')+' with ads'],[gxCc(v),v.cw?'countries so far':'countries'],[v.f?adD(v.f):'—','first ad']].map(([b,t])=>`<div><dt>${t}</dt><dd>${b}</dd></div>`).join('')}</dl></section>
+<dl class="gxk">${[[fmt(v.ads),v.ads===1?'ad':'ads'],[fmt(v.r),`running ${adNow(g)}`],[fmt(v.apps),(v.apps===1?'app':'apps')+' with ads'],[gxCc(v),v.cw?'countries so far':v.cc===1?'country with ads':'countries with ads'],[v.f?adD(v.f):'—','first ad']].map(([b,t])=>`<div><dt>${t}</dt><dd>${b}</dd></div>`).join('')}</dl></section>
 ${N.length?`<section class="sec" aria-labelledby="gxh4"><div class="shd"><h3 id="gxh4">Its apps <span class="mut">${fmt(v.apps)} with ads</span></h3>${N.length>1?`<div class="sg" role="group" aria-label="Order">${[['n','Most ads'],['d','Installs a day']].map(([k,t])=>`<button type="button" data-gxo="${k}" aria-pressed="${c.by===k}">${t}</button>`).join('')}</div>`:''}</div><ul class="gxq">${L.map(app).join('')}</ul>${N.length>L.length?`<button type="button" class="btn msv" data-gxall>All ${fmt(N.length)} apps</button>`:''}
 <p class="gxx">${S?`Below: ${ax?`all ${adPl(ax.n,'Google ad')}`:v.k?'all Google ads':'only the ads'} of <b>${esc(S.a.t)}</b>${on?`, ${fmt(on)} of them by ${ot.length===1&&ot[0].n?esc(ot[0].n):'other advertisers'}`:''}. <a href="#search/app/${esc(encodeURIComponent(S.a.id))}">Open the app ›</a> <a href="#search/app/${esc(encodeURIComponent(S.a.id))}/ads">Its marketing sources ›</a> <button type="button" class="btn lnk" data-gxa="">Show the ads of all its apps</button>`:N.length>1?'Click an app to see only its ads below.':''}</p></section>`:''}
 ${J?adMat(J)+adSec(P,J,now):`<section class="sec"><p class="mut" role="status">${G?.err?`${gxErr(G.err)} <button type="button" class="btn lnk" data-gxr>Try again</button>`:'Loading its ads…'}</p></section>`}

@@ -1677,11 +1677,16 @@ test('page: Marketing sources: what the button brought, and how it ended without
   assert.match(land({ old: 1, n: 305, w: 6 }), /^Still being read: older ads of its company \(305 so far\), and the countries of 6 ads\. The older ads take some minutes; the rest comes last, after the competitor panel's own companies, so it can take some hours\. It /);
   assert.deepEqual(presses(box(once(), far('land', { out: 'ok', w: 15 }))), []);
   assert.match(says(once(), far('land', { out: 'ok', w: 15, hp: { s: 'on', t: at, r: 0, u: '' } })), /goes away by itself after that\. Google ads helper: on$/);
-  const cty = (g) => [m('adPlan(o)', answer({ g })).F.find((f) => f[1] === 'Countries')[2], text(m('adMore(o)', g)).match(/Counted in [^.]*?ads[^0-9A-Z]*(?:read)?|Number of ads shown there/)?.[0].trim()].map((x) => x && text(x));
+  const cty = (g) => [m('adPlan(o)', answer({ g })).F.find((f) => f[1] === 'Countries')[2], text(m('adMore(o)', g)).match(/Google tells the countries .*?\./)?.[0].trim()].map((x) => x && text(x));
   assert.deepEqual(cty(once({ cc: [], ccn: 0, cw: 15 })), ['Still being read', undefined]);
   assert.deepEqual(cty(once({ cc: [], ccn: 0 })), ['—', undefined]);
-  assert.deepEqual(cty(once({ cc: [['in', 4], ['us', 1]], ccn: 4, cw: 11 })), ['2 countries so far · most ads in India, United States', 'Counted in 4 of its 30 ads; more are still being read']);
-  assert.deepEqual(cty(once({ cc: [['in', 4], ['us', 1]], ccn: 15 })), ['2 countries · most ads in India, United States', 'Counted in 15 of its 30 ads']);
+  assert.deepEqual(cty(once({ cc: [['in', 4], ['us', 1]], ccn: 4, cw: 11 })), ['2 countries so far · most ads in India, United States', 'Google tells the countries ad by ad: counted in 4 of its 30 ads so far, more are still being read.']);
+  assert.deepEqual(cty(once({ cc: [['in', 4], ['us', 1]], ccn: 15 })), ['2 countries · most ads in India, United States', 'Google tells the countries ad by ad: counted in 15 of its 30 ads (only the newest ones are looked up).']);
+  // what the numbers are: how many of its ads were shown in a country, said above them
+  const more = (g) => text(m('adMore(o)', g)).match(/Countries where its ads were shown.*/)?.[0];
+  assert.match(more(goog({ cc: [['in', 1200], ['us', 1]], ccn: 40 })), /^Countries where its ads were shown How many of its Google ads were shown in each country, now or earlier\. One ad can run in many countries\. These are not installs or views \. India 1,200 ads United States 1 ad /);
+  assert.doesNotMatch(more(goog({ ccn: 40 })), /Google tells the countries/);
+  assert.match(more(goog({ ccn: 12 })), /Google tells the countries ad by ad: counted in 12 of its 40 ads\. /);
   const card = (g) => text(m('adWhere(o,adWho(o,{t:\'\',dev:\'\'}))', answer({ g })).split('<li class="msc')[1]);
   assert.match(card(once({ cc: [['in', 4], ['us', 1]], ccn: 4, cw: 11 })), / · 2 countries so far$/);
   assert.match(card(once({ cc: [['in', 4], ['us', 1]], ccn: 15 })), / · 2 countries$/);
@@ -1918,13 +1923,14 @@ test('page: Ads: what became of the lines that were typed; those that did not wo
 
 test('page: Ads: the companies that are here, and those that brought nothing', () => {
   const card = (o) => text(ads({ co: [comp(o)], a: { 'a.b': ['One', ''], 'c.d': ['Two', ''] } }).split('<ul class="gxc">')[1].split('</ul>')[0]);
-  assert.match(card(), /^Example Media Ltd Running O T \+5 more ads 860 apps with ads 7 countries 12 Read (?:today|yesterday), \d\d:\d\d All its ads ›$/);
+  assert.match(card(), /^Example Media Ltd Running O T \+5 more ads 860 apps with ads 7 countries with ads 12 Read (?:today|yesterday), \d\d:\d\d All its ads ›$/);
   assert.match(card({ r: 0 }), /^Example Media Ltd Not running /);
   // read once, days ago: nobody knows whether they run now
   assert.match(card({ once: Date.now() - 9 * 864e5 }), /^Example Media Ltd Ran on \d+ \w{3} O T /);
   assert.match(card({ once: undefined, k: 7 }), /Running .+ From the competitor panel /);
   assert.match(card({ cc: 0, cw: 40 }), /countries so far – Read/);
-  assert.match(card({ ads: 1, apps: 1, top: [['c.d', 1, 1]], cc: 0 }), /T ad 1 app with ads 1 countries 0 /);
+  assert.match(card({ ads: 1, apps: 1, top: [['c.d', 1, 1]], cc: 0 }), /T ad 1 app with ads 1 countries with ads – /);
+  assert.match(card({ cc: 1 }), /country with ads 1 /);
   const order = (by) => { m('GXS=o', by); const L = [...ads({ co: [comp({ id: 'AR0000001', at: 3, ads: 5, apps: 9 }), comp({ id: 'AR0000002', at: 2, ads: 9, apps: 1 }), comp({ id: 'k3', at: 1, ads: 7, apps: 9 })] }).matchAll(/<li data-k="([^"]+)"><div class="tp">/g)].map((x) => x[1]); m("GXS='at'"); return L; };
   assert.deepEqual([order('at'), order('n'), order('a')], [['AR0000001', 'AR0000002', 'k3'], ['AR0000002', 'k3', 'AR0000001'], ['k3', 'AR0000001', 'AR0000002']]);
   assert.match(ads({ co: Array.from({ length: 30 }, (_, i) => comp({ id: 'AR10000' + i })) }), /data-gxm>Show more \(6 left\)</);
@@ -2028,7 +2034,7 @@ test('page: Ads: one company: its numbers, its apps, and only the ads of the app
   const t = text(h);
   assert.equal(n, 860);
   assert.match(t, /^← Ads Example Media Ltd Running Read again Open at Google ↗ Remove Read today, \d\d:\d\d: all its 860 ads; 4 of them could not be opened; 1 picture ad does not tell which app\. Its 2 advertisers at Google: /);
-  assert.match(t, /ads 860 running now 765 apps with ads 7 countries 12 first ad 8 Jun 2026 Its apps 7 with ads Most ads Installs a day O One 500 ads · 10\/day T Two 360 ads · 900\/day g gone\.app 3 ads Click an app to see only its ads below\. Ad material /);
+  assert.match(t, /ads 860 running now 765 apps with ads 7 countries with ads 12 first ad 8 Jun 2026 Its apps 7 with ads Most ads Installs a day O One 500 ads · 10\/day T Two 360 ads · 900\/day g gone\.app 3 ads Click an app to see only its ads below\. Ad material /);
   assert.match(t, /Its strategy in short /);
   assert.match(h, /href="https:\/\/adstransparency\.google\.com\/advertiser\/AR0000011\?region=anywhere"/);
   // by installs a day

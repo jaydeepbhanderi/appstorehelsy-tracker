@@ -736,6 +736,9 @@ thay chhe, tena paisa kon aape chhe, teni strategy tuk ma, ane teni ads (video, 
   mathi sachve chhe. Ketli ads, ketli haju chale chhe, kya dekhay chhe (YouTube, Shorts, Discover, Search ane Play, websites), kaya
   desh ma, kai line sauthi vadhu, mahina pramane navi ads. Panel te tool khali vanche chhe (khali niche na button vakhte tema thodi vaar
   mate ek entry bane chhe). "Running" = tool e te advertiser ne chhelle joyu tena 3 divas ma dekhayeli ad.
+- **Desh ni same no number** ("Countries where its ads were shown") = app ke company ni ketli Google ads te desh ma batavva ma aavi chhe, atyare ke
+  pahela. Ek ad ghana desh ma chali shake chhe, etle badha number no sarvalo kul ads thi vadhu hoi shake. Te install, view ke kharch nathi. Google
+  desh ek ek ad mate alag kahe chhe, etle niche lakhelu hoy chhe ke number ketli ads parthi chhe (button thi ek vaar vanchela ma khali sauthi navi ads).
 - **App te yaadi ma na hoy to** teni company nu naam shodhay chhe (`byName`, `cloudflare/ads.mjs`):
   - *pakku*: developer nu account yaadi ma hoy; ke Google Play par lakhelu legal name, athva app na potana AdMob account nu naam, yaadi ni
     koi company ni firm nu hoy;
