@@ -1460,7 +1460,8 @@ const OKI='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="c
 // ONCE = the open topic's data is a one-time look (not the daily crawl): looks instead of days. FROZEN = that look is
 // a daily topic's view saved when its daily tracking stopped (from: 'daily'; days again, until its next look).
 // FRESH = the first two days of a daily topic: its apps get their daily numbers one by one, as Google updates their counts. An app
-// without one shows its estimate until then, as in a look: older apps too (grey, "avg").
+// without one shows its estimate until then, as in a look: older apps too (grey, "avg"). The same for an app that joined a
+// running topic in the last two days (lateIn).
 // ageF = the "Released" filter of the New apps lists: the last so many days, '' = Any (topics only). AGE0 = what they open with.
 const PAGE=84,AGE0='30';
 let DLAB='Daily',TI=null,D=null,A=[],V='',newer=null,sort='d',limit=PAGE,cur='',allC=[],lastCt='',lastTp='',fnd='',ageF=AGE0,prevSeen=null,loadTok=0,ONCE=false,FROZEN=false,FRESH=false;
@@ -1710,6 +1711,8 @@ async function openTopic(id,keep,m){
 
 const isLook=d=>d.track==='once'||Number.isFinite(d.lookAt);
 const fresh=d=>{const s=d.topic?.start||d.first;return !isLook(d)&&s>0&&(d.chk||d.gen)-s<2*DAY};
+// An app that joined a running topic less than two days ago (d: the topic's data) waits for its first daily number just the same.
+const lateIn=(a,d)=>!isLook(d)&&a.d1==null&&Number.isFinite(a.fd)&&(d.chk||d.gen)-a.fd<2*DAY;
 function setData(d,id){
  const ti=tinfo(id);
  // One-time look (t/<id>.json track 'once', or a daily topic still showing its one-time look until its first daily run).
@@ -1727,9 +1730,10 @@ function setData(d,id){
   const gone=a.gone&&typeof a.gone==='object'&&Number.isFinite(a.gone.at)?{at:a.gone.at,sure:a.gone.sure===true}:null;
   // Daily installs: real (d1), or for a new app (up to EST_DAYS old) an estimate = total installs / days since release.
   // For an older app that estimate is a lifetime average, not today's installs, so it is not shown in a daily topic.
-  // A one-time look has nothing else, and a daily topic's first two days have few real ones: there it is shown for every app
-  // with a trustworthy release date ("~", estimate).
-  const est=ONCE||FRESH?(a.relOk&&a.est!=null?a.est:null):a.relOk&&a.age!=null&&a.age<=EST_DAYS?a.est:null;
+  // A one-time look has nothing else, and a daily topic's first two days have few real ones, as an app has none in its first
+  // two days there: then it is shown for every app with a trustworthy release date ("~", estimate).
+  const late=FRESH||lateIn(a,d);
+  const est=ONCE||late?(a.relOk&&a.est!=null?a.est:null):a.relOk&&a.age!=null&&a.age<=EST_DAYS?a.est:null;
   const day=gone?null:a.d1??est;
   const real=!gone&&a.d1!=null;
   // Last known daily installs of a gone app (grey, and its place in a list sorted by daily installs): the average of its
@@ -1746,7 +1750,7 @@ function setData(d,id){
   // An estimate for an app older than EST_DAYS (looks and first days only) is its lifetime average: grey, "avg".
   const life=!real&&day!=null&&a.age!=null&&a.age>EST_DAYS;
   const wk=a.d7??a.d1;
-  const long=ONCE?day:a.d30??a.d7??a.d1??(FRESH?day:null);
+  const long=ONCE?day:a.d30??a.d7??a.d1??(late?day:null);
   // Last update of the app on Google Play (ud = YYYY-MM-DD; older data only has days since the update).
   const ud=a.ud||(a.upd!=null?new Date(d.gen-a.upd*864e5).toISOString().slice(0,10):null);
   const base=!!(a.base||(fd0!=null&&(a.fd==null||a.fd<=fd0+36e5)));
@@ -4748,7 +4752,7 @@ const aiI=n=>`<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${AIC[n]
 // The apps of a topic's file as the analysis needs them: the ones on Google Play. d: daily installs as in the list.
 function aiApps(j){
  const once=isLook(j)||fresh(j);
- return (Array.isArray(j.apps)?j.apps:[]).filter(a=>!a.gone).map(a=>({id:a.id,t:a.t,dev:a.dev,icon:a.icon,c:DCO(a.dc),o:coI(a).map(String),pre:a.pre===true,age:a.relOk?a.age:null,isNew:!!a.relOk&&a.age!=null&&a.age<=30,n:Math.max(0,a.inst||0),d:Math.max(0,a.d1??(a.relOk&&(once||a.age!=null&&a.age<=EST_DAYS)?a.est:0)??0)}));
+ return (Array.isArray(j.apps)?j.apps:[]).filter(a=>!a.gone).map(a=>({id:a.id,t:a.t,dev:a.dev,icon:a.icon,c:DCO(a.dc),o:coI(a).map(String),pre:a.pre===true,age:a.relOk?a.age:null,isNew:!!a.relOk&&a.age!=null&&a.age<=30,n:Math.max(0,a.inst||0),d:Math.max(0,a.d1??(a.relOk&&(once||a.age!=null&&a.age<=EST_DAYS||lateIn(a,j))?a.est:0)??0)}));
 }
 // By country, or by company (by 'o'; an app of two companies counts for both): { N apps, V installs, rows: [{ c: the country or the
 // company's place in the list, '' = none, a apps, s developers, v installs, p share, top: its apps, most first }] }
@@ -4924,12 +4928,13 @@ function draw(){
  const realDay=A.some(a=>a.real),wkOk=A.some(a=>a.d7!=null);
  // One-time look: daily numbers may all be estimates (one look); they can still be sorted by.
  // Labels say "estimate" unless most daily numbers are measured (a one-time look: real numbers only from two looks).
- const withDay=A.filter(a=>a.day!=null).length,mostReal=ONCE||FRESH?withDay>0&&A.filter(a=>a.real).length>=.8*withDay:realDay;
- const dayAny=realDay||(ONCE||FRESH)&&withDay>0,dLab=mostReal?'Daily':'Daily (est.)';
+ const withDay=A.filter(a=>a.day!=null).length,wait=!ONCE&&(FRESH||A.some(a=>a.life)),mostReal=ONCE||wait?withDay>0&&A.filter(a=>a.real).length>=.8*withDay:realDay;
+ const dayAny=realDay||(ONCE||wait)&&withDay>0,dLab=mostReal?'Daily':'Daily (est.)';
  DLAB=dLab;
- // First 2 days of a topic: daily numbers arrive app by app, as Google updates each app's count (no country sum until most have one).
+ // First 2 days of a topic, or many apps that joined it in the last 2 days (wait): daily numbers arrive app by app, as Google
+ // updates each app's count (no country sum until most have one).
  // (apps Google Play no longer shows are left out of the counting: they get no new numbers)
- const AL=A.filter(a=>!a.gone),dOk=dayOk(),filling=FRESH&&AL.length>0&&!dOk,nReal=AL.filter(a=>a.real).length;
+ const AL=A.filter(a=>!a.gone),dOk=dayOk(),filling=wait&&AL.length>0&&!dOk,nReal=AL.filter(a=>a.real).length;
  EC=new Map();if(c)A.forEach(a=>{const e=cEst(a,c);if(e)EC.set(a.id,e)});
  const cday=c&&realDay&&dOk&&D.geo?K.reduce((t,a)=>t+(EC.get(a.id)?.day||0),0):null;
  // Removed from Google Play (sure) and not found right now (still checking): "N removed", "M not found" (when any).
@@ -4958,7 +4963,8 @@ function draw(){
  const secL=B=>v==='new'?B.filter(newIn):s==='hot'?hotList(B):s==='stable'?B.filter(stableOk):s==='removed'?B.filter(a=>a.gone):B;
  const nl=secL(K.filter(acIn)).length;
  ctabs(secL(all));coSel(secL(K));acSel(secL(K));qPut(nl,'apps');
- const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a real number so far${(D.chk||D.gen)-(T.start||D.first)<864e5?', most of the rest by tomorrow':''}. The others show an estimate until then ("~"): total installs ÷ days since release; grey "avg" = an older app, where that can be far from today's installs. A first real number comes from one Google update and can be off for a few apps.</span></div>`:'';
+ const LJ=filling&&!FRESH?AL.filter(a=>lateIn(a,D)):[],soon=(D.chk||D.gen)-(FRESH?T.start||D.first:Math.max(0,...LJ.map(a=>a.fd)))<864e5?', most of the rest by tomorrow':'';
+ const firstDay=LJ.length?`<div class="info"><span>${fmt(LJ.length)} apps joined this topic in the last two days. Their real daily installs come with Google's next update of each app's count${soon&&', most of them by tomorrow'}. Until then an older app shows a grey "avg": total installs ÷ days since release, which can be far from today's installs.</span></div>`:filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a real number so far${soon}. The others show an estimate until then ("~"): total installs ÷ days since release; grey "avg" = an older app, where that can be far from today's installs. A first real number comes from one Google update and can be off for a few apps.</span></div>`:'';
  // Empty list because of the filter: say so (not "no data").
  const none=q?`No app${acW()} matches "${esc($('q').value.trim())}".${xTry()}`:A.length&&ACF?acNo('here'):!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
@@ -4978,7 +4984,7 @@ function draw(){
    if((sort==='k'&&!c)||((sort==='cd'||sort==='ct')&&!geoOn)||(sort==='cd'&&!realDay)||(geoOn&&(sort==='w'||sort==='i'))||(!dayAny&&sort==='d')||(sort==='w'&&!wkOk)||!SORTS[sort]||sort==='l'||sort==='f'||sort==='r')sort=defSort();
    const L=[...F].sort(SORTS[sort]);
    const W=c?'🌐 ':'';
-   const SL={d:ONCE?`by ${c?'worldwide ':''}installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}`:FRESH&&!mostReal?`by ${c?'worldwide ':''}installs a day, estimates included`:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
+   const SL={d:ONCE?`by ${c?'worldwide ':''}installs a day${mostReal?'':realDay?' (measured first, then estimates)':' (estimates)'}`:wait&&!mostReal?`by ${c?'worldwide ':''}installs a day, estimates included`:`by ${c?'worldwide ':''}daily new installs`,w:`by ${c?'worldwide ':''}7-day average daily installs`,i:`by ${c?'worldwide ':''}total installs`,k:`by Play Store rank in ${esc(cin(c||''))}`,...cSL};
    const cB=geoOn?[...(realDay?[['cd',flag(c)+' Daily (est.)']]:[]),['ct',flag(c)+' Total (est.)']]:[];
    // No "Newest" here: the New apps section lists apps by release and by when the tracker found them.
    h+=`${tools(geoOn?[...cB,...rankB,...(dayAny?[['d','🌐 '+dLab]]:[])]:[...rankB,...(dayAny?[['d',W+dLab]]:[]),...(wkOk?[['w',W+'7-day avg']]:[]),['i',W+'Total']],seg)}${cap(`${c?L0+' apps in '+esc(cin(c)):'All '+l0+' apps'}, ${SL[sort]}.${exT(L)}`)}${firstDay}${grid(L,{empty:none})}`;

@@ -852,7 +852,7 @@ const U = (o) => ({
 });
 
 // ---- The first two days of a daily topic: the real setData() and draw() in a sandbox (tiles and the parts above the list are stand-ins).
-test("page: a topic's first two days: an app without a daily number yet shows its estimate, as in a look; after them only the young ones do", () => {
+test("page: a topic's first two days, and an app's first two days in it: without a daily number yet it shows its estimate, as in a look; after them only the young ones do", () => {
   const el = new Proxy({}, { get: (o, id) => (o[id] ||= { value: '', innerHTML: '', textContent: '', hidden: false }) });
   const ctx = vm.createContext({ __el: (id) => el[id], setTimeout: () => {}, document: { querySelectorAll: () => [], title: '' }, OUT: {} });
   const sorts = lines.findIndex((l) => l.startsWith('const SORTS='));
@@ -861,7 +861,7 @@ test("page: a topic's first two days: an app without a daily number yet shows it
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{},qPut=()=>{},qBar=()=>"";',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
-      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
+      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'lateIn', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -875,7 +875,7 @@ test("page: a topic's first two days: an app without a daily number yet shows it
   ];
   // days: since it was switched on
   const run = (days, o = {}) => {
-    ctx.F = { track: 'daily', topic: { id: 't1', label: 'Arrow', start: now - days * DAY }, chk: now, gen: now, snaps: 1, rules: {}, apps, ...o };
+    ctx.F = { track: 'daily', topic: { id: 't1', label: 'Arrow', start: now - days * DAY }, chk: now, gen: now, snaps: 1, rules: {}, apps: apps.map((a) => ({ ...a, fd: now - days * DAY })), ...o };
     vm.runInContext("setData(F,'t1');sort=defSort();draw()", ctx);
     const h = el.main.innerHTML;
     return { ...J(vm.runInContext('({...OUT,sort,lab:DLAB,ai:aiApps(F).map(a=>[a.id,a.d])})', ctx)), lead: /<p class="lead">([\s\S]*?)<\/p>/.exec(h)[1], text: text(h) };
@@ -902,6 +902,27 @@ test("page: a topic's first two days: an app without a daily number yet shows it
   // most have a real number: the normal words
   r = run(0.5, { apps: Array.from({ length: 5 }, (_, i) => app('a' + i, { age: 400, d1: 1e4 - i, da: now })) });
   assert.deepEqual([r.lab, r.lead], ['Daily', 'All arrow apps, by daily new installs.']);
+  // a topic that has run for a month, and older apps join it: the same for them alone, in their first two days there
+  const long = Array.from({ length: 9 }, (_, i) => app('a' + i, { age: 400, d1: 1e4 - i, da: now, fd: now - 30 * DAY }));
+  const wait = [app('quiet', { inst: 9e8, age: 900, est: 1e6, fd: now - 30 * DAY }), app('in.old', { inst: 5e8, age: 900, est: 6e5, fd: now - DAY / 4 }), app('in.doubt', { inst: 4e8, age: 900, est: 5e5, relOk: false, fd: now - DAY / 4 }), app('in.before', { inst: 3e8, age: 900, est: 4e5, fd: now - 2.1 * DAY })];
+  r = run(30, { apps: [...long, ...wait] });
+  assert.deepEqual([r.list[0], r.list[1]], [['in.old', '~600K', true], ['a0', '10K', false]]);
+  assert.deepEqual(r.list.slice(-3), [['quiet', '—', false], ['in.doubt', '—', false], ['in.before', '—', false]]);
+  assert.match(r.tip[0], /^Average since its release, not today's installs: total installs ÷ 900 days\. Its real number comes with Google's next update/);
+  assert.deepEqual(r.ai.slice(-4), [['quiet', 0], ['in.old', 6e5], ['in.doubt', 0], ['in.before', 0]]);
+  // few of them: the normal words of the order; the note counts who waits (one without a trustworthy date too)
+  assert.deepEqual([r.lab, r.lead], ['Daily', 'All arrow apps, by daily new installs.']);
+  assert.match(r.text, /2 apps joined this topic in the last two days\. Their real daily installs come with Google's next update of each app's count, most of them by tomorrow\. Until then an older app shows a grey "avg"/);
+  assert.doesNotMatch(r.text, /filling in/);
+  // many of them: the order names the estimates
+  r = run(30, { apps: [...long.slice(0, 2), ...Array.from({ length: 3 }, (_, i) => app('in' + i, { age: 900, est: 100 + i, fd: now - 1.5 * DAY }))] });
+  assert.deepEqual([r.lab, r.lead], ['Daily (est.)', 'All arrow apps, by installs a day, estimates included.']);
+  assert.match(r.text, /3 apps joined this topic in the last two days\. Their real daily installs come with Google's next update of each app's count\. Until then/);
+  // the big ones have theirs, or nobody joined lately: no note
+  assert.doesNotMatch(run(30, { apps: [...long, app('in.small', { inst: 5e4, age: 900, est: 55, fd: now - DAY / 4 })] }).text, /filling in|joined this topic/);
+  r = run(30, { apps: [...long.slice(0, 2), wait[0], wait[3]] });
+  assert.doesNotMatch(r.text, /filling in|joined this topic/);
+  assert.deepEqual([r.lab, r.list.at(-1)[1]], ['Daily', '—']);
 });
 
 test('page: Storage & cost: sizes and small amounts of money are said plainly', () => {
@@ -985,7 +1006,7 @@ const C = vm.createContext({});
 vm.runInContext(
   [
     "let RT={t:'gallery',s:'',app:''},D={topic:{id:'gallery',label:'Gallery'}},TI={topics:[]};const EST_DAYS=60,XI='',icon=a=>'<i class=\"ic\"></i>',cache=new Map(),ICO={rocket_launch:'M1',trophy:'M2',group:'M3'},Q={value:''},$=()=>Q;",
-    ...['esc', 'own', 'fmt', 'trim', 'sh', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'CO', 'coI', 'coN', 'COV', 'coOne', 'coChip', 'coLine', 'coAsk', 'coFind', 'coBar', 'AI', 'isLook', 'fresh', 'aiApps', 'aiSum', 'aPct', 'cF', 'oN', 'aiO', 'aiL', 'aiNotes', 'coNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll', 'MON', 'p2', 'when', 'dstr', 'isO', 'LRE', 'IMG', 'LIA', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo', 'ACTX', 'acMark', 'acBdg', 'acSec', 'acZ', 'acPer', 'acOne', 'acAll'].map(decl),
+    ...['esc', 'own', 'fmt', 'trim', 'sh', 'DAY', 'CN', 'DCN', 'DNR', 'ccN', 'DCO', 'fgI', 'dcCard', 'CO', 'coI', 'coN', 'COV', 'coOne', 'coChip', 'coLine', 'coAsk', 'coFind', 'coBar', 'AI', 'isLook', 'fresh', 'lateIn', 'aiApps', 'aiSum', 'aPct', 'cF', 'oN', 'aiO', 'aiL', 'aiNotes', 'coNotes', 'aiLead', 'aiRow', 'aiSeg', 'aiF', 'aiZ', 'aiI', 'aiOne', 'aiAll', 'MON', 'p2', 'when', 'dstr', 'isO', 'LRE', 'IMG', 'LIA', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo', 'ACTX', 'acMark', 'acBdg', 'acSec', 'acZ', 'acPer', 'acOne', 'acAll'].map(decl),
     lines.slice(lines.findIndex((l) => l.startsWith('const AIC=')), lines.findIndex((l) => l.startsWith('rocket:ICO.rocket_launch')) + 1).join('\n'),
   ].join('\n'),
   C

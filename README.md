@@ -282,6 +282,8 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   lakhe chhe). Sort, rank, "rising" ane desh no andaaj e j aankdo vapre chhe.
   Nava roj na topic na **pehla 2 divas**: Google ni pehli gantari aave tya sudhi darek app andaaj "~" batave chhe (60 divas thi
   juni app: grey "avg" = release thi atyar sudhi ni sarasari), pachhi sacho aankdo aave chhe. 2 divas pachhi "~" fakt navi app mate.
+  Chalu topic ma navi jodayeli juni app ne pan pehla 2 divas em j batave chhe (page nu `lateIn`); ghani apps ek sathe jodai hoy to
+  list ni upar lakhelu aave chhe ke ketli apps na sacha aankda haju baki chhe.
 - **Lambo itihas** `data/series.json` ma rahe chhe (`scripts/series.mjs`): darek app no darek divas no aankdo, kayam mate
   (git ma roj save; app tracker mathi jaay pachhi pan 90 divas). Page mate badhi apps no itihas 512
   bhegi file ma bane chhe (`site/h/<n>.json`, n = `series.mjs` `shardOf`; khali roj na topic ni apps; git ma nahi, Bunny par khali
