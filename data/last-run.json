@@ -163,225 +163,226 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798467458499,
+    "at": 1798470136265,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 26199
+        "rows": 25916
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13109
+        "rows": 13108
       },
       "title": {
-        "req": 130,
-        "ok": 130,
+        "req": 1659,
+        "ok": 1659,
         "fail": 0,
-        "rows": 18466
+        "rows": 379216
       },
       "search": {
-        "req": 1323,
-        "ok": 1323,
+        "req": 265,
+        "ok": 265,
         "fail": 0,
-        "rows": 320102
+        "rows": 65944
       },
       "similar": {
-        "req": 69,
-        "ok": 69,
+        "req": 265,
+        "ok": 265,
         "fail": 0,
-        "rows": 847
+        "rows": 3998
       },
       "dev": {
-        "req": 69,
-        "ok": 69,
+        "req": 265,
+        "ok": 265,
         "fail": 0,
-        "rows": 541
+        "rows": 2935
       }
     },
-    "rows": 42246,
-    "cands": 1072,
-    "pages": 1072,
+    "rows": 71871,
+    "cands": 2997,
+    "pages": 2997,
     "pageFail": 0,
     "added": {
-      "short-drama": 126,
-      "calendar": 540,
-      "gallery": 19,
-      "phone-call-and-caller-id": 64,
-      "video-player": 15,
-      "alarm": 3,
-      "arrow": 8
+      "calendar": 356,
+      "short-drama": 266,
+      "gallery": 71,
+      "message": 215,
+      "phone-call-and-caller-id": 383,
+      "video-player": 167,
+      "arrow": 461,
+      "alarm": 158
     },
     "found": [
       [
-        "com.reelvuni.shortdrama",
+        "com.mten.flexiblecalendar",
+        "calendar"
+      ],
+      [
+        "com.haejishi.ninku",
+        "calendar"
+      ],
+      [
+        "com.rosalva.romanceseries.app",
         "short-drama"
       ],
       [
-        "com.dramanibble.thebes.app",
+        "com.loktbdgts.traillerapps",
         "short-drama"
       ],
       [
-        "com.abundant.gold.reels",
+        "appinventor.ai_jopd60.jamong_cal",
+        "calendar"
+      ],
+      [
+        "com.packora.checklist",
         "short-drama"
       ],
       [
-        "com.cinebite.storyhubs.app",
+        "com.calendar.izuigbo",
+        "calendar"
+      ],
+      [
+        "com.gallery.photos.videos.rtb.app.new",
+        "gallery"
+      ],
+      [
+        "com.angkor.khmer.calendar.chhankitek",
+        "calendar"
+      ],
+      [
+        "com.optistech.khmercalendar",
+        "calendar"
+      ],
+      [
+        "thai.calendar.buddish",
+        "calendar"
+      ],
+      [
+        "com.busater.kalkan",
+        "message"
+      ],
+      [
+        "com.busater.kalkan",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.minidrama.story.short.video.player",
         "short-drama"
       ],
       [
-        "com.odiacalendar.new2026",
+        "com.amorelo.dramaseries.app",
+        "short-drama"
+      ],
+      [
+        "com.calendai.calendai",
         "calendar"
       ],
       [
-        "com.pixelonlabs.odiacalendar",
+        "com.getaicalendar.app",
         "calendar"
       ],
       [
-        "com.jagannath.calenadar.odia_calendar_jagannath_2026",
+        "de.dh.calendarwidget",
         "calendar"
       ],
       [
-        "skr.susanta.odiacalendar",
+        "app.famiyo",
         "calendar"
       ],
       [
-        "com.studioashish.odiacalendar",
+        "dev.frgtn.musubi",
         "calendar"
       ],
       [
-        "com.odiapanji.calendar",
+        "de.appit.timetry",
         "calendar"
       ],
       [
-        "com.birajacalendar.india",
+        "com.orblopez.hivetime",
         "calendar"
       ],
       [
-        "com.odiacalendar.india",
+        "com.allformatplayer.maxvideoplayer.hdplayerpro",
+        "video-player"
+      ],
+      [
+        "app.mcai.videoplayer",
+        "video-player"
+      ],
+      [
+        "com.indym.shieldone.lite",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.maxxsoftware.spamswatter",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.pax.call.blocker",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.musicplayer.mp3player.foldermusicplayer.pro",
+        "video-player"
+      ],
+      [
+        "com.astroarrow.cosmicescape",
+        "arrow"
+      ],
+      [
+        "com.yahgamesstudio.exitpath",
+        "arrow"
+      ],
+      [
+        "com.kishangames.arrowbloom",
+        "arrow"
+      ],
+      [
+        "com.phuclam.schedule",
         "calendar"
       ],
       [
-        "com.bhagyadeepcalendar.india",
+        "com.zuapps.lichvp",
         "calendar"
       ],
       [
-        "com.radharamancalendar.india",
-        "calendar"
+        "com.short.player",
+        "short-drama"
       ],
       [
-        "com.odiacalendar.app.io",
-        "calendar"
+        "com.creamole.memora",
+        "gallery"
       ],
       [
-        "com.jk.calendar",
-        "calendar"
+        "com.justmusic.justmusic",
+        "short-drama"
       ],
       [
-        "com.bhuyangen.gntripathyodiacalendar",
-        "calendar"
+        "com.karyareels.android",
+        "short-drama"
       ],
       [
-        "com.bsmj.odiacalendar",
-        "calendar"
+        "com.mdgames.freemiumiptv",
+        "video-player"
       ],
       [
-        "com.project.odiacalendar202",
-        "calendar"
+        "com.arrowbound.game",
+        "arrow"
       ],
       [
-        "com.klptechnologies.odiacalendar",
-        "calendar"
-      ],
-      [
-        "com.srikanta.odiacalendar",
-        "calendar"
-      ],
-      [
-        "com.bhagyadeep.calendar",
-        "calendar"
-      ],
-      [
-        "com.asutosh123.OdiaCalender2025",
-        "calendar"
-      ],
-      [
-        "com.swaraj.calendar_app",
-        "calendar"
-      ],
-      [
-        "com.saroj.odishacalendar",
-        "calendar"
-      ],
-      [
-        "com.kohinoorcalendar.app",
-        "calendar"
-      ],
-      [
-        "odia.calender.sarthak",
-        "calendar"
-      ],
-      [
-        "com.calendarsworld.odia.govt.calendar",
-        "calendar"
-      ],
-      [
-        "com.gujaraticalendar",
-        "calendar"
-      ],
-      [
-        "com.syncodeinfotech.gujaraticalendar",
-        "calendar"
-      ],
-      [
-        "com.gujaratical.tithipatra",
-        "calendar"
-      ],
-      [
-        "com.zywebs.gujaraticalendar",
-        "calendar"
-      ],
-      [
-        "com.tinygoodapps.gujaratipanchang",
-        "calendar"
-      ],
-      [
-        "com.dsdeveloper.gujaraticalendar2027.gujaraticalendar2027",
-        "calendar"
-      ],
-      [
-        "com.gujaratipanchangcalendar.sanatanpanchang",
-        "calendar"
-      ],
-      [
-        "com.klptechnologies.gujaraticalendar",
-        "calendar"
-      ],
-      [
-        "com.edelta.gujarati_calendar_2027",
-        "calendar"
-      ],
-      [
-        "com.gujju_calendar.app",
-        "calendar"
-      ],
-      [
-        "com.infocrud.gujaraticalendar",
-        "calendar"
-      ],
-      [
-        "com.svtechsolutions.shubhpanchang",
-        "calendar"
+        "ai.nexverse.arrowleft.tap.puzzle",
+        "arrow"
       ]
     ],
     "stop": null,
     "cut": "lists",
-    "ms": 939442,
-    "req": 638,
+    "ms": 906503,
+    "req": 493,
     "slots": {
       "groups": [],
       "done": [],
@@ -447,16 +448,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798467458420,
-    "apps": 16726,
-    "due": 3979,
-    "later": 12747,
-    "ok": 3807,
-    "none": 170,
+    "at": 1798470136163,
+    "apps": 18789,
+    "due": 3962,
+    "later": 14827,
+    "ok": 3747,
+    "none": 213,
     "fail": 2,
     "stop": null,
     "missing": 2,
     "pauses": 0,
-    "series": 414
+    "series": 420
   }
 }
