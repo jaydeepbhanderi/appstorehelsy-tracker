@@ -861,13 +861,13 @@ test("page: a topic's first two days, and an app's first two days in it: without
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{},qPut=()=>{},qBar=()=>"";',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
-      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'lateIn', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
+      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'lateIn', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'lateBase', 'foundBits', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
     ctx
   );
-  const now = Date.now();
+  const now = Date.now(), dday = (t) => vm.runInContext(`dday(${t})`, ctx);
   const app = (id, o) => ({ id, t: 'App ' + id, dev: 'Dev', inst: 1e6, relOk: true, base: 1, fd: now - DAY, ...o });
   const apps = [
     app('old.big', { inst: 1e8, age: 500, est: 2e5 }), app('old.real', { inst: 9e7, age: 400, d1: 5e4, df: 1, da: now }), app('young', { age: 20, est: 5e4 + 1 }),
@@ -910,6 +910,10 @@ test("page: a topic's first two days, and an app's first two days in it: without
   assert.deepEqual(r.list.slice(-3), [['quiet', '—', false], ['in.doubt', '—', false], ['in.before', '—', false]]);
   assert.match(r.tip[0], /^Average since its release, not today's installs: total installs ÷ 900 days\. Its real number comes with Google's next update/);
   assert.deepEqual(r.ai.slice(-4), [['quiet', 0], ['in.old', 6e5], ['in.doubt', 0], ['in.before', 0]]);
+  // since when an app is in the list: from the start, or an older app that was reached later
+  const since = (id) => J(vm.runInContext(`(({ h, d, tip }) => [h, d, tip])(foundBits(A.find((a) => a.id === '${id}')))`, ctx));
+  assert.deepEqual(since('a0'), ['In the list since the start', dday(now - 30 * DAY), `In the list since the topic started (${dday(now - 30 * DAY)})`]);
+  assert.deepEqual(since('in.old'), ['In the list since', dday(now - DAY / 4), `In the list since ${dday(now - DAY / 4)}: an older app that the tracker's search had not reached before`]);
   // few of them: the normal words of the order; the note counts who waits (one without a trustworthy date too)
   assert.deepEqual([r.lab, r.lead], ['Daily', 'All arrow apps, by daily new installs.']);
   assert.match(r.text, /2 apps joined this topic in the last two days\. Their real daily installs come with Google's next update of each app's count, most of them by tomorrow\. Until then an older app shows a grey "avg"/);

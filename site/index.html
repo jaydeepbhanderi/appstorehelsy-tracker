@@ -2104,9 +2104,12 @@ function estBits(a,c){
  const L=lineOf(c),f=(own(a.geo.sm,L)||0)/1e4;
  return{h:`<i>in ${esc(GS[L])}: ${pct(f)}</i>`,tip:`No separate ${cn} number (not in ${cn}'s top charts). ${cn} is counted in "${GL[L]}": ${a.day!=null?ap(a.day*f,!a.real)+' a day, ':''}${pct(f)} of worldwide.`};
 }
+// No find of the tracker ("base"), but it joined well after the topic's start: an older app that the search had not reached before.
+const lateBase=a=>a.base&&!ONCE&&a.fd!=null&&a.fd-(D.topic?.start||D.first)>2*DAY;
 function foundBits(a){
  if(a.fd==null)return null;
  if(ONCE&&!FROZEN&&a.base)return{h:'In the first look',d:dday(a.fd),s:`(${dday(a.fd)})`,tip:`Found by the topic's first look (${lk(a.fd)})`};
+ if(lateBase(a))return{h:'In the list since',d:dday(a.fd),s:dday(a.fd),tip:`In the list since ${dday(a.fd)}: an older app that the tracker's search had not reached before`};
  if(a.base||a.via[0]==='base')return{h:'In the list since the start',d:dday(a.fd),s:`(${dday(a.fd)})`,tip:`In the list since the topic started (${dday(a.fd)})`};
  const v=a.via.length?viaTxt(a.via):'';
  return{h:'Found '+when(a.fd),d:v,s:v?'via '+viaShort(a.via):'',tip:`Found ${when(a.fd)}${v?' · via '+v:''}`};
@@ -2160,7 +2163,7 @@ ${ONCE?'':`<td class="r" data-l="${o.stable?'30-day':'7-day'}">${avg!=null?sh(av
 <td data-l="Updated" title="Last update of the app on Google Play"><span class="lg">${a.ud?dstr(a.ud):'—'}</span>${a.upd!=null?`<small>${esc(age(a.upd))+(a.upd>0?' ago':'')}</small>`:'<small class="nd">—</small>'}</td>
 <td class="r" data-l="Rating">${a.score?`${Number(a.score).toFixed(1)} ★<small title="${esc(fmt(a.ratings)+' ratings')}">${sh(a.ratings)}</small>`:'—'}</td>
 <td class="k" data-l="${c?'Rank':'Ranks'}"><span title="${esc(rk.tip)}">${rk.h||'—'}</span>${eb?`<small title="${esc(eb.tip)}">${eb.h}</small>`:''}</td>
-${o.found?`<td class="fd" data-l="Found" title="${esc(fb?.tip||'')}">${fb?esc(a.base?(ONCE&&!FROZEN?'First look':'Topic start'):when(a.fd))+`<small>${esc(a.base?dday(a.fd):fb.s)}</small>`:'—'}</td>`:''}</tr>`;
+${o.found?`<td class="fd" data-l="Found" title="${esc(fb?.tip||'')}">${fb?esc(a.base?(ONCE&&!FROZEN?'First look':lateBase(a)?'Older app':'Topic start'):when(a.fd))+`<small>${esc(a.base?dday(a.fd):fb.s)}</small>`:'—'}</td>`:''}</tr>`;
 }
 // Grid or Details view of a list, with "Show more".
 // A topic file can name its main apps ("first", as video players): they come first in every list, in the chosen order; the
@@ -3855,7 +3858,7 @@ function detail(id){
   stat('Released',a.rel?dstr(a.rel)+(a.relOk?'':' ?'):'—',a.rel?esc((a.age!=null?agoL(a.age):'')+(a.relOk?'':'. '+relDoubt)):''),
   stat('Updated',a.ud?dstr(a.ud):'—',a.upd!=null?esc(agoL(a.upd)):''),
   stat('In tracker since',a.fs?dstr(a.fs):'—',''),
-  fb?stat('Found',esc(a.base?dday(a.fd):when(a.fd)),a.base?(ONCE&&!FROZEN?'Found by the first look':'In the list since the topic started'):fb.d?'via '+esc(fb.d):''):'',
+  fb?stat('Found',esc(a.base?dday(a.fd):when(a.fd)),a.base?(ONCE&&!FROZEN?'Found by the first look':lateBase(a)?"An older app: the tracker's search had not reached it before":'In the list since the topic started'):fb.d?'via '+esc(fb.d):''):'',
   // Shown only when the Play page says so: a missing note gives false too, so false is "not stated", not a sure "No".
   a.iap===true?stat('In-app purchases','Yes','The Play page says it offers in-app purchases'):'',
   a.ads===true?stat('Ads','Yes','The Play page says it contains ads'):'',
