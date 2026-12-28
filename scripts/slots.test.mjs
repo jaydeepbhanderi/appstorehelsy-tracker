@@ -568,9 +568,10 @@ test('discover: a quick pass\'s lists use the time its candidates do not need, a
   let n = 0;
   assert.equal(await g.each([1, 2, 3, 4], async () => (++n === 2 ? (end = 0) : 0), () => end), false);
   assert.equal(n, 2);
-  // On the mock clock: the quick gate's pace with one request a search, 10 minutes, a 0.37 s answer; the fixed lists of the 3 topics, then 600
-  // rotating searches (more than fit). busyAt: list requests that answer "too many requests"; candEvery: every n-th
-  // rotating search brings a new candidate (an older app under minInstallsOld: judged, not added).
+  // On the mock clock: the quick gate with one request at a time and one search in each, 10 minutes, a 0.37 s answer; the
+  // fixed lists of the 3 topics, then 600 rotating searches (more than fit). busyAt: list requests that answer "too many
+  // requests"; candEvery: every n-th rotating search brings a new candidate (an older app under minInstallsOld: judged, not
+  // added).
   const pass = (busyAt = [], candEvery = 0) => {
     const asked = [];
     let k = 0;
@@ -595,7 +596,7 @@ test('discover: a quick pass\'s lists use the time its candidates do not need, a
       devName: (x) => x,
     };
     const extra = Array.from({ length: 600 }, (_, i) => ({ term: `gallery z${i}`, cc: 'us', lang: 'en', grp: i % 8 }));
-    return mockClock(t, T0, async () => ({ asked, r: await discover({ cfg, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, extra, client, gate: makeGate(QUICK_GATE), now: T0, deadline: T0 + 10 * MIN }) }));
+    return mockClock(t, T0, async () => ({ asked, r: await discover({ cfg, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, extra, client, gate: makeGate({ ...QUICK_GATE, n: 1 }), now: T0, deadline: T0 + 10 * MIN }) }));
   };
   const fixed = listJobs(TOPICS, cfg).length;
   assert.ok(fixed > 150 && fixed < 300, String(fixed));
