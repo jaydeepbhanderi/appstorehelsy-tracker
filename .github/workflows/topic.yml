@@ -2,7 +2,7 @@ name: PlayStoreSPY topic request
 
 # A request from the page: the page opens a prefilled GitHub issue "[tracker] <Action>: <Topic>" that the owner
 # submits; this job does it (scripts/request.mjs) and answers on the issue (comment + close):
-#   New topic (add), Refresh (a new look of a one-time topic), Track daily, Stop daily, Remove.
+#   New topic (add), Edit topic (other details), Refresh (a new look of a one-time topic), Track daily, Stop daily, Remove.
 # Also by hand: Actions -> "PlayStoreSPY topic request" -> Run workflow (same fields).
 # Issues that are not tracker requests, or that someone other than the owner (or a member/collaborator) opened, skip
 # the job (no GitHub minutes). No secret is needed for the request itself: the built-in GITHUB_TOKEN commits and answers.
@@ -14,26 +14,30 @@ on:
       action:
         description: 'What to do'
         type: choice
-        options: [add, refresh, daily-on, daily-off, remove]
+        options: [add, edit, refresh, daily-on, daily-off, remove]
         default: add
       topic:
         description: 'Topic id, e.g. file-manager (not needed for add)'
         required: false
         default: ''
       name:
-        description: 'add: topic name, e.g. File manager'
+        description: 'add, edit: topic name, e.g. File manager (edit: an empty field stays as it is)'
         required: false
         default: ''
       search:
-        description: 'add: Google Play search terms, separated by ; (1-8)'
+        description: 'add, edit: Google Play search terms, separated by ;'
         required: false
         default: ''
       must:
-        description: 'add: words an app name must have, separated by ; (optional)'
+        description: 'add, edit: words an app name must have, separated by ; (optional)'
         required: false
         default: ''
       exclude:
-        description: 'add: words that leave an app out, separated by ; (optional)'
+        description: 'add, edit: words that leave an app out, separated by ; (optional)'
+        required: false
+        default: ''
+      min:
+        description: 'add, edit: installs an app older than 30 days needs, e.g. 1000 (0: any size)'
         required: false
         default: ''
       track:
@@ -45,10 +49,12 @@ on:
 permissions:
   contents: write
   issues: write
+  # to start a quick pass of daily.yml after "Edit topic"
+  actions: write
 
 # Not the daily-data group (GitHub cancels a waiting run when another one queues in the same group): every request
-# runs on its own. A request only changes its own topic's files (topics/<id>.json, data/once/<id>.json) and adds icons
-# (site/icons), so it is safe next to the daily runs and other requests; its commit is rebased onto the latest main.
+# runs on its own. A request only changes its own topic's files (topics/<id>.json, data/once/<id>.json), so it is safe next
+# to the daily runs and other requests; its commit is rebased onto the latest main.
 concurrency:
   group: topic-request-${{ github.run_id }}
   cancel-in-progress: false
@@ -86,6 +92,7 @@ jobs:
           REQ_SEARCH: ${{ inputs.search }}
           REQ_MUST: ${{ inputs.must }}
           REQ_EXCLUDE: ${{ inputs.exclude }}
+          REQ_MIN: ${{ inputs.min }}
           REQ_TRACK: ${{ inputs.track }}
           ANSWER_FILE: ${{ runner.temp }}/tracker-answer.md
           REQ_LOG_FILE: ${{ runner.temp }}/tracker-request.json
@@ -150,6 +157,16 @@ jobs:
           sync || true
           node scripts/upload.mjs
           if sync; then node scripts/upload.mjs; fi
+
+      # The apps of a daily topic whose details were changed: a quick pass (daily.yml) looks for them now. Without it (a problem
+      # here is only a warning) the next scheduled pass does.
+      - name: Look for the changed topic's apps
+        if: steps.save.outcome == 'success' && steps.req.outputs.pass == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run daily.yml --ref main -f pass=quick
 
       # The page's waiting request is settled with this (requests.json on Bunny): refused and failed requests show why.
       - name: Tell the page how the request ended

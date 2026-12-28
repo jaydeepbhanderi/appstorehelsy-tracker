@@ -11,10 +11,9 @@
     "termExclude": "period|ovulation|pregnan|vault|lock|hide|wallpaper|theme|launcher|keyboard|game|maker|printable|horoscope|moon|countdown|habit|birthday|advent",
     "modifiers": true,
     "local": [
-      ["calendário", "br", "pt"], ["calendario", "mx", "es"], ["calendario de turnos", "mx", "es"], ["kalender", "id", "id"],
-      ["takvim", "tr", "tr"], ["lịch", "vn", "vi"], ["lịch âm", "vn", "vi"], ["lịch vạn niên", "vn", "vi"],
-      ["تقويم", "eg", "ar"], ["التقويم 2027", "eg", "ar"], ["kalender", "de", "de"], ["календарь", "ru", "ru"],
-      ["カレンダー", "jp", "ja"], ["캘린더", "kr", "ko"], ["달력", "kr", "ko"], ["कैलेंडर 2027", "in", "hi"],
+      ["calendário", "br", "pt"], ["calendario", "mx", "es"], ["calendario de turnos", "mx", "es"], ["kalender", "id", "id"], ["takvim", "tr", "tr"],
+      ["lịch", "vn", "vi"], ["lịch âm", "vn", "vi"], ["lịch vạn niên", "vn", "vi"], ["تقويم", "eg", "ar"], ["التقويم 2027", "eg", "ar"],
+      ["kalender", "de", "de"], ["календарь", "ru", "ru"], ["カレンダー", "jp", "ja"], ["캘린더", "kr", "ko"], ["달력", "kr", "ko"], ["कैलेंडर 2027", "in", "hi"],
       ["ক্যালেন্ডার", "bd", "bn"], ["کیلنڈر", "pk", "ur"]
     ],
     "rankTerm": "calendar",
@@ -22,12 +21,18 @@
     "quickTerms": ["calendar", "calendar app", "calendar 2027", "shared calendar", "calendar widget"],
     "chartCategories": ["PRODUCTIVITY", "TOOLS", "LIFESTYLE", "BUSINESS"]
   },
+  "words": {
+    "must": [],
+    "exclude": []
+  },
   "rules": {
     "genres": ["Productivity", "Tools", "Business", "Lifestyle", "Personalization", "Social", "Books & Reference", "Parenting", "Events"],
     "is": "calend|kalend|calendr|calendario|календар|カレンダー|캘린더|달력|日历|日曆|月历|农历|農曆|黄历|黃曆|万年历|萬年曆|(?<!du )\\blịch\\b(?! (sử|trình|học))|\\blich ?(van ?nien|am|viet|ta)\\b|takvim|takwim|تقويم|تقویم|کیلنڈر|جنتری|panchang|पंचांग|पञ्चाङ्ग|कैलेंडर|दिनदर्शिका|पात्रो|\\bpatro\\b|jantri|ক্যালেন্ডার|পঞ্জিকা|panjika|క్యాలెండర్|పంచాంగం|ಕ್ಯಾಲೆಂಡರ್|ಪಂಚಾಂಗ|காலண்டர்|நாட்காட்டி|பஞ்சாங்கம்|കലണ്ടർ|പഞ്ചാംഗം|કેલેન્ડર|પંચાંગ|ਕੈਲੰਡਰ|ਜੰਤਰੀ|ปฏิทิน|ប្រតិទិន|ပြက္ခဒိန်|לוח שנה",
     "isName": "planner|agenda",
     "isSoft": "\\b20[2-3]\\d\\b|kalnirnay|almanac|hijri",
-    "softRescue": { "maxRank": 10 },
+    "softRescue": {
+      "maxRank": 10
+    },
     "not": {
       "vault": {
         "title": "calculat|\\bcalc\\b|\\bapp ?lock|applock|app hider|hide (apps?|games?|photos?|pictures?|videos?)|clock vault|private browser|incognito",
@@ -58,8 +63,16 @@
       "vetoRatio": 2
     },
     "allow": [],
-    "block": []
+    "block": [],
+    "clear": {
+      "is": "\\b(?:hindu|gujarati|marathi|hindi|kannada|bengali|bangla|odia|tamil|telugu|malayalam|punjabi|nepali|assamese|urdu|islamic|muslim|hijri|christian|catholic|orthodox|ortodox|jewish|hebrew|ethiopian|persian|chinese|lunar|javanese|jawa|bali|thakur prasad|kohinoor|wall|monthly|yearly|annual|daily|public holidays?|holidays?)\\b.*\\bcalend|\\bcalend[a-z]*.*\\b(?:20[2-3]\\d|hindu|gujarati|marathi|hindi|kannada|bengali|bangla|odia|tamil|telugu|malayalam|islamic|hijri|panchang|ortodox|holidays?)\\b|\\b20[2-3]\\d calend|panchang|পঞ্জিকা|ক্যালেন্ডার|পঞ্জি|पंचांग|कैलेंडर|પંચાંગ|\\blịch (?:vạn niên|âm|việt)|\\bvạn sự|\\bkalender (?:bali|jawa|hijriyah|indonesia)|カレンダー20|\\bhijri\\b",
+      "not": "\\bforex\\b|\\beconomic|\\bfinanc|\\bearnings?\\b|\\bbudget|\\bmoney\\b|\\bexpense|\\bpayment|\\bsavings?\\b|\\bshift\\b|\\bpay\\b|\\bracing\\b|\\brace\\b|\\bformula\\b|\\bf1\\b|\\bmoto|\\bfootball|\\bcricket|\\bsports?\\b|\\bphoto|\\bframes?\\b|\\bweight|\\bperiod|\\bovulat|\\bpregnan|\\bmenstru|\\bhaid\\b|\\bregl\\b|\\badet\\b|\\bsex\\b|\\bpoop|\\bmedic|\\bhunting|\\bfishing|\\badmission|\\bquiz|\\bhistor|\\bon this day|\\bstickers?\\b|\\bwallpaper|\\badvent\\b|\\btide|thủy triều"
+    }
   },
-  "follow": { "newDays": 30, "minInstallsOld": 100000, "risingMinDaily": 2000 },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 0,
+    "risingMinDaily": 2000
+  },
   "preinstalled": ["com.google.android.calendar", "com.samsung.android.calendar", "com.oplus.calendar"]
 }

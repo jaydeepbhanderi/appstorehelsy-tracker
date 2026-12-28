@@ -12,9 +12,10 @@ export const updating = (t) => {
 
 // ---- Requests
 
-const RPC = (id, page, cc) => `https://play.google.com/_/PlayStoreUi/data/batchexecute?rpcids=${id}&source-path=${encodeURIComponent(page)}&hl=en&gl=${cc}&authuser=0&rt=c`;
-// Answers of a request with several calls: Map call number -> its data (null: Google has nothing for it).
-export function answersOf(text, id) {
+const RPC = (id, page, cc, hl = 'en') => `https://play.google.com/_/PlayStoreUi/data/batchexecute?rpcids=${id}&source-path=${encodeURIComponent(page)}&hl=${hl}&gl=${cc}&authuser=0&rt=c`;
+// Answers of a request with several calls: Map call number -> its data (null: Google has nothing for it; codes, a Map: call
+// number -> why, 5 = not found).
+export function answersOf(text, id, codes = null) {
   const out = new Map();
   for (const line of String(text).split('\n')) {
     if (!line.startsWith('[[')) continue;
@@ -24,22 +25,27 @@ export function answersOf(text, id) {
     } catch {
       continue;
     }
-    for (const x of rows) if (x?.[0] === 'wrb.fr' && x[1] === id) out.set(Number(x[6]), x[2] ? JSON.parse(x[2]) : null);
+    for (const x of rows) {
+      if (x?.[0] !== 'wrb.fr' || x[1] !== id) continue;
+      out.set(Number(x[6]), x[2] ? JSON.parse(x[2]) : null);
+      if (codes && !x[2]) codes.set(Number(x[6]), x[5]?.[0] ?? null);
+    }
   }
   return out;
 }
-// post(id, page, cc, calls): one request with one or several calls, as Google Play's own web page makes them.
+// post(id, page, cc, calls, { hl: language, codes: a Map for answersOf }): one request with one or several calls, as Google
+// Play's own web page makes them.
 export const playPost =
   ({ timeoutMs = 60000, fetch: http = globalThis.fetch } = {}) =>
-  async (id, page, cc, calls) => {
-    const res = await http(RPC(id, page, cc), {
+  async (id, page, cc, calls, { hl = 'en', codes = null } = {}) => {
+    const res = await http(RPC(id, page, cc, hl), {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       body: 'f.req=' + encodeURIComponent(JSON.stringify([calls.map((c, i) => [id, c, null, String(i + 1)])])),
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
-    return answersOf(await res.text(), id);
+    return answersOf(await res.text(), id, codes);
   };
 
 // ---- Details of an app (one request can ask for 100 apps)
@@ -60,6 +66,7 @@ function field(a, n) {
   const v = a[n - 1];
   return v != null && v !== rest ? v : rest?.[n] ?? null;
 }
+export { field as fieldOf };
 const str = (s, max = 200) => (typeof s === 'string' ? s.slice(0, max) : '');
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const IMG = 'https://play-lh.googleusercontent.com/';
@@ -96,8 +103,8 @@ export const accountOf = (d) => {
   return /^\d{1,24}$/.test(String(id ?? '')) ? String(id) : '';
 };
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-// Text of a piece of Google's HTML: <br> and paragraphs are new lines, everything else of it is left out.
-export const plain = (html) =>
+// Text of a piece of Google's HTML: <br> is a new line, everything else of it is left out.
+export const textOf = (html) =>
   String(html ?? '')
     .replace(/<br\s*\/?>|<\/p>/gi, '\n')
     .replace(/<[^>]*>/g, '')
@@ -105,9 +112,9 @@ export const plain = (html) =>
       if (e[0] !== '#') return ENT[e.toLowerCase()] ?? m;
       const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1);
       return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
-    })
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+    });
+// The same without empty lines at its ends and with one at most between paragraphs.
+export const plain = (html) => textOf(html).replace(/\n{3,}/g, '\n\n').trim();
 // The store listing of a details answer asked with LISTING too: { s: short description, d: description, sh: [[screenshot,
 // width, height], ...], fg: feature graphic, vd: YouTube id, ver: version, nw: what is new in it, by its developer ('' =
 // nothing written), age: content rating }.
@@ -144,7 +151,7 @@ const TOKEN = /^[\w-]{60,}$/;
 export const searchCall = (q) => ['lGYRle', '/store/search', JSON.stringify([[[], [[10, [10, 50]], true, null, SHORT], [q], 4, [null, 1], null, null, [1], [1]], [1]])];
 export const accountCall = (id) => ['MRTdke', '/store/apps/dev', JSON.stringify([null, null, [null, [[1, [50]], null, null, ACCOUNT], null, [id, 8]], null, [1]])];
 export const nameCall = (name) => ['IRWBmd', '/store/apps/developer', JSON.stringify([[null, [[10, [10, 50]], true, null, PART], [`pub:${name}`], 4], [1]])];
-const nextCall = (token) => ['qnKhOb', '/store/apps', JSON.stringify([[null, [[10, [10, 100]], true, null, PART], null, token]])];
+export const nextCall = (token) => ['qnKhOb', '/store/apps', JSON.stringify([[null, [[10, [10, 100]], true, null, PART], null, token]])];
 // The apps of a piece in Google's order. An app's id is always written ["com.example.app", 7].
 function idsOf(d) {
   const out = [];
@@ -158,6 +165,7 @@ function idsOf(d) {
   return [...new Set(out)].filter((id) => APP.test(id));
 }
 const tokenOf = (...l) => l.find((x) => typeof x === 'string' && TOKEN.test(x)) || null;
+export { tokenOf as tokenIn };
 // The list of a first call (searchCall, accountCall, nameCall) in one country: up to max appIds. ask = playPost(), or a gate.
 export async function listOf(ask, [rpc, page, call], cc, max = 300) {
   const d = (await ask(rpc, page, cc, [call])).get(1);

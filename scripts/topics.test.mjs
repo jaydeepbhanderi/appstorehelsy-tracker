@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { classify, compile, followOf, followOk, isFirst, isGame, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, topicKeys } from './topics.mjs';
+import { apart, classify, compile, followOf, followOk, isFirst, isGame, isMain, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, stays, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -324,6 +324,78 @@ test('followOk: new apps of any size, older apps from minInstallsOld', () => {
   assert.equal(isNewRel('2026-12-10', cal, now), true);
   assert.equal(isNewRel(Date.parse('2026-11-01'), cal, now), false);
   assert.equal(isNewRel(null, cal, now), false);
+});
+
+// A made-up topic with typed words, as "New topic" and "Edit topic" write it (words), besides hand-made rules.
+const typed = (words, rules = {}) => compile({ id: 'x', words, rules: { genres: ['Entertainment'], ...rules } });
+const title = (T, t, genre = 'Entertainment', o = {}) => classify({ appId: 'a.b', title: t, genre, ...o }, T, o.ctx).keep;
+
+test('words: the typed title words bring an app in or leave it out, also beside hand-made rules', () => {
+  const T1 = typed({ must: ['drama', 'mini show'], exclude: ['maker'] });
+  assert.deepEqual(['Drama Box', 'Best DRAMAS', 'Mini Show TV', 'Sofa TV', 'Drama Maker', 'Melodrama Hub'].map((t) => title(T1, t)), [true, true, true, false, false, false]);
+  // besides a hand-made pattern: either is enough; with "both" a title needs one of each
+  const is = { is: '\\bplayer', genres: null };
+  assert.deepEqual(['Video Box', 'HD Player', 'Sofa'].map((t) => title(typed({ must: ['video'] }, is), t)), [true, true, false]);
+  assert.deepEqual(['Video Box', 'HD Player', 'HD Player: Video'].map((t) => title(typed({ must: ['video'] }, { ...is, both: true }), t)), [false, false, true]);
+  // rules.like counts only while its word is typed
+  const like = { like: { drama: '\\bshort series' } };
+  assert.deepEqual([title(typed({ must: ['drama'] }, like), 'Short Series TV'), title(typed({ must: ['reels'] }, like), 'Short Series TV')], [true, false]);
+  // an app whose description is mostly about a word that leaves out
+  assert.equal(title(T1, 'Drama Box', 'Entertainment', { description: 'A drama maker. The best maker for makers: video maker, photo maker and more.' }), false);
+});
+
+test('rules.apart: a joined name is read word by word, only where a topic wants it', () => {
+  assert.deepEqual(['FreeDrama', 'DashReels TV', 'HDVideo', 'DRAMA', 'drama tv'].map(apart), ['Free Drama', 'Dash Reels TV', 'HD Video', 'DRAMA', 'drama tv']);
+  const w = { must: ['drama'], exclude: ['maker'] };
+  assert.deepEqual([title(typed(w), 'FreeDrama'), title(typed(w, { apart: true }), 'FreeDrama'), title(typed(w, { apart: true }), 'DramaMaker')], [false, true, false]);
+});
+
+test('rules.clear: a clear title is enough in every other category, unless it only borrows the word', () => {
+  const T0 = typed({ must: ['drama'] });
+  const T1 = typed({ must: ['drama'] }, { clear: true });
+  const all = ['Drama Box', 'Drama Wallpapers', 'Drama Ringtone', 'Sofa TV'];
+  assert.deepEqual(all.map((t) => title(T0, t, 'Tools')), [false, false, false, false]);
+  assert.deepEqual(all.map((t) => title(T1, t, 'Tools')), [true, false, false, false]);
+  assert.deepEqual(all.map((t) => title(T1, t)), [true, true, true, false]); // (in the topic's own category as before)
+  // a topic that is about such a word keeps it
+  assert.equal(title(typed({ must: ['ringtone'] }, { clear: true }), 'Best Ringtone', 'Tools'), true);
+  // hand-made: { is, for, not }; a typed word that `is` was not made for is enough too
+  const T2 = typed({ must: ['drama', 'episodes'] }, { clear: { is: '\\bshort drama', for: ['drama'], not: '\\bchat' } });
+  assert.deepEqual(['Drama Box', 'Short Drama Box', 'Daily Episodes', 'Short Drama Chat'].map((t) => title(T2, t, 'Tools')), [false, true, true, false]);
+});
+
+test('rules.about: an app without a topic word, by the first lines of its description; a row without one only from the topic\'s own lists', () => {
+  const about = { yes: '\\bshort dramas?', not: '\\bnovel', genres: ['Entertainment', 'Tools'], chars: 60 };
+  const T1 = typed({ must: ['drama'] }, { about });
+  const at = (t, d, genre = 'Entertainment', ctx = {}) => classify({ appId: 'a.b', title: t, genre, description: d }, T1, ctx);
+  const text = 'Watch short dramas every day, new ones each week.';
+  assert.deepEqual([at('GoodTV', text).keep, at('GoodTV', text).fl], [true, ['by-text']]);
+  assert.equal(at('GoodTV', text, 'Tools').keep, true); // (another category of the list)
+  assert.deepEqual([at('GoodTV', text, 'Finance').keep, at('Novel TV', text).keep, at('GoodTV', `${'Watch films and series. '.repeat(4)}${text}`).keep], [false, false, false]);
+  assert.deepEqual([at('GoodTV', '').keep, at('GoodTV', '', 'Entertainment', { own: true }).keep, at('GoodTV', '', 'Entertainment', { own: true }).fl], [false, true, ['unchecked', 'by-text']]);
+  // about.word: only while that word is a typed one
+  const W = (must) => typed({ must }, { about: { ...about, word: 'drama' } });
+  assert.deepEqual([W(['drama']), W(['reels'])].map((T2) => title(T2, 'GoodTV', 'Entertainment', { description: text })), [true, false]);
+});
+
+test('stays: an app judged again without its page, after the topic was changed', () => {
+  const now = Date.UTC(2026, 11, 28);
+  const T1 = typed({ must: ['drama'], exclude: ['maker'] });
+  const a = { id: 'a.b', t: 'Drama Box', genre: 'Entertainment', rel: '2025-01-01', inst: 5000 };
+  assert.deepEqual([stays(a, T1), stays({ ...a, t: 'Drama Maker' }, T1), stays({ ...a, t: 'Sofa' }, T1), stays({ ...a, genre: 'Tools' }, T1)], [true, false, false, false]);
+  // the size of older apps; a new one of any size
+  const F = { newDays: 30, minInstallsOld: 10000 };
+  assert.deepEqual([stays(a, T1, F, now), stays({ ...a, inst: 10000 }, T1, F, now), stays({ ...a, rel: '2026-12-20', inst: 0 }, T1, F, now)], [false, true, true]);
+  // in the topic by its description, its id or a search rank: its title says nothing, so only a word that leaves out counts
+  for (const f of ['by-text', 'by-id', 'by-rank']) assert.deepEqual([stays({ ...a, t: 'Sofa', fl: [f] }, T1), stays({ ...a, t: 'Sofa Maker', fl: [f] }, T1)], [true, false], f);
+  const T2 = typed({ must: ['drama'] }, { block: ['a.b'], allow: ['c.d'] });
+  assert.deepEqual([stays({ ...a, fl: ['by-text'] }, T2), stays({ ...a, id: 'c.d', t: 'Sofa' }, T2)], [false, true]);
+});
+
+test('isMain: 100,000 installs, or released in the last 60 days with 1,000; the others are small apps', () => {
+  const now = Date.UTC(2026, 11, 28);
+  const is = [['2026-11-10', 1000], ['2026-11-10', 999], ['2026-10-01', 99999], ['2020-01-01', 100000], [null, 5000], [null, 200000]].map(([rel, inst]) => isMain({ rel, inst }, now));
+  assert.deepEqual(is, [true, false, false, true, false, true]);
 });
 
 test('topicKeys: rules and search terms are fingerprinted separately; oldData spots the old tracker data', () => {

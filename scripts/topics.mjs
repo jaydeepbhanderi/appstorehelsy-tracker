@@ -23,6 +23,24 @@
 // and more often than other things (soft.other); a chart or search row (no description yet) is kept, so its app page
 // is fetched and judged. A topic file's "first" (not a rule: changing it judges nothing again) sets the order in the
 // topic's list: apps whose title names nothing of first.not come first, the others after them (isFirst).
+// rules.apart (short-drama, requested topics): a title is also read with the words of a joined name apart ("FreeDrama" =
+// "Free Drama", "DashReels"). Not for gallery and calendar: "MyAlbum" is a photo sharing app, no "My Album".
+// Other categories (rules.genres): an app of a category that is not in the list is dropped, unless its title is clear:
+// rules.clear = { is, for, not }: title words that are enough in every category (none: the topic's own title words; for: the
+// typed words that `is` was made for, any other typed word is enough too) and title words that keep such an app out
+// ("drama" yes, "drama maker" no).
+// rules.about (short-drama) = { yes, not, genres, chars }: a title without a topic word ("GoodTV") is kept when the short
+// description or the first `chars` (200) characters of the description say what the topic is (yes), its title names nothing
+// of about.not and its category is one of about.genres (none: any); about.word: only while that word is a typed one. A chart or search row (no description yet) passes when
+// it comes from one of the topic's own lists (ctx.own), so its page is read and judged.
+// words = { must, exclude }: the title words that the admin typed (a topic request, or "Edit topic" in the panel; kept apart
+// from the hand-made rules, so a typed word can be taken out again): a title with one of `must` has a topic word, like one
+// of rules.is; a title with one of `exclude` is dropped, also an app whose description is mostly about them. A topic needs
+// rules.is or words.must.
+//   rules.like = { "<typed word>": pattern }: what counts like that word while it is in `must` ("drama": short series, ...);
+//   rules.both: the title needs a word of rules.is and a typed word (video-player: "video" and "player");
+//   rules.clear true (a requested topic): the typed words are enough in every category, unless the title names something
+//   that only borrows the word there (ELSEWHERE: ringtones, wallpapers, wishes, ...; not when the words are about it).
 // Games: every topic leaves out Google Play's games, unless its rules say "games": true (arrow): such a topic takes
 // games only, of any game category. rules.byId (arrow) = { id, min }: a title without a topic word ("Amaze GO!") is kept
 // when the app's id names the topic (com.oakever.arrows) and its description does too, at least min times (default 2)
@@ -33,12 +51,9 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { SPLIT, clean, nameSplitFor, wordsRx } from './words.mjs';
 
-// Where a title is cut into parts (" - ", ":", "/", "(", " & ", " and ", "+" before a letter, ...). Topics made from a
-// request leave out the separators their own title words contain (rules.nameSplit, scripts/requests.mjs), so "C++" or
-// "Black and White" stays one piece.
-export const SPLIT_PARTS = ['\\s[-–—]', '[-–—]\\s', '[|:(),・/]', '\\s&\\s', '\\sand\\s', '\\+(?=\\S)'];
-export const SPLIT = SPLIT_PARTS.join('|');
+export { SPLIT, SPLIT_PARTS } from './words.mjs';
 const RX = (s, f = 'i') => (s ? new RegExp(s, f) : null);
 const norm = (s) => String(s ?? '').normalize('NFC');
 export const stripHtml = (s) =>
@@ -50,6 +65,10 @@ export const stripHtml = (s) =>
     .replace(/&quot;/g, '"')
     .replace(/&nbsp;/g, ' ');
 const count = (rx, s) => (rx ? (s.match(new RegExp(rx.source, 'gi')) || []).length : 0);
+// "FreeDrama" -> "Free Drama", "HDVideo" -> "HD Video"
+export const apart = (s) => s.replace(/([\p{Ll}\d]|\p{Lu}(?=\p{Lu}))(\p{Lu}\p{Ll})/gu, '$1 $2');
+// a title word (a topic with rules.apart: also inside a joined name) -> the match, else null
+const find = (rx, s, T) => s.match(rx) || (T.apart ? apart(s).match(rx) : null);
 
 // "track" of a topic: "daily" (also when missing) = in the daily crawling (collect.mjs, quick.mjs, discovery);
 // "once" = looked at only on request (scripts/request.mjs, scripts/look.mjs; data in data/once/<id>.json): the daily
@@ -66,7 +85,7 @@ export function loadTopics(root, { all = false, once = false } = {}) {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
     const t = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     if (t.id !== f.replace(/\.json$/, '')) throw new Error(`topics/${f}: "id" must be "${f.replace(/\.json$/, '')}"`);
-    if (!t.rules?.is) throw new Error(`topics/${f}: rules.is is missing`);
+    if (!t.rules || !(t.rules.is || t.words?.must?.length)) throw new Error(`topics/${f}: rules.is (or words.must) is missing`);
     if (all || (t.on && (once || isDaily(t)))) out.push(t);
   }
   return out.sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.id.localeCompare(b.id));
@@ -94,7 +113,8 @@ export function preinstalledTest(cfg, topics = []) {
 const hash = (v) => crypto.createHash('sha1').update(JSON.stringify(v ?? null)).digest('hex').slice(0, 12);
 export function topicKeys(topic, cfg) {
   const F = followOf(topic, cfg);
-  return { h: hash([topic.rules, F.newDays ?? 30, F.minInstallsOld || 0]), f: hash(topic.find) };
+  const W = topic.words?.must?.length || topic.words?.exclude?.length ? [topic.words.must || [], topic.words.exclude || []] : null;
+  return { h: hash([topic.rules, F.newDays ?? 30, F.minInstallsOld || 0, ...(W ? [W] : [])]), f: hash(topic.find) };
 }
 
 // Data of the gallery-only tracker (data/ignored.json, apps without "topics") must be moved first: the collector
@@ -106,19 +126,45 @@ export function oldData(root, apps) {
   return null;
 }
 
+// Words of apps in other categories that only borrow a topic's word ("Love Messages Wallpaper", "Alarm Ringtones"):
+// rules.clear true. A typed word that is about one of them takes it out of the list (topicWords below).
+const ELSEWHERE = [
+  'wallpaper', 'ringtone', 'sticker', 'quote', 'wish', 'greeting', 'shayari', 'status', 'prank', 'fake', 'simulat', 'joke', 'funny',
+  'guide', 'tips', 'tricks', 'keyboard', 'theme', 'launcher', 'icon pack', 'coloring', 'colouring', 'horoscope', 'bible', 'prayer',
+];
+
+// The typed words of a topic (its "words") as patterns: { must, exclude, like: patterns of rules.like for typed words }.
+function topicWords(topic) {
+  const ws = (l) => (Array.isArray(l) ? l.map(clean).filter(Boolean) : []);
+  const must = ws(topic.words?.must);
+  const exclude = ws(topic.words?.exclude);
+  const like = Object.fromEntries(Object.entries(topic.rules.like || {}).map(([k, v]) => [clean(k).toLowerCase(), v]));
+  return { must, exclude, like: must.map((w) => like[w.toLowerCase()]).filter(Boolean) };
+}
+
 export function compile(topic) {
   const r = topic.rules;
   const hybrids = r.hybrids === 'drop' ? 'drop' : 'keep';
+  const W = topicWords(topic);
+  const typed = [W.must.length ? wordsRx(W.must) : '', ...W.like].filter(Boolean).join('|');
+  const is = (r.both ? [r.is] : [r.is, typed]).filter(Boolean).join('|');
+  const no = W.exclude.length ? wordsRx(W.exclude) : '';
+  const lower = W.must.map((w) => w.toLowerCase());
+  const elsewhere = ELSEWHERE.filter((x) => !lower.some((w) => w.includes(x) || x.includes(w)));
   return {
     id: topic.id,
-    games: r.games === true,
+    games: r.games === undefined ? false : r.games, // null: apps and games (scripts/requests.mjs mostlyGames)
+    apart: r.apart === true,
     genres: r.genres ? new Set(r.genres) : null,
-    split: RX(r.nameSplit || SPLIT, 'gi'),
-    is: RX(r.is),
+    split: RX(r.nameSplit || (W.must.length && nameSplitFor(lower)) || SPLIT, 'gi'),
+    is: RX(is),
     isName: RX(r.isName),
     isSoft: RX(r.isSoft),
-    not: Object.entries(r.not || {}).map(([g, v]) => ({ g, name: RX(v.name), title: RX(v.title), lead: RX(v.lead) })),
-    yes: RX(r.lead?.yes),
+    not: [
+      ...Object.entries(r.not || {}).map(([g, v]) => ({ g, name: RX(v.name), title: RX(v.title), lead: RX(v.lead) })),
+      ...(no ? [{ g: 'excluded', name: null, title: RX(no), lead: RX(no) }] : []),
+    ],
+    yes: RX(r.lead?.yes || is),
     leadChars: r.lead?.chars || 400,
     vetoMin: r.lead?.vetoMin ?? 4,
     vetoRatio: r.lead?.vetoRatio ?? 2,
@@ -130,11 +176,19 @@ export function compile(topic) {
     hybridGroups: new Set(r.hybridGroups || ['vault']),
     allow: new Set(r.allow || []),
     block: new Set(r.block || []),
-    all: (r.all || []).map((x) => RX(x)),
+    all: [...(r.all || []), ...(r.both && typed ? [typed] : [])].map((x) => RX(x)),
     soft: r.soft
       ? { title: RX(r.soft.title), genres: r.soft.genres ? new Set(r.soft.genres) : null, not: RX(r.soft.not), yes: RX(r.soft.yes), other: RX(r.soft.other), min: r.soft.min ?? 2 }
       : null,
     byId: r.byId?.id ? { id: RX(r.byId.id), min: r.byId.min ?? 2 } : null,
+    clear: r.clear
+      ? {
+          is: RX(r.clear.is ? [r.clear.is, wordsRx(W.must.filter((w) => !(r.clear.for || []).includes(w.toLowerCase())))].filter(Boolean).join('|') : is),
+          not: RX(r.clear === true ? elsewhere.map((w) => `\\b${w}`).join('|') : r.clear.not),
+        }
+      : null,
+    // about.word: only while the admin's title words have it
+    about: r.about?.yes && (!r.about.word || lower.includes(r.about.word)) ? { yes: RX(r.about.yes), not: RX(r.about.not), genres: r.about.genres ? new Set(r.about.genres) : null, chars: r.about.chars ?? 200 } : null,
     first: topic.first?.not ? { not: RX(topic.first.not) } : null,
   };
 }
@@ -171,20 +225,26 @@ export const isFirst = (T, title) => !T.first || !T.first.not.test(norm(title));
 // ctx.coreRank: best position of the app in the topic's core searches (any country), or null.
 // ctx.member: the app is already in the topic. A title without a topic word then stays up to twice the
 // softRescue.maxRank, so an app around rank 10 does not leave and come back with every small move.
+// ctx.own: the row comes from one of the topic's own lists (its searches, similar apps of its apps), for rules.about.
 // Returns { keep, why, fl, cls } (+ hard: true for a block-list drop, which removes a followed app at once).
 export function classify(app, T, ctx = {}) {
   const out = (keep, cls, why, fl = [], extra) => ({ keep, cls, why, fl, ...extra });
   const id = app.appId ?? app.id;
   if (T.block.has(id)) return out(false, 'DROP-other', 'blocked by id', [], { hard: true });
   if (T.allow.has(id)) return out(true, 'KEEP', 'allowed by id');
-  if (T.games ? isGame(app) === false : String(app.genreId || '').startsWith('GAME')) return out(false, 'DROP-other', T.games ? 'not a game' : 'game');
-  if (T.genres && app.genre && !T.genres.has(app.genre)) return out(false, 'DROP-other', `genre ${app.genre}`);
+  // (a row names only the category: "Sports" can be an app too)
+  const game = isGame(app);
+  if (T.games ? game === false : T.games === false && game && (app.genreId || app.genre !== 'Sports')) return out(false, 'DROP-other', T.games ? 'not a game' : 'game');
   const title = norm(app.title ?? app.t).trim();
   // 1. hard words anywhere in the title (calculator vault, app lock, wallpaper, period tracker, ...)
-  for (const n of T.not) if (n.title && n.title.test(title)) return out(false, `DROP-${n.g}`, `title: "${title.match(n.title)[0]}"`);
+  for (const n of T.not) if (n.title && find(n.title, title, T)) return out(false, `DROP-${n.g}`, `title: "${find(n.title, title, T)[0]}"`);
+  // another category: only a clear title, or a description that says it (rules.clear, rules.about)
+  if (T.genres && app.genre && !T.genres.has(app.genre) && !(T.clear && find(T.clear.is, title, T) && !(T.clear.not && find(T.clear.not, title, T)))) {
+    return aboutVerdict(app, title, T, ctx, out) || out(false, 'DROP-other', `genre ${app.genre}`);
+  }
   for (const a of T.all) if (!a.test(title)) return out(false, 'DROP-other', `title without "${a.source}"`);
   const segs = title.split(T.split).map((s) => (s || '').trim()).filter(Boolean);
-  let idx = segs.findIndex((s) => T.is.test(s));
+  let idx = segs.findIndex((s) => find(T.is, s, T));
   if (idx > 0 && T.isName && T.isName.test(segs[0])) idx = 0;
   // brandDescriptor (pdf): a one-word brand with the topic word glued in ("PDFelement", "iLovePDF", "UPDF") says
   // nothing about what the app does, so the next part ("PDF Editor & Scan") is part of the identity.
@@ -211,6 +271,8 @@ export function classify(app, T, ctx = {}) {
     return out(true, 'KEEP', `no topic word, but the app id and the description name the topic (${n})`, ['by-id']);
   }
   if (idx < 0) {
+    const told = aboutVerdict(app, title, T, ctx, out);
+    if (told) return told;
     if (!T.isSoft || !T.isSoft.test(title)) return out(false, 'DROP-other', 'no topic word in the title');
     const r = ctx.coreRank;
     if (r == null || r > (ctx.member ? 2 * T.softRank : T.softRank)) return out(false, 'DROP-other', `no topic word; core search rank ${r ?? '-'}`);
@@ -238,6 +300,15 @@ export function classify(app, T, ctx = {}) {
   return out(false, `DROP-${g}`, `tagline mentions ${tagHits}; description leads with ${g} (${Math.max(s, topS)} vs ${yes})`);
 }
 
+// rules.about (see the top): what the app says about itself -> a "keep" verdict, else null.
+function aboutVerdict(app, title, T, ctx, out) {
+  const A = T.about;
+  if (!A || (A.genres && app.genre && !A.genres.has(app.genre)) || (A.not && find(A.not, title, T))) return null;
+  const text = `${stripHtml(app.summary)}\n${stripHtml(app.description ?? app.desc).slice(0, A.chars)}`;
+  if (text.trim().length <= 20) return ctx.own ? out(true, 'KEEP', 'no topic word (description not checked)', ['unchecked', 'by-text']) : null;
+  return A.yes.test(text) ? out(true, 'KEEP', 'no topic word, but the first lines of the description name the topic', ['by-text']) : null;
+}
+
 // rules.soft (see the top): a title with a soft word only.
 function softVerdict(app, title, lead, hasLead, S, out) {
   if (S.genres && app.genre && !S.genres.has(app.genre)) return out(false, 'DROP-other', `no topic word; genre ${app.genre}`);
@@ -247,6 +318,18 @@ function softVerdict(app, title, lead, hasLead, S, out) {
   const o = count(S.other, lead);
   if (y >= S.min && y > o) return out(true, 'KEEP', `soft title word; description is about the topic (${y} vs ${o})`);
   return out(false, 'DROP-other', `soft title word; description is about something else (${y} vs ${o})`);
+}
+
+// An app of a topic judged again without its page, by its title, category and size (the page's build, after the topic was
+// changed; the next daily run reads the pages). fl: its flags; one that is in the topic by its description, its id or a core
+// search rank only leaves for a title word that leaves apps out. follow: also the sizes (null: not checked).
+export function stays({ id, t, genre, rel, inst, fl = [] }, T, follow = null, now = Date.now()) {
+  if (follow && !followOk({ rel, inst }, follow, now)) return false;
+  if (!T.allow.has(id) && !T.block.has(id) && fl.some((f) => f === 'by-text' || f === 'by-rank' || f === 'by-id')) {
+    const title = norm(t).trim();
+    return !T.not.some((n) => n.title && find(n.title, title, T));
+  }
+  return classify({ appId: id, title: t, genre }, T, { member: true }).keep;
 }
 
 // Cheap first check of a chart or search row (title and genre only, no app page): false = surely not this topic,
@@ -283,3 +366,10 @@ export function isNewRel(rel, follow, now = Date.now()) {
 export function followOk({ rel, inst }, follow, now = Date.now()) {
   return isNewRel(rel, follow, now) || (inst || 0) >= (follow.minInstallsOld || 0);
 }
+
+// Main apps: at least 100,000 installs, or released in the last 60 days with at least 1,000. The others ("small", "s": 1, in
+// data/apps-small.json) are found, judged, counted and shown like them, but there are many thousands of them: the tracker keeps
+// no store-listing history and no review languages for them (the page shows the live store listing).
+export const MAIN_MIN = 100000;
+export const MAIN_NEW = { days: 60, min: 1000 };
+export const isMain = ({ rel, inst }, now = Date.now()) => (inst || 0) >= MAIN_MIN || ((inst || 0) >= MAIN_NEW.min && isNewRel(rel, { newDays: MAIN_NEW.days }, now));

@@ -818,9 +818,10 @@ export function sweepPlan(store, id, app, cfg, today) {
 const tooManyNa = (na, listed) => na > Math.max(30, 0.7 * (na + listed));
 
 // The sweep: first the apps that need lateStep's page (one page each: swept in full on an earlier run, not due, default
-// language never read and not asked yet in this sweep), then the due apps (sweepDue); 2 apps at a time, the requests of
-// one app one after another (cfg.gapMs apart; each lateStep page too), every request through gate.ask (default: its own
-// gate that stops at the first 429/503); after a due app's planned pages, one more (dlStep) when its page without a
+// language never read and not asked yet in this sweep), then the due apps (sweepDue); `workers` apps at a time (2; many with
+// the gate of scripts/batch.mjs, which puts their pages into common requests), the pages of one app one after another
+// (gapMs apart, cfg.gapMs when not given; each lateStep page too), every page through gate.ask (default: its own gate that
+// stops at the first 429/503); after a due app's planned pages, one more (dlStep) when its page without a
 // country showed no main listing (a custom listing, or "not found"). fetchPage(appId, cc, hl) resolves to { L } or
 // throws like gplay.app (status 404, 429, 503...). A 404 is saved as "not available" after the sweep (never dlStep's or
 // lateStep's: they only read the default language), unless most answers were 404 (tooManyNa: the sweep stops, and they
@@ -835,7 +836,7 @@ const tooManyNa = (na, listed) => na > Math.max(30, 0.7 * (na + listed));
 export async function sweep(store, o = {}) {
   const st = { due: 0, apps: 0, req: 0, ok: 0, fail: 0, na: 0, dropped: 0, changed: 0, stop: null, zz: 0, zzMain: 0, late: 0 };
   try {
-    const { ids = [], apps = {}, momentum, cfg, today, fetchPage, log = () => {}, sleep = wait } = o;
+    const { ids = [], apps = {}, momentum, cfg, today, fetchPage, log = () => {}, sleep = wait, workers = 2 } = o;
     const maxReq = Number.isFinite(o.maxReq) ? o.maxReq : Infinity;
     const deadline = Number.isFinite(o.deadline) ? o.deadline : Infinity;
     if (!isObj(store) || typeof fetchPage !== 'function' || !okDay(today)) {
@@ -843,6 +844,7 @@ export async function sweep(store, o = {}) {
       return st;
     }
     const C = listingCfg(cfg);
+    const gapMs = Number.isFinite(o.gapMs) ? o.gapMs : C.gapMs;
     const gate = o.gate || makeGate({ n: 2, gapMs: C.gapMs, pauses: 0 });
     const keep = C.historyKeep;
     const due = sweepDue(store, ids, { momentum, cfg: C, today });
@@ -916,7 +918,7 @@ export async function sweep(store, o = {}) {
         }
         if (step.cond && !needEn) continue;
         if (cut()) return;
-        if (!first) await sleep(C.gapMs);
+        if (!first && gapMs) await sleep(gapMs);
         first = false;
         if (cut()) return;
         if (step.late) {
@@ -1008,7 +1010,7 @@ export async function sweep(store, o = {}) {
       }
       // a lateStep page was asked: this worker's next app waits the gap too (the lateStep apps come one after another)
       if (late) {
-        if (!first) await sleep(C.gapMs);
+        if (!first && gapMs) await sleep(gapMs);
       } else ends.push([id, complete, answered]);
     };
     const mark = (id, complete, answered) => {
@@ -1042,7 +1044,7 @@ export async function sweep(store, o = {}) {
     for (const id of due) queue.push([id, false]);
     let next = 0;
     await Promise.all(
-      [0, 1].map(async () => {
+      Array.from({ length: Math.min(Math.max(1, workers), queue.length) }, async () => {
         while (next < queue.length && !cut()) {
           const [id, late] = queue[next++];
           try {

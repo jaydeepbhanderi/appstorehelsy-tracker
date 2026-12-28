@@ -12,14 +12,17 @@
 //    The two charts are not part of google-play-scraper: they use the same call as gplay.list (vyAe2) with another
 //    chart name. A chart that does not answer never fails the run: the "disc" block of data/last-run.json says so,
 //    and a chart that comes back shorter never means an app was removed.
+//    - titles of the topics' own apps as searches (titleJobs): each brings the apps most like it.
+//    A search gives all apps that Google Play has for it, about 250 (scripts/batch.mjs; the search page only shows the first
+//    16 to 30).
 // 2. Every row goes through each topic's title check (scripts/topics.mjs prefilter). Skipped: apps already in the
 //    topic, and apps judged "not in the topic" in data/seen.json whose title has not changed (kept seenKeepDays).
 // 3. The app page of each candidate is fetched and judged (topics.mjs classify); the topic's follow rule decides
 //    (new apps of any size, older apps from minInstallsOld installs). A new app goes into data/apps.json with its
 //    first count (inst0, shown at once), and topics[id] = { why, fl, fd: found time, via, base, drops: 0 }.
 // 4. Similar apps and the developer page of each newly added new app (discovery.graphPerNewApp), one level deep.
-// One request at a time with pauses between (QUICK_GATE); on HTTP 429/503 it waits a minute once, then stops; it
-// stops after discovery.quickMaxMinutes.
+// One request at a time with pauses between (QUICK_GATE), many searches or apps in each; on HTTP 429/503 it waits a minute
+// once, then stops; it stops after discovery.quickMaxMinutes.
 // Play descriptions are untrusted text: only topics.mjs reads them (pattern counts); nothing here saves or shows them.
 //
 // via = how an app was found: ["newchart", country, category, position], ["movers", country, category, position],
@@ -29,7 +32,8 @@ import gplay from 'google-play-scraper';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classify, compile, followOf, followOk, isNewRel, memberStep, prefilter, topicKeys } from './topics.mjs';
+import { classify, compile, followOf, followOk, isMain, isNewRel, memberStep, prefilter, topicKeys } from './topics.mjs';
+import { wordsRx } from './words.mjs';
 
 export const DAY = 864e5;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -52,7 +56,7 @@ const CHART_URL =
 let chartBody = null;
 // Request body of gplay.list (google-play-scraper 10.1.4, lib/list.js), read from the installed library so the
 // tokens stay the library's own. null when the library changed: then every chart request fails (and is reported).
-function chartTemplate() {
+export function chartTemplate() {
   if (chartBody !== null) return chartBody;
   try {
     const dir = path.dirname(fileURLToPath(import.meta.resolve('google-play-scraper')));
@@ -227,14 +231,33 @@ export function makeGate({ n = 3, gapMs = 300, pauses = 0, pauseMs = 60e3, maxGa
   };
   return g;
 }
-// The quick pass's discovery gate (scripts/quick.mjs): one request at a time, 0.6 s apart (Google said "too many
-// requests" after ~230 requests at 0.3 s); one "too many requests" waits a minute and goes on slower, a second stops.
-export const QUICK_GATE = Object.freeze({ n: 1, gapMs: 600, pauses: 1, pauseMs: 60e3 });
+// The quick pass's discovery gate (scripts/quick.mjs, batch.mjs): one request at a time, 0.7 s apart; one "too many
+// requests" waits a minute and goes on slower, a second stops. many: enough to fill the requests (20 searches of a country), and
+// not more, as those on their way are still finished after a time limit.
+export const QUICK_GATE = Object.freeze({ n: 1, gapMs: 700, pauses: 1, pauseMs: 60e3, many: 240 });
 // When discover() stops starting list requests (ms): when the candidates found so far need the rest of the time, their
-// pages (about the gate's gap and 0.7 s each: one request at a time) and a minute for the similar-apps lookups of the
-// new finds, but never before 60% of the time. Few candidates: the lists (the rotating searches last) get most of it.
+// pages (per: ms for each, batch.mjs gives its own; else the gate's gap and 0.7 s: one request each) and a minute for the
+// similar-apps lookups of the new finds, but never before 60% of the time. Few candidates: the lists (the rotating searches
+// last) get most of it.
 export const LIST_SHARE = 0.6;
-export const listEndOf = ({ t0, deadline, cands = 0, gap = 600 }) => Math.max(t0 + (deadline - t0) * LIST_SHARE, deadline - 60e3 - cands * (gap + 700));
+export const listEndOf = ({ t0, deadline, cands = 0, gap = 600, per = gap + 700 }) => Math.max(t0 + (deadline - t0) * LIST_SHARE, deadline - 60e3 - cands * per);
+
+// Failures in a row: a request for many apps at once gives them all the same error, which counts once. fail(e) -> how many.
+export function failRun() {
+  let row = 0;
+  let last = null;
+  return {
+    ok() {
+      row = 0;
+      last = null;
+    },
+    fail(e) {
+      if (e !== last) row++;
+      last = e;
+      return row;
+    },
+  };
+}
 
 // ---- Pure parts (scripts/discover.test.mjs)
 
@@ -242,8 +265,9 @@ export const listEndOf = ({ t0, deadline, cands = 0, gap = 600 }) => Math.max(t0
 export const topicCats = (topics) => [...new Set(topics.flatMap((t) => t.find?.chartCategories || []))];
 
 // The quick pass's list requests, most useful first (the time cap cuts the end). extra: more searches at the end
-// (searchJobs rows: the pass's rotating searches, scripts/slots.mjs), each keeping its group (grp); one that is also a
-// quick search is asked once, as the quick search.
+// (searchJobs rows: the pass's rotating searches, scripts/slots.mjs, each keeping its group (grp) and its topic; titleJobs:
+// "of" = the app whose title it is); one that is also a quick search is asked once, as the quick search. own: the topics
+// whose search it is (topics.mjs rules.about).
 export function listJobs(topics, cfg, { charts = true, searches = true, extra = [] } = {}) {
   const C = cfg.countries || {};
   const cats = topicCats(topics);
@@ -258,16 +282,43 @@ export function listJobs(topics, cfg, { charts = true, searches = true, extra = 
   }
   if (searches) {
     for (const t of topics) {
-      for (const term of t.find?.quickTerms || []) for (const cc of C.quickSearch || ['us']) jobs.push({ kind: 'search', term, cc, lang: 'en' });
-      for (const [term, cc, lang] of t.find?.local || []) jobs.push({ kind: 'search', term, cc, lang: lang || 'en' });
+      const own = [t.id];
+      for (const term of t.find?.quickTerms || []) for (const cc of C.quickSearch || ['us']) jobs.push({ kind: 'search', term, cc, lang: 'en', own });
+      for (const [term, cc, lang] of t.find?.local || []) jobs.push({ kind: 'search', term, cc, lang: lang || 'en', own });
     }
   }
-  for (const j of extra) jobs.push({ kind: 'search', term: j.term, cc: j.cc, lang: j.lang || 'en', grp: j.grp ?? null });
-  const seenKey = new Set();
-  return jobs.filter((j) => {
+  for (const j of extra) jobs.push({ kind: 'search', term: j.term, cc: j.cc, lang: j.lang || 'en', grp: j.grp ?? null, own: j.own || [], ...(j.of ? { of: j.of } : {}) });
+  const have = new Map();
+  for (const j of jobs) {
     const k = j.kind === 'search' ? `s|${j.term.toLowerCase()}|${j.cc}|${j.lang}` : `${j.coll}|${j.cat}|${j.cc}`;
-    return !seenKey.has(k) && seenKey.add(k);
-  });
+    const first = have.get(k);
+    if (!first) have.set(k, j);
+    else if (j.own) have.set(k, { ...first, own: [...new Set([...first.own, ...j.own])], ...(j.of && !first.of ? { of: j.of } : {}) });
+  }
+  return [...have.values()];
+}
+
+// Titles of the topics' own apps as searches [{ term, cc, lang, kind: "title", of: appId, own: its topics }]: Google Play
+// answers with the apps most like it, the best way to those that a topic's search terms do not reach (28 Dec 2026: the
+// drama apps found went from 1,000 to 3,000). Each title once in `every` days (data/apps.json "ts": the day of its last
+// search, days since 1970): those never asked first, then the oldest; the topics in turn, each with its new apps and its
+// biggest ones first (inst: appId -> installs).
+export const dayNo = (t) => Math.floor(t / DAY);
+export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = () => 0 } = {}) {
+  const day = dayNo(now);
+  const by = new Map(topics.map((t) => [t.id, []]));
+  for (const [id, a] of Object.entries(apps)) {
+    if (a.removed || a.missAt != null || a.stale || day - a.ts < every) continue;
+    const own = Object.keys(a.topics || {}).filter((t) => by.has(t));
+    const term = String(a.t || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!own.length || term.length < 2) continue;
+    const isNew = now - Date.parse(a.rel || '') <= 60 * DAY;
+    by.get(own[0]).push({ ts: a.ts ?? -1, isNew, n: inst(id) || 0, job: { term, cc: a.cc || 'us', lang: 'en', kind: 'title', of: id, own } });
+  }
+  const lines = [...by.values()].map((l) => l.sort((x, y) => x.ts - y.ts || y.isNew - x.isNew || y.n - x.n));
+  const out = [];
+  for (let i = 0; out.length < max && lines.some((l) => i < l.length); i++) for (const l of lines) if (i < l.length && out.length < max) out.push(l[i].job);
+  return out;
 }
 
 // ---- Daily searches (scripts/collect.mjs)
@@ -314,6 +365,7 @@ export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now())
   const rankTerm = lc(f.rankTerm);
   const core = new Set((f.coreTerms || []).map(lc));
   const jobs = [];
+  const own = [topic.id];
   for (const t of f.seedTerms || []) for (const cc of C.search || ['us']) jobs.push({ term: t, cc, lang: 'en', kind: 'seed' });
   if (rankTerm) for (const cc of new Set([...(C.search || []), ...(C.charts || [])])) jobs.push({ term: rankTerm, cc, lang: 'en', kind: 'seed' });
   for (const [t, cc, lang] of f.local || []) jobs.push({ term: t, cc, lang: lang || 'en', kind: 'local' });
@@ -325,7 +377,7 @@ export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now())
       const k = `${lc(j.term)}|${j.cc}|${j.lang}`;
       return !have.has(k) && have.add(k);
     })
-    .map((j) => ({ ...j, core: j.lang === 'en' && core.has(lc(j.term)), rank: j.lang === 'en' && lc(j.term) === rankTerm }));
+    .map((j) => ({ ...j, own, core: j.lang === 'en' && core.has(lc(j.term)), rank: j.lang === 'en' && lc(j.term) === rankTerm }));
   if (groups > 1) {
     const want = pick == null ? null : new Set(pick);
     return all.flatMap((j) => {
@@ -350,11 +402,11 @@ export function suggestJobs(topic, cfg) {
 }
 
 // Suggestions -> the topic's suggestion searches [[term, country, lang]]: new terms only (not a seed, local or
-// modifier term), find.termExclude out, in the order Google gave them, at most max.
+// modifier term), find.termExclude and the admin's "leave out" words out, in the order Google gave them, at most max.
 // results: [[[term, country, lang], [suggestion, ...]], ...]
 export function suggestPick(results, topic, { year = searchYear(Date.now()), max = 100 } = {}) {
   const f = topic.find || {};
-  const ex = new RegExp(f.termExclude || '$^', 'i');
+  const ex = new RegExp([f.termExclude, wordsRx(topic.words?.exclude || [])].filter(Boolean).join('|') || '$^', 'i');
   const known = new Set([...(f.seedTerms || []), ...(f.local || []).map((x) => x[0]), ...(f.rankTerm ? MODS(lc(f.rankTerm), year) : [])].map(lc));
   const out = [];
   for (const [[, cc, lang], list] of results) {
@@ -380,11 +432,12 @@ export const prepTopics = (topics, cfg, base = new Set(), settle = new Set()) =>
 // Fields of an app that joins topic tp now ({ fd, via, base } for memberStep's add).
 // left = the app's entry from when it last left this topic (data/seen.json "left"): it keeps its first find, so an
 // app that leaves and comes back is not "found today" again. Otherwise found now; baseline on the topic's first run,
-// and for an older app (released before the topic's newDays) while the topic settles: such an app did not appear,
-// the topic's lists or rules just reached it.
+// and for an older app (released before the topic's newDays) while the topic settles, and always unless a chart brought it:
+// such an app did not appear, the topic's searches (they go deep) or rules just reached it.
 export function joinFields(tp, { rel, via = [], now = Date.now(), left = null } = {}) {
   if (left) return { fd: left[0] ?? now, via: Array.isArray(left[1]) ? left[1] : [], base: Boolean(left[2]) };
-  return { fd: now, via, base: Boolean(tp.base || (tp.settle && !isNewRel(rel, tp.follow, now))) };
+  const old = !isNewRel(rel, tp.follow, now) && (tp.settle || !['newchart', 'movers', 'top'].includes(via?.[0]));
+  return { fd: now, via, base: Boolean(tp.base || old) };
 }
 
 // Was this app judged "not in topic tp" lately, under the same title? (Charts of some countries show a local title
@@ -406,25 +459,36 @@ export function seenFresh(seen, row, tp, now, days = 45) {
 // Topics of one list row. pass = topics whose title check it passes (cheap, title and genre only);
 // todo = those still to be judged from its app page (not yet in the topic, not judged lately).
 // ctx: { topics (prepTopics), apps, seen, coreRank: { topic: { appId: rank } }, now, seenDays }
-export function rowTopics(row, ctx) {
-  const pass = [];
+// own: the topics whose own list the row is from (their searches, similar apps and developers of their apps): a topic with
+// rules.about then reads the app's page also when the title says nothing. Only rows that say their category (the first 50 of
+// a search): the far end of a search holds thousands of apps of every kind.
+const TITLES = new WeakMap(); // ctx -> app, category, title -> the topics whose title check it passes
+export function rowTopics(row, ctx, own = null) {
   const todo = [];
-  if (!row?.appId) return { pass, todo };
+  if (!row?.appId) return { pass: [], todo };
   // genre names of a non-English page are translated: the app page (English) checks the genre later
   const genre = (row.lang || 'en') === 'en' ? row.genre : null;
+  const mine = row.genre && own ? own : [];
+  // the same app comes in hundreds of a run's lists: its title is checked once
+  if (!TITLES.has(ctx)) TITLES.set(ctx, new Map());
+  const memo = TITLES.get(ctx);
+  const key = `${row.appId}|${genre || ''}|${mine.join()}|${row.title}`;
+  let pass = memo.get(key);
+  if (!pass) {
+    pass = ctx.topics.filter((tp) => prefilter(row.title, genre, tp.T, { appId: row.appId, coreRank: ctx.coreRank?.[tp.id]?.[row.appId], own: mine.includes(tp.id) })).map((tp) => tp.id);
+    memo.set(key, pass);
+  }
+  if (!pass.length) return { pass, todo };
   for (const tp of ctx.topics) {
-    if (!prefilter(row.title, genre, tp.T, { appId: row.appId, coreRank: ctx.coreRank?.[tp.id]?.[row.appId] })) continue;
-    pass.push(tp.id);
-    if (ctx.apps?.[row.appId]?.topics?.[tp.id]) continue;
-    if (seenFresh(ctx.seen, row, tp, ctx.now, ctx.seenDays)) continue;
-    todo.push(tp.id);
+    if (!pass.includes(tp.id) || ctx.apps?.[row.appId]?.topics?.[tp.id]) continue;
+    if (!seenFresh(ctx.seen, row, tp, ctx.now, ctx.seenDays)) todo.push(tp.id);
   }
   return { pass, todo };
 }
 
 // Collects candidates: Map appId -> { row, via, todo: Set }. The first source that found an app is its via.
-export function noteRow(cands, row, via, ctx) {
-  const { pass, todo } = rowTopics(row, ctx);
+export function noteRow(cands, row, via, ctx, own = null) {
+  const { pass, todo } = rowTopics(row, ctx, own);
   if (!todo.length) return pass;
   const c = cands.get(row.appId);
   if (c) for (const t of todo) c.todo.add(t);
@@ -491,7 +555,12 @@ export function leftPrune(seen, now, days = LEFT_DAYS) {
   }
 }
 
+// An app's picture: Google's own address of it, 96 px, always the app's icon of today. (A file in site/icons only for an app
+// that Google Play no longer shows: collect.mjs, saveIcon.)
+export const farIcon = (url) => (/^https:\/\/play-lh\.googleusercontent\.com\/[\w\-/]+$/.test(url || '') ? `${url}=w96-rw` : null);
+
 // data/apps.json row of a newly found app (from its app page); inst0 = first count, shown until a daily snapshot.
+// s: 1 = a small app (topics.mjs isMain).
 export function newAppRow(d, { cc, now, today, topics }) {
   return {
     t: d.title,
@@ -510,7 +579,8 @@ export function newAppRow(d, { cc, now, today, topics }) {
     removed: false,
     miss: 0,
     stale: false,
-    icon: null,
+    icon: farIcon(d.icon),
+    ...(isMain({ rel: isoDate(d.released), inst: d.maxInstalls }, now) ? {} : { s: 1 }),
     inst0: d.maxInstalls || null,
     inst0At: now,
     topics,
@@ -618,12 +688,12 @@ export function syncTopics(state, seen, topics, cfg, now = Date.now()) {
   return changed;
 }
 
-// Saves an app icon (96 px) to site/icons once; returns its page path or null.
+// Saves an app's picture (url: farIcon) to site/icons, once; returns its page path or null.
 export async function saveIcon(iconDir, id, url) {
   const file = path.join(iconDir, `${id}.webp`);
   if (!fs.existsSync(file) && url) {
     try {
-      const res = await fetch(`${url}=w96-rw`, { signal: AbortSignal.timeout(30000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
       if (res.ok) {
         fs.mkdirSync(iconDir, { recursive: true });
         fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
@@ -636,13 +706,13 @@ export async function saveIcon(iconDir, id, url) {
 // ---- The quick pass
 
 // o: { cfg, topics (topic files, switched on and started), apps, seen (both changed in place), coreRank,
-//      iconDir, base: Set of topic ids whose finds are baseline, settle: Set of settling topic ids, charts = true, searches = true,
+//      base: Set of topic ids whose finds are baseline, settle: Set of settling topic ids, charts = true, searches = true,
 //      pages = true (false: return the candidates instead of judging them), graphOf: app ids whose similar and
 //      developer pages to look at, extra: more searches after the lists (the pass's rotating searches, listJobs),
-//      client, gate, now, deadline, log }
+//      client, gate (both from batch.mjs batchClient, or playClient and makeGate), now, deadline, log }
 // Returns { disc (stats for data/last-run.json), cands, passIds (apps seen in a list that passed a title check, or
 // followed apps), added: [appIds], obs: [[appId, time, count]], tried: Set of the searches asked (searchKey; answered,
-// or failed but not with "too many requests" or after a stop) }.
+// or failed but not with "too many requests" or after a stop) }. An app whose title was searched gets the day in "ts".
 export async function discover(o) {
   const t0 = Date.now();
   const now = o.now ?? t0;
@@ -664,14 +734,14 @@ export async function discover(o) {
   const tried = new Set();
   // the lists leave the apps found so far the time for their pages and similar-apps lookups (listEndOf); without pages
   // (the full run judges them itself) they stop at 60% of the time, as before
-  const listEnd = o.pages === false ? t0 + (deadline - t0) * LIST_SHARE : () => listEndOf({ t0, deadline, cands: cands.size, gap: gate.gap });
+  const listEnd = o.pages === false ? t0 + (deadline - t0) * LIST_SHARE : () => listEndOf({ t0, deadline, cands: cands.size, gap: gate.gap, per: gate.per });
 
   // 1. Lists (rotating searches counted apart: disc.lists.rot)
   const jobs = listJobs(o.topics, o.cfg, { charts: o.charts !== false, searches: o.searches !== false, extra: o.extra || [] });
   const listsDone = await gate.each(
     jobs,
     async (j) => {
-      const s = L(j.grp != null ? 'rot' : j.kind);
+      const s = L(j.of ? 'title' : j.grp != null ? 'rot' : j.kind);
       s.req++;
       let rows;
       try {
@@ -682,11 +752,12 @@ export async function discover(o) {
         return;
       }
       if (j.kind === 'search') tried.add(searchKey(j));
+      if (j.of && o.apps[j.of]) o.apps[j.of].ts = dayNo(now);
       s.ok++;
       s.rows += rows.length;
       rows.forEach((r, i) => {
         rowIds.add(r.appId);
-        const pass = noteRow(cands, r, j.kind === 'search' ? ['search', j.cc, j.term, i + 1] : [j.kind, j.cc, j.cat, i + 1], ctx);
+        const pass = noteRow(cands, r, j.of ? ['similar', j.of] : j.kind === 'search' ? ['search', j.cc, j.term, i + 1] : [j.kind, j.cc, j.cat, i + 1], ctx, j.own);
         if (pass.length || o.apps[r.appId]) passIds.add(r.appId);
       });
     },
@@ -720,7 +791,7 @@ export async function discover(o) {
         s.rows += rows.length;
         for (const r of rows) {
           rowIds.add(r.appId);
-          const pass = noteRow(cands, r, j.kind === 'similar' ? ['similar', j.id] : ['dev', client.devName ? client.devName(j.devId) : String(j.devId)], ctx);
+          const pass = noteRow(cands, r, j.kind === 'similar' ? ['similar', j.id] : ['dev', client.devName ? client.devName(j.devId) : String(j.devId)], ctx, Object.keys(o.apps[j.id]?.topics || {}));
           if (pass.length || o.apps[r.appId]) passIds.add(r.appId);
         }
       },
@@ -734,6 +805,7 @@ export async function discover(o) {
 
   // 2. App pages of the candidates, judged per topic; 3. similar/developer pages of newly added new apps.
   const done = new Set();
+  let logged = 0;
   for (let round = 0; round < 2; round++) {
     const ids = [...cands.keys()].filter((id) => !done.has(id));
     const fresh = [];
@@ -768,14 +840,13 @@ export async function discover(o) {
         if (o.apps[id]) Object.assign((o.apps[id].topics ||= {}), joins);
         else {
           o.apps[id] = newAppRow(d, { cc, now: Date.now(), today, topics: joins });
-          if (o.iconDir) o.apps[id].icon = await saveIcon(o.iconDir, id, d.icon);
           if (Number.isFinite(d.maxInstalls) && d.maxInstalls > 0) obs.push([id, Date.now(), d.maxInstalls]);
         }
         added.push(id);
         for (const t of tids) {
           disc.added[t] = (disc.added[t] || 0) + 1;
           if (disc.found.length < 40) disc.found.push([id, t]);
-          log(`found ${t}: ${id} "${d.title}" via ${c.via.join(' ')}`);
+          if (++logged <= 300) log(`found ${t}: ${id} "${d.title}" via ${c.via.join(' ')}`);
         }
         if (D.graphPerNewApp !== false && isNewIn(o.apps[id], tids, topics, now)) fresh.push(id);
       },
@@ -785,6 +856,7 @@ export async function discover(o) {
     if (!fresh.length || !pagesDone || round === 1) break;
     await graph(fresh);
   }
+  if (logged > 300) log(`... ${logged - 300} more found`);
   return finish();
 
   function finish() {

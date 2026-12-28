@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { awayMap, dateOf, dayNum, hFileOf, isShallow, KEEP_LEFT_DAYS, dailyNow, dayNow, newSeries, readSeries, recordAll, recordApp, replaySeries, serialize, shownDays, updateSeriesFile } from './series.mjs';
+import { awayMap, dateOf, dayNum, H_FILES, hFileOf, isShallow, KEEP_LEFT_DAYS, dailyNow, dayNow, newSeries, readSeries, recordAll, recordApp, replaySeries, serialize, shardOf, shownDays, updateSeriesFile } from './series.mjs';
 import { addCheck, countDue, dailyOf, DAY, newTicks, observe, prune } from './ticks.mjs';
 import { foundStep, missStep, quickMiss, removedDue } from './gone.mjs';
 
@@ -717,13 +717,35 @@ function cliRoot(ticks, apps) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'series-cli-'));
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.mkdirSync(path.join(dir, 'data'));
-  for (const f of ['series.mjs', 'gone.mjs', 'play.mjs', 'ticks.mjs']) fs.copyFileSync(path.join(HERE, f), path.join(dir, 'scripts', f));
+  for (const f of ['series.mjs', 'apps.mjs', 'gone.mjs', 'play.mjs', 'ticks.mjs']) fs.copyFileSync(path.join(HERE, f), path.join(dir, 'scripts', f));
   fs.writeFileSync(path.join(dir, 'data/ticks.json'), JSON.stringify(ticks));
   fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
   return dir;
 }
 const node = (...args) => spawnSync(process.execPath, args, { encoding: 'utf8' });
 const hasGit = spawnSync('git', ['--version']).status === 0;
+
+test('shardOf: the shared page file of an app (the page has the same formula)', () => {
+  assert.equal(H_FILES, 512);
+  // spread evenly: no file with many more apps than the others
+  const n = {};
+  for (let i = 0; i < 12800; i++) n[shardOf(`com.dev${i % 97}.app${i}`, H_FILES)] = (n[shardOf(`com.dev${i % 97}.app${i}`, H_FILES)] || 0) + 1;
+  const all = Object.values(n);
+  assert.ok(all.length === H_FILES && Math.max(...all) < 60 && Math.min(...all) > 5, `${all.length} files, ${Math.min(...all)} to ${Math.max(...all)}`);
+  assert.ok(Object.keys(n).every((f) => /^[0-9a-f]{2,3}$/.test(f)));
+});
+
+test('series.mjs by hand: a small app keeps its days (data/apps-small.json)', () => {
+  const dir = cliRoot(ticksOf([[11, 100], [17, 1100]]), {});
+  try {
+    fs.writeFileSync(path.join(dir, 'data/apps-small.json'), JSON.stringify({ x: { topics: {}, s: 1 } }));
+    fs.writeFileSync(path.join(dir, 'data/series.json'), serialize(newSeries()));
+    const r = node(path.join(dir, 'scripts/series.mjs'));
+    assert.match(r.stdout, /1 apps with new steps, 0 dropped, 1 apps in all\./, r.stderr);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('series.mjs by hand: started through a symlinked path it runs too', () => {
   const dir = cliRoot(ticksOf([[11, 100], [17, 1100]]), { x: { topics: {} } });

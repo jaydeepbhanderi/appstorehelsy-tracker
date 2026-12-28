@@ -7,7 +7,10 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   bucketNum,
+  dayNo,
   discover,
+  failRun,
+  farIcon,
   joinFields,
   judgePage,
   leftOf,
@@ -16,6 +19,7 @@ import {
   listJobs,
   makeGate,
   MODS,
+  newAppRow,
   noteRow,
   prepTopics,
   rowsOfChart,
@@ -30,6 +34,7 @@ import {
   suggestJobs,
   suggestPick,
   syncTopics,
+  titleJobs,
   topicCats,
   topicStarts,
 } from './discover.mjs';
@@ -232,6 +237,70 @@ test('daily searches: seeds in every search country, rank term in every chart co
   assert.deepEqual(picked, [['gallery app for android', 'us', 'en'], ['galeria pro', 'br', 'pt']]);
 });
 
+test("titles as searches: the topics in turn, each with those never asked, its new apps and its biggest ones first; each title once in 30 days", () => {
+  const inst = { 'g.big': 9e6, 'g.small': 10, 'g.new': 5, 'c.one': 3 };
+  const a = (t, topics, o = {}) => ({ t, topics: Object.fromEntries(topics.map((x) => [x, {}])), rel: '2020-01-01', cc: 'us', ...o });
+  const apps = {
+    'g.small': a('Small  Gallery', ['gallery']),
+    'g.big': a('Big Gallery', ['gallery', 'calendar'], { cc: 'in' }),
+    'g.new': a('New Gallery', ['gallery'], { rel: day(3) }),
+    'g.old': a('Asked long ago', ['gallery'], { ts: dayNo(NOW) - 40 }),
+    'g.asked': a('Asked lately', ['gallery'], { ts: dayNo(NOW) - 10 }),
+    'c.one': a('Calendar', ['calendar']),
+    'x.none': a('No topic', []),
+    'x.off': a('Topic that is off', ['pdf']),
+    'x.gone': a('Gone', ['gallery'], { removed: true }),
+    'x.miss': a('Missing', ['gallery'], { missAt: 5 }),
+    'x.stale': a('Stale', ['gallery'], { stale: true }),
+  };
+  const T = [byId.gallery, byId.calendar];
+  const jobs = titleJobs(apps, T, NOW, { inst: (id) => inst[id] });
+  assert.deepEqual(jobs.map((j) => j.of), ['g.new', 'c.one', 'g.big', 'g.small', 'g.old']);
+  assert.deepEqual(jobs[2], { term: 'Big Gallery', cc: 'in', lang: 'en', kind: 'title', of: 'g.big', own: ['gallery', 'calendar'] });
+  assert.equal(jobs[3].term, 'Small Gallery');
+  assert.deepEqual(titleJobs(apps, T, NOW, { max: 2 }).map((j) => j.of), ['g.new', 'c.one']);
+  assert.deepEqual(titleJobs(apps, T, NOW, { every: 7, inst: (id) => inst[id] }).map((j) => j.of).slice(-2), ['g.old', 'g.asked']);
+});
+
+test("a topic with rules.about reads the page of an app without a topic word, when the row is from one of its own lists", () => {
+  const mk = (id, about) => ({ id, on: true, find: {}, follow: {}, words: { must: ['drama'], exclude: [] }, rules: { genres: ['Entertainment'], ...(about ? { about: { yes: '\\bshort dramas?' } } : {}) } });
+  const ctx = { topics: prepTopics([mk('drama', true), mk('other', false)], cfg), apps: {}, seen: { v: 1, apps: {} }, coreRank: {}, now: NOW, seenDays: 45 };
+  const cands = new Map();
+  const r = row('good.tv', 'GoodTV', 'Entertainment');
+  assert.deepEqual(noteRow(cands, r, ['search', 'us', 'x', 1], ctx), []);
+  assert.deepEqual(noteRow(cands, r, ['search', 'us', 'x', 1], ctx, ['other']), []);
+  assert.deepEqual(noteRow(cands, r, ['search', 'us', 'x', 1], ctx, ['drama', 'other']), ['drama']);
+  // (a row of the far end of a search does not say its category: only its title counts)
+  assert.deepEqual(noteRow(cands, { ...r, appId: 'far.tv', genre: null }, ['search', 'us', 'x', 90], ctx, ['drama']), []);
+  assert.deepEqual([...cands].map(([id, c]) => [id, [...c.todo]]), [['good.tv', ['drama']]]);
+  // its page: the first lines of the description decide
+  const c = ctx.topics[0].T;
+  assert.ok(c.about);
+  const at = (d) => judgePage(page('GoodTV', { genre: 'Entertainment', genreId: 'ENTERTAINMENT', summary: '', description: d }), 'good.tv', ['drama'], ctx);
+  assert.deepEqual(at('Watch short dramas and films, new every day.').joins.drama.fl, ['by-text']);
+  assert.deepEqual(at('Watch films and series, new every day of the week.').verdicts, { drama: 'DROP-other' });
+});
+
+test('newAppRow: the icon at Google\'s own address; the mark of a small app', () => {
+  const at = { cc: 'us', now: NOW, today: day(0), topics: {} };
+  const url = 'https://play-lh.googleusercontent.com/Ab-c_1/xyz';
+  const small = newAppRow(page('A', { released: 'Jan 5, 2024', maxInstalls: 99999, icon: url }), at);
+  assert.deepEqual([small.s, small.icon, small.inst0], [1, `${url}=w96-rw`, 99999]);
+  for (const o of [{ maxInstalls: 100000 }, { released: new Date(NOW - 20 * DAY).toDateString().slice(4) }]) {
+    const main = newAppRow(page('A', { released: 'Jan 5, 2024', maxInstalls: 1000, icon: url, ...o }), at);
+    assert.deepEqual(['s' in main, main.icon], [false, `${url}=w96-rw`]);
+  }
+  assert.deepEqual(['https://play-lh.example/icon', `${url}=s512`, 'javascript:1', '', null].map(farIcon), [null, null, null, null, null]);
+});
+
+test('failRun: a request for many apps at once that fails counts once', () => {
+  const f = failRun();
+  const e = new Error('HTTP 429');
+  assert.deepEqual([f.fail(e), f.fail(e), f.fail(new Error('x')), f.fail(e)], [1, 1, 2, 3]);
+  f.ok();
+  assert.equal(f.fail(e), 1);
+});
+
 test('topic start: saved start wins; a topic with apps started at its first find; no saved start = next daily run is the baseline', () => {
   const apps = { a: { topics: { gallery: { fd: 500 } } }, b: { topics: { gallery: { fd: 300 } } } };
   // gallery (apps moved from the old tracker, no daily run under topics yet): started, but its first daily run is a baseline
@@ -279,7 +348,10 @@ test('joins: first run and settling topics are baseline for older apps; an app t
   const [g] = prepTopics([byId.gallery], cfg);
   const now = NOW;
   const via = ['search', 'us', 'gallery', 4];
-  assert.deepEqual(joinFields(g, { rel: day(400), via, now }), { fd: now, via, base: false });
+  assert.deepEqual(joinFields(g, { rel: day(4), via, now }), { fd: now, via, base: false });
+  // an older app counts as found only when a chart brought it: a search just reached it
+  assert.equal(joinFields(g, { rel: day(400), via, now }).base, true);
+  assert.deepEqual(joinFields(g, { rel: day(400), via: ['movers', 'us', 'TOOLS', 4], now }), { fd: now, via: ['movers', 'us', 'TOOLS', 4], base: false });
   assert.deepEqual(joinFields({ ...g, base: true }, { rel: day(2), via, now }), { fd: now, via, base: true });
   assert.equal(joinFields({ ...g, settle: true }, { rel: day(400), via, now }).base, true); // older app: baseline
   assert.equal(joinFields({ ...g, settle: true }, { rel: null, via, now }).base, true); // no date counts as older

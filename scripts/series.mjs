@@ -3,7 +3,7 @@
 // data/ticks.json keeps the counts seen in the last 10 days only (scripts/ticks.mjs). Every Google update step found
 // there is added here for good, as installs per UTC day, by the daily run (collect.mjs) and every quick pass
 // (quick.mjs), whichever sees it first. Reading the same counts again (a re-run, the next pass) adds nothing twice.
-// The page's daily installs chart per app (site/h/<appId>.json, scripts/build.mjs hFileOf) comes from it.
+// The page's daily installs chart per app (site/h/<n>.json, scripts/build.mjs, hFileOf below) comes from it.
 //
 // data/series.json: { v: 1, apps: { appId: { d0, v, a, r, s, c } } }, one app per line, ids sorted (small git deltas)
 //   d0  UTC date of v[0] ("YYYY-MM-DD")
@@ -51,6 +51,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { APPS, readApps } from './apps.mjs';
 import { awayEnd, awayOf } from './gone.mjs';
 import { evenDays, rateOf } from './play.mjs';
 import { changeAt, DAY, dailyOf, foundAfter, MERGE, stepDays, wholeDays } from './ticks.mjs';
@@ -285,7 +286,7 @@ export function updateSeriesFile(file, ticks, { keepIds = null, now = Date.now()
   }
 }
 
-// One app's page file site/h/<appId>.json (the page's daily installs chart): { id, d0, v, a?, r?, nf?, since, upd, away? }:
+// One app's part of its page file site/h/<n>.json (the page's daily installs chart): { id, d0, v, a?, r?, nf?, since, upd, away? }:
 // the days of shownDays. a, r = as in data/series.json (r: where each shared step starts and how many days it has). nf: 0 =
 // v[0] is no first measurement (the first day was left out).
 // since = when tracking of the app started (ms), upd = Google's latest count update (ms). null: no value yet.
@@ -296,6 +297,15 @@ export function hFileOf(id, rec, away = null) {
   if (!v) return null;
   const aw = awayOf({ away }).map(([f, t]) => [dateOf(dayOf(f)), dateOf(dayOf(t))]);
   return { id, d0, v, ...(a.length ? { a } : {}), ...(r.length ? { r } : {}), ...(from ? { nf: 0 } : {}), since: rec.s ?? null, upd: rec.c?.[1] ?? null, ...(aw.length ? { away: aw } : {}) };
+}
+
+// Many apps share a page file (site/h/<n>.json here, the Market's m/h/<n>.json): n = shardOf(appId, the number of files). So a
+// day's new numbers of many thousands of apps are a few hundred uploads. The page has the same formula (site/index.html mShard).
+export const H_FILES = 512;
+export function shardOf(id, n = 256) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
+  return (h % n).toString(16).padStart(2, '0');
 }
 
 // { appId: away list } of data/apps.json (apps that were off Google Play for a while).
@@ -364,8 +374,7 @@ if (process.argv[1] && isMain()) {
   const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const FILE = path.join(ROOT, 'data/series.json');
   const ticks = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/ticks.json'), 'utf8'));
-  const appsFile = path.join(ROOT, 'data/apps.json');
-  const apps = fs.existsSync(appsFile) ? JSON.parse(fs.readFileSync(appsFile, 'utf8')) : null;
+  const apps = fs.existsSync(path.join(ROOT, APPS)) ? readApps(ROOT) : null;
   const keepIds = apps ? new Set(Object.keys(apps)) : null;
   const away = awayMap(apps);
   if (process.argv.includes('--replay') || !fs.existsSync(FILE)) {

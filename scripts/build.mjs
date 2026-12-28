@@ -4,8 +4,9 @@
 //                      were not updated), so upload.mjs deletes old history files on Bunny only after a good build
 //   site/t/<id>.json   the apps of one topic with their numbers (site/data.json = copy of the gallery file, for
 //                      pages still cached with the old address)
-//   site/h/<appId>.json  daily installs history of one app of a daily topic (from data/series.json, scripts/series.mjs
-//                      hFileOf): { id, d0, v, a?, r?, nf?, since, upd, away? }, read by the page only on the app's own page
+//   site/h/<n>.json    daily installs history of the apps of the daily topics (from data/series.json, scripts/series.mjs
+//                      hFileOf): { "<appId>": { id, d0, v, a?, r?, nf?, since, upd, away? } }, 512 files, n = series.mjs
+//                      shardOf(appId), read by the page only on an app's own page
 //   site/l/<appId>.json  store listing of one app of a daily topic, country by country, with its conclusion (from
 //                      data/listings.json, scripts/listing.mjs pageFile), read by the page only on the app's own page;
 //                      lFiles in site/topics.json = the number of site/l/*.json files (null: not updated), like hFiles
@@ -35,6 +36,8 @@
 //   ldn = the number of those days when it had fewer than 7 (left out at 7).
 //   dc  = the country of the developer's Play Console account, two letters (data/dev-country.json, scripts/country.mjs); ''
 //         when Google Play gives none. Left out while it has not been read yet.
+//   s   = 1: a small app (topics.mjs isMain; data/apps-small.json): no site/l file (the page shows the live store listing).
+//         Left out for the main apps.
 // Per app and topic: fd = when the tracker found it in the topic (ms), via = how, base = found by the topic's first
 // run (not counted as "found today"), fl = rule flags (also-vault, ...), sr = search ranks of the topic's rank term.
 import fs from 'node:fs';
@@ -57,14 +60,15 @@ import {
   toLines,
   windowOf,
 } from './geo.mjs';
+import { readApps } from './apps.mjs';
 import { goneOf } from './gone.mjs';
 import { dailyRates, entriesOf, pointsOf } from './once.mjs';
 import { listingCfg, pageFile, readListings } from './listing.mjs';
-import { minutesOf } from './requests.mjs';
+import { aboutOf, editOf, minutesOf } from './requests.mjs';
 import { farUnder } from './play.mjs';
-import { awayMap, dayNow, hFileOf, readSeries, recordAll, shownDays } from './series.mjs';
+import { awayMap, dayNow, H_FILES, hFileOf, readSeries, recordAll, shardOf, shownDays } from './series.mjs';
 import { dailyOf, googleActive, lastCheck } from './ticks.mjs';
-import { classify, compile, followOf, isDaily, isFirst, loadTopics, oldData, preinstalledTest, trackOf } from './topics.mjs';
+import { compile, followOf, isDaily, isFirst, loadTopics, oldData, preinstalledTest, stays, topicKeys, trackOf } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f, d) => {
@@ -89,7 +93,7 @@ for (const T of allTopics) {
     console.log(`::warning::data/once/${T.id}.json could not be read (${e.message}).`);
   }
 }
-const apps = read('data/apps.json', {});
+const apps = readApps(ROOT);
 {
   const why = oldData(ROOT, apps);
   if (why) {
@@ -320,6 +324,7 @@ for (const [id, a] of Object.entries(apps)) {
     // its last known installs a day (average of its last 7 days with a value in its daily history)
     ...(gone ? { gone } : {}),
     ...(gone && ld != null ? { ld: ld.v, ...(ld.n < 7 ? { ldn: ld.n } : {}) } : {}),
+    ...(a.s ? { s: 1 } : {}),
   };
   list.push({ e, a });
   geoIn.push({ e, id, a, manual, gone: Boolean(gone), t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
@@ -461,7 +466,13 @@ function countriesOf(rows) {
 const today = dayOf(checkedAt);
 const index = [];
 const files = {};
-const hIds = new Set(); // apps of the daily topics (each gets site/h/<appId>.json)
+const hIds = new Set(); // apps of the daily topics (each gets its history in site/h)
+// A daily topic changed after the latest daily data ("Edit topic", or its file): data/topics-state.json has other keys, or the
+// time a quick pass saw the change. Its apps are judged again here, until the next daily run has read their pages.
+const changedSince = (T) => {
+  const s = tstate?.[T.id];
+  return Boolean(s?.start && !s.off && ((s.h != null && s.h !== topicKeys(T, cfg).h) || s.changedAt > latest));
+};
 // Country andaaj of a look's apps: the same model on the look's chart ranks only (no review languages, no per-country
 // totals), with the daily runs' calibration (data/geo-calib.json, only read here).
 function geoOfLook(rows) {
@@ -513,9 +524,10 @@ for (const T of allTopics) {
   let rows = [];
   if (isDaily(T)) {
     const useSr = srOk(T);
+    const again = changedSince(T);
     for (const { e, a } of list) {
       const m = a.topics?.[T.id];
-      if (!m) continue;
+      if (!m || (again && !stays({ ...e, fl: Array.isArray(m.fl) ? m.fl : [] }, C, F, latest))) continue;
       rows.push({
         ...e,
         // Search rank only within the top `rankTop` results (same depth in every country).
@@ -544,9 +556,8 @@ for (const T of allTopics) {
       base: !!rec.base,
       fl: Array.isArray(rec.fl) ? rec.fl : [],
     }))
-      // the topic's rules may have changed since the look: judged again by title and genre (its apps kept by a core
-      // search rank stay; the descriptions are not saved)
-      .filter((x) => classify({ appId: x.id, title: x.t, genre: x.genre }, C, { coreRank: 1, member: true }).keep);
+      // the topic's rules may have changed since the look: judged again by title and genre (the descriptions are not saved)
+      .filter((x) => stays(x, C));
     const start = Number.isFinite(L.first) ? L.first : L.lookAt;
     markExtras(rows);
     const found = rows.filter((x) => !x.base && x.fd != null && !x.gone);
@@ -555,7 +566,7 @@ for (const T of allTopics) {
       chk: L.lookAt,
       snaps: L.looks || 1,
       first: start,
-      topic: { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [], ...(T.first?.label ? { also: T.first.label } : {}) },
+      topic: { id: T.id, label: T.label, about: aboutOf(T), start, charts: T.find?.chartCategories || [], ...(T.first?.label ? { also: T.first.label } : {}) },
       rules,
       countries: countriesOf(rows),
       rankTerm: T.find?.rankTerm || T.id,
@@ -574,7 +585,8 @@ for (const T of allTopics) {
     index.push({
       id: T.id,
       label: T.label,
-      about: T.about || '',
+      about: aboutOf(T),
+      edit: editOf(T),
       n: rows.length,
       new30: rows.filter((x) => !x.gone && x.relOk && x.age <= F.newDays).length,
       today: found.filter((x) => dayOf(x.fd) === today).length,
@@ -602,7 +614,7 @@ for (const T of allTopics) {
   const found = rows.filter((x) => !x.base && x.fd != null && !x.gone);
   // (the snapshot of the run that switched the topic on is taken at the start of that run, a little before)
   const snaps = start != null ? hist.snaps.filter((t) => t >= start - 3600e3) : rows.length ? hist.snaps : [];
-  const topic = { id: T.id, label: T.label, about: T.about || '', start, charts: T.find?.chartCategories || [], ...(T.first?.label ? { also: T.first.label } : {}) };
+  const topic = { id: T.id, label: T.label, about: aboutOf(T), start, charts: T.find?.chartCategories || [], ...(T.first?.label ? { also: T.first.label } : {}) };
   files[T.id] = {
     gen: latest,
     // latest count check (daily run or quick check)
@@ -623,7 +635,9 @@ for (const T of allTopics) {
   index.push({
     id: T.id,
     label: T.label,
-    about: T.about || '',
+    about: aboutOf(T),
+    // its details as "Edit topic" (Manage) shows them
+    edit: editOf(T),
     n: rows.length,
     new30: rows.filter((x) => !x.gone && x.relOk && x.age <= F.newDays).length,
     today: found.filter((x) => dayOf(x.fd) === today).length,
@@ -657,7 +671,8 @@ for (const [id, f] of Object.entries(files)) fs.writeFileSync(path.join(site, 't
 for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') && !files[f.slice(0, -5)]) fs.rmSync(path.join(site, 't', f));
 
 // ---- site/x.json: what the page's Search needs of the daily topics, in one small file (it finds apps on Google Play itself):
-// { t: [topic ids], a: { <appId>: [installs a day, index of its topic] } the exact daily installs of the apps followed here,
+// { t: [topic ids], a: { <appId>: [installs a day, index of its topic, 1 = a small app: its history is in a shared file] } the
+// exact daily installs of the apps followed here,
 // g: [the topics' apps that Google Play does not show any more, for the page of their developer's account: { id, t, dev, acc: the
 // account's number when it is known, img: its icon here, g: category, n: total installs, d: its last known installs a day, rel, ro: 0 =
 // doubtful release date, upd, s, r, f: 1 = in-app purchases + 2 = ads, gone: { at: ms of the first check without it, sure: 1 =
@@ -691,11 +706,12 @@ for (const f of fs.readdirSync(path.join(site, 't'))) if (f.endsWith('.json') &&
   fs.writeFileSync(path.join(site, 'x.json'), JSON.stringify({ t, a, g: [...g.values()] }));
 }
 
-// ---- Daily installs history of each app: site/h/<appId>.json (scripts/series.mjs hFileOf), the chart on the app's
-// page, for every app of a daily topic with at least one day of data (the page says so for the others). From
+// ---- Daily installs history of each app, the chart on its page: site/h/<n>.json = { "<appId>": scripts/series.mjs hFileOf },
+// many apps in one file (n = shardOf(appId, H_FILES)), for every app of a daily topic with at least one day of data (the page
+// says so for the others). From
 // data/series.json (written by the collector; steps still only in data/ticks.json are added here in memory), with the
-// days the app was not on Google Play (data/apps.json "away"). Written only when its content changed; files of apps no
-// longer in a daily topic are deleted. A damaged data/series.json leaves site/h as it is.
+// days the app was not on Google Play (data/apps.json "away"). Written only when its content changed; files that hold no app
+// any more are deleted. A damaged data/series.json leaves site/h as it is.
 // hFiles (site/topics.json): the .json files in site/h after this step's own cleanup; null when the step failed.
 let hStat = null;
 let hFiles = null;
@@ -703,13 +719,17 @@ try {
   if (!series) throw seriesErr || new Error('no series');
   const hDir = path.join(site, 'h');
   fs.mkdirSync(hDir, { recursive: true });
-  const want = new Map();
+  const inFile = new Map(); // file name -> its apps
+  let n = 0;
   for (const id of [...hIds].sort()) {
-    if (!/^[A-Za-z0-9_.]+$/.test(id)) continue; // an app id is a package name: never a path
     const h = held.has(id) ? null : hFileOf(id, series.apps[id], away[id]);
-    if (h) want.set(`${id}.json`, JSON.stringify(h));
+    if (!h) continue;
+    n++;
+    const f = `${shardOf(id, H_FILES)}.json`;
+    inFile.set(f, { ...inFile.get(f), [id]: h });
   }
-  hStat = { files: want.size, wrote: 0, removed: 0 };
+  const want = new Map([...inFile].map(([f, x]) => [f, JSON.stringify(x)]));
+  hStat = { apps: n, files: want.size, wrote: 0, removed: 0 };
   for (const [f, text] of want) {
     const p = path.join(hDir, f);
     if (fs.existsSync(p) && fs.readFileSync(p, 'utf8') === text) continue;
@@ -788,6 +808,6 @@ console.log(
   `site/topics.json: ${index.map((x) => `${x.id} ${x.n} apps (found today ${x.today}${x.gone ? `, ${x.gone} gone from Google Play` : ''})`).join(', ')}; ${list.length} apps in all, ` +
     `${hist.snaps.length} snapshots` +
     (geoOut ? `, country andaaj ${JSON.stringify(geoOut.n)}` : '') +
-    (hStat ? `; site/h: ${hStat.files} apps with daily history (${hStat.wrote} written, ${hStat.removed} removed)` : '') +
+    (hStat ? `; site/h: ${hStat.apps} apps with daily history in ${hStat.files} files (${hStat.wrote} written, ${hStat.removed} removed)` : '') +
     (lStat ? `; site/l: ${lStat.files} apps with a store listing (${lStat.wrote} written, ${lStat.removed} removed)` : '')
 );

@@ -4,11 +4,12 @@
 // Only changed files are sent: Bunny's file list of each folder (one request per folder) gives every file's SHA-256
 // checksum, and a local file with the same checksum is skipped (icons and flags: by name, such a file never
 // changes).
-// So the per-app files, daily installs history (site/h) and store listing (site/l), one small file per app each
-// (~1,000-5,000), cost one list request per folder, and only the files whose content changed (new days, a listing
-// change) are uploaded, 8 at a time. When a list cannot be read, every file of that folder is uploaded (as before).
+// So the daily installs history (site/h, 512 shared files) and the store listings (site/l, one small file per main app,
+// ~5,000) cost one list request per folder, and only the files whose content changed (new days, a listing change) are
+// uploaded, 24 at a time (Bunny takes 50 at once for a storage zone; two jobs can upload together). When a list
+// cannot be read, every file of that folder is uploaded (as before).
 // status.json is always uploaded, last.
-// Per-app files of apps that are no longer in a daily topic are deleted on Bunny: only files that are not in the local
+// Files of those two folders that are not needed any more are deleted on Bunny: only files that are not in the local
 // folder, named like an app's file, unchanged for over a day, at most 500 per run (h/ and l/ together), and only when
 // the build vouches for the folder: site/topics.json "hFiles" for site/h, "lFiles" for site/l (the number of files
 // scripts/build.mjs left there, null when that step failed) is above 0 and the same as the files there now. So a build
@@ -31,7 +32,7 @@ const timeOf = (s) => (typeof s === 'string' ? Date.parse(/Z|[+-]\d\d:?\d\d$/.te
 // o: { root, storageHost, storageZone, password, fetch, log, run, now, concurrency, deleteMax, retryMs }
 // Returns { uploaded: { icons, h, l, data }, skipped, deleted, failed: { icons, h, l }, lists, topicFiles, hFiles, lFiles }.
 export async function uploadSite(o) {
-  const { root, storageHost, storageZone, password, run = 'local', concurrency = 8, deleteMax = 500, retryMs = 2000 } = o;
+  const { root, storageHost, storageZone, password, run = 'local', concurrency = 24, deleteMax = 500, retryMs = 2000 } = o;
   const http = o.fetch || globalThis.fetch;
   const log = o.log || console.log;
   const now = o.now ?? Date.now();
@@ -96,7 +97,7 @@ export async function uploadSite(o) {
   // ---- Pictures missing on Bunny, the apps' icons and the countries' flags (a failed one is only a warning: it is tried again
   // next time)
   const pics = [...files('icons').filter((f) => !iconL?.has(f)).map((f) => `icons/${f}`), ...files('flags', '.webp').filter((f) => !flagL?.has(f)).map((f) => `flags/${f}`)];
-  await pool(pics, 5, async (f) => {
+  await pool(pics, concurrency, async (f) => {
     try {
       await put(f, fs.readFileSync(path.join(site, f)));
       st.uploaded.icons++;

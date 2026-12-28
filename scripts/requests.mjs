@@ -2,32 +2,33 @@
 // The page is public and holds no secret: a request is a prefilled GitHub issue that the owner submits while logged in
 // to GitHub. Issue title "[tracker] <Action>: <Topic name>", body: one line for the owner, then a code block with the
 // info string "tracker" holding "key: value" lines:
-//   action:  add | refresh | daily-on | daily-off | remove
+//   action:  add | edit | refresh | daily-on | daily-off | remove
 //   topic:   topic id (required except for add; for add the page proposes one and slug() may correct it)
-//   name:    display name (add; 2-40 characters)
-//   search:  Google Play search terms, separated by ; or , (add; 1-8 terms of 2-40 characters)
+//   name:    display name (add, edit; 2-40 characters)
+//   search:  Google Play search terms, separated by ; or , (add: 1-8 terms of 2-40 characters; edit: up to 30)
 //   must:    words an app's title must contain (one of them; optional; at most 10)
 //   exclude: words that leave an app out (optional; at most 15)
+//   min:     installs that an app released more than 30 days ago needs (add, edit; default 0: apps of any size)
 //   track:   once | daily (add; default once)
 //   ref:     the page's own mark of the request (6-20 letters a-z and digits, optional): the tracker writes it with the
 //            result into requests.json on Bunny, so the page can tell which of its waiting requests was not done
+// edit: a key that is missing stays as it is; an empty "must" or "exclude" takes those words away.
 // Unknown keys are ignored. Every value is untrusted text: control characters are stripped, only letters, marks,
 // digits, spaces and a few punctuation marks are accepted, and rules are built only from escaped words (no regex syntax
 // from the request, so no ReDoS).
 import crypto from 'node:crypto';
 import { isFixedSearch, searchJobs } from './discover.mjs';
 import { listingCfg } from './listing.mjs';
-import { GAMES, SPLIT_PARTS, compile, isDaily, isGame, prefilter } from './topics.mjs';
+import { GAMES, compile, isDaily, isGame, prefilter } from './topics.mjs';
+import { clean, wordsRx } from './words.mjs';
 
-export const ACTIONS = { add: 'New topic', refresh: 'Refresh', 'daily-on': 'Track daily', 'daily-off': 'Stop daily', remove: 'Remove' };
+export { clean, escRx, nameSplitFor, wordRx, wordsRx } from './words.mjs';
+
+export const ACTIONS = { add: 'New topic', edit: 'Edit topic', refresh: 'Refresh', 'daily-on': 'Track daily', 'daily-off': 'Stop daily', remove: 'Remove' };
 const BY_TITLE = Object.fromEntries(Object.entries(ACTIONS).map(([k, v]) => [v.toLowerCase(), k]));
-export const LIMITS = { body: 6000, title: 200, name: [2, 40], word: [2, 40], search: [1, 8], must: 10, exclude: 15, topics: 30 };
-const KEYS = ['action', 'topic', 'name', 'search', 'must', 'exclude', 'track', 'ref'];
+export const LIMITS = { body: 6000, title: 200, name: [2, 40], word: [2, 40], search: [1, 8], terms: 30, must: 10, exclude: 15, topics: 30, min: 1e9 };
+const KEYS = ['action', 'topic', 'name', 'search', 'must', 'exclude', 'min', 'track', 'ref'];
 const REF = /^[a-z0-9]{6,20}$/;
-// C0/C1 controls, zero-width space, direction marks and overrides, line/paragraph separators, BOM (ZWJ/ZWNJ stay:
-// some scripts need them)
-const CTRL = /[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
-export const clean = (s) => String(s ?? '').normalize('NFC').replace(CTRL, ' ').replace(/\s+/g, ' ').trim();
 // Characters a name, search term or word may have.
 const OK_TEXT = /^[\p{L}\p{M}\p{N} &'’.+\-/:!?()]+$/u;
 const len = (s) => [...s].length;
@@ -93,32 +94,56 @@ function words(raw, label, max, min = 0) {
 const short = (s) => (len(s) > 40 ? [...s].slice(0, 37).join('') + '...' : s).replace(/[^\p{L}\p{M}\p{N} &'’.+\-/:!?()]/gu, '?');
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
+// One field of a topic's details -> { v } or { why }.
+const FIELD = {
+  name(raw) {
+    const name = clean(raw);
+    if (len(name) < LIMITS.name[0] || len(name) > LIMITS.name[1]) return { why: `The topic name must be ${LIMITS.name[0]}-${LIMITS.name[1]} characters.` };
+    if (!OK_TEXT.test(name)) return { why: "The topic name has characters that are not allowed (use letters, numbers, spaces and & ' . + - / : ! ? ( ))." };
+    return { v: name };
+  },
+  search: (raw, max = LIMITS.search[1]) => listOf(words(raw, 'search term', max, LIMITS.search[0])),
+  must: (raw) => listOf(words(raw, 'must word', LIMITS.must)),
+  exclude: (raw) => listOf(words(raw, 'exclude word', LIMITS.exclude)),
+  min(raw) {
+    const s = clean(raw).replace(/[ ,.]/g, '') || '0';
+    return /^\d{1,10}$/.test(s) && Number(s) <= LIMITS.min ? { v: Number(s) } : { why: 'The smallest number of installs must be a number (0: apps of any size).' };
+  },
+};
+const listOf = (r) => (r.why ? r : { v: r.list });
+
 // Fields (from the issue block or the workflow_dispatch inputs) -> { ok, req: { action, topic, name, search, must,
-// exclude, track } } or { ok: false, why }.
+// exclude, min, track } } or { ok: false, why }. edit: only the fields that were given.
 export function parseFields(f = {}) {
   const action = clean(f.action).toLowerCase();
-  if (!ACTIONS[action]) return bad(`Unknown action "${short(clean(f.action))}". Use one of: ${Object.keys(ACTIONS).join(', ')}.`);
+  if (!Object.hasOwn(ACTIONS, action)) return bad(`Unknown action "${short(clean(f.action))}". Use one of: ${Object.keys(ACTIONS).join(', ')}.`);
   const topic = clean(f.topic).toLowerCase();
   // ref: optional; a broken one is left out (it only links the result to the page's waiting request)
   const ref = REF.test(clean(f.ref).toLowerCase()) ? { ref: clean(f.ref).toLowerCase() } : {};
   if (action !== 'add') {
     if (!topic) return bad('The request names no topic.');
     if (!TOPIC_ID.test(topic)) return bad(`"${short(topic)}" is not a topic id.`);
-    return { ok: true, req: { action, topic, ...ref } };
+    if (action !== 'edit') return { ok: true, req: { action, topic, ...ref } };
+    const req = { action, topic };
+    for (const k of Object.keys(FIELD)) {
+      if (f[k] === undefined) continue;
+      const r = k === 'search' ? FIELD.search(f.search, LIMITS.terms) : FIELD[k](f[k]);
+      if (r.why) return bad(r.why);
+      req[k] = r.v;
+    }
+    if (Object.keys(req).length < 3) return bad('The request changes nothing.');
+    return { ok: true, req: { ...req, ...ref } };
   }
-  const name = clean(f.name);
-  if (len(name) < LIMITS.name[0] || len(name) > LIMITS.name[1]) return bad(`The topic name must be ${LIMITS.name[0]}-${LIMITS.name[1]} characters.`);
-  if (!OK_TEXT.test(name)) return bad("The topic name has characters that are not allowed (use letters, numbers, spaces and & ' . + - / : ! ? ( )).");
-  const s = words(f.search, 'search term', LIMITS.search[1], LIMITS.search[0]);
-  if (s.why) return bad(s.why);
-  const m = words(f.must, 'must word', LIMITS.must);
-  if (m.why) return bad(m.why);
-  const x = words(f.exclude, 'exclude word', LIMITS.exclude);
-  if (x.why) return bad(x.why);
+  const v = {};
+  for (const k of Object.keys(FIELD)) {
+    const r = FIELD[k](f[k]);
+    if (r.why) return bad(r.why);
+    v[k] = r.v;
+  }
   const track = clean(f.track).toLowerCase() || 'once';
   if (!['once', 'daily'].includes(track)) return bad('"track" must be "once" or "daily".');
   if (topic && !/^[a-z0-9-]{1,60}$/.test(topic)) return bad(`"${short(topic)}" is not a topic id.`);
-  return { ok: true, req: { action, topic: topic || null, name, search: s.list, must: m.list, exclude: x.list, track, ...ref } };
+  return { ok: true, req: { action, topic: topic || null, ...v, track, ...ref } };
 }
 
 // Topic id from a name: lowercase a-z, 0-9 and "-", at most 30 characters. Names without Latin letters get
@@ -138,18 +163,7 @@ export function slug(s) {
   return RESERVED.has(base) ? `${base}-topic` : base;
 }
 
-// ---- Rules from words (escaped: the request's words are never regex syntax)
-
-export const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// One word or phrase -> pattern: case is ignored (the topic rules use the "i" flag), words of a phrase may be joined
-// by a space, a "-" or nothing ("file manager" = "File-Manager" = "FileManager"); a word starting with a Latin letter or
-// digit must start a word ("file" does not match "Profile").
-export function wordRx(w) {
-  const parts = clean(w).toLowerCase().split(' ').map(escRx);
-  const body = parts.join('[ -]?');
-  return /^[a-z0-9]/i.test(clean(w)) ? `\\b${body}` : body;
-}
-export const wordsRx = (ws) => ws.map(wordRx).join('|');
+// ---- Rules from words (scripts/words.mjs: escaped, the request's words are never regex syntax)
 
 // Generic words that say nothing about a topic (left out when the must words come from the search terms).
 const STOP = new Set(
@@ -216,10 +230,10 @@ export function gameBase(w) {
   const b = left.join(' ');
   return len(b) >= LIMITS.word[0] ? b : t;
 }
-// rows: search rows; rules: rulesOf() of the words without "game"; asked: "game" was typed. "Sports" is the name of an app
+// rows: search rows; part: rulesOf() of the words without "game"; asked: "game" was typed. "Sports" is the name of an app
 // and of a game category: it counts as games only when games were asked for.
-export function mostlyGames(rows, rules, asked = false) {
-  const T = compile({ id: 'x', rules: { ...rules, games: false, genres: null } });
+export function mostlyGames(rows, part, asked = false) {
+  const T = compile({ id: 'x', words: part.words, rules: { ...part.rules, games: null, genres: null } });
   const seen = new Set();
   let g = 0;
   let a = 0;
@@ -239,24 +253,6 @@ export function mostlyGames(rows, rules, asked = false) {
 export function idRuleOf(ws) {
   const ok = ws.map((w) => clean(w).toLowerCase()).filter((w) => /^[a-z][a-z0-9]*(?: [a-z0-9]+)*$/.test(w) && w.length >= 4);
   return ok.length ? { id: `(?:^|[^a-z])(?:${ok.map((w) => w.split(' ').join('[^a-z0-9]?')).join('|')})`, min: 2 } : null;
-}
-
-// rules.nameSplit for title words with a separator in them ("c++", "black and white", "photo & video", "notes
-// (offline)"): the topic engine cuts titles into parts at these separators and looks for the words in each part, so
-// the parts that a word contains are left out of its topic's split. null = the usual split (scripts/topics.mjs SPLIT).
-export function nameSplitFor(ws) {
-  const parts = [];
-  for (const a of SPLIT_PARTS) {
-    const cls = /^\[(.+)\]$/u.exec(a);
-    if (cls) {
-      const keep = [...cls[1]].filter((c) => !ws.some((w) => w.includes(c)));
-      if (keep.length) parts.push(`[${keep.map((c) => (/[\\\]^-]/.test(c) ? '\\' + c : c)).join('')}]`);
-      continue;
-    }
-    if (!ws.some((w) => new RegExp(a, 'iu').test(w))) parts.push(a);
-  }
-  if (parts.length === SPLIT_PARTS.length && parts.every((x, i) => x === SPLIT_PARTS[i])) return null;
-  return parts.length ? parts.join('|') : '(?!)';
 }
 
 // Google Play genre names -> chart category ids (Top Free charts).
@@ -295,26 +291,27 @@ export const CATS = {
   Weather: 'WEATHER',
 };
 
-// Rules of a requested topic (no genre check yet): is = must words, not.other = exclude words (title anywhere, or a
-// description that is mostly about them).
+// Words and rules of a requested topic (no genre check yet), to spread into the topic. The words stay as typed
+// (scripts/topics.mjs "words"): a title with a must word, also inside a joined name ("MyVault"), has a topic word; one
+// with an exclude word is left out, also an app whose description is mostly about them.
 export function rulesOf({ must, exclude, games = false, byId = null }) {
-  const is = wordsRx(must);
-  const not = exclude.length ? { other: { title: wordsRx(exclude), lead: wordsRx(exclude) } } : {};
-  const split = nameSplitFor(must.map((w) => clean(w).toLowerCase()));
-  return { ...(games ? { games: true } : {}), genres: null, is, ...(byId ? { byId } : {}), ...(split ? { nameSplit: split } : {}), lead: { chars: 400, yes: is, vetoMin: 4, vetoRatio: 2 }, not, allow: [], block: [] };
+  return {
+    words: { must, exclude },
+    rules: { ...(games ? { games: true } : {}), genres: null, apart: true, ...(byId ? { byId } : {}), lead: { chars: 400, vetoMin: 4, vetoRatio: 2 }, not: {}, allow: [], block: [] },
+  };
 }
 
 // Genres of the apps that the first searches return and that pass the title check (search rows of English pages); games only
-// for a topic of games, else no games.
+// for a topic of games, else no games. part: rulesOf().
 // Returns { genres: [...] for rules.genres, cats: [...] chart categories (at most 3), n: matching apps }.
-export function pickGenres(rows, rules) {
-  const T = compile({ id: 'x', rules: { ...rules, genres: null } });
+export function pickGenres(rows, part) {
+  const T = compile({ id: 'x', words: part.words, rules: { ...part.rules, genres: null } });
   const by = new Map();
   const seen = new Set();
   for (const r of rows) {
     if (!r?.appId || seen.has(r.appId) || (r.lang || 'en') !== 'en' || !r.genre) continue;
     seen.add(r.appId);
-    if (!rules.games && r.genre !== 'Sports' && isGame({ genre: r.genre })) continue;
+    if (!part.rules.games && r.genre !== 'Sports' && isGame({ genre: r.genre })) continue;
     if (!prefilter(r.title, r.genre, T, { appId: r.appId })) continue;
     by.set(r.genre, (by.get(r.genre) || 0) + 1);
   }
@@ -323,7 +320,7 @@ export function pickGenres(rows, rules) {
   // a genre with at least 2 apps (or 5% of them) counts; small samples keep every genre
   const genres = sorted.filter(([, c], i) => i === 0 || n < 8 || c >= Math.max(2, 0.05 * n)).map(([g]) => g).slice(0, 8);
   // chart categories: genres with at least 15% of the apps (at least the biggest one), at most 3
-  const ids = rules.games ? GAMES : CATS;
+  const ids = part.rules.games ? GAMES : CATS;
   const cats = sorted
     .filter(([g, c], i) => Object.hasOwn(ids, g) && (i === 0 || c >= 0.15 * n))
     .map(([g]) => ids[g])
@@ -367,44 +364,143 @@ export function makeTopic(req, { id, order = 99, rows = [], suggestions = [], is
   const exclude = req.exclude;
   // games whose name has none of the words, but whose app id and description do (not when the owner gave the title words)
   const byId = games && !req.must.length ? idRuleOf(must) : null;
-  const rules = rulesOf({ must, exclude, games, byId });
-  const g = pickGenres(rows, rules);
+  const part = rulesOf({ must, exclude, games, byId });
+  const g = pickGenres(rows, part);
   // a topic of games has many names for the same game: more of Google's suggestions, also for the words without "game"
   const terms = [...new Set([...req.search.map((s) => s.toLowerCase()), ...(games ? req.search.map(gameBase) : [])])].slice(0, LIMITS.search[1]);
   const sugg = pickSuggest(suggestions, { search: terms, must, exclude }, games ? 8 : 4);
-  const q = (ws) => ws.map((w) => `"${w}"`).join(', ');
-  const what = games ? 'Games' : 'Apps';
+  // the genres are where most of these apps are (their charts are read too); a title with the words is enough in every
+  // category, unless it only borrows the word there (topics.mjs rules.clear true). Games: the words decide.
+  const genres = g.genres.length && !games ? g.genres : null;
+  const rules = { ...part.rules, genres, ...(genres ? { clear: true } : {}) };
+  if (!genres) delete rules.genres;
   const topic = {
     id,
     label: req.name,
     on: true,
     track: req.track,
     order,
-    about:
-      `${what} with ${q(must)} in their name${byId ? ', or in their app id and description' : ''} (Google Play search: ${terms.join(', ')}).` +
-      (exclude.length ? ` Not included: ${what.toLowerCase()} with ${q(exclude)} in their name.` : '') +
-      ` ${what} older than 30 days only from 100,000 installs.`,
     find: {
       seedTerms: [...terms, ...sugg],
       suggestFrom: terms.slice(0, 2),
       ...(games && gameBase(terms[0]) !== terms[0] ? { suggestWord: gameBase(terms[0]) } : {}),
-      ...(exclude.length ? { termExclude: wordsRx(exclude) } : {}),
       modifiers: false,
       local: [],
       rankTerm: terms[0],
       coreTerms: terms.slice(0, 2),
       quickTerms: terms.slice(0, 3),
       chartCategories: g.cats.length ? g.cats : [games ? 'GAME' : 'TOOLS'],
-      suggestMax: 30,
     },
-    // a topic of games takes every game category: its words decide
-    rules: { ...rules, genres: g.genres.length && !games ? g.genres : null },
-    follow: { newDays: 30, minInstallsOld: 100000, risingMinDaily: 2000 },
+    words: part.words,
+    rules,
+    follow: { newDays: 30, minInstallsOld: req.min ?? 0, risingMinDaily: 2000 },
     preinstalled: [],
     made: { by: 'request', issue: issue ?? null, at: now, search: req.search, must, exclude },
   };
-  if (!topic.rules.genres) delete topic.rules.genres;
   return { topic, n: g.n };
+}
+
+// ---- "Edit topic": the details of a topic that the admin sees and changes in the panel (Manage)
+
+// The details as the form shows them (topics.json "edit"): name, search terms, title words, words that leave an app out and
+// the installs an older app needs. own: the topic has hand-made title words besides (rules.is), so the typed ones may be
+// empty; both: its titles need one of the typed words and a hand-made one; local: how many searches in other languages.
+export function editOf(topic) {
+  const f = topic.find || {};
+  return {
+    name: String(topic.label ?? topic.id),
+    search: f.seedTerms || [],
+    must: topic.words?.must || [],
+    exclude: topic.words?.exclude || [],
+    min: topic.follow?.minInstallsOld || 0,
+    ...(topic.rules?.is ? { own: 1 } : {}),
+    ...(topic.rules?.both ? { both: 1 } : {}),
+    ...(f.local?.length ? { local: f.local.length } : {}),
+    ...(topic.made?.edited ? { at: topic.made.edited } : {}),
+  };
+}
+
+const lc = (s) => clean(s).toLowerCase();
+const same = (a, b) => JSON.stringify((a || []).map(lc)) === JSON.stringify((b || []).map(lc));
+// A topic with the request's changes (parseFields of "edit"): { topic, changed: [the details that changed: name, search,
+// must, exclude, min] }. Hand-made parts (rules, searches in other languages, chart categories) stay. The terms with a
+// job of their own (rank, core and quick searches, suggestions) stay when they are still in the list or were never part of
+// it; the first terms take the place of the others. No title words at all: they come from the search terms, as for a new
+// topic.
+export function editTopic(topic, req, now = Date.now()) {
+  const t = structuredClone(topic);
+  const was = editOf(topic);
+  const changed = [];
+  if (req.name !== undefined && req.name !== was.name) {
+    t.label = req.name;
+    changed.push('name');
+  }
+  if (req.search && !same(req.search, was.search)) {
+    const seeds = [...new Set(req.search.map(lc))];
+    const f = t.find;
+    const now_ = new Set(seeds);
+    const before = new Set(was.search.map(lc));
+    const stays = (w) => now_.has(lc(w)) || !before.has(lc(w));
+    const some = (l, n) => {
+      const k = (l || []).filter(stays);
+      return k.length ? k : seeds.slice(0, n);
+    };
+    const rank = f.rankTerm && stays(f.rankTerm) ? f.rankTerm : seeds[0];
+    Object.assign(f, { seedTerms: seeds, suggestFrom: some(f.suggestFrom, 2), rankTerm: rank, coreTerms: some(f.coreTerms, 2), quickTerms: some(f.quickTerms, 3) });
+    if (f.suggestWord && rank !== topic.find.rankTerm) f.suggestWord = gameBase(rank);
+    changed.push('search');
+  }
+  let must = req.must ?? was.must;
+  if (!must.length && (!topic.rules?.is || topic.rules.both)) must = mustFrom(t.find.seedTerms);
+  if (t.rules.games) must = [...new Set(must.map(gameBase))];
+  const exclude = req.exclude ?? was.exclude;
+  if (!same(must, was.must)) changed.push('must');
+  if (!same(exclude, was.exclude)) changed.push('exclude');
+  if (changed.includes('must') || changed.includes('exclude')) t.words = { must, exclude };
+  if (req.min !== undefined && req.min !== was.min) {
+    t.follow = { ...t.follow, minInstallsOld: req.min };
+    changed.push('min');
+  }
+  if (changed.length) t.made = { ...t.made, edited: now };
+  return { topic: t, changed };
+}
+
+// What a topic holds, in plain words (the page's "about" text): the hand-written text of the topic file, or its words; then
+// the words that leave an app out and the size of its older apps, always as they are now.
+export function aboutOf(topic) {
+  const what = topic.rules?.games ? 'Games' : 'Apps';
+  const q = (ws) => ws.map((w) => `"${w}"`).join(', ');
+  const { must, exclude, min } = editOf(topic);
+  const n = topic.follow?.newDays ?? 30;
+  return [
+    topic.about || `${what} with ${q(must)} in their name${topic.rules?.byId ? ', or in their app id and description' : ''}.`,
+    exclude.length ? `Not included: ${what.toLowerCase()} with ${q(exclude)} in their name.` : '',
+    min ? `${what} older than ${n} days only from ${min.toLocaleString('en-US')} installs.` : `${what} of any size.`,
+  ].filter(Boolean).join(' ');
+}
+
+// The text of a topic file: JSON with a list of words or searches on one line, a long one on several.
+export function topicText(topic, { one = 170, wrap = 152 } = {}) {
+  const flat = (x) => !x || typeof x !== 'object';
+  const inline = (x) => (Array.isArray(x) ? `[${x.map(inline).join(', ')}]` : JSON.stringify(x));
+  const show = (x, pad) => {
+    const in_ = `${pad}  `;
+    if (flat(x)) return JSON.stringify(x);
+    if (!Array.isArray(x)) {
+      const l = Object.entries(x).filter(([, y]) => y !== undefined).map(([k, y]) => `${in_}${JSON.stringify(k)}: ${show(y, in_)}`);
+      return l.length ? `{\n${l.join(',\n')}\n${pad}}` : '{}';
+    }
+    if (!x.every((y) => flat(y) || (Array.isArray(y) && y.every(flat)))) return `[\n${x.map((y) => in_ + show(y, in_)).join(',\n')}\n${pad}]`;
+    if (inline(x).length <= one) return inline(x);
+    const lines = [''];
+    for (const y of x.map(inline)) {
+      const l = lines.at(-1);
+      if (l && l.length + y.length + 2 > wrap) lines.push(y);
+      else lines[lines.length - 1] = l ? `${l}, ${y}` : y;
+    }
+    return `[\n${lines.map((l) => in_ + l).join(',\n')}\n${pad}]`;
+  };
+  return `${show(topic, '')}\n`;
 }
 
 // "track" set in a topic file's text, keeping its layout (hand-written topic files); null when that is not safe.
@@ -431,53 +527,48 @@ export const md = (s) => String(s ?? '').replace(/[\\`*_[\]<>|~@#{}$]/g, '\\$&')
 // also the full run's backup: 04:17 after 12 hours without daily data, the others after 24).
 export const QUICK_PASSES = 7;
 
-// Rough extra GitHub minutes a day of one more daily topic: its part of the full run (its core, rank-term and local
-// searches, its share of the rotating searches, the Top free charts of chart categories no other daily topic has, its
-// app pages) and of the quick passes (the new-apps and movers charts of those categories, quick and local searches,
-// the rest of its rotating searches, its install counts), and its store listing pages (scripts/listing.mjs: each app's
-// page without a country and in each listing country, once in listing.everyDays to slowEveryDays days, on average in
-// their middle). The rotating searches are made once in searchRotateDays days: with discovery.searchGroups spread
-// over all the day's runs (scripts/slots.mjs), else in the full run.
-// Speeds: the full run 1.6 s per list request (one at a time, 0.4 s apart, with the 429 pauses) and 0.36 s per app page
-// (3 at a time), measured on the GitHub run of 19 Dec 2026 (3 topics, ~1,000 apps, 35 minutes); a quick pass about
-// 1 s per list request (one at a time, 0.6 s apart) and 0.55 s per count (2 at a time, 0.3 s apart), counting about
-// 75% of the apps (apps with few daily installs, about a third of them on 19 Dec 2026, only every
-// counts.slowEveryHours, 9: 2 of the 7 passes); a store listing page about 0.45 s (2 at a time, listing.gapMs 0.35 s
-// apart).
+// Rough extra GitHub minutes a day of one more daily topic: its searches (its own and the rotating ones once in searchRotateDays
+// days, the quick and local ones in every quick pass too), the titles of its apps as searches (once in titleEveryDays days),
+// the Top free, new-apps and movers charts of chart categories no other daily topic has, its app pages (candidates and members
+// once a day; counts in the quick passes: apps with few daily installs, about three of four, in 2 of the 7, the others in all),
+// and the store listing pages of its main apps (about a third; each app's page without a country and in each listing country,
+// once in listing.everyDays to slowEveryDays days, on average in their middle).
+// Seconds for each (many go in one request, scripts/batch.mjs): measured in the first full run of that kind, 28 Dec 2026 (8
+// topics, 2,140 searches to their end in 14 minutes, 1,200 titles in 4, 19,942 app pages in 5, 20,000 listing pages in 7).
+const SEC = { search: 0.4, title: 0.2, chart: 0.15, page: 0.015, listing: 0.02 };
 export function dailyMinutes(topic, cfg, { members = 300, otherCats = [] } = {}) {
   const f = topic.find || {};
   const C = cfg.countries || {};
   const D = cfg.discovery || {};
   const sugMax = f.suggestMax ?? D.suggestMax ?? 100;
   const fake = Array.from({ length: sugMax }, (_, i) => [`suggestion ${i}`, 'us', 'en']);
-  const all = searchJobs(topic, cfg, { sug: fake, rotate: 1 });
+  const all = searchJobs(topic, cfg, { sug: fake, rotate: 1, maxSug: sugMax });
   const fixed = all.filter(isFixedSearch).length;
-  const rotating = (all.length - fixed) / Math.max(1, D.searchRotateDays ?? 1); // a day
-  const quickRot = D.searchGroups >= 2 ? (rotating * QUICK_PASSES) / (QUICK_PASSES + 1) : 0;
+  const searches = fixed + (all.length - fixed) / Math.max(1, D.searchRotateDays ?? 1) + QUICK_PASSES * ((f.quickTerms || []).length * (C.quickSearch || ['us']).length + (f.local || []).length);
   const newCats = (f.chartCategories || []).filter((c) => !otherCats.includes(c)).length;
-  const discCharts = newCats * ((C.newChart || []).length + (C.movers || []).length);
-  const full = fixed + rotating - quickRot + newCats * (C.charts || []).length + discCharts;
-  const quick = QUICK_PASSES * ((f.quickTerms || []).length * (C.quickSearch || ['us']).length + (f.local || []).length + discCharts) + quickRot;
-  const listSec = full * 1.6 + quick * 1;
-  const pageSec = members * 1.1 * 0.36 + QUICK_PASSES * members * 0.75 * 0.55;
+  const charts = newCats * ((C.charts || []).length + (QUICK_PASSES + 1) * ((C.newChart || []).length + (C.movers || []).length));
   const L = listingCfg(cfg);
-  const listingSec = (members * (Math.min(L.countries.length, L.maxCountries) + 1) * 0.45) / Math.max(1, (L.everyDays + L.slowEveryDays) / 2);
-  return Math.max(1, Math.round((listSec + pageSec + listingSec) / 60));
+  const listing = ((members / 3) * (Math.min(L.countries.length, L.maxCountries) + 1)) / Math.max(1, (L.everyDays + L.slowEveryDays) / 2);
+  const pages = members * (1.2 + 0.25 * QUICK_PASSES + 0.75 * 2);
+  const sec = searches * SEC.search + (members / (D.titleEveryDays ?? 30)) * SEC.title + charts * SEC.chart + pages * SEC.page + listing * SEC.listing;
+  return Math.max(1, Math.round(sec / 60));
 }
 
 // GitHub minutes of the daily crawling (rough; a private repository has 2,000 free minutes a month): every daily
-// topic's dailyMinutes (a chart category it shares with a topic before it is counted once), plus about 1 minute for
-// each of the day's 8 jobs (start, install, build, upload). One-time topics: what "Track daily" would add. Topic
-// requests come on top (a look: about 10-25 minutes each). members(t): the topic's app count (null: 300).
+// topic's dailyMinutes (a chart category it shares with a topic before it is counted once), plus JOB_MINUTES: about 2 minutes
+// for each of the day's 8 jobs (start, install, build, save, upload) and the full run's 4 minutes of reviews. One-time topics:
+// what "Track daily" would add. Topic requests come on top (a look: a few minutes each). members(t): the topic's app count
+// (null: 300).
 // Returns { per: { id: minutes a day }, day, month (30 days), budget (config.json minutesBudget), free }.
 // A public repository (config.json "publicRepo": true) has free, unlimited minutes: free and budget are then null
 // (no limit) unless config.json sets "minutesBudget".
 export const FREE_MINUTES = 2000;
+export const JOB_MINUTES = 2 * (QUICK_PASSES + 1) + 4;
 export function minutesOf(topics, cfg, members = () => null) {
   const daily = topics.filter((t) => t.on && isDaily(t)).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.id.localeCompare(b.id));
   const cats = [];
   const per = {};
-  let day = QUICK_PASSES + 1;
+  let day = JOB_MINUTES;
   for (const t of daily) {
     per[t.id] = dailyMinutes(t, cfg, { members: members(t) ?? 300, otherCats: cats });
     day += per[t.id];

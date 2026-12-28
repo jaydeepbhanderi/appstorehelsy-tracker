@@ -4,56 +4,50 @@
   "on": true,
   "track": "daily",
   "order": 3,
-  "about": "Apps with \"messages\", \"message\", \"sms\" in their name (Google Play search: messages, message, sms). Apps older than 30 days only from 100,000 installs.",
   "find": {
     "seedTerms": [
-      "messages",
-      "message",
-      "sms",
-      "messages samsung",
-      "messages backup",
-      "messages sms",
-      "messages by google app"
+      "messages", "message", "sms", "messages samsung", "messages backup", "messages sms", "messages by google app", "text messages", "sms messenger",
+      "message app", "sms organizer", "text messaging app"
     ],
-    "suggestFrom": [
-      "messages",
-      "message"
-    ],
+    "suggestFrom": ["messages", "message"],
     "modifiers": false,
-    "local": [],
+    "local": [
+      ["mensagens sms", "br", "pt"], ["mensajes de texto", "mx", "es"], ["pesan sms", "id", "id"], ["tin nhắn", "vn", "vi"], ["mesajlar sms", "tr", "tr"],
+      ["رسائل نصية", "eg", "ar"], ["nachrichten sms", "de", "de"], ["сообщения смс", "ru", "ru"], ["メッセージ sms", "jp", "ja"], ["문자 메시지", "kr", "ko"],
+      ["मैसेज ऐप", "in", "hi"], ["messages texte", "fr", "fr"]
+    ],
     "rankTerm": "messages",
-    "coreTerms": [
-      "messages",
-      "message"
-    ],
-    "quickTerms": [
-      "messages",
-      "message",
-      "sms"
-    ],
-    "chartCategories": [
-      "COMMUNICATION"
-    ],
-    "suggestMax": 30
+    "coreTerms": ["messages", "message"],
+    "quickTerms": ["messages", "message", "sms"],
+    "chartCategories": ["COMMUNICATION"]
+  },
+  "words": {
+    "must": ["messages", "message", "sms"],
+    "exclude": []
   },
   "rules": {
-    "genres": [
-      "Communication"
-    ],
-    "is": "\\bmessages|\\bmessage|\\bsms",
+    "genres": ["Communication"],
+    "apart": true,
+    "like": {
+      "sms": "\\btext(?:ing)? messag|\\btext(?:ing)? app\\b|\\bmessaging\\b"
+    },
     "lead": {
       "chars": 400,
-      "yes": "\\bmessages|\\bmessage|\\bsms",
       "vetoMin": 4,
       "vetoRatio": 2
     },
     "not": {},
+    "clear": {
+      "for": ["messages", "message", "sms"],
+      "is": "\\bmessages?\\b|\\bmessaging\\b|\\bsms\\b|\\btext(?:ing|s| messag)",
+      "not": "\\brecover|\\brestor|\\bdelet|\\bundel|\\bunseen\\b|\\bunsend|\\bview\\b|\\bback ?up|\\bfake\\b|\\bprank|\\bflash|\\balerts?\\b|\\bannouncer?\\b|\\bringtones?\\b|\\btones?\\b|\\bsounds?\\b|\\bvoice\\b|\\btyping\\b|\\bspe(?:ech|ak)|\\bread(?:er|s)?\\b|\\bread aloud|\\bforward|\\btrack|\\breceive|\\btemp|\\bvirtual\\b|\\bsecond (?:phone )?number|\\blove\\b|\\bromantic\\b|\\bflirt|\\bwish|\\bquotes?\\b|\\bstatus\\b|\\bpick ?up lines|\\bgreeting|\\bbirthday|\\bsanta\\b|\\bvideo messages|\\bdirect ?(?:message|m\\b|chat)|\\banonymous|\\bbottle|\\bpeeping|\\bprint|\\bexport|\\bimport|\\btransfer|\\bdroid\\b|\\bhotels?\\b|\\bmarketing\\b|\\bbusiness\\b|\\bbulk\\b|\\bschedul|\\bauto\\b|\\btablet\\b|\\b(?:on|to|from|for) pc\\b|\\bnotif|\\brepl(?:y|ies)|\\btemplates?|\\bemoji|\\bstickers?\\b|\\bcodes?\\b|\\bsecret\\b|\\bhidden|\\bhide\\b|\\bchatsave|\\bgirlfriend|\\bboyfriend|\\bhusband|\\bwife|\\bmorning\\b|\\bnight\\b|\\bfunny\\b|\\bhindi\\b|\\bshayari|\\bgps\\b|\\blocat|\\bbank|\\bparser?\\b|\\bblock(?:er|ing)?\\b|\\bspam\\b|\\bstatistics|\\bbomber|\\bgenerator|\\bwhats|\\btelegram|\\bdivorce|এসএমএস|আসার|\\bradar\\b|\\bd'amour|\\bamour\\b|\\bthank|\\bsorry\\b|\\bcards?\\b|\\bfondos\\b|\\bwallpaper|\\bunsaved\\b|\\bwithout sav|\\bunsent\\b|\\bnever sent\\b|\\bundo\\b|\\beditor\\b|\\bsaver\\b|\\brescue\\b|\\bdeath\\b|\\bwilliam\\b|\\bconvert|\\bpdf\\b|\\bexhibit|\\bsweet\\b|\\bgateway\\b|\\broyal\\b|\\bmagic\\b|\\bencrypt|\\bcipher|\\bmaker\\b|\\bprayers?\\b|\\bbible\\b|\\bjesus\\b|\\bgod\\b|\\beid\\b|\\bchristmas\\b|\\bnew year|মন"
+    },
     "allow": [],
     "block": []
   },
   "follow": {
     "newDays": 30,
-    "minInstallsOld": 100000,
+    "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
   "preinstalled": ["com.google.android.apps.messaging"],
@@ -61,16 +55,8 @@
     "by": "request",
     "issue": 5,
     "at": 1797662333060,
-    "search": [
-      "messages",
-      "message",
-      "sms"
-    ],
-    "must": [
-      "messages",
-      "message",
-      "sms"
-    ],
+    "search": ["messages", "message", "sms"],
+    "must": ["messages", "message", "sms"],
     "exclude": []
   }
 }

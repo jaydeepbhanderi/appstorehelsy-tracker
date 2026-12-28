@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { shardOf } from './market.mjs';
 import { countryNames } from './play.mjs';
+import { aboutOf, editOf, parseIssue } from './requests.mjs';
 
 process.env.TZ = 'Asia/Kolkata'; // a viewer in India: the chart's days and notes are UTC
 
@@ -27,9 +28,9 @@ const sec = { clientWidth: 900, innerHTML: '', querySelector: () => null, contai
 const ctx = vm.createContext({ __el: (id) => (id === 'dsec' ? sec : null), getComputedStyle: () => ({ paddingLeft: '0', paddingRight: '0' }), document: { activeElement: null }, CSS: { escape: String }, fetch: null });
 vm.runInContext(
   [
-    "let V='v1',D={chk:0,gen:0,rules:{stableMinAgeDays:30}},A=[],RT={t:'gallery',s:'',app:''},ONCE=false,FROZEN=false,TI={topics:[]},prevSeen=null,chartW=0;",
+    "let V='v1',D={chk:0,gen:0,rules:{stableMinAgeDays:30}},A=[],RT={t:'gallery',s:'',app:''},ONCE=false,FROZEN=false,TI={topics:[]},prevSeen=null,chartW=0,MI=null;",
     'const $=id=>__el(id);',
-    ...['esc', 'fmt', 'trim', 'sh', 'lc', 'MON', 'p2', 'uT', 'plural', 'DAY', 'ls', 'trk', 'tinfo', 'waitDaily', 'PRE_TXT', 'preChip', 'MTH', 'noChg', 'ask', 'loginOver', 'getJson', 'found', 'steady', 'badges'].map(decl),
+    ...['own', 'mShard', 'esc', 'fmt', 'trim', 'sh', 'lc', 'MON', 'p2', 'uT', 'plural', 'DAY', 'ls', 'trk', 'tinfo', 'waitDaily', 'PRE_TXT', 'preChip', 'MTH', 'noChg', 'ask', 'loginOver', 'getJson', 'found', 'steady', 'badges'].map(decl),
     chart,
   ].join('\n'),
   ctx
@@ -67,7 +68,7 @@ test('page: the first measurement and the step lengths shown in the numbers tabl
 
 test('page: a history file that fails to load is said so and tried again when the app is opened again, never by itself', async () => {
   const id = 'ok.app';
-  const good = JSON.stringify({ id, d0: '2026-12-01', v: [5, 6, 7], since: Date.UTC(2026, 11, 1), upd: Date.UTC(2026, 11, 3, 6) });
+  const good = JSON.stringify({ [id]: { id, d0: '2026-12-01', v: [5, 6, 7], since: Date.UTC(2026, 11, 1), upd: Date.UTC(2026, 11, 3, 6) } });
   const calls = [];
   let answer;
   ctx.fetch = async (url) => {
@@ -100,7 +101,7 @@ test('page: a history file that fails to load is said so and tried again when th
     assert.equal(calls.length, 2, what);
   }
   // no file (404), or one the page cannot use: "not available yet", kept (no new request when opened again)
-  const none = { 404: () => new Response('not found', { status: 404 }), 'another app': () => new Response(JSON.stringify({ id: 'other.app', d0: '2026-12-01', v: [1] }), { status: 200 }) };
+  const none = { 404: () => new Response('not found', { status: 404 }), 'another app': () => new Response(JSON.stringify({ [id]: { id: 'other.app', d0: '2026-12-01', v: [1] } }), { status: 200 }) };
   for (const [what, ans] of Object.entries(none)) {
     P('HC.clear()');
     calls.length = 0;
@@ -111,6 +112,17 @@ test('page: a history file that fails to load is said so and tried again when th
     P(`hRetry('${id}');dayMount()`);
     await settle();
     assert.equal(calls.length, 1, what);
+  }
+  // the file holds many apps; this one is not in it: "not available yet"
+  const shared = `h/${shardOf(id, 512)}.json?v=v1`;
+  for (const [list, want] of [[{ 'other.app': { d0: '2026-12-01', v: [1] }, ...JSON.parse(good) }, /id="hc"/], [{ 'other.app': { d0: '2026-12-01', v: [1] } }, /not available for this app yet/]]) {
+    P(`HC.clear();A=[{id:'${id}',spark:[],gone:null}]`);
+    calls.length = 0;
+    answer = () => new Response(JSON.stringify(list), { status: 200 });
+    P('dayMount()');
+    await settle();
+    assert.deepEqual(calls, [shared]);
+    assert.match(sec.innerHTML, want);
   }
   // a lasting failure: one request each time the app is opened
   P('HC.clear()');
@@ -178,7 +190,7 @@ const lctx = vm.createContext({ __el: (id) => (id === 'lsec' ? lsec : null), doc
 const lFrom = lines.findIndex((l) => l.startsWith('const LC='));
 vm.runInContext(
   [
-    "let V='v1',A=[],RT={t:'gallery',s:'',app:''},cur='',ONCE=false,TI={topics:[]};",
+    "let V='v1',A=[],RT={t:'gallery',s:'',app:''},cur='',ONCE=false,TI={topics:[]},now=0;const xLst=()=>{now++};",
     'const $=id=>__el(id);',
     ...['esc', 'fmt', 'flag', 'own', 'CN', 'MON', 'ask', 'loginOver', 'getJson', 'cty', 'trk', 'tinfo', 'waitDaily'].map(decl),
     lines.slice(lFrom, lines.indexOf('}', lines.findIndex((l) => l.startsWith('function lstMount('))) + 1).join('\n'),
@@ -409,7 +421,7 @@ test('page: the listing status chip and which country is shown first', () => {
   L("LST={id:'x.app',c:'',g:''};cur=''");
 });
 
-test('page: the store listing loads once per data version (one-time topics too); 404 = the note, other failures = said so and tried again when the app is opened again', async () => {
+test('page: the store listing loads once per data version (one-time topics too); no file, or a small app = as Google Play shows it now; other failures = said so and tried again when the app is opened again', async () => {
   const id = 'x.app';
   const calls = [];
   let answer;
@@ -474,29 +486,28 @@ test('page: the store listing loads once per data version (one-time topics too);
     assert.equal(calls.length, 2, what);
     assert.match(text(lsec.innerHTML), /Custom listing in 1 of 2 countries/, what);
   }
-  // no file (404), another app's file, one without countries: the note, and no new request when opened again
+  // no file (404), another app's file, one without countries: the listing as Google Play shows it now (xLst), no new request of the file
   const none = { 404: () => new Response('not found', { status: 404 }), 'another app': () => new Response(JSON.stringify({ ...lfile(), id: 'other.app' }), { status: 200 }), 'no country': () => new Response(JSON.stringify({ ...lfile(), C: [] }), { status: 200 }) };
   for (const [what, ans] of Object.entries(none)) {
-    L('LC.clear()');
+    L('LC.clear();now=0');
     calls.length = 0;
     answer = ans;
     L('lstMount()');
+    assert.equal(L('now'), 0, what);
     await settle();
-    assert.equal(text(lsec.innerHTML), 'Store listing Store listing details are collected for apps of daily topics (first data after the next daily run).', what);
+    assert.deepEqual([calls.length, L('now')], [1, 1], what);
     L(`lRetry('${id}');lstMount()`);
     await settle();
-    assert.equal(calls.length, 1, what);
+    assert.deepEqual([calls.length, L('now')], [1, 2], what);
   }
-  // a one-time topic (not switched to daily): no promise of data after the next daily run
-  L("TI={topics:[{id:'short-drama',track:'once'}]};LC.clear()");
-  calls.length = 0;
-  answer = none[404];
-  L('lstMount()');
+  // newer data: its file is looked for again
+  L("V='v4';lstMount()");
   await settle();
-  assert.equal(text(lsec.innerHTML), 'Store listing Store listings are collected only for apps of daily topics; this topic is a one-time look (Track daily adds them).');
-  // switched to daily: waiting for the next daily run
-  L("TI={topics:[{id:'short-drama',track:'daily'}]};lstMount()");
-  assert.match(text(lsec.innerHTML), /first data after the next daily run/);
+  assert.deepEqual([calls.length, L('now')], [2, 3]);
+  // a small app has none: nothing is asked for
+  L(`LC.clear();now=0;A=[{id:'${id}',gone:null,small:true}];lstMount()`);
+  await settle();
+  assert.deepEqual([calls.length, L('now')], [2, 1]);
   L('TI={topics:[]}');
   // another app's page: its own country and group
   L(`A.push({id:'y.app',gone:null});RT.app='y.app';LST.c='us';LST.g='l';LC.clear()`);
@@ -1519,6 +1530,117 @@ test("page: the requests' dialogs write every name, note and email as text", () 
   Q('AQ=null');
   assert.match(text(Q('rqHtml()')), /Loading/);
   assert.equal(Q('askMine()'), '');
+});
+
+// ---- Edit topic (Manage): the form, what is sent, and that the tracker (scripts/requests.mjs) reads it.
+const many = (name, end = '};') => { const i = lines.findIndex((l) => l.startsWith(`const ${name}=`)); assert.ok(i >= 0, name); return lines.slice(i, lines.indexOf(end, i) + 1).join('\n'); };
+const kept = new Map();
+const els = {};
+const E = vm.createContext({ crypto: globalThis.crypto, __el: (id) => (els[id] ||= { textContent: '', attr: {}, focused: 0, setAttribute(k, v) { this.attr[k] = v; }, focus() { this.focused++; } }), localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) } });
+vm.runInContext(
+  [
+    "let TI={repo:'someone/repo',topics:[]},RQ=[],DV=null,ET=null,etTried=false,NT=null,QON=false,sent=[];const $=id=>__el(id),dOpen=v=>{DV=v},send=(a,f)=>{sent.push([a,f])},minTxt=()=>'',when=()=>'now',logHtml=null,ghList=()=>'x',askList=()=>[],MIN=()=>null,nDaily=()=>1;",
+    ...['esc', 'fmt', 'own', 'isO', 'MON', 'p2', 'lk', 'hm', 'plural', 'DAY', 'ls', 'store', 'trk', 'tinfo', 'XI', 'OKI', 'dHead', 'clean', 'cpl', 'OKT', 'OKS', 'words', 'repo', 'ACT', 'PW', 'DW', 'FENCE', 'newRef', 'reqText', 'PK', 'pendAll', 'pendAdd', 'pendDone', 'waitBtns', 'badN', 'MINS', 'minFld', 'noRepo', 'NT0', 'ntHtml', 'etL', 'etOpen', 'ETF', 'etHtml', 'etCheck', 'etShow', 'etGo', 'manHtml', 'actInfo', 'actHtml', 'doneHtml'].map(decl),
+    many('chMsg'),
+    many('badL'),
+  ].join('\n'),
+  E
+);
+const EX = (code, o) => { E.o = o; return vm.runInContext(code, E); };
+const DRAMA = { id: 'short-drama', label: 'Short drama', track: 'daily', n: 3, edit: { name: 'Short drama', search: ['short drama', 'drama shorts'], must: ['drama', 'reels'], exclude: [], min: 0, local: 16 } };
+const topicList = (...l) => { kept.clear(); EX("TI={repo:'someone/repo',topics:o};RQ=[];sent=[];DV=null", l); };
+const field = (h, k) => { const m = new RegExp(`<(?:textarea|input)[^>]* id="et-${k}"[^>]*?(?: value="([^"]*)">|>([^<]*)</textarea>)`).exec(h); return m && (m[1] ?? m[2]); };
+
+test('page: Edit topic: the form holds the details as the tracker has them, and says what is built in', () => {
+  topicList(DRAMA, { id: 'gallery', label: 'Gallery', edit: { ...DRAMA.edit, name: 'Gallery', must: [], own: 1, local: 1 } }, { id: 'video-player', label: 'video player', track: 'once', edit: { ...DRAMA.edit, name: 'video player', must: ['player'], own: 1, both: 1, local: 0, min: 50000, exclude: ['music', 'x<b'] } });
+  const h = (id) => EX(`etOpen('${id}'),etHtml(DV)`);
+  const a = h('short-drama');
+  assert.deepEqual(J(EX('DV')), { k: 'edit', id: 'short-drama' });
+  assert.deepEqual(['name', 'search', 'must', 'exclude'].map((k) => field(a, k)), ['Short drama', 'short drama, drama shorts', 'drama, reels', '']);
+  assert.match(a, /<option value="0" selected>Any size<\/option><option value="1000">From 1,000 installs<\/option>/);
+  assert.match(text(a), /^Edit Short drama .*Search words .*\(1–30\)\. 16 searches in other languages are built in and stay\. .*must have one of these words, separated by commas\. Leave empty to use the search words\..*about half an hour\. The numbers of the other apps stay\. Back Continue on GitHub ↗$/);
+  const g = h('gallery'), v = h('video-player');
+  assert.match(text(g), /One search in another language is built in and stays\. .*Title must contain optional The title words of this topic are built in and stay\. Apps with one of the words here in their name come in as well/);
+  assert.match(text(v), /must have one of these words, separated by commas\. The other title rules of this topic are built in and stay\..*a new look: about 5–15 minutes/);
+  assert.doesNotMatch(text(v), /other languages|another language/);
+  assert.match(v, /<option value="10000">From 10,000 installs<\/option><option value="50000" selected>From 50,000 installs<\/option><option value="100000">/);
+  assert.equal(field(v, 'exclude'), 'music, x&#60;b');
+  // not in the panel any more
+  assert.match(text(EX("TI.topics=[],etHtml({k:'edit',id:'gallery'})")), /^Topic not found/);
+});
+
+test('page: Edit topic: only what changed is sent, in the form that the tracker reads', () => {
+  topicList(DRAMA, { id: 'gallery', label: 'Gallery', track: 'daily', edit: { ...DRAMA.edit, name: 'Gallery' } });
+  const ch = (o) => { EX("etOpen('short-drama')"); return J(EX('Object.assign(ET,o),etCheck()', o)); };
+  assert.deepEqual(ch({}), { e: {}, ch: {} });
+  // the same words written another way: no change
+  assert.deepEqual(ch({ search: ' Short  drama ;drama shorts,', must: 'Drama, reels, drama' }), { e: {}, ch: {} });
+  EX("etOpen('short-drama');etGo()");
+  assert.equal(els['et-e'].textContent, 'Nothing is changed yet.');
+  assert.deepEqual(J(EX('sent')), []);
+  const all = ch({ name: 'Short dramas', search: 'short drama, mini series; dramabox', must: '', exclude: 'maker, video editor', min: '100000' });
+  assert.deepEqual(all, { e: {}, ch: { name: 'Short dramas', search: ['short drama', 'mini series', 'dramabox'], must: [], exclude: ['maker', 'video editor'], min: 100000 } });
+  EX('etGo()');
+  assert.equal(els['et-e'].textContent, '');
+  assert.deepEqual(J(EX('sent')), [['edit', { topic: 'short-drama', name: 'Short drama', ch: all.ch }]]);
+  const { title, body } = EX("reqText('edit',{...sent[0][1],ref:'abc123'})");
+  assert.equal(title, '[tracker] Edit topic: Short drama');
+  const r = parseIssue(title, body);
+  assert.equal(r.ok, true, r.why);
+  assert.deepEqual(r.req, { action: 'edit', topic: 'short-drama', ...all.ch, ref: 'abc123' });
+  // one detail alone
+  const one = EX("reqText('edit',{topic:'short-drama',name:'Short drama',ch:o})", ch({ min: '1000' }).ch);
+  assert.deepEqual(parseIssue(one.title, one.body).req, { action: 'edit', topic: 'short-drama', min: 1000 });
+  // a new topic can have the smallest size too
+  const add = EX("reqText('add',{topic:'x-y',name:'X y',search:['x y'],must:[],exclude:[],min:1000,track:'daily'})");
+  assert.equal(parseIssue(add.title, add.body).req.min, 1000);
+});
+
+test('page: Edit topic: what the tracker would refuse is said before', () => {
+  topicList(DRAMA, { id: 'gallery', label: 'Gallery', track: 'daily' });
+  const er = (o) => { EX("etOpen('short-drama')"); return J(EX('Object.assign(ET,o),etCheck().e', o)); };
+  assert.deepEqual(er({ name: 'GALLERY', search: ' , ' }), { name: 'There is already a topic with this name.', search: 'Add at least one search word.' });
+  assert.deepEqual(er({ name: 'SHORT DRAMA' }), {}); // (its own name in another form)
+  assert.deepEqual(er({ search: Array.from({ length: 31 }, (_, i) => `w${i}`).join(',') }), { search: 'Use at most 30 search words (you have 31).' });
+  assert.deepEqual(er({ search: Array.from({ length: 30 }, (_, i) => `w${i}`).join(',') }), {});
+  assert.deepEqual(Object.keys(er({ must: 'a', exclude: 'x*y' })), ['must', 'exclude']);
+  EX("etOpen('short-drama');ET.must='a';etGo()");
+  assert.deepEqual([els['et-must'].focused, els['et-must'].attr['aria-invalid'], els['et-name'].attr['aria-invalid'], J(EX('sent')).length], [1, 'true', 'false', 0]);
+  assert.match(els['et-must-e'].textContent, /each one needs 2–40 characters/);
+});
+
+test('page: Edit topic: a waiting edit is done when the topic has a newer edit; "Send again" opens the form with what was typed', () => {
+  topicList({ ...DRAMA, edit: { ...DRAMA.edit, at: 50 } });
+  const p = { a: 'edit', id: 'short-drama', name: 'Short drama', at: Date.now() - 6e4, ea: 50, ref: 'abc123', ch: { must: ['mini'], min: 1000 } };
+  assert.equal(EX('pendDone(o)', p), false);
+  assert.equal(EX('TI.topics[0].edit.at=60,pendDone(o)', p), true);
+  assert.equal(EX('TI.topics=[],pendDone(o)', p), 'gone');
+  // refused: with the tracker's reason
+  topicList(DRAMA);
+  assert.deepEqual(J(EX("RQ=[{ref:'abc123',result:'refused',why:'no',issue:4}],[pendDone(o),o.res,o.why]", { ...p })), [true, 'refused', 'no']);
+  EX('RQ=[];pendAdd(o)', p);
+  EX("etOpen('short-drama',pendAll()[0])");
+  assert.deepEqual(J(EX('ET')), { id: 'short-drama', name: 'Short drama', search: 'short drama, drama shorts', must: 'mini', exclude: '', min: '1000' });
+  assert.match(text(EX('etHtml(DV)')), /You already asked for this change at/);
+  // in Manage: being changed, with "Send again" in place of the buttons
+  const m = text(EX('manHtml()'));
+  assert.match(m, /Short drama Daily .*being changed \(requested .*\) · waiting for the tracker Send again : Edit topic Short drama Forget the request for Short drama/);
+  assert.doesNotMatch(m, /Edit · Short drama|Stop daily/);
+});
+
+test('page: Manage: "Edit" for every topic, also the only daily one, which has no other button', () => {
+  topicList(DRAMA, { id: 'gallery', label: 'Gallery', track: 'once', lookAt: 1, edit: { ...DRAMA.edit, name: 'Gallery' } });
+  const li = EX('manHtml()').split('<li>').slice(1).map(text);
+  assert.match(li[0], /your only daily topic \(keep at least one\) Edit · Short drama$/);
+  assert.match(li[1], /Edit · Gallery Refresh now · Gallery Track daily .* Remove · Gallery/);
+  // (a page newer than the data: no details yet, no button)
+  topicList({ ...DRAMA, edit: undefined });
+  assert.doesNotMatch(EX('manHtml()'), /data-dact="edit"/);
+  // the details in topics.json are those of the topic files
+  const T = JSON.parse(fs.readFileSync(new URL('../topics/short-drama.json', import.meta.url), 'utf8'));
+  topicList({ id: T.id, label: T.label, track: 'daily', edit: editOf(T), about: aboutOf(T) });
+  EX(`etOpen('${T.id}')`);
+  assert.deepEqual(J(EX('etCheck()')), { e: {}, ch: {} });
 });
 
 // ---- Marketing sources of an app (#…/app/<appId>/ads): its whole part of the script. The answers are made up (their shape: cloudflare/ads.mjs).

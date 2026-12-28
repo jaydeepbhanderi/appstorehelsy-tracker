@@ -1,11 +1,18 @@
 // Topic requests from the page (scripts/requests.mjs): issue parsing, validation, ids, rules from words, topic files.
 // Run: npm test
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
+  JOB_MINUTES,
   QUICK_PASSES,
+  aboutOf,
   clean,
   dailyMinutes,
+  editOf,
+  editTopic,
   gameBase,
   idRuleOf,
   makeTopic,
@@ -20,11 +27,13 @@ import {
   rulesOf,
   setTrackText,
   slug,
+  topicText,
   wordRx,
   wordsRx,
 } from './requests.mjs';
-import { classify, compile, prefilter } from './topics.mjs';
+import { classify, compile, loadTopics, prefilter } from './topics.mjs';
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const block = (lines, info = 'tracker') => `Request for PlayStoreSPY. Submit this issue as it is; PlayStoreSPY answers here when it is done.\n\n\`\`\`${info}\n${lines.join('\n')}\n\`\`\`\n`;
 const addLines = (o = {}) => {
   const f = { action: 'add', topic: 'file-manager', name: 'File manager', search: 'file manager; file explorer', must: 'file', exclude: 'vault; hide', track: 'once', ...o };
@@ -34,7 +43,7 @@ const addLines = (o = {}) => {
 test('parseIssue: a valid "New topic" request', () => {
   const r = parseIssue('[tracker] New topic: File manager', block(addLines()));
   assert.equal(r.ok, true, r.why);
-  assert.deepEqual(r.req, { action: 'add', topic: 'file-manager', name: 'File manager', search: ['file manager', 'file explorer'], must: ['file'], exclude: ['vault', 'hide'], track: 'once' });
+  assert.deepEqual(r.req, { action: 'add', topic: 'file-manager', name: 'File manager', search: ['file manager', 'file explorer'], must: ['file'], exclude: ['vault', 'hide'], min: 0, track: 'once' });
 });
 
 test('parseIssue: the other actions, CRLF line ends, unknown keys and extra text are fine', () => {
@@ -142,7 +151,7 @@ test('rules from words: escaped, word starts, phrases with or without space', ()
     assert.doesNotMatch(w.replace(/[^\p{L}\p{N}]/gu, '#'), r, `${w}: punctuation must be literal`);
   }
   // linear patterns: a long hostile title is checked at once
-  const T = compile({ id: 'x', rules: rulesOf({ must: ['a a a a a a a a'], exclude: ['b b b'] }) });
+  const T = compile({ id: 'x', ...rulesOf({ must: ['a a a a a a a a'], exclude: ['b b b'] }) });
   const t0 = Date.now();
   prefilter('a '.repeat(5000) + '!', null, T);
   assert.ok(Date.now() - t0 < 200);
@@ -225,20 +234,21 @@ test('topics of games: "arrow game" looks for "arrow" and takes games only; "gam
   const { topic, n } = makeTopic(add(), { id: 'arrow', rows: arrows, suggestions: ['arrow puzzle', 'arrows', 'arrow out', 'arrow bank', 'archery'], now: 1 });
   assert.equal(n, 3);
   assert.equal(topic.rules.games, true);
-  assert.equal(topic.rules.is, '\\barrow');
+  assert.deepEqual(topic.words, { must: ['arrow'], exclude: [] });
+  assert.equal(compile(topic).is.source, '\\barrow');
   assert.equal('genres' in topic.rules, false);
   assert.deepEqual(topic.made.must, ['arrow']);
   assert.deepEqual(topic.find.chartCategories, ['GAME_PUZZLE', 'GAME_CASUAL']);
   assert.deepEqual(topic.find.seedTerms, ['arrow game', 'arrow', 'arrow puzzle', 'arrows', 'arrow out', 'arrow bank']);
   assert.deepEqual([topic.find.rankTerm, topic.find.suggestWord], ['arrow game', 'arrow']);
-  assert.match(topic.about, /^Games with "arrow" in their name, or in their app id and description /);
+  assert.equal(aboutOf(topic), 'Games with "arrow" in their name, or in their app id and description. Games of any size.');
   const T = compile(topic);
   const said = { summary: 'Tap the arrows', description: 'Clear every arrow off the board.' };
   assert.equal(classify({ appId: 'com.a', title: 'Arrows – Puzzle Escape', genre: 'Puzzle', genreId: 'GAME_PUZZLE', ...said }, T).keep, true);
   assert.equal(classify({ appId: 'com.oakever.arrows', title: 'Amaze GO!', genre: 'Puzzle', genreId: 'GAME_PUZZLE', ...said }, T).keep, true);
   assert.equal(classify({ appId: 'com.e', title: 'Arrow Launcher', genre: 'Tools', genreId: 'TOOLS' }, T).keep, false);
   // "arrows" finds "Arrow Puzzle" too; the title words the owner gives are taken as they are, and then decide alone
-  assert.equal(makeTopic(add({ search: 'arrows' }), { id: 'x', rows: arrows }).topic.rules.is, '\\barrow');
+  assert.equal(makeTopic(add({ search: 'arrows' }), { id: 'x', rows: arrows }).topic.words.must[0], 'arrow');
   const own = makeTopic(add({ must: 'arrow puzzle game' }), { id: 'x', rows: arrows }).topic;
   assert.deepEqual([own.made.must, own.rules.games, 'byId' in own.rules], [['arrow puzzle'], true, false]);
   // apps with "game" in what they are called
@@ -278,17 +288,25 @@ test('makeTopic: a topic file the engine accepts', () => {
   assert.equal(topic.find.rankTerm, 'file manager');
   assert.deepEqual(topic.find.chartCategories, ['TOOLS', 'PRODUCTIVITY']);
   assert.deepEqual(topic.rules.genres, ['Tools', 'Productivity']);
-  assert.equal(topic.rules.is, '\\bfile');
-  assert.equal(topic.rules.not.other.title, '\\bvault|\\bhide');
+  assert.deepEqual(topic.words, { must: ['file'], exclude: ['vault', 'hide'] });
   assert.deepEqual(topic.rules.allow, []);
   assert.deepEqual(topic.rules.block, []);
-  assert.equal(topic.follow.minInstallsOld, 100000);
+  assert.equal(topic.follow.minInstallsOld, 0); // apps of any size, unless the request says more
+  assert.equal(aboutOf(topic), 'Apps with "file" in their name. Not included: apps with "vault", "hide" in their name. Apps of any size.');
   const T = compile(topic);
   const page = (title, genre = 'Tools') => ({ appId: 'z', title, genre, genreId: genre.toUpperCase(), summary: 'Manage your files and folders', description: 'Browse files, folders, storage.' });
   assert.equal(classify(page('File Manager - Explorer'), T).keep, true);
   assert.equal(classify(page('File Manager: Hide Photos'), T).keep, false);
   assert.equal(classify(page('Photo Vault - File Locker'), T).keep, false);
-  assert.equal(classify(page('File Manager', 'Puzzle'), T).keep, false);
+  // joined names are read too ("MyFiles", "FileVault")
+  assert.equal(classify(page('MyFiles'), T).keep, true);
+  assert.equal(classify(page('FileVault'), T).keep, false);
+  // a title with the words is enough in every category, unless it only borrows the word there
+  assert.equal(classify(page('File Manager Pro', 'Business'), T).keep, true);
+  assert.equal(classify(page('File Manager Theme', 'Personalization'), T).keep, false);
+  assert.equal(classify(page('File Manager Theme'), T).keep, true);
+  assert.equal(classify({ ...page('File Manager', 'Puzzle'), genreId: 'GAME_PUZZLE' }, T).keep, false);
+  assert.equal(prefilter('File Manager', 'Puzzle', T), false);
   assert.equal(classify({ ...page('File Manager'), genreId: 'GAME_PUZZLE' }, T).keep, false);
   // a description mostly about the excluded words
   assert.equal(classify({ ...page('File Manager'), summary: 'Hide photos in a vault', description: 'Vault to hide. Hide videos, hide apps, secret vault.' }, T).keep, false);
@@ -297,15 +315,86 @@ test('makeTopic: a topic file the engine accepts', () => {
 test('makeTopic: request words are never regex syntax', () => {
   const req = parseFields({ action: 'add', name: 'C++ (beta)', search: 'c++ ide; c++ editor', must: 'c++', exclude: 'a.b; (x)', track: 'daily' }).req;
   const { topic } = makeTopic(req, { id: 'c-beta', rows: [sRow('a', 'C++ IDE', 'Education')] });
-  for (const rx of [topic.rules.is, topic.rules.not.other.title, topic.find.termExclude]) {
-    assert.doesNotThrow(() => new RegExp(rx, 'i'));
-    assert.doesNotThrow(() => new RegExp(rx, 'giu'));
-  }
-  assert.equal(topic.rules.is, '\\bc\\+\\+');
-  assert.equal(topic.rules.not.other.title, '\\ba\\.b|\\(x\\)');
+  const T = compile(topic);
+  for (const rx of [T.is, T.not[0].title, T.split]) assert.doesNotThrow(() => new RegExp(rx.source, 'giu'));
+  assert.equal(T.is.source, '\\bc\\+\\+');
+  assert.equal(T.not[0].title.source, '\\ba\\.b|\\(x\\)');
   assert.equal(topic.track, 'daily');
   assert.equal(compile(topic).is.test('C++ Editor'), true);
   assert.equal(compile(topic).is.test('Cxx Editor'), false);
+});
+
+test('parseIssue: "Edit topic" gives only the fields that are in the request', () => {
+  const E = (lines) => parseIssue('[tracker] Edit topic: File manager', block(['action: edit', 'topic: file-manager', ...lines]));
+  const all = E(['name: Files', 'search: file manager; my files', 'must: file; folder', 'exclude:', 'min: 10,000', 'ref: abc123']);
+  assert.equal(all.ok, true, all.why);
+  assert.deepEqual(all.req, { action: 'edit', topic: 'file-manager', name: 'Files', search: ['file manager', 'my files'], must: ['file', 'folder'], exclude: [], min: 10000, ref: 'abc123' });
+  assert.deepEqual(E(['exclude: vault']).req, { action: 'edit', topic: 'file-manager', exclude: ['vault'] });
+  assert.equal(E([`search: ${Array.from({ length: 30 }, (_, i) => `term ${i}`).join('; ')}`]).req.search.length, 30);
+  for (const bad of [[], ['search:'], ['name: x'], ['min: many'], ['min: 99999999999'], ['min: -5'], ['must: .*'], [`search: ${Array.from({ length: 31 }, (_, i) => `term ${i}`).join('; ')}`]]) {
+    const r = E(bad);
+    assert.equal(r.ok, false, bad.join());
+    assert.ok(r.why.length > 5);
+  }
+  assert.equal(parseFields({ action: 'edit', name: 'Files' }).ok, false); // which topic?
+  assert.equal(parseFields({ action: 'constructor' }).ok, false);
+});
+
+test('editTopic: the typed words change, the hand-made parts stay', () => {
+  const req = parseFields({ action: 'add', name: 'File manager', search: 'file manager; file explorer; files', must: 'file', track: 'daily' }).req;
+  const { topic } = makeTopic(req, { id: 'file-manager', rows: [sRow('a', 'File Manager', 'Tools')], suggestions: ['file manager pro'], now: 1000 });
+  topic.find.local = [['dateimanager', 'de', 'de']];
+  topic.find.quickTerms.push('folders'); // a term of its own that is not in the list
+  const before = JSON.stringify(topic);
+  const e = editTopic(topic, { name: 'My files', search: ['file explorer', 'folder app', 'file manager pro'], must: ['file', 'folder'], exclude: ['vault'], min: 1000 }, 5000);
+  assert.equal(JSON.stringify(topic), before); // the topic given stays as it is
+  assert.deepEqual(e.changed, ['name', 'search', 'must', 'exclude', 'min']);
+  const f = e.topic.find;
+  assert.deepEqual([e.topic.id, e.topic.label, e.topic.track, e.topic.made.edited, e.topic.made.at], ['file-manager', 'My files', 'daily', 5000, 1000]);
+  assert.deepEqual([f.seedTerms, f.rankTerm, f.coreTerms, f.quickTerms, f.suggestFrom], [['file explorer', 'folder app', 'file manager pro'], 'file explorer', ['file explorer'], ['file explorer', 'folders'], ['file explorer']]);
+  assert.deepEqual(f.local, [['dateimanager', 'de', 'de']]);
+  assert.deepEqual(editOf(e.topic), { name: 'My files', search: ['file explorer', 'folder app', 'file manager pro'], must: ['file', 'folder'], exclude: ['vault'], min: 1000, local: 1, at: 5000 });
+  assert.equal(aboutOf(e.topic), 'Apps with "file", "folder" in their name. Not included: apps with "vault" in their name. Apps older than 30 days only from 1,000 installs.');
+  const T = compile(e.topic);
+  assert.deepEqual(['Folder Browser', 'File Vault', 'FolderVault'].map((x) => prefilter(x, 'Tools', T)), [true, false, false]);
+  // the same details again: nothing changes; a word taken out again leaves nothing behind
+  assert.deepEqual(editTopic(e.topic, { name: 'My files', search: f.seedTerms, must: ['File', 'folder'], exclude: ['vault'], min: 1000 }, 6000).changed, []);
+  const back = editTopic(e.topic, { must: ['file'], exclude: [] }, 7000);
+  assert.deepEqual([back.changed, back.topic.words], [['must', 'exclude'], { must: ['file'], exclude: [] }]);
+  assert.equal(prefilter('Folder Browser', 'Tools', compile(back.topic)), false);
+  // no title words: from the search terms, as for a new topic
+  assert.deepEqual(editTopic(topic, { must: [] }).topic.words.must, ['file']);
+  // a topic with hand-made title words: the typed ones come on top, and may be empty; both: a title needs one of each
+  const own = { id: 'g', label: 'G', find: { seedTerms: ['gallery'], rankTerm: 'gallery' }, rules: { is: 'galler', not: { other: { title: 'wallpaper' } } }, follow: { minInstallsOld: 0 } };
+  const w = editTopic(own, { must: ['album'], exclude: ['cloud'] }, 9).topic;
+  assert.deepEqual(['My Gallery', 'Album Pro', 'Cloud Gallery', 'Gallery Wallpaper', 'Camera'].map((x) => prefilter(x, 'Tools', compile(w))), [true, true, false, false, false]);
+  assert.deepEqual([editOf(w).own, editTopic(w, { must: [] }).topic.words.must], [1, []]);
+  const both = compile({ id: 'v', words: { must: ['player'] }, rules: { is: 'video', both: true } });
+  assert.deepEqual(['Video Player', 'Video Editor', 'Music Player'].map((x) => prefilter(x, null, both)), [true, false, false]);
+});
+
+test('topic files: every topic can be edited, and its details fit the form', () => {
+  const T = loadTopics(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), { all: true });
+  assert.ok(T.length);
+  for (const t of T) {
+    const d = editOf(t);
+    const r = parseFields({ action: 'edit', topic: t.id, name: d.name, search: d.search.join('; '), must: d.must.join('; '), exclude: d.exclude.join('; '), min: String(d.min) });
+    assert.equal(r.ok, true, `${t.id}: ${r.why}`);
+    assert.deepEqual(editTopic(t, r.req).changed, [], t.id); // saved as it is: nothing changes
+    assert.ok(d.own || d.must.length, t.id);
+    assert.ok(aboutOf(t).length > 20 && !/undefined|installs\. .*installs\./.test(aboutOf(t)), t.id);
+  }
+});
+
+test("topicText: writes every topic file as it is (so an edit changes only the edited lines)", () => {
+  const dir = path.join(ROOT, 'topics');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
+  assert.ok(files.length >= 8);
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.equal(topicText(JSON.parse(text)), text, f);
+  }
+  assert.equal(topicText({ id: 'x', a: undefined, l: [], o: {}, d: [{ k: [1, 'b'] }] }), '{\n  "id": "x",\n  "l": [],\n  "o": {},\n  "d": [\n    {\n      "k": [1, "b"]\n    }\n  ]\n}\n');
 });
 
 test('setTrackText: keeps a hand-written topic file as it is', () => {
@@ -324,13 +413,14 @@ test('minutesOf: daily topics add up, shared chart categories count once, one-ti
   const cc = (n) => Array.from({ length: n }, (_, i) => String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + Math.floor(i / 26)));
   const cfg = { countries: { search: ['us', 'in'], charts: cc(22), newChart: cc(12), movers: cc(6), quickSearch: ['us'] }, discovery: {} };
   const t = (id, cats, o = {}) => ({ id, on: true, order: o.order ?? 1, track: o.track, find: { seedTerms: [id], suggestFrom: [], quickTerms: [id], chartCategories: cats, local: [], modifiers: false, suggestMax: 0 } });
-  const a = t('a', ['TOOLS']);
-  const b = t('b', ['TOOLS'], { order: 2 });
-  const c = t('c', ['TOOLS'], { order: 3, track: 'once' });
+  const CATS = ['TOOLS', 'PRODUCTIVITY', 'PHOTOGRAPHY', 'LIFESTYLE', 'BUSINESS', 'EDUCATION'];
+  const a = t('a', CATS);
+  const b = t('b', CATS, { order: 2 });
+  const c = t('c', CATS, { order: 3, track: 'once' });
   const p = minutesOf([a, b, c], { ...cfg, minutesBudget: 1500 }, () => 100);
-  assert.ok(p.per.a > p.per.b, 'b shares the TOOLS charts of a');
+  assert.ok(p.per.a > p.per.b, 'b shares the charts of a');
   assert.equal(p.per.c, p.per.b); // what "Track daily" would add
-  assert.equal(p.day, QUICK_PASSES + 1 + p.per.a + p.per.b); // + about a minute for each of the day's 8 jobs
+  assert.equal(p.day, JOB_MINUTES + p.per.a + p.per.b); // + the day's 8 jobs
   assert.equal(p.month, 30 * p.day);
   assert.equal(p.budget, 1500);
   assert.equal(p.free, 2000);
@@ -341,24 +431,22 @@ test('minutesOf: daily topics add up, shared chart categories count once, one-ti
   assert.equal(minutesOf([a], { ...cfg, publicRepo: true, minutesBudget: 9000 }).budget, 9000);
 });
 
-test('dailyMinutes: 7 quick passes a day; rotating searches daily with searchGroups, else 1 in searchRotateDays', () => {
+test('dailyMinutes: searches, charts, the pages of its apps and their store listings', () => {
   assert.equal(QUICK_PASSES, 7);
-  const cfg = { countries: { search: ['us', 'in'], charts: ['us', 'in'], newChart: ['us'], movers: ['us'], quickSearch: ['us'] }, discovery: { suggestMax: 100 } };
+  const cfg = { countries: { search: ['us', 'in'], charts: ['us', 'in'], newChart: ['us'], movers: ['us'], quickSearch: ['us'] }, discovery: { suggestMax: 400 } };
   const t = { id: 'x', on: true, find: { seedTerms: ['x one', 'x two'], rankTerm: 'x', coreTerms: ['x'], quickTerms: ['x'], modifiers: true, local: [], chartCategories: ['TOOLS'], suggestFrom: ['x'] } };
   const D = (d, members = 0) => dailyMinutes(t, { ...cfg, discovery: { ...cfg.discovery, ...d } }, { members });
-  // every rotating search every day (about 130 here): more than one of three groups a day
-  const groups = D({ searchRotateDays: 1, searchGroups: 8 });
-  assert.ok(groups > D({ searchRotateDays: 3 }));
-  // the same searches as all in the full run, but 7 of 8 groups in the quick passes, which ask faster
-  assert.ok(groups < D({ searchRotateDays: 1 }));
-  // the counts of 7 quick passes: about 75% of 1,000 apps each, 0.55 s a page (and the full run's pages), and the
-  // store listing pages: 12 countries and the page without a country, once in 7 to 21 days (14 on average), 0.45 s
-  const listing = (1000 * 13 * 0.45) / 14;
-  const pages = (1000 * 1.1 * 0.36 + 7 * 1000 * 0.75 * 0.55 + listing) / 60;
-  assert.ok(Math.abs(D({ searchRotateDays: 1, searchGroups: 8 }, 1000) - groups - pages) <= 1);
-  // config.json "listing": no listing countries and rare sweeps leave about the full run and quick pass minutes
-  const L = (o) => dailyMinutes(t, { ...cfg, listing: o }, { members: 1000 });
-  assert.ok(Math.abs(L({}) - L({ countries: [], everyDays: 1000, slowEveryDays: 1000 }) - listing / 60) <= 1);
+  // every rotating search every day (about 430 here, 0.4 s each), or a third of them
+  assert.equal(D({ searchRotateDays: 1 }), 3);
+  assert.equal(D({ searchRotateDays: 3 }), 1);
+  // 10,000 apps more: their pages (0.015 s: 1.2 a day, and in the quick passes 1 of 4 apps 7 times, the others twice), their
+  // titles once in 30 days (0.2 s), and for a third of them 13 store listing pages once in 7 to 21 days (0.02 s)
+  const listing = (10000 / 3) * 13 * 0.02 / 14;
+  const more = (10000 * (1.2 + 7 / 4 + 2 * 0.75) * 0.015 + (10000 / 30) * 0.2 + listing) / 60;
+  assert.ok(Math.abs(D({}, 10000) - D({}) - more) <= 1);
+  // config.json "listing": no listing countries and rare sweeps cost next to nothing
+  const L = (o) => dailyMinutes(t, { ...cfg, listing: o }, { members: 60000 });
+  assert.ok(Math.abs(L({}) - L({ countries: [], everyDays: 1000, slowEveryDays: 1000 }) - (6 * listing) / 60) <= 1);
   assert.ok(L({ maxCountries: 4 }) < L({}));
 });
 

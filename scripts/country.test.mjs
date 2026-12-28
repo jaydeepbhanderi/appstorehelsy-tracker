@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ADDRESS, PRIVACY, countryOf, detailsCall, devCountryOf, pagesOf } from './play.mjs';
-import { countries, followed } from './country.mjs';
+import { countries, followed, weekly } from './country.mjs';
 
 test('an address: its country by the last line, in the ways Google writes it', () => {
   const is = {
@@ -107,6 +107,29 @@ test('all apps once a day, 100 at a time, then only new ones; not in the US: ask
   delete apps['a.n3'];
   const t = await run(w, s.data, want, '2026-12-24');
   assert.deepEqual([t.data.day, t.data.a['a.n1'], t.data.a['a.n3']], ['2026-12-24', 'ae', 'in']);
+});
+test('small apps: those without a country at once, all others of them once a week; a run that takes too long keeps what it has', async () => {
+  const ids = Array.from({ length: 70 }, (_, i) => `s.n${i}`);
+  const w = play(Object.fromEntries([...ids, 'big.app'].map((id) => [id, { home: 'India' }])));
+  const want = new Map([...ids, 'big.app'].map((id) => [id, 'us']));
+  const rare = new Set(ids);
+  const go = (old, day, o = {}) => countries(old, want, { post: w.post, day, gapMs: 0, rare, ...o });
+  let r = await go(null, '2026-12-23');
+  assert.deepEqual([w.asked, r.left], [[['us', 71]], 0]);
+  // seven days: every small app once, the others every day
+  const n = [];
+  for (let d = 24; d < 31; d++) {
+    w.asked.length = 0;
+    r = await go(r.data, `2026-12-${d}`);
+    n.push(w.asked.reduce((s, [, k]) => s + k, 0) - 1);
+  }
+  assert.equal(n.reduce((a, b) => a + b), 70);
+  assert.ok(Math.max(...n) < 25, String(n));
+  for (const id of ids) assert.equal(Array.from({ length: 7 }, (_, i) => weekly(id, `2026-12-${24 + i}`)).filter(Boolean).length, 1, id);
+  // its time is over: nothing more is asked, the day is not done, what is known stays
+  w.asked.length = 0;
+  const s = await go(r.data, '2026-12-31', { maxMs: -1 });
+  assert.deepEqual([w.asked.length, s.stop, s.data.day, s.data.a['s.n1']], [0, 'its time is over', '2026-12-30', 'in']);
 });
 test('Google does not answer: what is known stays, and the next run asks again', async () => {
   const w = play({ 'a.b': { home: 'India' }, 'c.d': { home: 'India' } });

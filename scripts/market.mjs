@@ -49,8 +49,11 @@ import { fileURLToPath } from 'node:url';
 import { bunnyStore } from './bunny.mjs';
 import { busy, makeGate, statusOf } from './discover.mjs';
 import { DAY, accountOf, addCount, dateOf, dayOf, detailsCall, detailsOf, historyOf, isLate, lateCount, numbersOf, partOf, playPost, trimDays, updating } from './play.mjs';
+import { shardOf } from './series.mjs';
 
 export { DAY, addCount, answersOf, dateOf, dayOf, detailsOf, numbersOf, trimDays } from './play.mjs';
+// (the file of an app's details, and of a developer's removed apps)
+export { shardOf };
 export const LISTS = [
   ['af', 'topselling_free', 'APPLICATION'],
   ['an', 'topselling_new_free', 'APPLICATION'],
@@ -474,12 +477,6 @@ const ranksStr = (o, max = Infinity) =>
     .slice(0, max)
     .map(([c, p]) => c + p)
     .join(' ');
-// Shard of an app's details file, and of a developer's removed apps (the page computes the same: mShard).
-export function shardOf(id, n = 256) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
-  return (h % n).toString(16).padStart(2, '0');
-}
 
 // The countries' shares of an app are made from its place among all apps of each country (Top free). Google shows only the
 // first 200; below them the place comes from the app's place in its category's chart: both charts have the same order (97%

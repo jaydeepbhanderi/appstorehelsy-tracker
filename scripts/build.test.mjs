@@ -10,6 +10,8 @@ import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { newStore, readListings, recordSnap, serializeListings } from './listing.mjs';
+import { H_FILES, shardOf } from './series.mjs';
+import { topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NOW = Date.UTC(2026, 11, 19, 10, 5, 1); // the latest check (a quick pass)
@@ -50,13 +52,18 @@ function build(dir) {
   const gal = readJ(dir, 'site/t/gallery.json');
   return { out: r.stdout, topics: readJ(dir, 'site/topics.json'), card: (id) => gal.apps.find((a) => a.id === id) };
 }
+const hName = (id) => `${shardOf(id, H_FILES)}.json`; // the file of site/h that holds this app's history
+const hOf = (dir, id) => {
+  const f = path.join(dir, 'site/h', hName(id));
+  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8'))[id] : undefined;
+};
 const hList = (dir) => (fs.existsSync(path.join(dir, 'site/h')) ? fs.readdirSync(path.join(dir, 'site/h')).sort() : []);
 
 test('build: the card shows the average of the last 3 bars of the chart (d1), "first" only for the first measurement, 0 after 2.5 days without an update', () => {
   const dir = mkRoot();
   try {
     const { card, topics } = build(dir);
-    const h = (id) => readJ(dir, `site/h/${id}.json`);
+    const h = (id) => hOf(dir, id);
     // x.json (for the page's Search): the same daily numbers, with the topic; none for an app without one
     const x = readJ(dir, 'site/x.json');
     const gal = readJ(dir, 'site/t/gallery.json').apps;
@@ -82,16 +89,76 @@ test('build: the card shows the average of the last 3 bars of the chart (d1), "f
     // no update yet: no number, no chart
     const n = card('x.none');
     assert.deepEqual([n.d1, n.df, n.da], [null, undefined, null]);
-    assert.ok(!fs.existsSync(path.join(dir, 'site/h/x.none.json')));
+    assert.equal(h('x.none'), undefined);
     // the small part of a day only: no number and no chart yet, the average since release (est) until there is a day
     const p = card('x.part');
     assert.deepEqual([p.d1, p.dn, p.df, p.da, p.spark, p.est > 10000], [null, undefined, undefined, U(18, 18, 54) + 30000, [], true]);
-    assert.ok(!fs.existsSync(path.join(dir, 'site/h/x.part.json')));
+    assert.equal(h('x.part'), undefined);
     // the line of the list: the days of the chart
     assert.deepEqual(ai.spark, [2248, 4723]);
     // hFiles: the site/h files of this build
     assert.equal(topics.hFiles, 4);
-    assert.deepEqual(hList(dir), ['com.ai.gallery.android.json', 'photo.album.galleryvault.photogallery.json', 'x.first.json', 'x.stall.json']);
+    assert.deepEqual(hList(dir), ['com.ai.gallery.android', 'photo.album.galleryvault.photogallery', 'x.first', 'x.stall'].map(hName).sort());
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('build: small apps (data/apps-small.json) are shown like the others, with their history', () => {
+  const dir = mkRoot();
+  try {
+    const before = build(dir);
+    const apps = readJ(dir, 'data/apps.json');
+    const far = 'https://play-lh.googleusercontent.com/abc=w96-rw';
+    const small = { 'x.first': { ...apps['x.first'], icon: far, s: 1 }, 'x.stall': { ...apps['x.stall'], icon: null, s: 1 } };
+    delete apps['x.first'];
+    delete apps['x.stall'];
+    fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
+    fs.writeFileSync(path.join(dir, 'data/apps-small.json'), JSON.stringify(small));
+    const own = ['x.first', 'x.stall'].map((id) => hOf(dir, id));
+    const { card, out } = build(dir);
+    assert.deepEqual(card('x.first'), { ...before.card('x.first'), icon: far, s: 1 });
+    assert.equal('s' in card('com.ai.gallery.android'), false);
+    assert.deepEqual([own[0].v, own[1].v], [[1500, 1500], [1000]]);
+    assert.deepEqual(['x.first', 'x.stall'].map((id) => hOf(dir, id)), own);
+    assert.match(out, /site\/h: 4 apps with daily history in 4 files \(0 written, 0 removed\)/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('build: topics.json has the details of every topic for "Edit topic"; a topic changed since the last daily run is judged again at once', () => {
+  const dir = mkRoot();
+  try {
+    const cfg = readJ(dir, 'config.json');
+    const file = path.join(dir, 'topics/players.json');
+    const topic = { id: 'players', on: true, label: 'Players', order: 9, words: { must: ['player'], exclude: ['music'] }, rules: { genres: ['Tools'] }, find: { seedTerms: ['video player'], chartCategories: [] }, follow: { minInstallsOld: 1000 } };
+    fs.writeFileSync(file, JSON.stringify(topic));
+    const names = { 'x.first': ['HD Player', 53000], 'x.stall': ['Music Player', 2000], 'x.none': ['Radio Box', 7000], 'x.part': ['Media Box', 19400900] };
+    const apps = readJ(dir, 'data/apps.json');
+    for (const [id, [t]] of Object.entries(names)) Object.assign(apps[id], { t, genre: 'Tools', topics: { players: { fd: U(18, 0), via: ['base'], base: true, fl: id === 'x.part' ? ['by-text'] : [] } } });
+    fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
+    const state = (s) => fs.writeFileSync(path.join(dir, 'data/topics-state.json'), JSON.stringify({ players: { start: U(18, 0), ...s } }));
+    const shown = () => (build(dir), readJ(dir, 'site/t/players.json').apps.map((a) => a.id).sort());
+    // as the last daily run saw it: nobody is judged here
+    state({ h: topicKeys(topic, cfg).h });
+    assert.deepEqual(shown(), ['x.first', 'x.none', 'x.part', 'x.stall']);
+    const entry = readJ(dir, 'site/topics.json').topics.find((x) => x.id === 'players');
+    assert.deepEqual(entry.edit, { name: 'Players', search: ['video player'], must: ['player'], exclude: ['music'], min: 1000 });
+    assert.match(entry.about, /player/);
+    assert.equal(readJ(dir, 'site/t/players.json').topic.about, entry.about);
+    // other rules than the last daily run's: without the word, or with a word that leaves out: gone (its description named the
+    // topic: only a word that leaves out counts)
+    state({ h: 'older' });
+    assert.deepEqual(shown(), ['x.first', 'x.part']);
+    // a quick pass has seen the change already
+    state({ h: topicKeys(topic, cfg).h, changedAt: NOW });
+    assert.deepEqual(shown(), ['x.first', 'x.part']);
+    state({ h: topicKeys(topic, cfg).h, changedAt: SNAP - 1000 });
+    assert.equal(shown().length, 4);
+    // larger apps only
+    fs.writeFileSync(file, JSON.stringify({ ...topic, words: { must: ['player', 'box'], exclude: [] }, follow: { minInstallsOld: 10000 } }));
+    assert.deepEqual(shown(), ['x.first', 'x.part']);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -162,7 +229,7 @@ test('build: hFiles counts the site/h files left after the cleanup; a damaged da
     delete apps['x.stall'].topics;
     fs.writeFileSync(path.join(dir, 'data/apps.json'), JSON.stringify(apps));
     const b = build(dir);
-    assert.match(b.out, /site\/h: 3 apps with daily history \(0 written, 3 removed\)/);
+    assert.match(b.out, /site\/h: 3 apps with daily history in 3 files \(0 written, 3 removed\)/);
     assert.equal(b.topics.hFiles, 3);
     assert.equal(hList(dir).length, 3);
     // damaged: no history step (upload.mjs then deletes nothing), the cards fall back to ticks.mjs dailyOf

@@ -4,9 +4,9 @@
 //
 // A run
 //   1. asks Google Play for the texts and the permissions of the apps that are due, two requests for 50 apps. Due are: apps never
-//      read; the topics' apps once a day; the Market's when they have an update (its daily check reads the date), and each one
-//      every 10 to 17 days, because a text can change without an update; an app with a mark at least every 3 days. The first
-//      time about 55,000 apps (2,200 requests), later about 7,000 a day.
+//      read; the topics' main apps once a day; their small ones (topics.mjs isMain) and the Market's when they have an update (the
+//      daily check reads the date), and each one every 10 to 17 days, because a text can change without an update; an app with a
+//      mark at least every 3 days. The first time about 55,000 apps (2,200 requests), later about 8,000 a day.
 //   2. reads the words on the screenshots of the apps that could have the screen (worthReading), when their pictures are new or
 //      changed: with tesseract, a free program, on GitHub's machine. The first time about 20,000 pictures, later some hundred a
 //      day. A run ends after MINUTES, the next one goes on.
@@ -36,6 +36,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { judge, named, ownCalls, permsCall, permsOf, shown, tookOut, worthReading } from './aftercall.mjs';
+import { APPS, readApps } from './apps.mjs';
 import { bunnyStore } from './bunny.mjs';
 import { followed } from './country.mjs';
 import { APP, DAY, FIELDS, LISTING, detailsCall, detailsOf, listingOf, playPost } from './play.mjs';
@@ -62,11 +63,14 @@ const spread = (id) => crypto.createHash('sha1').update(id).digest()[0] % 8;
 
 // ---- What is due
 
-// Map id -> { cc: the country it is asked in, u: the update date the Market knows, n: installs, top: 1 = of a topic }.
-// apps: data/apps.json, looks: the data/once files, market: the Market's state (null: not now)
+// Map id -> { cc: the country it is asked in, u: the update date that is known, n: installs, top: 1 = a main app of a topic }.
+// apps: the topics' apps (apps.mjs), looks: the data/once files, market: the Market's state (null: not now)
 export function wanted(apps, looks, market, state) {
   const out = new Map();
-  for (const [id, cc] of followed(apps, looks)) if (APP.test(id)) out.set(id, { cc, top: 1 });
+  for (const [id, cc] of followed(apps, looks)) {
+    const a = apps?.[id];
+    if (APP.test(id)) out.set(id, a?.s ? { cc, u: Number.isFinite(a.upd) ? new Date(a.upd).toISOString().slice(0, 10) : undefined, n: a.inst0 || 0 } : { cc, top: 1 });
+  }
   for (const [id, a] of Object.entries(market?.apps || {})) if (APP.test(id) && !out.has(id)) out.set(id, { cc: /^[a-z]{2}$/.test(a.cc || '') ? a.cc : 'us', u: DATE.test(a.upd || '') ? a.upd : undefined, n: a.n || 0 });
   // (an app with a mark that is in no list any more: Search and the developers' pages still show it)
   for (const [id, e] of Object.entries(state?.a || {})) if (e.y != null && !out.has(id)) out.set(id, { cc: e.cc || 'us', n: 0 });
@@ -479,7 +483,7 @@ if (isMain) {
     : bunnyStore({ host: cfg?.bunny?.storageHost, zone: cfg?.bunny?.storageZone, password: process.env.BUNNY_STORAGE_PASSWORD });
   const dir = path.join(ROOT, 'data/once');
   const looks = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => json(`data/once/${f}`)) : [];
-  const apps = json('data/apps.json');
-  if (!apps) throw new Error('data/apps.json could not be read');
+  if (!fs.existsSync(path.join(ROOT, APPS))) throw new Error(`${APPS} is not there`);
+  const apps = readApps(ROOT);
   await run({ store, apps, looks, market: () => loadState({ get: (f) => store.get(`m/${f}`) }), post: playPost() });
 }

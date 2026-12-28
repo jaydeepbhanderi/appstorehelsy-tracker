@@ -257,6 +257,10 @@ test('wanted: the apps of the topics, of the Market (with the country and the up
   const got = Object.fromEntries(w);
   assert.deepEqual([got['top.app'], got['once.app']], [{ cc: 'us', top: 1 }, { cc: 'vn', top: 1 }]);
   assert.deepEqual([got['mar.app'], got['x.y'], got['old.app'], got['none.app'], got['bad id']], [{ cc: 'br', u: '2026-12-02', n: 7 }, { cc: 'us', u: undefined, n: 0 }, { cc: 'in', n: 0 }, undefined, undefined]);
+  // a small app of a topic: as the Market's apps (asked again after an update, or now and then), not every day
+  const small = { 'sm.one': { cc: 'in', s: 1, upd: Date.UTC(2026, 11, 3, 5), inst0: 900 }, 'sm.two': { s: 1 } };
+  const g2 = Object.fromEntries(wanted(small, [], { apps: { 'sm.one': { n: 7, cc: 'br' } } }, newState()));
+  assert.deepEqual([g2['sm.one'], g2['sm.two']], [{ cc: 'in', u: '2026-12-03', n: 900 }, { cc: 'us', u: undefined, n: 0 }]);
   // an app in no list any more leaves the memory after 60 days, one with a mark stays
   const s2 = { ...newState(), a: { 'a.a': { c: D0 - 61 }, 'b.b': { c: D0 - 59 }, 'c.c': { c: D0 - 200, y: 0 }, 'd.d': { c: D0 - 200 } }, todo: { 'a.a': ['k'] } };
   forget(s2, new Map([['d.d', {}]]), D0);

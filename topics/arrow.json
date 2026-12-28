@@ -4,100 +4,37 @@
   "on": true,
   "track": "daily",
   "order": 7,
-  "about": "Arrow games: games with \"arrow\" in their name, and the arrow puzzles that are called something else (\"Amaze GO!\", \"Point Out\") when their app id and description say so. Not included: bow and arrow (archery) games. Games older than 30 days only from 100,000 installs.",
+  "about": "Arrow games: games with \"arrow\" in their name, and the arrow puzzles that are called something else (\"Amaze GO!\", \"Point Out\") when their app id and description say so. Not included: bow and arrow (archery) games.",
   "find": {
     "seedTerms": [
-      "arrow game",
-      "arrow puzzle",
-      "arrows",
-      "arrow games",
-      "arrow escape",
-      "arrow out",
-      "arrow maze",
-      "arrow go",
-      "arrow tap away",
-      "arrow puzzle 3d",
-      "arrow cash game",
-      "arrow games offline 3d"
+      "arrow game", "arrow puzzle", "arrows", "arrow games", "arrow escape", "arrow out", "arrow maze", "arrow go", "arrow tap away", "arrow puzzle 3d",
+      "arrow cash game", "arrow games offline 3d"
     ],
-    "suggestFrom": [
-      "arrow game",
-      "arrow"
-    ],
+    "suggestFrom": ["arrow game", "arrow"],
     "suggestWord": "arrow",
     "termExclude": "\\bbank|fitness|\\bvpn\\b|\\bvideo|\\bgirls?\\b|\\bhot\\b|\\blaw\\b|\\bapp\\b|\\bshooting\\b",
     "modifiers": false,
     "local": [
-      [
-        "jogo de setas",
-        "br",
-        "pt"
-      ],
-      [
-        "quebra cabeça setas",
-        "br",
-        "pt"
-      ],
-      [
-        "juego de flechas",
-        "mx",
-        "es"
-      ],
-      [
-        "rompecabezas de flechas",
-        "es",
-        "es"
-      ],
-      [
-        "стрелки головоломка",
-        "ru",
-        "ru"
-      ],
-      [
-        "矢印 パズル",
-        "jp",
-        "ja"
-      ],
-      [
-        "화살표 퍼즐",
-        "kr",
-        "ko"
-      ],
-      [
-        "ok bulmaca",
-        "tr",
-        "tr"
-      ],
-      [
-        "game mũi tên",
-        "vn",
-        "vi"
-      ],
-      [
-        "لعبة الاسهم",
-        "eg",
-        "ar"
-      ]
+      ["jogo de setas", "br", "pt"], ["quebra cabeça setas", "br", "pt"], ["juego de flechas", "mx", "es"], ["rompecabezas de flechas", "es", "es"],
+      ["стрелки головоломка", "ru", "ru"], ["矢印 パズル", "jp", "ja"], ["화살표 퍼즐", "kr", "ko"], ["ok bulmaca", "tr", "tr"], ["game mũi tên", "vn", "vi"],
+      ["لعبة الاسهم", "eg", "ar"]
     ],
     "rankTerm": "arrow game",
-    "coreTerms": [
-      "arrow game",
-      "arrow puzzle"
-    ],
-    "quickTerms": [
-      "arrow game",
-      "arrow puzzle",
-      "arrows"
-    ],
-    "chartCategories": [
-      "GAME_PUZZLE",
-      "GAME_CASUAL"
-    ],
+    "coreTerms": ["arrow game", "arrow puzzle"],
+    "quickTerms": ["arrow game", "arrow puzzle", "arrows"],
+    "chartCategories": ["GAME_PUZZLE", "GAME_CASUAL"],
     "suggestMax": 100
+  },
+  "words": {
+    "must": ["arrow"],
+    "exclude": []
   },
   "rules": {
     "games": true,
-    "is": "\\barrow|\\bsetas?\\b|\\bflechas?\\b|стрелк|矢印|やじるし|화살표|mũi tên|أسهم|الأسهم|الاسهم",
+    "apart": true,
+    "like": {
+      "arrow": "\\bsetas?\\b|\\bflechas?\\b|стрелк|矢印|やじるし|화살표|mũi tên|أسهم|الأسهم|الاسهم"
+    },
     "byId": {
       "id": "(?:^|[^a-z])arrow",
       "min": 2
@@ -114,16 +51,12 @@
         "lead": "\\barch(?:er|ery)|\\bbows?\\b|\\bbow(?:man|men|masters?)\\b|\\bshoot(?:er|ing)?\\b|\\benem(?:y|ies)\\b|\\bcastle\\b|\\bweapons?\\b|\\bhunt(?:er|ing)?\\b|\\barmy\\b|\\btower defen[cs]e\\b"
       }
     },
-    "allow": [
-      "com.red.arrows.android",
-      "com.openmygame.games.android.arrows",
-      "com.htech.arrow.puzzle"
-    ],
+    "allow": ["com.red.arrows.android", "com.openmygame.games.android.arrows", "com.htech.arrow.puzzle"],
     "block": []
   },
   "follow": {
     "newDays": 30,
-    "minInstallsOld": 100000,
+    "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
   "preinstalled": [],
@@ -131,12 +64,8 @@
     "by": "request",
     "issue": 10,
     "at": 1798021375403,
-    "search": [
-      "arrow game"
-    ],
-    "must": [
-      "arrow"
-    ],
+    "search": ["arrow game"],
+    "must": ["arrow"],
     "exclude": []
   }
 }

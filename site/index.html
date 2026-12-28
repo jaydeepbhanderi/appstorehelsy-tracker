@@ -744,7 +744,9 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
 .fld{margin:0 0 16px;padding:0;border:0}
 .fld>label,.fld>legend{display:block;font-size:13px;font-weight:600;margin:0 0 3px;padding:0;color:var(--ink)}
 .fld input,.fld textarea{width:100%}
-.fld textarea{display:block;height:auto;min-height:74px;padding:7px 10px;line-height:1.45;resize:vertical}
+.fld textarea{display:block;height:auto;min-height:74px;padding:7px 10px;line-height:1.45;resize:vertical}.fld textarea[rows="2"]{min-height:54px}#etf textarea{field-sizing:content;max-height:190px}
+.fld select{font:500 13px/1 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r);height:34px;padding:0 8px;box-shadow:var(--sh);width:min(100%,260px)}
+.dlf .err{margin:0;font-size:13px}
 .opt{font-weight:400;color:var(--mut);margin-left:4px;font-size:12px}
 .hint{font-size:12px;color:var(--mut);margin:0 0 6px;line-height:1.4}
 .err{font-size:12px;color:var(--bad);margin:4px 0 0}
@@ -1748,7 +1750,7 @@ function setData(d,id){
   // Last update of the app on Google Play (ud = YYYY-MM-DD; older data only has days since the update).
   const ud=a.ud||(a.upd!=null?new Date(d.gen-a.upd*864e5).toISOString().slice(0,10):null);
   const base=!!(a.base||(fd0!=null&&(a.fd==null||a.fd<=fd0+36e5)));
-  return {...a,base,gone,pre:a.pre===true,sr:a.sr||{},ranks:a.ranks||{},mv:a.mv||{},fl:a.fl||[],via:a.via||[],spark:sp,day,real,life,wk,long,ud,lastD,lastEst,lastLd:ld!=null&&lastD===ld?ldn:0,stall,
+  return {...a,base,gone,pre:a.pre===true,small:a.s===1,sr:a.sr||{},ranks:a.ranks||{},mv:a.mv||{},fl:a.fl||[],via:a.via||[],spark:sp,day,real,life,wk,long,ud,lastD,lastEst,lastLd:ld!=null&&lastD===ld?ldn:0,stall,
    // sort key of "daily installs": the daily number, for a gone app its last known one (it keeps its place; SORTS)
    sd:day??lastD,isNew:a.relOk&&a.age<=r.newDays,
    // Rising: young app (trustworthy release date) with many installs a day.
@@ -3015,14 +3017,15 @@ function gxBind(){
 // ---- App details page (#<topic>/app/<appId>)
 function stat(l,v,s,cls){return `<div class="st"><span>${l}</span><b${cls?` class="${cls}"`:''}>${v}</b>${s?`<small>${s}</small>`:''}</div>`}
 // ---- Daily installs chart of the details page
-// Daily topics: one value per UTC day from site/h/<appId>.json (scripts/build.mjs writes it when it changed):
+// Daily topics: one value per UTC day from site/h/<n>.json (scripts/build.mjs writes it when it changed), which holds many
+// apps, { <appId>: below }, n = mShard(appId, 512) (scripts/series.mjs shardOf):
 //   { id, d0: 'YYYY-MM-DD' (UTC day of v[0]), v: [installs added that day | null = no data, …] up to the latest day with
 //   data, a: [indices of days that hold an even share of a multi-day Google step] (optional), r: [[first index, days],
 //   …] where each such step starts and how many days it covers (optional; older files only have a), since: ms tracking
 //   of the app began, upd: ms of Google's latest count update, away: [['YYYY-MM-DD', 'YYYY-MM-DD'], …] UTC days the app
 //   was not on Google Play (from the first to the last check that missed it; optional, no installs are counted then) }.
 //   It is read only here, once per data version.
-// One-time looks (one value per look), and apps without that file (404 or damaged): the topic file's spark.
+// One-time looks (one value per look), and apps that are in no such file (404 or damaged): the topic file's spark.
 // HC: appId -> { ver: the data version it was read for, h: the checked file, or null = not available, err: true = it
 // could not be loaded (offline, a server error): said so, and tried again when the app's page is opened again }.
 // After newer data, the old chart stays (faded) until the new file is in.
@@ -3071,7 +3074,7 @@ async function hLoad(id){
  HL.add(key);
  // no file (404) or one that is not usable: no history; any other failure (offline, a server error): err
  let h=null,err=false;
- try{h=hParse(await getJson('h/'+encodeURIComponent(id)+'.json',ver),id)}catch(e){err=e?.status!==404}
+ try{h=hParse(own(await getJson(`h/${mShard(id,512)}.json`,ver),id),id)}catch(e){err=e?.status!==404}
  HL.delete(key);
  if(ver!==V)return; // newer data came meanwhile: its own file is loading
  HC.set(id,{ver,h,err});
@@ -3328,8 +3331,6 @@ const LRE={day:/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,vid:/^[0-9a-f]{8}
 const LF=['t','ic','sh','s','fg','vd','d','loc','lid'];
 const LFN={t:'Title',ic:'Icon',sh:'Screenshots',s:'Short description',fg:'Feature graphic',vd:'Video',d:'Description',loc:'Language',lid:'Listing'};
 const LGN={p:'Phone',l:'Large screen',w:'Watch'};
-const LNONE='Store listing details are collected for apps of daily topics (first data after the next daily run).';
-const LONCE='Store listings are collected only for apps of daily topics; this topic is a one-time look (Track daily adds them).';
 const LVC='Promo video';
 const LNOTE="Only country listings are visible from outside. Custom listings for Google Ads, search keywords, a special link and lapsed users, and A/B tests, can't be seen.";
 const GLB='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M1.7 8h12.6M8 1.7c1.9 1.9 2.7 4 2.7 6.3S9.9 12.4 8 14.3C6.1 12.4 5.3 10.3 5.3 8S6.1 3.6 8 1.7z"/></svg>';
@@ -3509,7 +3510,7 @@ function lHist(L,open){
 // The whole section for app a and its cache entry e (undefined: loading). o = which details are open. HTML.
 function lstSec(a,e,o){
  const head=(chip='',meta='')=>`<div class="lhd"><h3 id="h-lst">Store listing</h3>${chip}${meta?`<span class="mut">${meta}</span>`:''}</div>`,L=e?.l;
- if(!L)return head()+`<p class="mut">${!e?'Loading the store listing…':e.err?'Could not load the store listing. Open the app again or reload the page to try again.':esc(ONCE&&!waitDaily()?LONCE:LNONE)}</p>`;
+ if(!L)return head()+`<p class="mut">${e?.err?'Could not load the store listing. Open the app again or reload the page to try again.':'Loading the store listing…'}</p>`;
  const [sk,st]=lStat(L,a),r=lSel(L),v=r?L.V[r.v]:null;
  // the countries' check days: the oldest to the newest
  const cd=L.C.map(r=>r.d).filter(Boolean).sort(),d0=cd[0]||L.d,d1=cd.at(-1)||L.d;
@@ -3740,10 +3741,12 @@ function nPut(){
 // Draws the Store listing section of the open details page (again when its file arrives, or a country or screenshot
 // group is chosen). Open details stay open (open: as they were before the whole page was redrawn), keyboard focus
 // stays on the same control without scrolling, and the page does not jump. One-time topics load the file too (their
-// apps rarely have one).
+// apps rarely have one). An app without that file (a small one, a one-time topic's, one whose listing was not read yet): its listing
+// as Google Play shows it now, as in Search.
+const lNow=a=>{const e=a&&LC.get(a.id);return !!a&&(a.small||!!e&&e.ver===V&&!e.l&&!e.err)};
 function lstMount(open){
- if(RT.t==='market'||RT.t==='search')return xLst();
  const sec=$('lsec'),a=RT.app&&A.find(x=>x.id===RT.app);
+ if(RT.t==='market'||RT.t==='search'||lNow(a))return xLst();
  if(!sec||!a)return;
  const e=LC.get(a.id);
  if(!e||e.ver!==V)lLoad(a.id);
@@ -3774,6 +3777,8 @@ function rankTable(a){
 function whyList(a){
  const T=lc(D.topic?.label||''),r=D.rules,out=[];
  if(a.fl.includes('by-rank'))out.push(`Its name has no ${T} word, but it is near the top of the Play Store search for "${D.rankTerm||''}", so the tracker counts it as a ${T} app.`);
+ else if(a.fl.includes('by-text'))out.push(a.fl.includes('unchecked')?`Its name has no ${T} word, but it is among the first apps of a Play Store search for this topic.`:`Its name has no ${T} word, but the first lines of its Play Store description do, so the tracker counts it as a ${T} app.`);
+ else if(a.fl.includes('by-id'))out.push(`Its name has no ${T} word, but its app ID${a.fl.includes('unchecked')?'':' and its Play Store description'} name${a.fl.includes('unchecked')?'s':''} the topic.`);
  else if(a.fl.includes('unchecked'))out.push(`Its name says it is a ${T} app (its Play Store description was not checked).`);
  else out.push(`It passed the ${T} rules: its name and its Play Store description point to a ${T} app.`);
  for(const g of alsoOf(a))out.push(own(TAGL,g)?`It also offers: ${TAGL[g]} (the "+ ${TAGL[g]}" tag). It stays in the list because it is mainly a ${T} app.`:`It also does something else besides being a ${T} app.`);
@@ -3853,7 +3858,7 @@ function detail(id){
  ].join('');
  const bdg=[a.isNew?'<span class="bdg nw">NEW APP</span>':'',a.rising?'<span class="bdg hot">Rising</span>':'',steady(a)?'<span class="bdg st2">Steady</span>':'',acBdg(a)].join('');
  return `<article class="dp${G?' gone':''}" data-id="${esc(a.id)}">${bk}${goneBan(a)}
-<div class="dh">${icon(a,88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(a.id,a.dev)}</p>${coLine(a,coMore)}
+<div class="dh">${icon({...a,icon:a.icon?.replace(/=w96-rw$/,'=w192-rw')},88).replace(' loading="lazy"','')}<div><h2 id="dh" tabindex="-1">${esc(a.t)}</h2><p class="dv">${xBy(a.id,a.dev)}</p>${coLine(a,coMore)}
 <p>${esc(a.genre||'')}${tags(a)}${preChip(a)}${tg.length?` <span class="mut">Mainly a ${esc(lc(T.label||''))} app that also offers: ${esc(tg.map(g=>TAGL[g]).join(', '))}.</span>`:''}</p>
 <p class="lk"><span class="ab b${b}" title="${esc(G?'Release date (no age colour: the app is no longer on Google Play)':'Tile colour: '+AGEB[b][3])}">${esc(!a.rel||a.age==null?'Release date unknown':!a.relOk?'Release date doubtful':(b===0?'New app · released ':'Released ')+agoL(a.age))}</span>${bdg}</p>
 <p class="lk"><a href="https://play.google.com/store/apps/details?id=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${G?'Google Play page (it may no longer exist) ↗':'Open on Google Play ↗'}</a><code>${esc(a.id)}</code></p>${adBtn()}</div>${typeof a.dc==='string'?dcCard(a.dc,dcMore(a)):''}</div>
@@ -4328,7 +4333,7 @@ async function xAsk(url){
  for(const x of c.j?.app?[c.j.app]:c.j?.apps||[])if(isO(x))XR.set(x.id,x);
  if(c.j?.q&&c.j.apps?.length)xSave(c.j.q);
  if(RT.t==='search'){if(url===(RT.app?xOne(RT.app):xUrl(XQ)))xAgain()}
- else if(RT.app&&url===xOne(RT.app)){nPut();if(RT.t==='market')xLst()}
+ else if(RT.app&&url===xOne(RT.app)){nPut();if(RT.t==='market'||lNow(A.find(x=>x.id===RT.app)))xLst()}
 }
 // Another page, or "Try again": what did not load is asked for again, and the box shows the words of the open search.
 const xRetry=()=>{XB=null;for(const[k,c]of XC)if(c.err)XC.delete(k);for(const[k,c]of ADC)if(c.err&&!c.j)ADC.delete(k);for(const[k,c]of RDC)if(c.err&&!c.j&&!c.w)RDC.delete(k)};
@@ -4544,7 +4549,7 @@ function xDay(tv){
  o.gone=gone;
  dPut(sec,H,o,"Each bar = how much Google Play's exact install count grew in a day.",w?'Loading…':c.err?'Could not load its history right now.':gone?XNOD:`${LRE.day.test(s||'')?`The panel counts this app since ${dstr(s)}. `:''}The first bar comes with the next nightly count (06:00 India time).`,tv);
 }
-// The store listing on an app page of Search and the Market (both from the program's answer).
+// The store listing on an app page of Search and the Market, and of a topic's app without a listing file (from the program's answer).
 function xLst(){
  const sec=$('lsec'),id=RT.app;if(!sec||!id)return;
  const c=xGet(xOne(id)),l=isO(c?.j?.ls)?c.j.ls:null,H=(m='')=>`<div class="lhd"><h3 id="h-lst">Store listing</h3>${m?`<span class="mut">${m}</span>`:''}</div>`;
@@ -5023,12 +5028,12 @@ function draw(){
 // A request is a prefilled GitHub issue in the owner's repository (topics.json "repo"); the owner submits it while
 // logged in to GitHub, and the tracker's GitHub Action (.github/workflows/topic.yml) does the work and answers there.
 // Title "[tracker] <Action>: <Topic name>"; body: one line for the owner, then a ```tracker block of "key: value" lines.
-const ACT={add:'New topic',refresh:'Refresh','daily-on':'Track daily','daily-off':'Stop daily',remove:'Remove'};
+const ACT={add:'New topic',edit:'Edit topic',refresh:'Refresh','daily-on':'Track daily','daily-off':'Stop daily',remove:'Remove'};
 // Shown while waiting (pending chips), and once topics.json shows the change (notes).
-const PW={add:'being added',refresh:'refreshing','daily-on':'moving to daily tracking','daily-off':'stopping daily tracking',remove:'being removed'};
+const PW={add:'being added',edit:'being changed',refresh:'refreshing','daily-on':'moving to daily tracking','daily-off':'stopping daily tracking',remove:'being removed'};
 // Not done (requests.json): 'refused' / 'failed' with the tracker's reason; 'saved' = saved, shown after the next run.
 const issueUrl=n=>`https://github.com/${repo()}/issues/${encodeURIComponent(n)}`;
-const DW={add:n=>`${n} is ready.`,refresh:n=>`${n}: the new look is ready.`,'daily-on':n=>`${n} is now tracked daily.`,'daily-off':n=>`${n} is no longer tracked daily; its last data stays as a one-time look.`,remove:n=>`${n} was removed.`};
+const DW={add:n=>`${n} is ready.`,edit:n=>`${n} was changed. Apps for new words come in with the next check (about half an hour).`,refresh:n=>`${n}: the new look is ready.`,'daily-on':n=>`${n} is now tracked daily.`,'daily-off':n=>`${n} is no longer tracked daily; its last data stays as a one-time look.`,remove:n=>`${n} was removed.`};
 const FENCE='\x60\x60\x60';
 // Text from a field, read as the tracker reads it (scripts/requests.mjs clean): the same Unicode form (NFC), and
 // control characters, zero-width and direction marks become spaces; backticks too (they would end the request block).
@@ -5057,8 +5062,11 @@ function reqText(a,f){
   L.push(`name: ${f.name}`,`search: ${f.search.join('; ')}`);
   if(f.must.length)L.push(`must: ${f.must.join('; ')}`);
   if(f.exclude.length)L.push(`exclude: ${f.exclude.join('; ')}`);
+  if(f.min)L.push(`min: ${f.min}`);
   L.push(`track: ${f.track}`);
  }
+ // (only what changed; an empty "must" or "exclude" takes those words away)
+ if(a==='edit')for(const[k,v]of Object.entries(f.ch))L.push(`${k}: ${Array.isArray(v)?v.join('; '):v}`);
  if(f.ref)L.push(`ref: ${f.ref}`);
  return{title:`[tracker] ${ACT[a]}: ${clean(f.name)}`,body:`Request for PlayStoreSPY. Submit this issue as it is; PlayStoreSPY answers here when it is done.\n\n${FENCE}tracker\n${L.join('\n')}\n${FENCE}`};
 }
@@ -5076,8 +5084,8 @@ function propId(name){
  let id=b,n=2;while(used.has(id)){const x='-'+n++;id=b.slice(0,30-x.length).replace(/-+$/,'')+x}
  return id;
 }
-// Waiting requests (this browser): [{a: action, id: topic id, name, at: ms, lk: lookAt at request time, ref}], kept 7
-// days. RQ = finished requests from requests.json (the tracker writes it on Bunny: {ref, issue, a, id, result, why, at}).
+// Waiting requests (this browser): [{a: action, id: topic id, name, at: ms, lk: lookAt at request time, ref; an edit also: ch: {the
+// details that change}, ea: the topic's last edit before it}], kept 7 days. RQ = finished requests from requests.json (the tracker writes it on Bunny: {ref, issue, a, id, result, why, at}).
 const PK='pt-pend';
 let DONE=[],RQ=[];
 const pendAll=()=>{const v=store.get(PK,[]);return Array.isArray(v)?v.filter(p=>p&&typeof p==='object'&&own(ACT,p.a)&&typeof p.id==='string'&&Number.isFinite(p.at)&&Date.now()-p.at<7*DAY).map(p=>({...p,name:String(p.name??p.id)})):[]};
@@ -5091,6 +5099,7 @@ function pendDone(p){
  const T=TI?.topics||[],t=T.find(x=>x.id===p.id)||(p.a==='add'?T.find(x=>String(x.label).toLowerCase()===p.name.toLowerCase()):null);
  if(p.a==='add'){if(t)p.id=t.id;return !!t}
  if(!t)return p.a==='remove'?true:'gone';
+ if(p.a==='edit')return (t.edit?.at||0)>(p.ea||0);
  if(p.a==='refresh')return (t.lookAt||0)>(p.lk||0);
  if(p.a==='daily-on')return trk(t)==='daily';
  if(p.a==='daily-off')return trk(t)==='once';
@@ -5117,11 +5126,12 @@ function pendRow(){
  if(html!==lastPd){$('pend').innerHTML=html;lastPd=html}
 }
 
-// ---- Panels: New topic, Manage, an action's confirmation, and the GitHub hand-off. One modal dialog (Esc closes it).
+// ---- Panels: New topic, Manage, Edit topic, an action's confirmation, and the GitHub hand-off. One modal dialog (Esc closes it).
 const dlg=$('dlg');
 // (NT.ask: the topic request that is being added, its id)
-const NT0=()=>({name:'',search:'',must:'',exclude:'',track:'once',ask:''});
-let DV=null,opener=null,openerSel=null,NT=NT0(),ntTried=false,ntWarned='',downOut=false;
+const NT0=()=>({name:'',search:'',must:'',exclude:'',min:'0',track:'once',ask:''});
+// (ET: what is in the Edit form: { id, name, search, must, exclude, min }, as typed)
+let DV=null,opener=null,openerSel=null,NT=NT0(),ntTried=false,ntWarned='',ET=null,etTried=false,downOut=false;
 function dOpen(v){
  // The opener can be redrawn while the panel is open (the one-time banner after a request): focus then goes to the
  // banner's first button, the open topic's tab or Manage.
@@ -5134,7 +5144,7 @@ function dRender(keep){
  const a=document.activeElement,at=(k,v)=>`[data-${k}="${CSS.escape(v??'')}"]`,fs=!keep||!a||!dlg.contains(a)?'':a.id?'#'+CSS.escape(a.id):a.dataset?.dact?at('dact',a.dataset.dact)+at('t',a.dataset.t):a.dataset?.rq?at('rq',a.dataset.rq)+(a.dataset.id?at('id',a.dataset.id):''):'';
  dlg.classList.toggle('wide',['man','use','rq'].includes(v.k));
  const y=keep?dlg.querySelector('.dlb')?.scrollTop:0;
- $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():v.k==='use'?useHtml():v.k==='cdn'?cdnHtml():v.k==='ask'?askHtml(v):v.k==='rq'?rqHtml():doneHtml(v);
+ $('dlgC').innerHTML=v.k==='new'?ntHtml():v.k==='edit'?etHtml(v):v.k==='man'?manHtml():v.k==='act'?actHtml(v):v.k==='log'?logHtml():v.k==='use'?useHtml():v.k==='cdn'?cdnHtml():v.k==='ask'?askHtml(v):v.k==='rq'?rqHtml():doneHtml(v);
  if(y)dlg.querySelector('.dlb').scrollTop=y;
  if(keep){(fs&&dlg.querySelector(fs)||$('dlgT'))?.focus({preventScroll:true});return}
  (v.k==='new'?$('nt-name'):v.k==='ask'?$('akm')||(AQ?.length?$('dlgT'):$('ak-name')):$('dlgT'))?.focus();
@@ -5394,6 +5404,9 @@ function askDo(k,id){
  askAnswer(id,k==='no'?2:0);
  dlg.querySelector(`[data-rq="${k==='no'?'undo':'add'}"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
 }
+// Older apps in a topic: from how many installs (New topic, Edit topic; the tracker's "min").
+const MINS=[[0,'Any size'],[1e3,'From 1,000 installs'],[1e4,'From 10,000 installs'],[1e5,'From 100,000 installs'],[1e6,'From 1 million installs']];
+const minFld=(id,at,v)=>{const n=+v||0,L=MINS.some(([m])=>m===n)?MINS:[...MINS,[n,`From ${fmt(n)} installs`]].sort((x,y)=>x[0]-y[0]);return `<div class="fld"><label for="${id}">Apps older than 30 days</label><p class="hint" id="${id}-h">New apps (last 30 days) always come in, whatever their size.</p><select id="${id}" data-${at}="min" aria-describedby="${id}-h">${L.map(([m,l])=>`<option value="${m}"${m===n?' selected':''}>${l}</option>`).join('')}</select></div>`};
 const noRepo=()=>repo()?'':'<p class="err" role="alert">The tracker\'s GitHub repository is not set (config.json "repo"), so requests can\'t be sent from this page.</p>';
 function ntHtml(){
  const f=(id,k,label,opt,hint,ph)=>`<div class="fld"><label for="${id}">${label}${opt?'<span class="opt">optional</span>':''}</label>${hint?`<p class="hint" id="${id}-h">${hint}</p>`:''}<input id="${id}" data-k="${k}" value="${esc(NT[k])}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" aria-describedby="${hint?id+'-h ':''}${id}-e"><p class="err" id="${id}-e"></p></div>`;
@@ -5401,32 +5414,34 @@ function ntHtml(){
  const q=NT.ask&&askList().find(r=>r[0]===NT.ask);
  return `<form id="ntf" novalidate>${dHead('New topic')}<div class="dlb">
 ${q?`<p class="rqf"><b>Asked for by ${esc(q[2])}</b>${q[4]?`: ${esc(q[4])}`:''}</p>`:''}
-<p>The tracker searches Google Play for your words, keeps the apps that match and shows them as a new tab: new apps (last 30 days) of any size, older apps from 100,000 installs.</p>
+<p>The tracker searches Google Play for your words, keeps the apps that match and shows them as a new tab.</p>
 ${f('nt-name','name','Topic name',false,'','e.g. File manager')}
 ${f('nt-search','search','Search words',false,'What you would type in the Play Store, separated by commas (1–8). For games write “arrow game”, for example: then only games come in.','e.g. file manager, file explorer')}
 ${f('nt-must','must','Title must contain',true,"Words an app's name must have, separated by commas. Leave empty to use the search words.",'e.g. file, explorer')}
 ${f('nt-ex','exclude','Leave out apps with',true,'Apps with one of these words are left out, separated by commas.','e.g. cleaner, vpn')}
+${minFld('nt-min','k',NT.min)}
 <fieldset class="fld" aria-describedby="nt-tr-h"><legend>Tracking</legend><div class="ch">
-${ch('once','One-time look (not crawled daily)','One look now, about 10–25 minutes. Refresh it whenever you want fresh numbers.')}
-${ch('daily','Competitor – track daily',`Checked every day with your other competitor topics. Each daily topic uses about 5–20 GitHub minutes a day (150–600 a month).${MIN()?` Now: ${plural(nDaily(),'daily topic')}, about ${fmt(MIN().month)}${MIN().free==null?' minutes a month (free: the repository is public).':` of the ${fmt(MIN().free)} free minutes a month.`}`:''}`)}
-</div><p class="hint" id="nt-tr-h" style="margin-top:8px">Adding takes about 10–25 minutes either way. You can switch later in Manage.</p></fieldset>
+${ch('once','One-time look (not crawled daily)','One look now, about 5–15 minutes. Refresh it whenever you want fresh numbers.')}
+${ch('daily','Competitor – track daily',`Checked every day with your other competitor topics. Each daily topic uses about 3–10 GitHub minutes a day (90–300 a month).${MIN()?` Now: ${plural(nDaily(),'daily topic')}, about ${fmt(MIN().month)}${MIN().free==null?' minutes a month (free: the repository is public).':` of the ${fmt(MIN().free)} free minutes a month.`}`:''}`)}
+</div><p class="hint" id="nt-tr-h" style="margin-top:8px">Adding takes about 5–15 minutes either way. You can switch later in Manage.</p></fieldset>
 ${noRepo()}</div>
 <div class="dlf"><button type="button" class="btn" data-dx>Cancel</button><button type="submit" class="btn pri"${repo()?'':' disabled'}>Continue on GitHub ↗</button></div></form>`;
 }
+// What is wrong with a list of words, or a topic's name (id: the topic that has it now), for the tracker ('' = nothing).
+const badL=(L,max,what)=>{
+ if(L.length>max)return `Use at most ${max} ${what} (you have ${L.length}).`;
+ const s=L.find(w=>cpl(w)<2||cpl(w)>40);if(s)return `“${s}”: each one needs 2–40 characters.`;
+ const x=L.find(w=>!OKT.test(w));return x?chMsg(x,`“${x}”: `):'';
+};
+const badN=(name,id)=>cpl(name)<2||cpl(name)>40?'Use 2–40 characters.':!OKT.test(name)?chMsg(name):(TI?.topics||[]).some(t=>t.id!==id&&String(t.label).toLowerCase()===name.toLowerCase())?'There is already a topic with this name.':'';
 // Checks the New topic fields against the request limits; e = {field: message}.
 function ntCheck(){
- const name=clean(NT.name),S=words(NT.search),M=words(NT.must),X=words(NT.exclude),e={},lc0=name.toLowerCase();
- const bad=(L,max,what)=>{
-  if(L.length>max)return `Use at most ${max} ${what} (you have ${L.length}).`;
-  const s=L.find(w=>cpl(w)<2||cpl(w)>40);if(s)return `“${s}”: each one needs 2–40 characters.`;
-  const x=L.find(w=>!OKT.test(w));return x?chMsg(x,`“${x}”: `):'';
- };
+ const name=clean(NT.name),S=words(NT.search),M=words(NT.must),X=words(NT.exclude),e={},lc0=name.toLowerCase(),bad=badL;
  // the tracker keeps at most 30 topics (scripts/requests.mjs LIMITS.topics)
  const again=pendAll().find(p=>p.a==='add'&&p.name.toLowerCase()===lc0);
  const nT=(TI?.topics||[]).length+pendAll().filter(p=>p.a==='add').length;
- if(cpl(name)<2||cpl(name)>40)e.name='Use 2–40 characters.';
- else if(!OKT.test(name))e.name=chMsg(name);
- else if((TI?.topics||[]).some(t=>String(t.label).toLowerCase()===lc0))e.name='There is already a topic with this name.';
+ const nm=badN(name);
+ if(nm)e.name=nm;
  else if(!again&&nT>=30)e.name='The tracker has 30 topics, the most it can keep. Remove one in Manage first.';
  // asked for already (Continue on GitHub was pressed): it may never have been sent, so Continue sends it again
  const w=again&&!e.name?{name:`Already requested at ${hm(again.at)}. If you did not create the issue on GitHub, press Continue to send it again.`}:{};
@@ -5439,16 +5454,62 @@ const NTF={name:'nt-name',search:'nt-search',must:'nt-must',exclude:'nt-ex'};
 function ntShow(e,w={}){
  for(const[k,id]of Object.entries(NTF)){const el=$(id),m=e[k]||'',n=m||w[k]||'';if(!el)continue;el.setAttribute('aria-invalid',String(!!m));const er=$(id+'-e');er.textContent=n;er.classList.toggle('wrn',!m&&!!n)}
 }
+// ---- Edit topic (Manage): the details of a topic as the tracker has them (topics.json "edit", scripts/requests.mjs editOf: { name,
+// search, must, exclude, min, own: it has title words of its own besides, both: a name needs one of them and one of "must", local:
+// searches in other languages, at }). p: a waiting edit that is sent again, with what was typed then.
+const etL=x=>(Array.isArray(x)?x:[]).filter(w=>typeof w==='string').join(', ');
+function etOpen(id,p){
+ const t=tinfo(id),e=t?.edit;if(!isO(e)){dOpen({k:'man'});return}
+ const c={...e,...(isO(p?.ch)?p.ch:{})};
+ ET={id,name:String(c.name??t.label),search:etL(c.search),must:etL(c.must),exclude:etL(c.exclude),min:String(+c.min||0)};
+ etTried=false;dOpen({k:'edit',id,again:p?.at});
+}
+const ETF=['name','search','must','exclude'];
+function etHtml(v){
+ const t=tinfo(v.id),e=t?.edit;
+ if(!isO(e))return actHtml({id:''}); // (not there any more)
+ const f=(k,label,opt,hint,rows)=>`<div class="fld"><label for="et-${k}">${label}${opt?'<span class="opt">optional</span>':''}</label>${hint?`<p class="hint" id="et-${k}-h">${hint}</p>`:''}<${rows?`textarea rows="${rows}"`:'input'} id="et-${k}" data-ek="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1600" aria-describedby="${hint?`et-${k}-h `:''}et-${k}-e"${rows?`>${esc(ET[k])}</textarea>`:` value="${esc(ET[k])}">`}<p class="err" id="et-${k}-e"></p></div>`;
+ const n=+e.local||0,once=trk(t)==='once';
+ return `<form id="etf" novalidate>${dHead('Edit '+esc(t.label))}<div class="dlb">
+${v.again?`<p class="hint wrn">You already asked for this change at ${esc(hm(v.again))}. Send it again only if you did not create that issue on GitHub.</p>`:''}
+${f('name','Topic name',false,'')}
+${f('search','Search words',false,`What the tracker types in the Play Store to find the apps, separated by commas (1–30).${n?` ${n===1?'One search in another language is':`${n} searches in other languages are`} built in and stay${n===1?'s':''}.`:''}`,3)}
+${f('must','Title must contain',!!e.own&&!e.both,e.own&&!e.both?'The title words of this topic are built in and stay. Apps with one of the words here in their name come in as well, separated by commas.':`An app's name must have one of these words, separated by commas.${e.both?' The other title rules of this topic are built in and stay.':' Leave empty to use the search words.'}`,2)}
+${f('exclude','Leave out apps with',true,'Apps with one of these words are left out, separated by commas.',2)}
+${minFld('et-min','ek',ET.min)}
+<p class="hint">${once?'After this change the tracker takes a new look: about 5–15 minutes.':'Apps that no longer fit leave the list in a few minutes. Apps for new words come in with a check that starts by itself: about half an hour.'} The numbers of the other apps stay.</p>
+${noRepo()}</div>
+<div class="dlf"><p class="err sp0" id="et-e" role="alert"></p><button type="button" class="btn" data-dman>Back</button><button type="submit" class="btn pri"${repo()?'':' disabled'}>Continue on GitHub ↗</button></div></form>`;
+}
+// e = {field: message}, ch = the details that are not as they were.
+function etCheck(){
+ const b=tinfo(ET.id)?.edit||{},name=clean(ET.name),S=words(ET.search),M=words(ET.must),X=words(ET.exclude),min=+ET.min||0,e={},ch={},low=L=>JSON.stringify((L||[]).map(w=>clean(w).toLowerCase()));
+ const put=(k,m)=>{if(m)e[k]=m};
+ put('name',badN(name,ET.id));put('search',S.length?badL(S,30,'search words'):'Add at least one search word.');put('must',badL(M,10,'words'));put('exclude',badL(X,15,'words'));
+ if(name!==b.name)ch.name=name;
+ for(const[k,L]of[['search',S],['must',M],['exclude',X]])if(low(L)!==low(b[k]))ch[k]=L;
+ if(min!==(+b.min||0))ch.min=min;
+ return{e,ch};
+}
+function etShow(e){
+ for(const k of ETF){const el=$('et-'+k);if(!el)continue;el.setAttribute('aria-invalid',String(!!e[k]));$(`et-${k}-e`).textContent=e[k]||''}
+}
+function etGo(){
+ const t=tinfo(ET.id),{e,ch}=etCheck(),bad=ETF.find(k=>e[k]);etTried=true;etShow(e);
+ $('et-e').textContent=!bad&&!Object.keys(ch).length?'Nothing is changed yet.':'';
+ if(bad){$('et-'+bad).focus();return}
+ if(t&&Object.keys(ch).length)send('edit',{topic:t.id,name:t.label,ch});
+}
 function manHtml(){
  const T=TI?.topics||[],P=pendAll(),rmOk=T.length-P.filter(p=>p.a==='remove').length>1;
  // The tracker keeps at least one daily topic: the last one (not counting those already being stopped or removed)
- // has no Stop daily / Remove (scripts/request.mjs refuses them).
+ // has no Stop daily / Remove (scripts/request.mjs refuses them), only Edit.
  const leaving=t=>P.some(p=>p.id===t.id&&(p.a==='remove'||p.a==='daily-off')),dLeft=T.filter(t=>trk(t)==='daily'&&!leaving(t)).length;
  const rows=T.map(t=>{
   const once=trk(t)==='once',p=P.find(x=>x.id===t.id),L=esc(t.label),id=esc(t.id),last=!once&&!leaving(t)&&dLeft<=1;
   const at=once?`one-time look ${lk(t.lookAt)}`:Number.isFinite(t.lookAt)?`one-time look ${lk(t.lookAt)} until the first daily run`:`data ${when(TI.chk||TI.gen)}`;
   const b=(a,l,cls='')=>`<button type="button" class="btn${cls}" data-dact="${a}" data-t="${id}">${l}<span class="sr"> · ${L}</span></button>`;
-  const acts=p?waitBtns(p,L):last?'':(once?b('refresh','Refresh now')+b('daily-on','Track daily<span class="nlo"> (add as competitor)</span><span class="sr nso"> (add as competitor)</span>'):b('daily-off','Stop daily tracking'))+(rmOk?b('remove','Remove',' rm'):'');
+  const acts=p?waitBtns(p,L):(isO(t.edit)?b('edit','Edit'):'')+(last?'':(once?b('refresh','Refresh now')+b('daily-on','Track daily<span class="nlo"> (add as competitor)</span><span class="sr nso"> (add as competitor)</span>'):b('daily-off','Stop daily tracking'))+(rmOk?b('remove','Remove',' rm'):''));
   const mn=Number.isFinite(t.mins)?(once?` · daily would use ~${fmt(t.mins)} GitHub min a day`:` · ~${fmt(t.mins)} GitHub min a day`):'';
   return `<li><div class="mi"><b>${L}</b><span class="tb ${once?'o':'d'}">${once?'One-time':'Daily'}</span><small>${fmt(t.n)} apps · ${esc(at)}${mn}${p?` · <i>${esc(PW[p.a])} (requested ${esc(hm(p.at))}) · waiting for the tracker</i>`:''}${last&&!p?' · your only daily topic (keep at least one)':''}</small></div>${acts?`<div class="ma">${acts}</div>`:''}</li>`;
  }).join('');
@@ -5463,14 +5524,14 @@ const nDaily=()=>(TI?.topics||[]).filter(t=>trk(t)==='daily').length;
 const minTxt=()=>{const m=MIN();return m?(m.free==null?`Daily tracking uses about ${fmt(m.month)} GitHub minutes a month (${plural(nDaily(),'daily topic')}); they are free and unlimited because the repository is public.`:`Daily tracking uses about ${fmt(m.month)} of the ${fmt(m.free)} free GitHub minutes a month (${plural(nDaily(),'daily topic')}).`):''};
 function minAdd(t){
  const m=MIN(),x=t?.mins;
- if(!m||!Number.isFinite(x))return 'Each daily topic uses about 5–20 GitHub minutes a day (150–600 a month).';
+ if(!m||!Number.isFinite(x))return 'Each daily topic uses about 3–10 GitHub minutes a day (90–300 a month).';
  const tot=m.month+x*30,over=m.budget!=null&&tot>m.budget;
  return `This adds about ${fmt(x)} GitHub minutes a day (≈${fmt(x*30)} a month): daily tracking then uses about ${fmt(tot)}${m.free==null?' a month (free: the repository is public).':` of the ${fmt(m.free)} free minutes a month.`}${over?` That is more than the tracker may use (${fmt(m.budget)}), so it will refuse: stop daily tracking of another topic first.`:''}`;
 }
 // What each action does, in plain words (confirmation step).
 function actInfo(a,t){
  const n=t.label,daily=trk(t)==='daily';
- return a==='refresh'?[`Refresh ${n}?`,`The tracker takes a new one-time look at ${n}: about 10–25 minutes. The page then shows the installs a day between your last two looks. ${n} stays out of the daily crawl.`]
+ return a==='refresh'?[`Refresh ${n}?`,`The tracker takes a new one-time look at ${n}: about 5–15 minutes. The page then shows the installs a day between your last two looks. ${n} stays out of the daily crawl.`]
  :a==='daily-on'?[`Track ${n} daily?`,`${n} becomes a competitor topic: the daily run checks it every day from now on. ${minAdd(t)} Until its first daily data, the page keeps showing your last look. You can stop daily tracking later.`]
  :a==='daily-off'?[`Stop tracking ${n} daily?`,`${n} leaves the daily crawl, which saves GitHub minutes${Number.isFinite(t.mins)?` (about ${fmt(t.mins)} a day)`:''}. Its current data stays here as a one-time look (frozen) that you can refresh whenever you like. Its apps' history is kept, so you can track it daily again later.`]
  :[`Remove ${n}?`,`${n} disappears from the page with its app list${daily?', and the daily run stops checking its apps':''}. Apps that are also in another topic stay there. You can add it again later as a new topic.`];
@@ -5484,7 +5545,7 @@ function actHtml(v){
 <div class="dlf"><button type="button" class="btn" data-dback>${v.from==='man'?'Back':'Cancel'}</button><button type="button" class="btn ${rm?'dng':'pri'}" data-dgo${repo()?'':' disabled'}>${rm?'Remove':'Continue'} on GitHub ↗</button></div>`;
 }
 function doneHtml(v){
- const what=v.a==='add'?"The topic appears here when it's ready (about 10–25 minutes)":v.a==='refresh'?"The new look appears here when it's ready (about 10–25 minutes)":v.a==='remove'?'The topic disappears from here in a few minutes':'The change shows here in a few minutes';
+ const what=v.a==='add'?"The topic appears here when it's ready (about 5–15 minutes)":v.a==='refresh'?"The new look appears here when it's ready (about 5–15 minutes)":v.a==='remove'?'The topic disappears from here in a few minutes':v.a==='edit'?(v.once?"The change shows here when the new look is ready (about 5–15 minutes)":'The change shows here in a few minutes, and apps for new words about half an hour later'):'The change shows here in a few minutes';
  return `${dHead('Finish on GitHub')}<div class="dlb">
 <div class="done">${OKI}<p>On GitHub, tap <b>Create</b> / <b>Submit new issue</b>. ${what}; GitHub also answers on the issue.</p></div>
 <p class="hint">GitHub didn't open, or opened without the text (GitHub app)? Open it again, or make a new issue by hand: copy the title into the title field (it must start with [tracker]) and the text into the text field.</p>
@@ -5498,9 +5559,9 @@ function send(a,f){
  if(!repo())return;
  const ref=newRef(),{title,body}=reqText(a,{...f,ref}),url=ghNew(title,body),t=tinfo(f.topic);
  openGH(url);
- pendAdd({a,id:f.topic,name:clean(f.name),at:Date.now(),lk:t?.lookAt||0,ref});
+ pendAdd({a,id:f.topic,name:clean(f.name),at:Date.now(),lk:t?.lookAt||0,ref,...(a==='edit'?{ch:f.ch,ea:t?.edit?.at||0}:{})});
  pendRow();if(D&&TI.topics.length)draw();
- dOpen({k:'done',a,url,title,body});
+ dOpen({k:'done',a,url,title,body,once:trk(t)==='once'});
 }
 async function copyTxt(s){
  try{await navigator.clipboard.writeText(s);return true}catch{}
@@ -5509,6 +5570,8 @@ async function copyTxt(s){
 // Forget a waiting request (it was never sent on GitHub, or the owner does not want to wait for it).
 function forget(at){store.set(PK,pendAll().filter(p=>String(p.at)!==String(at)));pendRow();if(D&&TI?.topics?.length)draw()}
 function bindPanels(){
+ // "Send again": an edit opens its form with what was typed then, the others their question.
+ const again=(a,id,from)=>{const p=pendAll().find(p=>p.a===a&&p.id===id);if(a==='edit')etOpen(id,p);else dOpen({k:'act',a,id,from,again:p?.at})};
  const fresh=()=>{if(NT.ask)NT=NT0();ntTried=false;dOpen({k:'new'})}; // (not with what a topic request filled in)
  $('bNew').addEventListener('click',fresh);
  $('bAsk').addEventListener('click',()=>{dOpen({k:'ask'});if(QON)asksLoad()});
@@ -5516,7 +5579,7 @@ function bindPanels(){
  // One-time banner buttons (Refresh, Track daily): the action's confirmation.
  $('ob').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(b)return dOpen({k:'act',a:b.dataset.act,id:b.dataset.t,from:'bar'});
-  const g=e.target.closest('[data-again]');if(g)return dOpen({k:'act',a:g.dataset.again,id:g.dataset.t,from:'bar',again:pendAll().find(p=>p.a===g.dataset.again&&p.id===g.dataset.t)?.at});
+  const g=e.target.closest('[data-again]');if(g)return again(g.dataset.again,g.dataset.t,'bar');
   const f=e.target.closest('[data-forget]');if(f){forget(f.dataset.forget);($('ob').querySelector('button')||$('topics').querySelector('[aria-current]'))?.focus()}
  });
  $('pend').addEventListener('click',e=>{
@@ -5549,8 +5612,9 @@ function bindPanels(){
   if(t.closest('.ua a')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){dlg.close();return}
   if(t.closest('[data-dnew]')){fresh();return}
   const q=t.closest('[data-rq]');if(q){askDo(q.dataset.rq,q.dataset.id);return}
-  const m=t.closest('[data-dact]');if(m){dOpen({k:'act',a:m.dataset.dact,id:m.dataset.t,from:'man'});return}
-  const g=t.closest('[data-again]');if(g){dOpen({k:'act',a:g.dataset.again,id:g.dataset.t,from:'man',again:pendAll().find(p=>p.a===g.dataset.again&&p.id===g.dataset.t)?.at});return}
+  const m=t.closest('[data-dact]');if(m){if(m.dataset.dact==='edit')etOpen(m.dataset.t);else dOpen({k:'act',a:m.dataset.dact,id:m.dataset.t,from:'man'});return}
+  const g=t.closest('[data-again]');if(g){again(g.dataset.again,g.dataset.t,'man');return}
+  if(t.closest('[data-dman]')){dOpen({k:'man'});return}
   const fg=t.closest('[data-forget]');if(fg){forget(fg.dataset.forget);if(DV?.k==='man')dRender(true);return}
   if(t.closest('[data-dback]')){if(DV.from==='man')dOpen({k:'man'});else dlg.close();return}
   if(t.closest('[data-dgo]')){const x=tinfo(DV.id);if(x)send(DV.a,{topic:x.id,name:x.label});return}
@@ -5561,17 +5625,18 @@ function bindPanels(){
   const q=e.target.dataset?.ak;if(q&&Object.hasOwn(AF,q)){AF[q]=e.target.value;if(q==='name'&&$('ak-name-e').textContent)askErr(askCheck())}
   if(e.target.name==='track')NT.track=e.target.value;
   if(ntTried&&k){const c=ntCheck();ntShow(c.e,c.w)}
+  const u=e.target.dataset?.ek;if(u&&ET&&Object.hasOwn(ET,u)){ET[u]=e.target.value;$('et-e').textContent='';if(etTried)etShow(etCheck().e)}
  });
  dlg.addEventListener('change',e=>{if(e.target.name==='track')NT.track=e.target.value==='daily'?'daily':'once';if(e.target.id==='uw')useWho(e.target.value)});
  dlg.addEventListener('toggle',e=>{const k=e.target.dataset?.ud;if(!k)return;if(e.target.open){UAO.add(k);useDay(k.split(' ')[0])}else UAO.delete(k)},true);
  dlg.addEventListener('pointermove',useTip,{passive:true});dlg.addEventListener('pointerdown',useTip,{passive:true});dlg.addEventListener('pointerleave',useTip,{passive:true});
  dlg.addEventListener('submit',e=>{
-  e.preventDefault();if(DV?.k==='ask')return askGo();if(DV?.k!=='new')return;
+  e.preventDefault();if(DV?.k==='ask')return askGo();if(DV?.k==='edit')return etGo();if(DV?.k!=='new')return;
   ntTried=true;const{e:er,w,name,S,M,X}=ntCheck();ntShow(er,w);
   const bad=Object.keys(NTF).find(k=>er[k]);if(bad){$(NTF[bad]).focus();return}
   // asked for already: the first Continue shows the note, the second sends it again
   if(w.name&&ntWarned!==name.toLowerCase()){ntWarned=name.toLowerCase();$('nt-name').focus();return}
-  const f={topic:propId(name),name,search:S,must:M,exclude:X,track:NT.track==='daily'?'daily':'once'};
+  const f={topic:propId(name),name,search:S,must:M,exclude:X,min:+NT.min||0,track:NT.track==='daily'?'daily':'once'};
   const q=NT.ask;
   NT=NT0();ntTried=false;ntWarned='';
   send('add',f);if(q)askAnswer(q,1,f.topic);

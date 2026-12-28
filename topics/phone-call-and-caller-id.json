@@ -4,59 +4,50 @@
   "on": true,
   "track": "daily",
   "order": 8,
-  "about": "Apps with \"call\" in their name (Google Play search: phone call, caller id, call blocker, callerid). Apps older than 30 days only from 100,000 installs.",
   "find": {
     "seedTerms": [
-      "phone call",
-      "caller id",
-      "call blocker",
-      "callerid",
-      "phone call recorder",
-      "phone call app free",
-      "phone call recorder free",
-      "phone call apps"
+      "phone call", "caller id", "call blocker", "callerid", "phone call recorder", "phone call app free", "phone call recorder free", "phone call apps",
+      "phone dialer", "call recorder", "spam call blocker", "phone number lookup", "contacts dialer"
     ],
-    "suggestFrom": [
-      "phone call",
-      "caller id"
-    ],
+    "suggestFrom": ["phone call", "caller id"],
     "modifiers": false,
-    "local": [],
+    "local": [
+      ["identificador de chamadas", "br", "pt"], ["identificador de llamadas", "mx", "es"], ["gravador de chamadas", "br", "pt"],
+      ["grabador de llamadas", "mx", "es"], ["panggilan telepon", "id", "id"], ["cuộc gọi", "vn", "vi"], ["arayan kimliği", "tr", "tr"],
+      ["هوية المتصل", "eg", "ar"], ["anrufer id", "de", "de"], ["определитель номера", "ru", "ru"], ["कॉल रिकॉर्डर", "in", "hi"]
+    ],
     "rankTerm": "phone call",
-    "coreTerms": [
-      "phone call",
-      "caller id"
-    ],
-    "quickTerms": [
-      "phone call",
-      "caller id",
-      "call blocker"
-    ],
-    "chartCategories": [
-      "COMMUNICATION"
-    ],
-    "suggestMax": 30
+    "coreTerms": ["phone call", "caller id"],
+    "quickTerms": ["phone call", "caller id", "call blocker"],
+    "chartCategories": ["COMMUNICATION"]
+  },
+  "words": {
+    "must": ["call"],
+    "exclude": []
   },
   "rules": {
-    "genres": [
-      "Communication",
-      "Business",
-      "Social"
-    ],
-    "is": "\\bcall",
+    "genres": ["Communication", "Business", "Social"],
+    "apart": true,
+    "like": {
+      "call": "\\bphone dialer|\\bdialer\\b|\\bdialler\\b"
+    },
     "lead": {
       "chars": 400,
-      "yes": "\\bcall",
       "vetoMin": 4,
       "vetoRatio": 2
     },
     "not": {},
+    "clear": {
+      "for": ["call"],
+      "is": "\\bcaller ?-?id\\b|\\bcaller\\b|\\bphone calls?\\b|\\bcall phone\\b|\\bcall(?:er)? (?:block|dialer|screen|recorder|app|history|log|manager|filter|lock)|\\bcall(?:ing)? app\\b|\\bcall (?:&|and) |\\bdial(?:er|ler)\\b|\\bcalls?\\b.*\\b(?:contacts?|dial|blocker|recorder)|\\b(?:contacts?|dialer|recorder|phone)\\b.*\\bcalls?\\b|\\bicall\\b|\\bcall ?recorder|\\bcalling\\b",
+      "not": "\\bfake\\b|\\bprank|\\bjoke|\\bsanta\\b|\\bscary\\b|\\bidol\\b|\\bsimulat|\\bvideo\\b|\\bchat\\b|\\brandom\\b|\\bgirls?\\b|\\bvoice chang|\\bvoice effect|\\bringtones?\\b|\\btones?\\b|\\bwallpapers?\\b|\\bflash|\\bback ?up|\\brestor|\\brecover|\\bannouncer?\\b|\\bnumber locat|\\blocator\\b|\\blocation\\b|\\bvowifi|\\bimo\\b|\\bwhats|\\bmessenger\\b|\\benglish\\b|\\btutor\\b|\\bai\\b|\\bcharacters?\\b|\\bpolice\\b|\\bemergency\\b|\\bbirds?\\b|\\bduck\\b|\\bhunting\\b|\\bcattle\\b|\\bsheep\\b|\\bemail\\b|\\beditor\\b|\\bcall of\\b|\\bcenter\\b|\\bcentre\\b|\\bforward|\\btheme|\\bcolou?r\\b|\\btalk\\b|\\blively\\b|\\bcongress\\b|\\blive\\b"
+    },
     "allow": [],
     "block": []
   },
   "follow": {
     "newDays": 30,
-    "minInstallsOld": 100000,
+    "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
   "preinstalled": [],
@@ -64,15 +55,8 @@
     "by": "request",
     "issue": 11,
     "at": 1798313901123,
-    "search": [
-      "phone call",
-      "caller id",
-      "call blocker",
-      "callerid"
-    ],
-    "must": [
-      "call"
-    ],
+    "search": ["phone call", "caller id", "call blocker", "callerid"],
+    "must": ["call"],
     "exclude": []
   }
 }

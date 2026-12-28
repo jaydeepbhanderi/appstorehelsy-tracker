@@ -4,45 +4,34 @@
   "on": true,
   "track": "daily",
   "order": 6,
-  "about": "Video player apps, first in the list (also ones without \"video\" in the name, like MX Player, when they are about playing videos). After them: apps whose name also has a video player (video downloaders, music players). Apps older than 30 days only from 100,000 installs.",
+  "about": "Video player apps, first in the list (also ones without \"video\" in the name, like MX Player, when they are about playing videos). After them: apps whose name also has a video player (video downloaders, music players).",
   "find": {
     "seedTerms": [
-      "video player",
-      "media player",
-      "xx video player",
-      "mp4 player",
-      "video player apps",
-      "video player for android",
-      "video player samsung",
-      "video player downloader"
+      "video player", "media player", "xx video player", "mp4 player", "video player apps", "video player for android", "video player samsung",
+      "video player downloader", "hd video player", "video player all format", "4k video player", "movie player"
     ],
-    "suggestFrom": [
-      "video player",
-      "media player"
-    ],
+    "suggestFrom": ["video player", "media player"],
     "modifiers": false,
-    "local": [],
+    "local": [
+      ["reprodutor de vídeo", "br", "pt"], ["reproductor de video", "mx", "es"], ["pemutar video", "id", "id"], ["trình phát video", "vn", "vi"],
+      ["video oynatıcı", "tr", "tr"], ["مشغل فيديو", "eg", "ar"], ["videoplayer", "de", "de"], ["видеоплеер", "ru", "ru"], ["動画プレーヤー", "jp", "ja"],
+      ["동영상 플레이어", "kr", "ko"], ["वीडियो प्लेयर", "in", "hi"], ["lecteur vidéo", "fr", "fr"]
+    ],
     "rankTerm": "video player",
-    "coreTerms": [
-      "video player",
-      "media player"
-    ],
-    "quickTerms": [
-      "video player",
-      "media player",
-      "xx video player"
-    ],
-    "chartCategories": [
-      "VIDEO_PLAYERS",
-      "MUSIC_AND_AUDIO"
-    ],
-    "suggestMax": 30
+    "coreTerms": ["video player", "media player"],
+    "quickTerms": ["video player", "media player", "xx video player"],
+    "chartCategories": ["VIDEO_PLAYERS", "MUSIC_AND_AUDIO"]
+  },
+  "words": {
+    "must": ["player"],
+    "exclude": []
   },
   "rules": {
-    "genres": [
-      "Video Players & Editors",
-      "Music & Audio"
-    ],
+    "both": true,
+    "like": {
+      "player": "player"
+    },
+    "genres": ["Video Players & Editors", "Music & Audio"],
     "is": "video|\\bmovies?\\b|\\bmp4|\\bmkv|\\bfilms?\\b|(?<!\\bmp3 )\\bmedia player\\b",
     "lead": {
       "chars": 400,
@@ -51,23 +40,19 @@
       "vetoRatio": 2
     },
     "not": {},
-    "allow": [
-      "org.videolan.vlc"
-    ],
-    "block": [],
-    "all": [
-      "player"
-    ],
     "soft": {
       "title": "player",
-      "genres": [
-        "Video Players & Editors"
-      ],
+      "genres": ["Video Players & Editors"],
       "not": "music|\\bmp3|audio|podcast|radio|\\bsongs?\\b|\\bdj\\b|download|saver|tube|iptv|\\bm3u|xtream|(?<!\\b(?:android|for|on) )tv\\b|\\blive\\b|editor|convert|record|\\bstatus\\b|equali[sz]er|tiktok|telegram|\\bseries\\b|smarters?\\b|\\bcast to\\b|\\bcast\\b",
       "yes": "video|\\bmovies?\\b|\\bfilms?\\b|\\bmp4\\b|\\bmkv\\b|\\bavi\\b|subtitles?",
       "other": "iptv|\\bm3u|xtream|\\bepg\\b|live tv|tv channels?|\\bchannels?\\b|\\bmusic\\b|\\bsongs?\\b|podcast|\\bradio\\b|\\bepisodes?\\b|\\bseries\\b|broadcast|\\bshows?\\b",
       "min": 2
-    }
+    },
+    "clear": {
+      "not": "\\bslowmo\\b|\\bcoach|\\bequali[sz]er\\b"
+    },
+    "allow": ["org.videolan.vlc"],
+    "block": []
   },
   "first": {
     "label": "Also with a video player in the name: video downloaders, music players and more",
@@ -75,7 +60,7 @@
   },
   "follow": {
     "newDays": 30,
-    "minInstallsOld": 100000,
+    "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
   "preinstalled": [],
@@ -83,15 +68,8 @@
     "by": "request",
     "issue": 9,
     "at": 1797915343945,
-    "search": [
-      "video player",
-      "media player",
-      "xx video player",
-      "mp4 player"
-    ],
-    "must": [
-      "player"
-    ],
+    "search": ["video player", "media player", "xx video player", "mp4 player"],
+    "must": ["player"],
     "exclude": []
   }
 }

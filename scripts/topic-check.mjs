@@ -2,15 +2,17 @@
 //   node scripts/topic-check.mjs <topic id> [--pages 200] [--json out.json]
 // 1. Runs the topic's core and quick searches (countries.quickSearch) and its local-language terms: one request each.
 // 2. Title check (topics.mjs prefilter) on every row, then the app page of the rows that pass (at most --pages, most
-//    often found first) and of the apps already in the topic (data/apps.json), judged with topics.mjs classify and the
-//    topic's follow rule.
+//    often found first) and of the apps already in the topic (data/apps.json, data/apps-small.json), judged with
+//    topics.mjs classify and the topic's follow rule.
 // 3. Prints what would be kept and dropped, with the reason and the biggest examples on each side.
-// At most 3 requests at a time with short pauses; stops at once on HTTP 429/503. Play descriptions are only read by
-// topics.mjs (pattern counts): they are never printed or saved.
+// Many questions in one request (batch.mjs), with short pauses; stops when Google Play asks to slow down. Play descriptions
+// are only read by topics.mjs (pattern counts): they are never printed or saved.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isNotFound, isoDate, makeGate, playClient } from './discover.mjs';
+import { readApps } from './apps.mjs';
+import { batchClient } from './batch.mjs';
+import { isNotFound, isoDate } from './discover.mjs';
 import { classify, compile, followOf, followOk, loadTopics, prefilter } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,13 +26,13 @@ if (!topic) {
   process.exit(1);
 }
 const cfg = readJson('config.json');
-const apps = readJson('data/apps.json', {});
+const apps = readApps(ROOT);
 const T = compile(topic);
 const F = followOf(topic, cfg);
 const maxPages = Number(opt('--pages', 200));
 const now = Date.now();
-const client = playClient();
-const gate = makeGate();
+const { client, gate: makeGate } = batchClient();
+const gate = makeGate({ n: 2, gapMs: 700 });
 const sh = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(0)}K` : String(n ?? '?'));
 
 // 1. Searches

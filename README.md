@@ -175,16 +175,30 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 
 ## Topics (`topics/<id>.json`)
 
-| Topic | Shu aave chhe | Shu nathi aavtu | Juni apps (30 divas thi juni) |
-|---|---|---|---|
-| Gallery | Gallery ane album apps, phone company ni gallery, Google Photos jevi photo library | Vault/lock/hide apps, calculator vault, editor, cleaner, slideshow, FamilyAlbum jevi photo-sharing apps | Badhi size |
-| Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar | "Calendar" shabd vagar na planner/agenda/to-do, period tracker, birthday, countdown | 100,000+ install vali |
-| PDF reader | PDF reader/viewer, all-document reader (editor/scanner vala reader "+ editor" / "+ scanner" tag sathe) | Mukhya kaam editor, sign, scanner, converter hoy evi apps, office suite, ebook reader | 100,000+ install vali |
-| Video player | Video player apps **pehla** (naam ma "video" na hoy to pan: MX Player, VLC). Pachhi, ek line ni niche, evi apps jena naam ma video player pan hoy (video downloader, music player) | Khali music player, khali downloader, IPTV, TV channel ni apps, video editor | 100,000+ install vali |
+| Topic | Shu aave chhe | Shu nathi aavtu |
+|---|---|---|
+| Gallery | Gallery ane album apps, phone company ni gallery, Google Photos jevi photo library | Vault/lock/hide apps, calculator vault, editor, cleaner, slideshow, FamilyAlbum jevi photo-sharing apps |
+| Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar | "Calendar" shabd vagar na planner/agenda/to-do, period tracker, birthday, countdown |
+| PDF reader | PDF reader/viewer, all-document reader (editor/scanner vala reader "+ editor" / "+ scanner" tag sathe) | Mukhya kaam editor, sign, scanner, converter hoy evi apps, office suite, ebook reader |
+| Video player | Video player apps **pehla** (naam ma "video" na hoy to pan: MX Player, VLC). Pachhi, ek line ni niche, evi apps jena naam ma video player pan hoy (video downloader, music player) | Khali music player, khali downloader, IPTV, TV channel ni apps, video editor |
 
-- **Navi app** (30 divas ni andar release thayeli) koi pan size ni hoy to pan aave chhe. 30 divas pachhi Calendar/PDF ni
-  nani app (100,000 thi ochha install) yaadi mathi nikli jaay chhe; 100,000 par pahonche to fari aave chhe (pehli vaar kyare
-  mali hati te yaad rahe chhe).
+- **Badhi size ni apps aave chhe**, navi ke juni, nani ke moti (28 Dec 2026 thi; pehla 30 divas thi juni ane 1 lakh thi ochha install
+  vali apps bahar raheti hati). Had joie to **Manage → Edit → "Apps older than 30 days"** (file ma `follow.minInstallsOld`): te
+  thi nani juni app nikli jaay chhe, ane install had par pahonche to fari aave chhe (pehli vaar kyare mali hati te yaad rahe chhe).
+- **Moti ane nani app** (`scripts/topics.mjs` `isMain`): moti = 1 lakh+ install, ke chhella 60 divas ma release thayeli ane 1,000+
+  install. Baki nani: temno roj na install no aankdo, graph ane chart kram moti jevo j chhe. Farak khali aa: store listing kholo
+  tyare j Google Play mathi aave chhe ("Store listing" juo), developer no desh athavadiye ek vaar ane after call Market ni apps jem
+  (update aave tyare) tapasay chhe. Etle hajaro nani apps hoy to pan run ane page jhadapi rahe chhe.
+- **Icon** Google na potana address thi dekhay chhe. App Google Play par na male tyare j teni icon file save thay chhe (`site/icons/`),
+  jethi nikli gayeli app no icon pan rahe.
+- Je app no install aankdo Google e haju aapyo j nathi (ekdam navi), te pehlo aankdo aave tyare page par aave chhe.
+- **Naam, search na shabd, title na shabd ane bahar na shabd** page par **Manage → Edit** thi badlay chhe (niche "Topic ni vigat badalvi"
+  juo). Title na shabd file ma `words.must` / `words.exclude` ma chhe. Hathe lakhela niyam (`rules`) teni sathe chale chhe:
+  - `apart`: jodela naam shabd pramane vanchay ("FreeDrama" = "Free Drama").
+  - `like`: lakhela shabd na biji rite lakhata roop (bija desh ni bhasha pan); te shabd kadhi nakho to te pan jaay.
+  - `clear`: naam ekdam saaf hoy to Google Play ni koi pan category ni app aave (wallpaper, ringtone, keyboard ... sivay).
+  - `about`: naam ma shabd na hoy pan description ni pehli line o kahe ke app aa j kaam ni chhe, to aave (page par kaaran lakhelu
+    hoy chhe). Khali topic ni potani search, sarkhi apps ane developer na page mathi maleli apps mate.
 - Darek niyam badli shakay chhe (Claude ne kaho, te file badlashe):
   - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe; 18 Dec 2026 e tame "rakhvi" pasand karyu) ke `"drop"` (kadhi nakho).
   - Family/event album apps (FamilyAlbum, PhotoCircle, MyAlbum): atyare **bahar** (`rules.not.sharing`).
@@ -192,15 +206,17 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
     naam ma hoy to app line ni niche jaay). Biji koi topic ma pan aa j rite umeri shakay.
   - PDF reader jema editor/scanner pan hoy ("PDF Reader - PDF Editor"): atyare "+ editor" / "+ scanner" tag sathe.
     Kadhi nakhva: `topics/pdf-reader.json` → `"hybrids": "drop"` (naam ma khali editor/scanner hoy evi apps to atyare pan bahar chhe).
-  - Juni apps ni size: `follow.minInstallsOld` (gallery 0, calendar ane PDF 100,000).
+  - Juni apps ni size: `follow.minInstallsOld` (0 = badhi size; page par Manage → Edit thi pan).
   - Navi app no samay: `follow.newDays` (30 divas).
 - Ek app be topic ma hoy to teno aankdo ek j vaar levay chhe.
-- App topic ma ek "haa" thi aave chhe, ane 3 divas sudhi satat "naa" aave tyare j jaay chhe (ane block list thi turant).
+- App topic ma ek "haa" thi aave chhe, ane 3 divas sudhi satat "naa" aave tyare j jaay chhe (block list thi, ane topic na niyam
+  badlo tyare, turant).
   Ek divas ma vadhu run thay (code push, hathe run) to pan "naa" divas ma ek j vaar ganay chhe.
 - Je app topic mathi nikli ne fari aave, te "Found today" ma **nathi** aavti: tracker e tene pehli vaar kyare shodhi te
   (1 varas sudhi) yaad rahe chhe. "Google Photos" jevi app (naam ma "gallery" nathi, search kram thi andar) kram 10 thi 20
   vachche jaay to pan andar rahe chhe.
-- **Niyam ke search shabd badlo** (`topics/<id>.json`): aagla "naa" bhuli jaay chhe ane apps fari tapasay chhe. Pachhina
+- **Niyam ke search shabd badlo** (Manage → Edit, ke `topics/<id>.json`): aagla "naa" bhuli jaay chhe, topic ni badhi search pachhi na
+  run ma ek sathe thay chhe ane apps fari tapasay chhe. Pachhina
   lagbhag ek divas ma je **juni** apps (30 divas thi juni) umeray te "Found today" ma nathi ganati; navi apps ganay chhe.
   Nava topic na pehla divas pachhi pan aavu j (pehlo run ane biju divas: juni apps "base").
 - Topic `"on": false` karo to teni apps ane teno itihas nikli jaay chhe. Fari `"on": true` karo to te nava topic jem sharu
@@ -208,23 +224,27 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 
 ## Navi apps kevi rite male chhe, ane ketli jaldi
 
+- **Darek search chhek sudhi vanchay chhe** (28 Dec 2026 thi): ek search ni Google Play lagbhag 250 apps aape chhe; pehla khali pahela
+  30 levata hata, etle moti apps pan rahi jati hati. Have `scripts/batch.mjs` **ek j request ma 20 search, 100 app na page, 10 chart
+  ke 40 developer account** puchhe chhe: request ochhi, ane Google "too many requests" bhagye j kahe chhe.
 - **Darek 3 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart (12 desh) ane **"Movers & shakers"**
-  chart (6 desh), ane darek topic na mukhya search shabd (US, India, Brazil, Japan + local bhasha na shabd).
-  Pehla title thi chalni, pachhi app nu page joi ne topic na niyam. Vadhu ma vadhu 10 minute.
-- **Roj ek vaar** (moto run): 22 desh na Top Free chart, "similar apps" ane developer na page; ane ghana vadhu search
-  shabd (darek roj ek vaar, pan divas na 8 run ma vaheechine, niche juo).
-  Google, GitHub na machine ne jaldi "too many requests" kahe chhe, etle moto run ek samaye ek j request mokle chhe, ane
-  vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane
-  GitHub run chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe; 3 kalak vala run Google na "too many
-  requests" thi atke to moto run te bhag pan shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe, divas
-  na run ma vaheechine (mukhya, rank ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`).
-  Nava topic ni puri shodh (badha 8 bhag) lagbhag 1 divas ma thay chhe; tya sudhi male te juni apps "Found today" ma
-  nathi aavti.
+  chart (6 desh), darek topic na mukhya search shabd (US, India, Brazil, Japan + local bhasha na shabd), divas ni search
+  no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu page joi ne topic na niyam.
+  Vadhu ma vadhu 10 minute.
+- **Roj ek vaar** (moto run): 22 desh na Top Free chart, topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
+  apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
+- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (roj 1,200 sudhi moto run ma, 800 sudhi dar
+  3 kalake; kadi na thayela, navi ane moti pehla): Google tena jevi apps batave chhe. Short drama ma search na shabdo thi 1,000
+  apps mali hati, naam thi search kari to 3,000 (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
+- Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
+  chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
+  ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi
+  search ek j run ma** thay chhe.
 - **Ketli jaldi (pramanik vaat):**
   - Navi app new-apps/movers chart ma (12 mathi koi desh ma) ke topic na search ma dekhay to **lagbhag 3 kalak ni andar**
     page par aave chhe, uparant GitHub no 5–30 minute no vilamb.
   - Study ma badhi jhadap thi vadhti navi apps (3 divas ma 5K+ install) 1–3 divas ma te chart ma aavi gai hati.
-  - **Khub nani apps** (5–50 install) khali roj na search thi, ke 1–2 athavadiya pachhi male chhe.
+  - **Khub nani apps** (5–50 install) khali roj na search, naam thi search ke developer na account thi male chhe.
   - Google no new-apps chart jawab na aape to page par ek line ni chetvani aave chhe; tyare khali search thi shodhay chhe.
 
 ## Roj na install: aa aankdo shu chhe
@@ -263,8 +283,9 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   Nava roj na topic na **pehla 2 divas**: Google ni pehli gantari aave tya sudhi darek app andaaj "~" batave chhe (60 divas thi
   juni app: grey "avg" = release thi atyar sudhi ni sarasari), pachhi sacho aankdo aave chhe. 2 divas pachhi "~" fakt navi app mate.
 - **Lambo itihas** `data/series.json` ma rahe chhe (`scripts/series.mjs`): darek app no darek divas no aankdo, kayam mate
-  (git ma roj save; app tracker mathi jaay pachhi pan 90 divas). Page mate darek app ni nani file `site/h/<appId>.json`
-  bane chhe (khali roj na topic ni apps; git ma nahi, Bunny par khali badleli file j upload thay chhe).
+  (git ma roj save; app tracker mathi jaay pachhi pan 90 divas). Page mate badhi apps no itihas 512
+  bhegi file ma bane chhe (`site/h/<n>.json`, n = `series.mjs` `shardOf`; khali roj na topic ni apps; git ma nahi, Bunny par khali
+  badleli file j upload thay chhe), etle hajaro apps hoy to pan upload jhadapi rahe chhe.
   Ek update ghana divaso par vaheechayo hoy to te `r` ma lakhay chhe (`[pehlo divas, ketla divas]`), jethi page bar na
   bhag saacha jane. `site/topics.json` → `hFiles` = aa build e `site/h` ma ketli file rakhi (`upload.mjs` Bunny parthi
   juni file khali tyare j kadhe chhe; `null` = `site/h` nu kaam na thayu).
@@ -287,7 +308,7 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   - "Too many requests" (429), "busy" (503), timeout ke biji bhool **kyarey** gani nathi. Ek sathe ghani apps "not found"
     aave (Google ni taklif) to te divas kai ganatu nathi. Fari male to app pachhi normal.
   - Fari male tyare, je divas te Google Play par **nahoti** te divas na install ganata nathi: app na details chart ma te
-    divas **lal-rekha vala (hatched) "Not on Google Play"** dekhay chhe (`data/apps.json` → app no `away`, chhella 20
+    divas **lal-rekha vala (hatched) "Not on Google Play"** dekhay chhe (`data/apps.json` / `data/apps-small.json` → app no `away`, chhella 20
     vaar sudhi; page ne `site/h/<appId>.json` → `away`).
   - Fari male tyare aankdo badlayelo hoy to te update **chhelli "not found" tapas pachhi** ganay chhe (biji UTC tarikhe
     male to te tapas na pachhi na divas thi), je divas badhi tapas ma app nahoti te divas par kyarey nahi.
@@ -307,7 +328,10 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 
 ## Store listing (icon, screenshots, custom listing)
 
-App details page par "Daily installs" pachhi **Store listing** vibhag (khali roj na topic ni apps mate):
+App details page par "Daily installs" pachhi **Store listing** vibhag (khali roj na topic ni apps mate). **Moti apps** (1 lakh+ install, ke
+60 divas thi navi ane 1,000+ install) nu listing tracker sachve chhe ane desh pramane tapase chhe, jem niche lakhyu chhe. **Nani app** nu listing page kholo
+tyare Google Play mathi aave chhe (Search na program thi): hamna nu listing, desh ni sarkhamani ane itihas vagar.
+
 
 - **Upar ni line**: "Custom listings in 3 of 12 countries" / "Same listing in 8 countries" / "Main listing only so far" /
   "Not available in the checked countries", tapas ni tarikh (desh alag alag divase tapasaya hoy to pehli ane chhelli,
@@ -339,8 +363,9 @@ Data kevi rite aave chhe:
   Kram: sauthi pehla jeni default bhasha kadi na vanchai hoy te apps nu ek-ek page (niche "Default bhasha" juo), pachhi
   jena roj na listing ma badlav dekhayo te apps (tapas na j divase, tapas pachhi dekhayo hoy to bija divase), pachhi kadi
   na tapaseli apps (moti pehla), pachhi jemno samay thai gayo te.
-- Maryada: moto run ma review pachhi vadhu ma vadhu 1,000 request / 8 minute, dar 3 kalak vala run ma 200 request /
-  2 minute (`config.json` → `listing`). Pehli vaar badhi apps (~850) tapasta lagbhag 6 divas laage chhe.
+- Maryada: moto run ma review pachhi vadhu ma vadhu 20,000 page / 8 minute (ek request ma 100 page; `config.json` → `listing`). Dar
+  3 kalak vala run ma listing tapasatu nathi (`listing.quickPerRun` 0): `data/listings.json` moti file chhe, ane roj ek j vaar badlay
+  to repo dhime vadhe chhe.
 - Google "too many requests" (429) ke "busy" (503) kahe to te run ma khali listing ni tapas atke chhe; run nu baaki kaam
   chale chhe ane run fail nathi thato.
 - Ek desh nu page vaarvaar na khule (ke tenu listing vanchay nahi) to app bija divase tapaseli ganay chhe; te desh nu
@@ -381,7 +406,7 @@ Je **nathi** dekhatu (koi pan bahar thi joi shaktu nathi):
 
 - Google Ads, search keyword, khas link (`&listing=`) ane juna (inactive) user mate na custom listing, ane store listing
   experiments (A/B test). Page ni niche aa note chhe.
-- Ek-vaar na topic (jem ke Short drama) ni apps nu listing tapasatu nathi: page par note aave chhe.
+- Ek-vaar na topic ni apps nu listing tapasatu nathi: page par note aave chhe.
 - Aakhu description save ke batavatu nathi: khali tenu lambai ane farak padyo ke nahi.
 - Screenshot na group (Phone / Large screen / Watch) andaaj chhe: Google nu web page device nathi kahetu.
 
@@ -418,6 +443,8 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 - Khali page (`site/index.html`) badlay to te alag kaam chhe (`.github/workflows/page.yml`): 1-2 minute ma chadhi jay chhe, koi data
   run chaltu hoy to pan teni rah joya vagar. Data na run ane topic request upload karta pahela ane pachhi main nu chhellu page lai le
   chhe, etle juno page paachho kyarey nathi aavto.
+- Roj na topic ni vigat **Manage → Edit** thi badlo tyare te request pote dar 3 kalak vali tapas tarat chalave chhe (`daily.yml`,
+  `pass=quick`): moto run nathi thato, ane 24 kalak ma moto run na thayo hoy to j te run moto bane chhe.
 - Roj 200 thi ochha install vali apps (ane jena roj na install haju khabar nathi ane 1 lakh thi ochha kul install) no
   aankdo divas ma tran vaar levay chhe (moto run ma, ane pachhi dar 9 kalake: saamanya rite 07:17 ane 16:17 UTC na run
   ma); baki badhi apps dar 3 kalake (minutes bachava). 12 kalake (be vaar) leta, Google no update ek divas 10:17 pehla ane
@@ -430,17 +457,17 @@ issue sweekare chhe. Bija badha ne te jagya e **Request topic** dekhay chhe: te 
 request mokle chhe (niche "Topic requests" juo).
 
 1. Page par upar jamni baju **+ New topic** dabavo ane bharo: naam, Google Play search na shabd (1–8, `,` ke `;` thi
-   alag), app na naam ma hova j joie evo shabd (jem ke "file"), ane bahar rakhva na shabd (jem ke "vault, hide"). Pachhi
-   pasand karo: **ek vaar** (One-time look) ke **roj** (Competitor – track daily).
+   alag), app na naam ma hova j joie evo shabd (jem ke "file"), bahar rakhva na shabd (jem ke "vault, hide"), ane 30 divas thi juni
+   apps ne ochha ma ochha ketla install joie (pehla thi "Any size" = badhi). Pachhi pasand karo: **ek vaar** (One-time look) ke
+   **roj** (Competitor – track daily).
 2. Page GitHub par ek bharelu issue khole chhe (title `[tracker] New topic: ...`). Tame (repo na owner) "Submit new
    issue" dabavo. Page ma koi password ke token nathi; khali owner nu issue j chale chhe.
 3. GitHub (`.github/workflows/topic.yml`) topic banave chhe, Google Play par ek vaar jue chhe, page update kare chhe ane
    issue par jawab lakhi ne issue bandh kare chhe. Kai khotu hoy (shabd, naam, koi app na male) to jawab ma kaaran aave.
-   Pehli look ma ek pan app topic ma na rahe (30 divas thi juni apps ne 100,000 install joie) to ek-vaar no topic
-   save nathi thato (kaaran sathe); roj no topic save thay chhe ane roj na run navi apps shodhta rahe chhe.
-4. Samay: ek vaar ni look **lagbhag 5–10 minute** (Google "too many requests" kahe to 20 minute sudhi), ane etla j
-   GitHub minute. Test (19 Dec, "File manager"): 139 apps, 350 Google Play request, 2.5 minute; GitHub na machine par
-   list request lagbhag 1.6 gana dhima chhe.
+   Pehli look ma ek pan app topic ma na rahe to ek-vaar no topic save nathi thato (kaaran sathe); roj no topic save thay chhe
+   ane roj na run navi apps shodhta rahe chhe.
+4. Samay: ek vaar ni look **lagbhag 3–10 minute** (Google "too many requests" kahe to 20 minute sudhi), ane etla j
+   GitHub minute. Test (28 Dec, "File manager"): 1,429 apps, 172 Google Play request, 3 minute (19 Dec ni juni rite: 139 apps).
 
 **Games no topic** (jem ke "arrow game"): Google na jawab ma mota bhag ni games hoy to topic khali games le chhe
 (`rules.games`), nahi to khali apps. "game" shabd naam ma hovo jaruri nathi: "arrow game" lakho to "Arrows" ane "Arrow Puzzle"
@@ -452,13 +479,14 @@ vaparta. Page par "Refresh" thi navi look thay chhe; be look vachche Google e in
 install dekhay chhe, nahi to andaaj (kul install / umar).
 
 **Roj (Daily)**: competitor tarike roj track. "Track daily" thi (ke umerti vakhte Daily pasand karo to) topic roj na run
-ma aave chhe. Darek roj na topic thi **roj lagbhag 15–40 GitHub minute** vadhe chhe (andaaj, dar 3 kalake tapas sathe:
-Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public chhe etle minute mafat chhe (niche juo).
+ma aave chhe. Darek roj na topic thi **roj lagbhag 3–10 GitHub minute** vadhe chhe (andaaj, dar 3 kalake tapas sathe:
+Gallery ~7, Calendar ~10, message ~5; badha 8 topic = roj ~75 minute). Repo public chhe etle minute mafat chhe (niche juo).
 
 - "Stop daily": topic roj na run mathi nikle chhe; page par teno hamna no data (frozen) rahe chhe, ane apps no itihas
   save rahe chhe (pachhi "Track daily" karo to tya thi aagal vadhe).
 - "Remove": topic ane teni look (`data/once/<id>.json`) kadhi nakhe chhe (chhello topic, ke chhello roj no topic, kadhi
   shakato nathi; "Stop daily" pan chhella roj na topic par nathi).
+- "Edit": topic ni vigat badlo (niche "Topic ni vigat badalvi" juo).
 - Aa badha button page par **Manage** ma chhe (ek vaar na topic par "Refresh" ane "Track daily" upar ni patti ma pan).
   Darek button GitHub par bharelu issue khole chhe; "Submit new issue" dabavo. Jya sudhi kaam chale tya sudhi page par
   tabs pase nani "being added / refreshing ..." chip dekhay chhe; page jate navo data lai le chhe.
@@ -471,6 +499,21 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 - "Stop daily" karo pan topic ne hju roj no data malyo j na hoy, to page tena chhella look na apps j rakhe chhe.
 - Niyam: naam 2–40 akshar, darek shabd 2–40 akshar; akshar, ank, space ane `& ' . + - / : ! ? ( )` j chale (`,` `"`
   emoji vagere nahi: page tya j kahe chhe); vadhu ma vadhu 30 topic.
+
+### Topic ni vigat badalvi (Manage → Edit)
+
+1. **Manage** ma topic ni same **Edit** dabavo. Form ma hamna ni vigat bhareli hoy chhe: naam, Google Play search na shabd, title ma hova
+   joie te shabd, bahar rakhva na shabd, ane juni apps no size. Joie te badlo.
+2. **Continue on GitHub** dabavo ane GitHub par "Submit new issue" (title `[tracker] Edit topic: ...`). Issue ma khali badleli vigat j
+   hoy chhe: jeni line nathi te em j rahe chhe, khali line (`exclude:`) = te shabdo kadhi nakho.
+3. GitHub topic ni file badle chhe ane tarat tapas chalave chhe (`daily.yml`, `pass=quick`): topic ni badhi search fari thay chhe, navi apps
+   umeray chhe, ane je apps nava niyam ma nathi baisti te nikli jaay chhe. Lagbhag adadhi kalak. Ek-vaar no topic hoy to te j request
+   ma navi look levay chhe.
+
+- Topic nu naam badle to pan teno address (`topics/<id>.json`, link) e j rahe chhe, etle itihas rahe chhe.
+- Gallery, Calendar jeva hathe banavela topic ma "title na shabd" khali hoy to hathe lakhela niyam chale chhe (form ma te lakhelu chhe);
+  shabd umero to te vali apps **pan** aave chhe.
+- Kai badlayu na hoy, ke naam bija topic nu hoy to request refuse thay chhe (kaaran sathe). Bija login ma Edit dekhatu nathi.
 
 ## Navo topic kevi rite umervo
 
@@ -487,21 +530,21 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 ## GitHub minutes
 
 - Repo **public** chhe (`config.json` → `"publicRepo": true`): GitHub na minute **mafat ane anlimited** chhe, etle
-  roj na topic ni koi minute-maryada nathi. (Private repo ma mahine 2,000 free minute hoy; 3 topic ~3,000 vaparta.)
+  roj na topic ni koi minute-maryada nathi. (Private repo ma mahine 2,000 free minute hoy; 8 topic ~2,200 vapre.)
 - GitHub nu kaam: crawling chalave te computer (Google Play par jaay, data bhego kare, ganatri kare, Bunny par upload
   kare). Bunny: page ane data rakhe ane batave. Saachi maryada have Google ni chhe ("too many requests"), ane ek run
-  120 minute ni andar puro thavo joye (moto run: 3 topic sathe ~30–35 minute; 19 Dec no run: 35 minute).
-- Minute bachava: nani apps no aankdo divas ma tran vaar, 3 kalak vala run ma navi apps ni shodh vadhu ma vadhu 10 minute, juni calendar/PDF apps khali 100,000+
-  (30 divas pachhi nani apps nikli jaay chhe), desh na andaaj mate review vadhu ma vadhu 4 minute roj
+  120 minute ni andar puro thavo joye (moto run: 8 topic ane 16,000 apps sathe 36 minute, uparant upload; 28 Dec 2026).
+- Minute bachava: ek request ma 100 app na page ke 20 search, nani apps no aankdo divas ma tran vaar, 3 kalak vala run ma navi apps ni
+  shodh vadhu ma vadhu 10 minute, desh na andaaj mate review vadhu ma vadhu 4 minute roj
   (`config.json` → `geo.reviews.maxMinutes`). 120 divas sudhi koi list ma na dekhayeli ane roj 100 thi ochha install vali
   app no data bhuli javay chhe (`defaults.forgetAfterUnseenDays`).
 - Google "too many requests" kahe to tracker thobhe chhe (1, 2, 3, 4 minute) ane pachhi dhimo chale chhe. To pan
   badha search ke badha chart fail thay to moto run atke chhe (te no data save nathi thato; pachhi na 3 kalak vala run,
   pehla 01:17, fari prayatn kare chhe, ane run nu baki kaam chale chhe). List request mate vadhu ma vadhu 40 minute (`config.json` → `discovery.listMaxMinutes`), app page 56 minute sudhi.
-- Vadhu bachava: `minInstallsOld` vadharo, ke search shabd ochha karo (Claude ne kaho).
-- Store listing ni tapas: moto run ma vadhu ma vadhu 8 minute (1,000 request), dar 3 kalak vala run ma 2 minute (200
-  request); roj nu listing app page mathi j aave chhe, vadhara request vagar (upar "Store listing" juo).
-- Ek-vaar (Once) na topic roj na minute nathi vaparta: khali umerti vakhte ane "Refresh" vakhte ~5–10 minute.
+- Vadhu bachava: juni apps ni size vadharo, ke search shabd ochha karo (**Manage → Edit**).
+- Store listing ni tapas: khali moto run ma, vadhu ma vadhu 8 minute (20,000 page, 200 request); roj nu listing app page mathi j
+  aave chhe, vadhara request vagar (upar "Store listing" juo).
+- Ek-vaar (Once) na topic roj na minute nathi vaparta: khali umerti vakhte ane "Refresh" vakhte ~3–10 minute.
 - Andaaj (`scripts/requests.mjs` → `minutesOf`): page ane issue no jawab roj na minute batave chhe. Public repo ma maryada
   nathi; repo pachhi private karo to `"publicRepo": false` karo, tyare 2,000 (ke `minutesBudget`) thi vadhu thay evo roj no
   topic refuse thay chhe.
@@ -515,15 +558,18 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `config.json` | Badha topic na common setting: desh, navi apps ni shodh, Rising/Stable niyam, Bunny, desh no andaaj (`geo`) |
 | `topics/<id>.json` | Ek topic: naam, kram, shodh na shabd, shuddh-topic niyam, size, preinstalled apps |
 | `scripts/topics.mjs` | Topic na niyam (app topic ma chhe ke nahi, ane kem); `scripts/topics.test.mjs` hath thi chakaseli apps par test |
-| `scripts/discover.mjs` | Navi apps ni shodh (new-apps chart, movers chart, search) |
+| `scripts/discover.mjs` | Navi apps ni shodh (new-apps chart, movers chart, search, naam thi search) |
+| `scripts/batch.mjs` | Google Play ne ek request ma ghanu puchhvu (20 search, 100 app na page, 10 chart, 40 account), ane request vachche no gap; `scripts/batch.test.mjs` |
+| `scripts/apps.mjs` | Followed apps ni be file (moti ane nani) ek sathe vanche ane lakhe; `scripts/apps.test.mjs` |
+| `scripts/words.mjs` | Lakhela shabd mathi niyam (topic request ane Edit mate) |
 | `scripts/topic-check.mjs` | Dry run: ek topic na niyam Google Play par tapase (kai apps aave, kai bahar), koi file badlatu nathi |
 | `scripts/collect.mjs` | Roj no moto run: Google Play mathi data |
 | `scripts/quick.mjs` | Darek 3 kalake: navi apps + install na aankda (`data/ticks.json`) |
 | `scripts/ticks.mjs` | Google na aankda na update parthi roj na install; `scripts/ticks.test.mjs` tena test |
-| `scripts/series.mjs` | Roj na install no lambo itihas `data/series.json` (darek app, darek divas) ane page ni `site/h/<appId>.json`; `scripts/series.test.mjs` |
+| `scripts/series.mjs` | Roj na install no lambo itihas `data/series.json` (darek app, darek divas) ane page ni `site/h/` file; `scripts/series.test.mjs` |
 | `scripts/gone.mjs` | Google Play parthi nikli gayeli apps (not found, removed, kyare bhulvi); `scripts/gone.test.mjs` |
 | `scripts/listing.mjs` | Store listing: Play page mathi listing (icon, screenshots, naam, bhasha, listing id), desh pramane tapas (sweep), icon sarkhamani ane page nu taaran; `scripts/listing.test.mjs` |
-| `scripts/build.mjs` | Page no data: `site/topics.json` (topic list), `site/t/<topic>.json` (darek topic ni apps), `site/h/<appId>.json` (ek app no roj na install no itihas) ane `site/l/<appId>.json` (ek app nu store listing ane taaran) |
+| `scripts/build.mjs` | Page no data: `site/topics.json` (topic list), `site/t/<topic>.json` (darek topic ni apps), `site/h/<n>.json` (512 file: badhi apps no roj na install no itihas) ane `site/l/<appId>.json` (ek app nu store listing ane taaran) |
 | `scripts/upload.mjs` | Page ane data BunnyCDN par mukhe chhe, khali badleli file (Bunny no SHA-256 checksum); `index.html` = nani shell, page = `app.js?v=...`, jethi CDN cache juno page na batave; `scripts/shell.mjs`. `scripts/upload.test.mjs` |
 | `scripts/geo.mjs` | Desh pramane install no andaaj; `scripts/geo.test.mjs` tena test (`npm test`) |
 | `scripts/market.mjs` | Market: roj ek vaar 22 desh na chart (overall ane 52 category) ane ~54,000 apps na aankda, tena list ane page file (`m/` Bunny par, category ni `m/c/`, removed apps ni `m/r/`); `scripts/market.test.mjs` |
@@ -545,7 +591,8 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `cloudflare/deploy.py` | Aa be program Cloudflare ma muke chhe (`logins` ke `search`); key repo ma nathi |
 | `site/index.html` | Tool nu page |
 | `site/flags/` | Desh na dhvaj na nana chitro ([flag-icons](https://github.com/lipis/flag-icons), MIT licence; Windows ma dhvaj na akshar nathi) |
-| `data/apps.json` | Followed apps (darek app na topic, kyare ane kyathi mali) |
+| `data/apps.json` | Followed apps: moti apps (1 lakh+ install, ke 60 divas thi navi ane 1,000+ install), darek app na topic, kyare ane kyathi mali |
+| `data/apps-small.json` | Baki ni followed apps (nani), e j rite |
 | `data/dev-country.json` | Darek app na developer na account no desh (be akshar; "" = Google Play desh aaptu nathi); khali desh, sarnamu nahi |
 | `data/listings.json` | Store listing: darek app (ek line) na desh, listing na version (image link, naam, short description, bhasha) ane badlav no itihas |
 | `data/seen.json` | Tapaseli pan topic ma na aaveli apps (45 divas yaad, fari tapasvani jarur nahi), ane topic mathi nikleli apps kyare mali hati (`left`, 1 varas) |
@@ -556,7 +603,7 @@ Gallery ~40, Calendar ~39, message ~15; 3 topic = roj ~100 minute). Repo public 
 | `.github/workflows/page.yml` | Page (`site/index.html`) badlay tyare tene turant BunnyCDN par mukhe chhe |
 | `.github/workflows/market.yml` | Market nu roj nu kaam (24 kalak ma ek vaar) |
 | `.github/workflows/aftercall.yml` | After call ni tapas, topics na darek run pachhi |
-| `.github/workflows/topic.yml` | Page parthi aavela topic request (issue): navo topic, Refresh, Track daily, Stop daily, Remove; jawab issue par |
+| `.github/workflows/topic.yml` | Page parthi aavela topic request (issue): navo topic, Edit, Refresh, Track daily, Stop daily, Remove; jawab issue par |
 | `scripts/request.mjs` | Ek topic request chalave (issue vanche, tapase, files lakhe); `scripts/requests.mjs` request na niyam ane navo topic file banave |
 | `scripts/look.mjs` | Ek topic par ek vaar ni look (search, chart, app page), vadhu ma vadhu 20 minute |
 | `scripts/once.mjs` | Look no data (`data/once/<id>.json`) ane page mate tena aankda; `scripts/once.test.mjs`, `scripts/requests.test.mjs` test |
@@ -670,7 +717,7 @@ build chalta nathi ("Old data format"): pehla `node scripts/migrate-topics.mjs` 
 - **Andaaj nathi**: desh saaf na dekhay to "Not available". 23 Dec 2026 na topics ni 1,978 mathi 1,973 apps no desh malyo.
 - **Repo ma khali desh** (`data/dev-country.json`, be akshar): sarnamu, naam, email ke phone kyay sachvata nathi. Search na program ma
   pan khali desh rahe chhe.
-- **Kyare**: topics ni badhi apps divas ma ek vaar (~20 request, ~10 second), navi app te j run ma; US na Play Store ma na hoy te
+- **Kyare**: topics ni moti apps divas ma ek vaar, nani apps athavadiye ek vaar (100 app ek request ma), navi app te j run ma; US na Play Store ma na hoy te
   app je desh ma page vanchayu hoy tya puchhay chhe. Market ane Search ni app: Search no program app sathe j vanche chhe.
 - **AI button** (Topics, niche jamni baju) → **AI analysis**: desh pramane install no % ane app ni sankhya; desh dabavo to tena
   developers ni sankhya ane top 5 apps. Upar pasandgi: All apps / New ≤ 30 days, Daily / Total, "Without preinstalled" (phone sathe
@@ -728,8 +775,8 @@ shortcut, ads): "after call", "caller end" ke "call end" screen. Panel aavi app 
 - **Maryada**: je app description ke screenshot kyay teno ullekh nathi karti te pakdati nathi. Desh pramane alag listing nathi vanchatu:
   khali mukhya listing (English).
 - **Kyare** (`scripts/aftercall-job.mjs`, `.github/workflows/aftercall.yml`): topics na darek run ane darek topic request pachhi. Topics ni
-  badhi apps roj ek vaar; Market ni app teno update aave tyare (ane 10 thi 17 divase ek vaar); nishani vali apps 3 divase ek vaar to
-  khari j. Ek request ma 50 app; badli hoy te j screenshot vanchay chhe. Saamanya rite adadhi minute; pehlo run (ke niyam badlo
+  moti apps roj ek vaar; topics ni nani apps ane Market ni app teno update aave tyare (ane 10 thi 17 divase ek vaar); nishani vali apps 3
+  divase ek vaar to khari j. Ek request ma 50 app; badli hoy te j screenshot vanchay chhe. Saamanya rite adadhi minute; pehlo run (ke niyam badlo
   tyare, `RULES`) lagbhag ek kalak; niyam khali kadak thaya hoy (`ALL` em j rakho) to fakt nishani vali apps, thodi minute. Koi AI token nathi vaprato, repo ma kai save nathi thatu: badhu Bunny par `ac/` ma chhe
   (`ac/marks.json` page mate, `ac/state.json.gz` yaad).
 

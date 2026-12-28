@@ -34,7 +34,7 @@ import {
   calibrate,
 } from './geo.mjs';
 import { farUnder } from './play.mjs';
-import { dayNow, hFileOf, readSeries, recordAll } from './series.mjs';
+import { dayNow, H_FILES, hFileOf, readSeries, recordAll, shardOf } from './series.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -542,7 +542,7 @@ test('build: iap / ads flags only when known', () => {
   }
 });
 
-// Daily installs history files (site/h/<appId>.json, scripts/series.mjs hFileOf) for every app of a daily topic with
+// Daily installs history files (site/h/<n>.json, scripts/series.mjs hFileOf, shardOf) for every app of a daily topic with
 // a day of data: written only when their content changed, deleted with the app. And "pre" for preinstalled apps.
 test('build: daily installs history files (site/h) and the preinstalled flag', () => {
   const tmp = tmpRepo();
@@ -559,13 +559,14 @@ test('build: daily installs history files (site/h) and the preinstalled flag', (
       const small = (a, d) => a.d1 == null && !a.gone && d?.first && farUnder(d.v, a.inst, a.relOk ? a.age : null);
       return new Map([...cards].filter(([id, a]) => !small(a, dayNow(series.apps[id]))).map(([id]) => [id, hFileOf(id, series.apps[id])]).filter(([, h]) => h));
     };
-    assert.match(build(), /site\/h: \d+ apps with daily history \(\d+ written, 0 removed\)/);
+    assert.match(build(), /site\/h: \d+ apps with daily history in \d+ files \(\d+ written, 0 removed\)/);
     const W = want();
     assert.ok(W.size > 50, `${W.size} history files`);
-    // file names sorted as hList sorts them ("a.b.json" comes after "a.b.c.json", "a.b" before "a.b.c")
-    assert.deepEqual(hList(), [...W.keys()].map((id) => `${id}.json`).sort());
+    const file = (id) => `${shardOf(id, H_FILES)}.json`;
+    assert.deepEqual(hList(), [...new Set([...W.keys()].map(file))].sort());
+    assert.equal(hList().reduce((n, f) => n + Object.keys(rd(`site/h/${f}`)).length, 0), W.size);
     for (const [id, h] of W) {
-      const f = rd(`site/h/${id}.json`);
+      const f = rd(`site/h/${file(id)}`)[id];
       assert.deepEqual(f, h, id);
       // (a, r: shared steps; nf: the first day was left out; away: days off Google Play; only when the app has them)
       assert.deepEqual(Object.keys(f).filter((k) => !['a', 'r', 'nf', 'away'].includes(k)), ['id', 'd0', 'v', 'since', 'upd']);
@@ -576,9 +577,13 @@ test('build: daily installs history files (site/h) and the preinstalled flag', (
     const mt = new Map(hList().map((f) => [f, fs.statSync(path.join(tmp, 'site/h', f)).mtimeMs]));
     assert.match(build(), /\(0 written, 0 removed\)/);
     for (const [f, t] of mt) assert.equal(fs.statSync(path.join(tmp, 'site/h', f)).mtimeMs, t, f);
-    // an app that left every topic loses its file; an app with a new day of installs gets them in its file
+    // an app that left every topic goes out of its file (the last one of a file: the file goes too); an app with a new day of
+    // installs gets them in its file
     const apps = rd('data/apps.json');
-    const [left, grew] = [...W.keys()].filter((id) => apps[id] && !apps[id].removed && !apps[id].stale);
+    const shown = [...W.keys()].filter((id) => apps[id] && !apps[id].removed && !apps[id].stale);
+    const alone = (id) => Object.keys(rd(`site/h/${file(id)}`)).length === 1;
+    const left = shown.find(alone);
+    const grew = shown.find((id) => !alone(id) && id !== left);
     delete apps[left].topics;
     fs.writeFileSync(path.join(tmp, 'data/apps.json'), JSON.stringify(apps));
     const ticks = rd('data/ticks.json');
@@ -586,9 +591,9 @@ test('build: daily installs history files (site/h) and the preinstalled flag', (
     ticks.apps[grew].push([r[2] + DAY, r[1] + 4321, r[2] + DAY]);
     fs.writeFileSync(path.join(tmp, 'data/ticks.json'), JSON.stringify(ticks));
     assert.match(build(), /\(1 written, 1 removed\)/);
-    assert.ok(!fs.existsSync(path.join(tmp, `site/h/${left}.json`)));
+    assert.ok(!fs.existsSync(path.join(tmp, 'site/h', file(left))));
     const sum = (v) => v.reduce((t, x) => t + (x || 0), 0);
-    const g = rd(`site/h/${grew}.json`);
+    const g = rd(`site/h/${file(grew)}`)[grew];
     assert.equal(sum(g.v) - sum(W.get(grew).v), 4321);
     assert.equal(g.d0, W.get(grew).d0);
     assert.ok(g.upd > W.get(grew).upd);
@@ -640,7 +645,7 @@ test('build: apps gone from Google Play stay, with their last numbers', () => {
       assert.deepEqual(x.ranks, {}, id);
       assert.deepEqual(x.mv, {}, id);
       assert.equal(x.inst, was(id).inst, id);
-      assert.ok(fs.existsSync(path.join(tmp, `site/h/${id}.json`)), id);
+      assert.ok(rd(`site/h/${shardOf(id, H_FILES)}.json`)[id], id);
     }
     assert.equal(gal.apps.length, before.apps.length);
     assert.equal(gal.apps.filter((a) => a.gone).length, 2);

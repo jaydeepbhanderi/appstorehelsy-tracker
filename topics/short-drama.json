@@ -4,57 +4,63 @@
   "on": true,
   "track": "daily",
   "order": 4,
-  "about": "Apps with \"shorts\", \"drama\", \"reels\", \"daily episodes\" in their name (Google Play search: shorts, drama, reels, daily episodes). Apps older than 30 days only from 100,000 installs.",
   "find": {
     "seedTerms": [
-      "shorts",
-      "drama",
-      "reels",
-      "daily episodes",
-      "shorts blocker",
-      "shortswave",
-      "shorts app",
-      "shortstop"
+      "shorts", "drama", "reels", "daily episodes", "short drama", "mini drama", "micro drama", "vertical drama", "drama shorts", "drama reels", "mini series",
+      "short series", "shorts app", "shortswave", "shortstop", "short drama app free", "watch drama earn money", "reel tv"
     ],
-    "suggestFrom": [
-      "shorts",
-      "drama"
-    ],
+    "suggestFrom": ["short drama", "drama", "shorts"],
     "modifiers": false,
-    "local": [],
-    "rankTerm": "shorts",
-    "coreTerms": [
-      "shorts",
-      "drama"
+    "local": [
+      ["dramas cortos", "mx", "es"], ["novelas cortas", "mx", "es"], ["novelas curtas", "br", "pt"], ["mini novelas", "br", "pt"],
+      ["drama pendek", "id", "id"], ["phim ngắn", "vn", "vi"], ["ショートドラマ", "jp", "ja"], ["숏드라마", "kr", "ko"], ["短劇", "tw", "zh-TW"], ["短剧", "sg", "zh-CN"],
+      ["kısa dizi", "tr", "tr"], ["короткие драмы", "ru", "ru"], ["mini dramas", "fr", "fr"], ["ละครสั้น", "th", "th"], ["مسلسلات قصيرة", "eg", "ar"],
+      ["शॉर्ट ड्रामा", "in", "hi"]
     ],
-    "quickTerms": [
-      "shorts",
-      "drama",
-      "reels"
-    ],
-    "chartCategories": [
-      "ENTERTAINMENT"
-    ],
-    "suggestMax": 30
+    "rankTerm": "short drama",
+    "coreTerms": ["short drama", "drama", "shorts"],
+    "quickTerms": ["short drama", "drama", "shorts", "reels"],
+    "chartCategories": ["ENTERTAINMENT", "VIDEO_PLAYERS"]
+  },
+  "words": {
+    "must": ["shorts", "drama", "reels", "daily episodes"],
+    "exclude": []
   },
   "rules": {
-    "genres": [
-      "Entertainment"
-    ],
-    "is": "\\bshorts|\\bdrama|\\breels|\\bdaily[ -]?episodes",
+    "genres": ["Entertainment"],
+    "apart": true,
+    "like": {
+      "shorts": "\\bshort[ -]?(?:form )?(?:series|episodes?|films?|movies?|tv|reels?|shows?|flix)",
+      "drama": "drama(?!t)|\\bmini[ -]?(?:series|serials?|episodes?)|minis[eé]ri|novel(?:a|inha)s? (?:curta|corta)s?|phim ngắn|短剧|短劇|ショートドラマ|숏 ?(?:드라마|폼)",
+      "reels": "\\breel\\b|\\bmini[ -]?reels?"
+    },
     "lead": {
       "chars": 400,
-      "yes": "\\bshorts|\\bdrama|\\breels|\\bdaily[ -]?episodes",
       "vetoMin": 4,
       "vetoRatio": 2
     },
-    "not": {},
+    "not": {
+      "other": {
+        "title": "\\bmakers?\\b|\\bcreat(?:e|or|ors|ion)\\b|\\bedit(?:s|or|ors|ing)?\\b|\\bgenerat(?:e|or|ors|ion)\\b|\\btemplates?\\b|\\bdownload|\\bsav(?:e|er|ing)\\b|\\brepost|\\bblock|\\bscroll|\\bcount(?:er)?\\b|\\baudio|\\bbible\\b|\\bquran\\b|\\bislamic\\b|\\blearn|\\bbrowser\\b|\\bwallpapers?\\b"
+      }
+    },
+    "clear": {
+      "for": ["shorts", "drama", "reels", "daily episodes"],
+      "is": "drama(?!t)|\\bmini[ -]?(?:series|serial|episodes?)|\\bshorts?[ -]?(?:series|episodes?)|短剧|短劇|ショートドラマ|숏드라마",
+      "not": "\\bstudio\\b|\\bai\\b|\\bcartoon|\\bplayer\\b|\\bmusic\\b|\\bringtones?\\b|\\bstickers?\\b|\\blive\\b|دراما لايف|\\bschool\\b|\\bclub\\b|\\bnovels?\\b|\\bfm\\b|\\bradio\\b|\\bsounds?|\\bquotes?\\b|\\bchat\\b|\\bvoice\\b|\\bcalls?\\b|\\bparty\\b|\\bfriends?\\b|\\bfans?\\b|\\bfandom\\b|\\bcommunity\\b|\\bdiary\\b|\\bhelper\\b|\\bskip|\\bkids?\\b|\\bk-?pop|\\bnews\\b|\\btrailers?\\b|\\bindramayu|\\bkorean\\b|跳过|小说"
+    },
+    "about": {
+      "word": "drama",
+      "yes": "\\bshort[ -]?(?:form )?dramas?\\b|\\bmini[ -]?dramas?\\b|\\bmicro[ -]?dramas?\\b|\\bvertical (?:dramas?|series|shows?)\\b|\\bshort[ -]?(?:form )?series\\b|\\bdrama (?:shorts|reels|episodes|clips)\\b|\\bbite[ -]sized? (?:dramas?|series|shows?|episodes)\\b|\\bmini[ -]?series\\b(?! intelligent)|短剧|短劇|ショートドラマ|숏드라마",
+      "not": "\\bai\\b|\\bstudio\\b|\\bplayer\\b|\\bbooks?\\b|\\bnovels?\\b|\\bfocus\\b|\\bscreen time\\b|\\bvpn\\b|\\bchat\\b|\\blive\\b|\\bfitness\\b|\\bnews\\b|\\bscriptures?\\b|\\bcomics?\\b|\\bfacts\\b|\\bsubtitles?\\b|\\bskip|跳过",
+      "genres": ["Entertainment", "Video Players & Editors", "Tools", "Personalization", "Productivity", "Lifestyle", "Music & Audio", "Photography", "Books & Reference", "Art & Design"]
+    },
     "allow": [],
     "block": []
   },
   "follow": {
     "newDays": 30,
-    "minInstallsOld": 100000,
+    "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
   "preinstalled": [],
@@ -62,18 +68,8 @@
     "by": "request",
     "issue": 6,
     "at": 1797663207302,
-    "search": [
-      "shorts",
-      "drama",
-      "reels",
-      "daily episodes"
-    ],
-    "must": [
-      "shorts",
-      "drama",
-      "reels",
-      "daily episodes"
-    ],
+    "search": ["shorts", "drama", "reels", "daily episodes"],
+    "must": ["shorts", "drama", "reels", "daily episodes"],
     "exclude": []
   }
 }

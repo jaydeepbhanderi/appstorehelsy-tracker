@@ -4,57 +4,45 @@
   "on": true,
   "track": "daily",
   "order": 5,
-  "about": "Apps with \"alarm clock\", \"stopwatch\" in their name (Google Play search: alarm clock, stopwatch). Apps older than 30 days only from 100,000 installs.",
   "find": {
     "seedTerms": [
-      "alarm clock",
-      "stopwatch",
-      "alarm clock for free",
-      "alarm clock samsung",
-      "alarm clock for heavy sleepers",
-      "alarm clock xtreme"
+      "alarm clock", "stopwatch", "alarm clock for free", "alarm clock samsung", "alarm clock for heavy sleepers", "alarm clock xtreme", "alarm app",
+      "stopwatch timer", "loud alarm clock", "smart alarm clock"
     ],
-    "suggestFrom": [
-      "alarm clock",
-      "stopwatch"
-    ],
+    "suggestFrom": ["alarm clock", "stopwatch"],
     "modifiers": false,
-    "local": [],
+    "local": [
+      ["despertador", "br", "pt"], ["alarma despertador", "mx", "es"], ["cronometro", "br", "pt"], ["cronómetro", "mx", "es"], ["jam alarm", "id", "id"],
+      ["báo thức", "vn", "vi"], ["çalar saat", "tr", "tr"], ["منبه", "eg", "ar"], ["wecker", "de", "de"], ["будильник", "ru", "ru"], ["目覚まし時計", "jp", "ja"],
+      ["알람 시계", "kr", "ko"], ["अलार्म घड़ी", "in", "hi"]
+    ],
     "rankTerm": "alarm clock",
-    "coreTerms": [
-      "alarm clock",
-      "stopwatch"
-    ],
-    "quickTerms": [
-      "alarm clock",
-      "stopwatch"
-    ],
-    "chartCategories": [
-      "TOOLS",
-      "PRODUCTIVITY"
-    ],
-    "suggestMax": 30
+    "coreTerms": ["alarm clock", "stopwatch"],
+    "quickTerms": ["alarm clock", "stopwatch"],
+    "chartCategories": ["TOOLS", "PRODUCTIVITY"]
+  },
+  "words": {
+    "must": ["alarm clock", "stopwatch"],
+    "exclude": []
   },
   "rules": {
-    "genres": [
-      "Tools",
-      "Productivity",
-      "Health & Fitness"
-    ],
-    "is": "\\balarm[ -]?clock|\\bstopwatch",
+    "genres": ["Tools", "Productivity", "Health & Fitness"],
+    "apart": true,
     "lead": {
       "chars": 400,
-      "yes": "\\balarm[ -]?clock|\\bstopwatch",
       "vetoMin": 4,
       "vetoRatio": 2
     },
     "not": {},
+    "clear": {
+      "not": "\\bringtones?\\b|\\bsounds?\\b(?!.*alarm clock app)|\\bwallpaper|\\banimator"
+    },
     "allow": [],
     "block": []
   },
   "follow": {
     "newDays": 30,
-    "minInstallsOld": 100000,
+    "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
   "preinstalled": [],
@@ -62,14 +50,8 @@
     "by": "request",
     "issue": 8,
     "at": 1797832352224,
-    "search": [
-      "alarm clock",
-      "stopwatch"
-    ],
-    "must": [
-      "alarm clock",
-      "stopwatch"
-    ],
+    "search": ["alarm clock", "stopwatch"],
+    "must": ["alarm clock", "stopwatch"],
     "exclude": []
   }
 }

@@ -83,7 +83,11 @@
     "searchRotateDays": 1,
     "searchGroups": 8,
     "listMaxMinutes": 40,
-    "pageMaxMinutes": 56
+    "pageMaxMinutes": 56,
+    "titlesDaily": 1200,
+    "titlesQuick": 800,
+    "titleEveryDays": 30,
+    "titleMaxMinutes": 12
   },
   "defaults": {
     "newDays": 30,
@@ -155,9 +159,9 @@
     "everyDays": 7,
     "slowEveryDays": 21,
     "fastMinDaily": 1000,
-    "perRun": 1000,
+    "perRun": 20000,
     "maxMinutes": 8,
-    "quickPerRun": 200,
+    "quickPerRun": 0,
     "quickMaxMinutes": 2,
     "gapMs": 350,
     "historyKeep": 60,
@@ -165,7 +169,7 @@
   },
   "rankTop": 30,
   "chartNum": 200,
-  "similarFromTop": 60,
+  "similarFromTop": 200,
   "developersFromTop": 80,
   "bunny": {
     "storageHost": "sg.storage.bunnycdn.com",

@@ -11,17 +11,20 @@
     "termExclude": "vault|lock|hide|hidden|secret|private|calculator|wallpaper|theme|launcher|keyboard|ringtone|game|editor|collage|maker|cleaner|recover|frame|print|slideshow|cover|art grabber|screensaver",
     "modifiers": true,
     "local": [
-      ["galeria de fotos", "br", "pt"], ["galeria", "br", "pt"], ["galería de fotos", "mx", "es"], ["galería", "mx", "es"],
-      ["galeri foto", "id", "id"], ["album foto", "id", "id"], ["galeri", "tr", "tr"], ["fotoğraf galerisi", "tr", "tr"],
-      ["thư viện ảnh", "vn", "vi"], ["album ảnh", "vn", "vi"], ["معرض الصور", "eg", "ar"], ["ألبوم الصور", "eg", "ar"],
-      ["galerie", "de", "de"], ["fotogalerie", "de", "de"], ["галерея", "ru", "ru"], ["фотоальбом", "ru", "ru"],
-      ["ギャラリー", "jp", "ja"], ["写真 アルバム", "jp", "ja"], ["갤러리", "kr", "ko"], ["사진 앨범", "kr", "ko"],
-      ["गैलरी", "in", "hi"], ["গ্যালারি", "bd", "bn"], ["گیلری", "pk", "ur"]
+      ["galeria de fotos", "br", "pt"], ["galeria", "br", "pt"], ["galería de fotos", "mx", "es"], ["galería", "mx", "es"], ["galeri foto", "id", "id"],
+      ["album foto", "id", "id"], ["galeri", "tr", "tr"], ["fotoğraf galerisi", "tr", "tr"], ["thư viện ảnh", "vn", "vi"], ["album ảnh", "vn", "vi"],
+      ["معرض الصور", "eg", "ar"], ["ألبوم الصور", "eg", "ar"], ["galerie", "de", "de"], ["fotogalerie", "de", "de"], ["галерея", "ru", "ru"],
+      ["фотоальбом", "ru", "ru"], ["ギャラリー", "jp", "ja"], ["写真 アルバム", "jp", "ja"], ["갤러리", "kr", "ko"], ["사진 앨범", "kr", "ko"], ["गैलरी", "in", "hi"],
+      ["গ্যালারি", "bd", "bn"], ["گیلری", "pk", "ur"]
     ],
     "rankTerm": "gallery",
     "coreTerms": ["gallery", "photo gallery", "gallery app", "photo album", "photo manager"],
     "quickTerms": ["gallery", "photo gallery", "photo album", "gallery app", "photo viewer"],
     "chartCategories": ["PHOTOGRAPHY", "TOOLS", "PRODUCTIVITY", "VIDEO_PLAYERS", "PERSONALIZATION"]
+  },
+  "words": {
+    "must": [],
+    "exclude": []
   },
   "rules": {
     "hybrids": "keep",
@@ -29,7 +32,9 @@
     "genres": ["Photography", "Tools", "Productivity", "Video Players & Editors", "Personalization"],
     "is": "galler|galer(ie|ia|i|y)(?![a-z]{3})|galer[ií]a|gallary|ギャラリー|갤러리|галере|相册|相簿|相冊|图库|圖庫|\\balbums?\\b|álbum|альбом|アルバム|앨범|photo ?(manager|viewer|browser)|thư viện ảnh|معرض|ألبوم|البوم|गैलरी|গ্যালারি|گیلری|گالری|ગેલેરી|கேலரி|แกลเลอรี",
     "isSoft": "\\bphotos\\b|\\bpictures\\b|\\bpics\\b|\\bimages\\b|\\bfotos\\b",
-    "softRescue": { "maxRank": 10 },
+    "softRescue": {
+      "maxRank": 10
+    },
     "not": {
       "vault": {
         "title": "calculat|\\bcalc\\b|\\bapp ?lock|applock|app hider|hide (apps?|games?)|clock vault|piano vault|notepad vault|private browser|incognito",
@@ -71,8 +76,16 @@
       "vetoRatio": 2
     },
     "allow": [],
-    "block": ["com.alboompro.gallery", "com.hofmann.hofmann"]
+    "block": ["com.alboompro.gallery", "com.hofmann.hofmann"],
+    "clear": {
+      "is": "\\bgallery\\b.*\\b(?:photo|video|album|vault|pictures?|hide|private)|\\b(?:photo|video|album|vault|pictures?|simple|smart|private|hidden)\\w*\\b.*\\bgallery\\b|^gallery$|\\bphoto albums?\\b",
+      "not": "\\bdesigns?\\b|\\bmehndi|\\bmehandi|\\btimestamp|\\b3d\\b|\\bcoins?\\b|\\bnails?\\b|\\bart\\b|\\bmall\\b|\\bshop|\\bstore\\b|\\bbaby\\b|\\bbook\\b|\\bcard|\\bfootball|\\bworld cup|\\bstickers?\\b|\\bfut\\b|\\bhome plans?\\b|\\bmusic\\b|\\bcover\\b|\\bframes?\\b|\\bkids?\\b|\\btattoo|\\bhair|\\bwallpapers?\\b|\\bmuseum|\\bexhibit"
+    }
   },
-  "follow": { "newDays": 30, "minInstallsOld": 0, "risingMinDaily": 2000 },
+  "follow": {
+    "newDays": 30,
+    "minInstallsOld": 0,
+    "risingMinDaily": 2000
+  },
   "preinstalled": ["com.google.android.apps.photos", "com.google.android.apps.photosgo", "com.coloros.gallery3d", "com.nothing.gallery"]
 }
