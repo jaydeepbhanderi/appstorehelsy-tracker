@@ -163,232 +163,232 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798488852764,
+    "at": 1798490262744,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25445
+        "rows": 25435
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 12920
+        "rows": 12938
       },
       "search": {
-        "req": 837,
-        "ok": 837,
+        "req": 277,
+        "ok": 277,
         "fail": 0,
-        "rows": 208742
+        "rows": 69045
       },
       "title2": {
-        "req": 7903,
-        "ok": 7903,
+        "req": 7874,
+        "ok": 7874,
         "fail": 0,
-        "rows": 1947181
+        "rows": 1930541
       },
       "title": {
-        "req": 97,
-        "ok": 97,
+        "req": 126,
+        "ok": 126,
         "fail": 0,
-        "rows": 22778
+        "rows": 29150
       },
       "similar": {
-        "req": 7,
-        "ok": 7,
+        "req": 9,
+        "ok": 9,
         "fail": 0,
-        "rows": 19
+        "rows": 48
       },
       "dev": {
-        "req": 7,
-        "ok": 7,
+        "req": 9,
+        "ok": 9,
         "fail": 0,
-        "rows": 16
+        "rows": 179
       }
     },
-    "rows": 161537,
-    "cands": 2115,
-    "pages": 2115,
+    "rows": 174457,
+    "cands": 1479,
+    "pages": 1479,
     "pageFail": 0,
     "added": {
-      "short-drama": 13,
-      "gallery": 5,
-      "arrow": 8,
-      "calendar": 55,
-      "message": 10,
-      "alarm": 4,
-      "phone-call-and-caller-id": 34,
-      "video-player": 14
+      "calendar": 133,
+      "phone-call-and-caller-id": 41,
+      "arrow": 18,
+      "message": 17,
+      "short-drama": 36,
+      "alarm": 7,
+      "video-player": 7,
+      "gallery": 7
     },
     "found": [
       [
-        "com.Chill.Drama",
+        "com.aun.mycalendar",
+        "calendar"
+      ],
+      [
+        "com.zhoufang.simple_calendar001",
+        "calendar"
+      ],
+      [
+        "com.vianeos.incarcall",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "app.therecall.recall",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.puzzle.arrowgame",
+        "arrow"
+      ],
+      [
+        "com.goodbarber.purposeandcalling",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "net.iappscl.dontcall",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.gntel.app.callbanner.geumsan",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.twoday.app",
+        "calendar"
+      ],
+      [
+        "de.vitdevgmbh.autopointer_dialer",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.fanddle.app",
+        "message"
+      ],
+      [
+        "org.qissas.app",
         "short-drama"
       ],
       [
-        "com.wansk.photodiary",
-        "gallery"
+        "com.tranquiltmt.lumisode",
+        "short-drama"
       ],
       [
-        "com.blackoratudio.arrowpuzzle.unarrow",
-        "arrow"
-      ],
-      [
-        "com.rmfpd.testexpoclean",
+        "com.cendikia.calendar.egypt",
         "calendar"
       ],
       [
-        "com.yntech.ildang",
+        "com.cendikia.calendar.oman",
         "calendar"
       ],
       [
-        "com.adflow.gongsu",
+        "com.novyo.app",
+        "short-drama"
+      ],
+      [
+        "com.kalenderaustria",
         "calendar"
       ],
       [
-        "com.gongsoo.calendar",
+        "de.worms.muellkalender",
         "calendar"
       ],
       [
-        "com.bareum.bareumgongsupersonal01",
+        "de.insertinfotech.abfallkalenderhattingen",
         "calendar"
       ],
       [
-        "com.gua091016.gongsucalendar",
+        "de.andreashoefler.simplecalendar",
         "calendar"
       ],
       [
-        "kr.it.axiom.mobile",
-        "calendar"
+        "com.ewf.talevo.shortdrama.reelshort",
+        "short-drama"
       ],
       [
-        "com.gongsujangbu.gongsu_ledger",
-        "calendar"
-      ],
-      [
-        "com.iroir.gongsu",
-        "calendar"
-      ],
-      [
-        "com.yisslab.gongsulog",
-        "calendar"
-      ],
-      [
-        "com.ilsoocheck.ilsoo_check",
-        "calendar"
-      ],
-      [
-        "com.app.calendar_project_240727",
-        "calendar"
-      ],
-      [
-        "com.vibeapps.gongsucheop",
-        "calendar"
-      ],
-      [
-        "kr.baegwangong.app",
-        "calendar"
-      ],
-      [
-        "com.sms.magicsms.textly",
+        "com.exclicos.textobingo",
         "message"
       ],
       [
-        "com.riverix.mochirescue.christmas",
+        "fr.kontesto.app",
+        "message"
+      ],
+      [
+        "com.dramaze.android",
+        "short-drama"
+      ],
+      [
+        "com.floreta.miniseries.app",
+        "short-drama"
+      ],
+      [
+        "com.koduzmani.arrowlabyrinth",
         "arrow"
       ],
       [
-        "com.jaetech.isadalcalendar",
-        "calendar"
-      ],
-      [
-        "com.loupdev.clocker",
+        "com.droidactor.alarm",
         "alarm"
       ],
       [
-        "com.gyodae.shiftcal",
-        "calendar"
-      ],
-      [
-        "com.starfathom.shiftcal",
-        "calendar"
-      ],
-      [
-        "kr.co.seoulmetro.smworktime",
-        "calendar"
-      ],
-      [
-        "com.gntel.app.common.callbanner",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.appfactory.lapstopwatch",
+        "com.stopwatch.toolapp",
         "alarm"
       ],
       [
-        "com.ncroquis.ssokssokarrow",
+        "com.hdvideo.mediaplayer.allformat",
+        "video-player"
+      ],
+      [
+        "com.avente.watchshow",
+        "short-drama"
+      ],
+      [
+        "com.phimngan.top",
+        "short-drama"
+      ],
+      [
+        "com.torder.tcall.app",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.altn.ulabun",
+        "short-drama"
+      ],
+      [
+        "com.clipix.mobile",
+        "short-drama"
+      ],
+      [
+        "com.movivela.watch",
+        "short-drama"
+      ],
+      [
+        "com.muso.music.playtube.fm.vanced",
+        "video-player"
+      ],
+      [
+        "jp.softbank.mb.dmb",
+        "message"
+      ],
+      [
+        "com.weapon6666.disaster",
+        "message"
+      ],
+      [
+        "com.aistudio.arrowescape.kxqz",
         "arrow"
       ],
       [
-        "com.shiftcalendar.app",
-        "calendar"
-      ],
-      [
-        "com.vibetalk.randomvideocall",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.Eid.Mubarak.sms.messages",
-        "message"
-      ],
-      [
-        "com.orb.linkup",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.borihopang.couponcheop",
-        "gallery"
-      ],
-      [
-        "in.photomall.app.srigiftgallery",
-        "gallery"
-      ],
-      [
-        "com.pschat.pschatapp",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.b2.blogspot.orderkkuk",
-        "message"
-      ],
-      [
-        "com.rxcaller.app",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "io.sparktech.arecmv01",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.instavc.incall",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "de.autoradarx.autoradarxdialer2",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "de.autoradarx.autoradarxdialer",
+        "com.clienserv.callaric",
         "phone-call-and-caller-id"
       ]
     ],
     "stop": null,
     "cut": null,
-    "ms": 1272075,
-    "req": 1659,
+    "ms": 1302424,
+    "req": 1459,
     "slots": {
       "groups": [],
       "done": [],
@@ -454,12 +454,12 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798488852411,
-    "apps": 28420,
-    "due": 4138,
-    "later": 24282,
-    "ok": 3563,
-    "none": 573,
+    "at": 1798490262218,
+    "apps": 28685,
+    "due": 4154,
+    "later": 24531,
+    "ok": 3570,
+    "none": 582,
     "fail": 2,
     "stop": null,
     "missing": 2,
