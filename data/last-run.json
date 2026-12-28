@@ -163,14 +163,14 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798471967742,
+    "at": 1798472660208,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25604
+        "rows": 26247
       },
       "movers": {
         "req": 72,
@@ -179,210 +179,210 @@
         "rows": 13107
       },
       "title": {
-        "req": 4047,
-        "ok": 4047,
+        "req": 3977,
+        "ok": 3977,
         "fail": 0,
-        "rows": 990649
+        "rows": 966448
       },
       "search": {
-        "req": 265,
-        "ok": 265,
+        "req": 263,
+        "ok": 263,
         "fail": 0,
-        "rows": 65982
+        "rows": 65251
       },
       "similar": {
-        "req": 228,
-        "ok": 228,
+        "req": 145,
+        "ok": 145,
         "fail": 0,
-        "rows": 3567
+        "rows": 1646
       },
       "dev": {
-        "req": 228,
-        "ok": 228,
+        "req": 145,
+        "ok": 145,
         "fail": 0,
-        "rows": 2216
+        "rows": 1460
       }
     },
-    "rows": 128863,
-    "cands": 3362,
-    "pages": 3362,
+    "rows": 140550,
+    "cands": 2950,
+    "pages": 2950,
     "pageFail": 0,
     "added": {
-      "video-player": 144,
-      "gallery": 36,
-      "calendar": 320,
-      "short-drama": 180,
-      "arrow": 551,
-      "message": 243,
-      "alarm": 28,
-      "phone-call-and-caller-id": 291
+      "calendar": 244,
+      "video-player": 98,
+      "short-drama": 123,
+      "phone-call-and-caller-id": 261,
+      "message": 151,
+      "gallery": 15,
+      "arrow": 353,
+      "alarm": 7
     },
     "found": [
       [
-        "com.ntduc.android.video.player",
+        "com.chafin.caterpillarcalendar",
+        "calendar"
+      ],
+      [
+        "com.noxitstudio.noxitv",
         "video-player"
       ],
       [
-        "fyi.nukoapps.gallery",
+        "com.blue.shortdrama.entertainment.shortseries",
+        "short-drama"
+      ],
+      [
+        "org.saath.homecall",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "org.saath.homecall.lite",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "org.saath.homecall.pro",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.fonfon.familycalendar",
+        "calendar"
+      ],
+      [
+        "com.gsp.calendarling",
+        "calendar"
+      ],
+      [
+        "com.reikicalendar.app",
+        "calendar"
+      ],
+      [
+        "com.blithe.careplus",
+        "calendar"
+      ],
+      [
+        "com.srinivas.dualsimmessages",
+        "message"
+      ],
+      [
+        "app.pushya.pushya",
+        "calendar"
+      ],
+      [
+        "com.rajamraghu.panchangutils",
+        "calendar"
+      ],
+      [
+        "com.firatkara.universalhabits",
+        "calendar"
+      ],
+      [
+        "appinventor.ai_MzMd1494.HamCont",
+        "calendar"
+      ],
+      [
+        "org.baromkagyu.calendar",
+        "calendar"
+      ],
+      [
+        "com.vajrakula.calendar",
+        "calendar"
+      ],
+      [
+        "com.bhutanesecalendar",
+        "calendar"
+      ],
+      [
+        "com.karangdurin.calendar",
+        "calendar"
+      ],
+      [
+        "com.smartsms.app",
+        "message"
+      ],
+      [
+        "com.memk.smart_sms",
+        "message"
+      ],
+      [
+        "io.kodular.er_patanaik01.SmS",
+        "message"
+      ],
+      [
+        "com.sms.solar",
+        "message"
+      ],
+      [
+        "com.ombrex.sms",
+        "message"
+      ],
+      [
+        "kr.co.devstory.Daily366",
         "gallery"
       ],
       [
-        "com.lhkyoko.lifecalendar",
+        "com.scytherd.albumshelf",
+        "gallery"
+      ],
+      [
+        "jp.tanaike.album",
+        "gallery"
+      ],
+      [
+        "com.dtsoftware.calendariofestivoscolombia",
         "calendar"
       ],
       [
-        "com.hustleturtle.lifecalendar",
+        "tekeze.colombia",
         "calendar"
       ],
       [
-        "fr.kinbell.app",
-        "calendar"
+        "com.keesing.android.Arrowword",
+        "arrow"
       ],
       [
-        "com.plotumi.app",
-        "short-drama"
+        "com.cybercodex.arrowescape",
+        "arrow"
       ],
       [
-        "co.tz.icgang.musicplayer",
+        "com.zoyasafe.app",
         "video-player"
       ],
       [
-        "com.afoulkimusic.player",
-        "video-player"
-      ],
-      [
-        "com.fatihyasar.mjplayer",
-        "video-player"
-      ],
-      [
-        "com.candyarrow.arrowpuzzles",
-        "arrow"
-      ],
-      [
-        "com.gomessage",
-        "message"
-      ],
-      [
-        "com.digit.teraboxdownloaderplayer",
-        "video-player"
-      ],
-      [
-        "com.durii.video.player",
-        "video-player"
-      ],
-      [
-        "com.daunut.lichconggiaoglobal",
-        "calendar"
-      ],
-      [
-        "com.reelquest.app",
-        "short-drama"
-      ],
-      [
-        "com.vionyx.moviora.shortdrama",
-        "short-drama"
-      ],
-      [
-        "com.watchfacestudio.digitalazteccalendarwatchface",
-        "calendar"
-      ],
-      [
-        "com.gamesrushti.colombiacalendario",
-        "calendar"
-      ],
-      [
-        "com.familyappspro.calendariorepublicadominicana",
-        "calendar"
-      ],
-      [
-        "com.supergame.arrow.onefourone.gp",
-        "arrow"
-      ],
-      [
-        "com.funs.task.alarm.clock.yoy",
-        "alarm"
-      ],
-      [
-        "com.merhounriyadh.rmplayer",
-        "video-player"
-      ],
-      [
-        "com.hd.video.player.mkv.sharp.streaming.mediaplayer",
-        "video-player"
-      ],
-      [
-        "com.nexican.arrowsweep",
-        "arrow"
-      ],
-      [
-        "dev.jworld.arrowsweep",
-        "arrow"
-      ],
-      [
-        "com.arrowsweep.escapepuzzle",
-        "arrow"
-      ],
-      [
-        "com.arrow.peewsamara",
-        "arrow"
-      ],
-      [
-        "com.game.lady.arrow.sweep",
-        "arrow"
-      ],
-      [
-        "com.freshcodes.arrowfall",
-        "arrow"
-      ],
-      [
-        "com.yx.hue.arrow.sweep",
-        "arrow"
-      ],
-      [
-        "com.unacrm",
+        "com.ndapps.piccall",
         "phone-call-and-caller-id"
       ],
       [
-        "au.alltechzone.leads",
-        "message"
+        "com.cm.arrow.out.brain.challenge",
+        "arrow"
       ],
       [
-        "net.itroots.calltracker",
+        "com.uywni.uywni",
         "phone-call-and-caller-id"
       ],
       [
-        "tz.co.oasistech.callsanalyzer",
+        "om.oneup.app",
         "phone-call-and-caller-id"
       ],
       [
-        "com.sg.zcal",
+        "com.anonymous.chaiverse",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.wedays.wedays",
         "calendar"
       ],
       [
-        "app.gahnama.calendar",
+        "com.mobisysteme.zime",
         "calendar"
       ],
       [
-        "owner.HamedEshraghian.Monajjem",
-        "calendar"
-      ],
-      [
-        "com.nq.ZapReels",
+        "video.anitime.app",
         "short-drama"
-      ],
-      [
-        "com.qsms.app",
-        "message"
-      ],
-      [
-        "com.wealthcoders.h1sms",
-        "message"
       ]
     ],
     "stop": null,
     "cut": null,
-    "ms": 462630,
-    "req": 829,
+    "ms": 704969,
+    "req": 795,
     "slots": {
       "groups": [],
       "done": [],
@@ -448,16 +448,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798471967652,
-    "apps": 23448,
-    "due": 4070,
-    "later": 19378,
-    "ok": 3711,
-    "none": 357,
+    "at": 1798472660126,
+    "apps": 24698,
+    "due": 4092,
+    "later": 20606,
+    "ok": 3687,
+    "none": 403,
     "fail": 2,
     "stop": null,
     "missing": 2,
     "pauses": 0,
-    "series": 102
+    "series": 125
   }
 }
