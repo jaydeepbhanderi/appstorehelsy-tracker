@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { QUICK_GATE, SETTLE_MS, discover, isFixedSearch, isoDate, listEndOf, listJobs, looking, makeGate, markSeen, searchJobs, searchKey, searchYear, settleMs, slotOf, topicStarts } from './discover.mjs';
+import { QUICK_GATE, SETTLE_MS, byCountry, discover, isFixedSearch, isoDate, listEndOf, listJobs, looking, makeGate, markSeen, searchJobs, searchKey, searchYear, settleMs, slotOf, topicStarts } from './discover.mjs';
 import { QUICK_PASSES } from './requests.mjs';
 import { QUICK_MAX_GROUPS, RERUN_HOURS, SLOTS_FILE, TURN0, backupSkip, catchUpGroups, isRerun, pickGroups, runGroups, searchSlots, slotCfg, slotLooks, slotParts, slotSince, slotTimes, slotsAfter, slotsText, turnOf } from './slots.mjs';
 import { loadTopics } from './topics.mjs';
@@ -656,7 +656,13 @@ test('full run: every topic\'s fixed searches first, then the rotating groups, o
   const old = { ...cfg, discovery: { ...cfg.discovery, searchRotateDays: 3, searchGroups: undefined } };
   assert.equal(searchSlots(dir, old, now, 'daily').order(topicJobs), topicJobs);
   // collect.mjs asks its searches in this order
-  assert.match(fs.readFileSync(path.join(ROOT, 'scripts/collect.mjs'), 'utf8'), /const queue = slots\.order\(topicJobs\)\.flatMap\(/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'scripts/collect.mjs'), 'utf8'), /const queue = byCountry\(slots\.order\(topicJobs\)\.flatMap\(/);
+  // (byCountry puts those of a country together: still every search once, the fixed ones first, then group after group)
+  const asked = byCountry(flat, { of: (x) => x[1] });
+  assert.equal(asked.length, flat.length);
+  assert.deepEqual(new Set(asked.map(id)), new Set(flat.map(id)));
+  assert.equal(lost(asked), 0);
+  assert.deepEqual(asked.slice(F).map(([, j]) => j.grp).filter((g, i, l) => g !== l[i - 1]), plan.picked);
 });
 
 // ---- .github/workflows/daily.yml (read as text: no YAML library)

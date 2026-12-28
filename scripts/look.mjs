@@ -12,7 +12,7 @@
 // Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
 // that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
 import { batchClient } from './batch.mjs';
-import { bucketNum, busy, failRun, farIcon, isNotFound, isoDate, listJobs, makeGate, prepTopics, searchJobs, searchYear, statusOf, titleJobs, viaCountry } from './discover.mjs';
+import { bucketNum, busy, byCountry, failRun, farIcon, isNotFound, isoDate, listJobs, makeGate, prepTopics, searchJobs, searchYear, statusOf, titleJobs, viaCountry } from './discover.mjs';
 import { tooManyMissing } from './gone.mjs';
 import { mergeLook } from './once.mjs';
 import { classify, followOk, prefilter } from './topics.mjs';
@@ -49,7 +49,7 @@ export async function runLook(o) {
 
   // ---- 1. Searches
   const sGate = gateOf({ n: 1, gapMs: listGapMs, pauses: 2, pauseMs });
-  const sJobs = searchJobs(topic, cfg, { sug: [], year: searchYear(now), rotate: 1 });
+  const sJobs = byCountry(searchJobs(topic, cfg, { sug: [], year: searchYear(now), rotate: 1 }));
   await sGate.each(
     sJobs,
     async (j) => {

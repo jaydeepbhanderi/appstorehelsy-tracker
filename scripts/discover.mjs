@@ -298,6 +298,26 @@ export function listJobs(topics, cfg, { charts = true, searches = true, extra = 
   return [...have.values()];
 }
 
+// Searches of one country and language go out together, 20 in a request (scripts/batch.mjs). Within each block of jobs (the
+// most useful first: a time cap cuts the end) those of the same country and language stand together, so that the
+// requests are full: 1,260 searches of four changed topics (52 countries and languages) took 770 requests and most of a quick
+// pass, and take about 280 this way (28 Dec 2026). A rotating group's searches and the titles stay behind the searches that
+// stood before them. of: the job of an item.
+export function byCountry(items, { block = 2000, of = (x) => x } = {}) {
+  const out = [];
+  for (let i = 0; i < items.length; i += block) {
+    const lines = new Map();
+    for (const x of items.slice(i, i + block)) {
+      const j = of(x);
+      const k = `${j.of ? 'title' : j.grp ?? ''}|${j.coll || ''}|${j.cc}|${j.lang || ''}`;
+      if (!lines.has(k)) lines.set(k, []);
+      lines.get(k).push(x);
+    }
+    for (const l of lines.values()) out.push(...l);
+  }
+  return out;
+}
+
 // Titles of the topics' own apps as searches [{ term, cc, lang, kind: "title", of: appId, own: its topics }]: Google Play
 // answers with the apps most like it, the best way to those that a topic's search terms do not reach (28 Dec 2026: the
 // drama apps found went from 1,000 to 3,000). Each title once in `every` days (data/apps.json "ts": the day of its last
@@ -737,7 +757,7 @@ export async function discover(o) {
   const listEnd = o.pages === false ? t0 + (deadline - t0) * LIST_SHARE : () => listEndOf({ t0, deadline, cands: cands.size, gap: gate.gap, per: gate.per });
 
   // 1. Lists (rotating searches counted apart: disc.lists.rot)
-  const jobs = listJobs(o.topics, o.cfg, { charts: o.charts !== false, searches: o.searches !== false, extra: o.extra || [] });
+  const jobs = byCountry(listJobs(o.topics, o.cfg, { charts: o.charts !== false, searches: o.searches !== false, extra: o.extra || [] }));
   const listsDone = await gate.each(
     jobs,
     async (j) => {

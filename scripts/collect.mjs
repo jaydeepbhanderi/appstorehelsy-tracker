@@ -34,6 +34,7 @@ import { readApps, writeApps } from './apps.mjs';
 import { batchClient } from './batch.mjs';
 import {
   busy,
+  byCountry,
   dayNo,
   discover,
   failRun,
@@ -327,8 +328,8 @@ const topicJobs = TOPICS.map((t) => {
 });
 // With discovery.searchGroups every topic's core, rank-term and local searches first, then the rotating groups, oldest
 // first (slots.order): a stop or the time cap then cuts rotating searches, not a later topic's ranks. Else topic by topic.
-// All in one line, so that searches of the same country go in one request.
-const queue = slots.order(topicJobs).flatMap(([t, jobs]) => jobs.map((j) => [t, j]));
+// All in one line, those of the same country together (discover.mjs byCountry), so that they go in one request.
+const queue = byCountry(slots.order(topicJobs).flatMap(([t, jobs]) => jobs.map((j) => [t, j])), { of: (x) => x[1] });
 await gate.each(queue, async ([t, j]) => {
   const ts = stats.topics[t.id];
   let rows;

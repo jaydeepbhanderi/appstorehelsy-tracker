@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   bucketNum,
+  byCountry,
   dayNo,
   discover,
   failRun,
@@ -101,6 +102,28 @@ test('quick pass lists: new-apps chart first, union of categories, quick and loc
   assert.ok(jobs.length < 340, `${jobs.length} requests per quick pass`);
   assert.ok(jobs.some((j) => j.kind === 'search' && j.term === 'lịch âm' && j.cc === 'vn' && j.lang === 'vi'));
   assert.deepEqual(listJobs(TOPICS, cfg, { charts: false, searches: false }), []);
+});
+
+test('byCountry: the searches of one country and language stand together, block by block', () => {
+  const j = (term, cc, lang = 'en') => ({ kind: 'search', term, cc, lang });
+  const show = (l) => l.map((x) => `${x.term} ${x.cc} ${x.lang}`);
+  const jobs = [j('a', 'us'), j('a', 'in'), j('b', 'us'), j('b', 'in'), j('c', 'in', 'hi'), j('c', 'us')];
+  assert.deepEqual(show(byCountry(jobs)), ['a us en', 'b us en', 'c us en', 'a in en', 'b in en', 'c in hi']);
+  // the first block is asked first: a time cap cuts the searches at the end, as before
+  assert.deepEqual(show(byCountry(jobs, { block: 4 })), ['a us en', 'b us en', 'a in en', 'b in en', 'c in hi', 'c us en']);
+  // rotating searches (grp) and titles (of) stay behind the others, group after group
+  const mixed = [j('a', 'us'), j('b', 'in'), { ...j('r3', 'us'), grp: 3 }, { ...j('r3', 'in'), grp: 3 }, { ...j('r1', 'us'), grp: 1 }, { ...j('r3b', 'us'), grp: 3 }, { ...j('t', 'us'), of: 'x.y' }, j('c', 'us')];
+  assert.deepEqual(show(byCountry(mixed)), ['a us en', 'c us en', 'b in en', 'r3 us en', 'r3b us en', 'r3 in en', 'r1 us en', 't us en']);
+  // the full run's line of [topic, job]
+  assert.deepEqual(byCountry([[1, jobs[0]], [2, jobs[1]], [3, jobs[2]]], { of: (x) => x[1] }).map((x) => x[0]), [1, 3, 2]);
+  // the quick pass: every request once, the new-apps charts still first, then movers, then searches
+  const all = listJobs(TOPICS, cfg);
+  const out = byCountry(all);
+  assert.equal(out.length, all.length);
+  assert.deepEqual(new Set(out), new Set(all));
+  const kinds = out.map((x) => x.kind).filter((k, i, l) => k !== l[i - 1]);
+  assert.deepEqual(kinds, ['newchart', 'movers', 'search']);
+  assert.deepEqual(byCountry([]), []);
 });
 
 test('topics of games: the new-apps chart of all games, suggestions for the word without "game"', () => {
