@@ -379,7 +379,7 @@ console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${g
   const titleGate = listGate();
   const T = (stats.titles = { jobs: 0, ok: 0, fail: 0 });
   const before = cands.size;
-  const jobs = byCountry(titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst, more: cfg.countries?.titles }));
+  const jobs = byCountry(titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst, more: cfg.countries?.titles, pace: cfg.countries?.titlePace }));
   T.jobs = jobs.length;
   await titleGate.each(jobs, async (j) => {
     let rows;

@@ -234,7 +234,7 @@ export async function runLook(o) {
   let titled = 0;
   while (titled < titlesCap && !pageStop && !pGate.stop && !tGate.stop && Date.now() < titlesUntil) {
     const mine = Object.fromEntries(Object.entries(members).map(([id, m]) => [id, { t: m.t, rel: m.rel, cc: m.cc, topics: { [topic.id]: {} }, ...marks[id] }]));
-    const due = titleJobs(mine, [topic], now, { max: titlesCap - titled, inst: (id) => members[id].inst || 0, more: C.titles });
+    const due = titleJobs(mine, [topic], now, { max: titlesCap - titled, inst: (id) => members[id].inst || 0, more: C.titles, pace: C.titlePace });
     if (!due.length) break;
     const first = due.filter((j) => j.nth == null);
     const tJobs = byCountry(

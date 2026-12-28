@@ -416,6 +416,10 @@ test('discover: the rotating searches after the other lists, judged like quick s
 test('quick gate: two requests at a time, 0.7 s after each, one 1-minute pause, then it stops; quick.mjs uses it', async () => {
   assert.deepEqual({ ...QUICK_GATE }, { n: 2, gapMs: 700, pauses: 1, pauseMs: 60000, many: 240 });
   assert.equal(cfg.discovery.quickMaxMinutes, 24);
+  // the names as searches: every further country has its pace, the first one 1; a bit of "tc" for each country
+  const { titles, titlePace } = cfg.countries;
+  assert.deepEqual([Object.keys(titlePace).sort(), titlePace[titles[0]]], [[...titles].sort(), 1]);
+  assert.ok(titles.length <= 30 && Object.values(titlePace).every((n) => n >= 1));
   const src = fs.readFileSync(path.join(ROOT, 'scripts/quick.mjs'), 'utf8');
   assert.match(src, /gate: batchGate\(QUICK_GATE\)/);
   assert.match(src, /extra: \[\.\.\.all, \.\.\.slots\.quickJobs\(started\), \.\.\.titles\]/);

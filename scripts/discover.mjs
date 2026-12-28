@@ -328,9 +328,12 @@ export function byCountry(items, { block = 2000, of = (x) => x } = {}) {
 // came in Brazil, Indonesia and Mexico, not in the United States or India). "tc": the countries of `more` asked since the day
 // "ts", one bit each (1 the first, 2 the second, 4 the third ...): a new country goes to the list's end.
 // Order: the names never asked, new apps and the biggest first; then the further countries, the biggest names first, each country
-// `step` names behind the one before it; then the names asked longest ago. The topics in turn. inst: appId -> installs.
+// at its own pace; then the names asked longest ago. The topics in turn. inst: appId -> installs.
+// pace (config.json countries.titlePace): country -> a number, 1 the fastest: with 1 and 8, the first country is at its 80th name
+// when the other one is at its 10th. 28 Dec 2026: 1,000 names brought about 50 new apps in India, also the names of small apps,
+// 25 in Brazil and 10 to 20 in the others, there mostly those of big apps.
 export const dayNo = (t) => Math.floor(t / DAY);
-export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = () => 0, more = [], step = 300 } = {}) {
+export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = () => 0, more = [], pace = {} } = {}) {
   const day = dayNo(now);
   const by = new Map(topics.map((t) => [t.id, []]));
   const names = new Map();
@@ -360,7 +363,7 @@ export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = ()
     l.forEach((x, i) => {
       const job = (cc, of, nth) => ({ term: x.term, cc, lang: 'en', kind: 'title', of, own: x.own, ...(nth == null ? {} : { nth }) });
       if (day - x.ts >= every) jobs.push({ at: x.ts < 0 ? [0, x.isNew ? 0 : 1, i] : [2, x.ts, i], job: job(x.cc, x.id) });
-      else more.forEach((cc, nth) => cc !== x.atCc && !((x.tc >> nth) & 1) && jobs.push({ at: [1, i + nth * step, nth], job: job(cc, x.at, nth) }));
+      else more.forEach((cc, nth) => cc !== x.atCc && !((x.tc >> nth) & 1) && jobs.push({ at: [1, (i + 1) * (pace[cc] ?? 10), nth], job: job(cc, x.at, nth) }));
     });
     return jobs.sort((p, q) => p.at[0] - q.at[0] || p.at[1] - q.at[1] || p.at[2] - q.at[2]);
   });

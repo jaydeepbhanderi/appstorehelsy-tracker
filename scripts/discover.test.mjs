@@ -318,14 +318,15 @@ test('names as searches: after the first search each name in the further countri
   const a = (t, o = {}) => ({ t, topics: { gallery: {} }, rel: '2020-01-01', cc: 'us', ts: dayNo(NOW) - 3, ...o });
   const inst = { big: 9e6, mid: 5e3, small: 10, never: 1, old: 8e6 };
   const apps = { small: a('Small Gallery'), big: a('Big Gallery'), mid: a('Mid Gallery', { cc: 'br' }), never: a('Never asked', { ts: undefined }), old: a('Asked long ago', { ts: dayNo(NOW) - 30, tc: 7 }) };
-  const o = { inst: (id) => inst[id], more: ['in', 'br', 'jp'], step: 2 };
+  const o = { inst: (id) => inst[id], more: ['in', 'br', 'jp'], pace: { in: 1, br: 2, jp: 3 } };
   const list = (x = o) => titleJobs(apps, [byId.gallery], NOW, x).map((j) => `${j.of} ${j.cc}`);
-  // the name never asked in its own country first, the one asked 30 days ago last; between them the further countries, each two
-  // names behind the one before (the app from Brazil was asked there)
-  assert.deepEqual(list(), ['never us', 'big in', 'mid in', 'big br', 'small in', 'big jp', 'small br', 'mid jp', 'small jp', 'old us']);
+  // the name never asked in its own country first, the one asked 30 days ago last; between them the further countries, each at its
+  // own pace (the app from Brazil was asked there)
+  assert.deepEqual(list(), ['never us', 'big in', 'big br', 'mid in', 'big jp', 'small in', 'small br', 'mid jp', 'small jp', 'old us']);
+  assert.deepEqual(list({ ...o, pace: undefined }).slice(1, 5), ['big in', 'big br', 'big jp', 'mid in']); // no pace: all alike
   assert.deepEqual(list({ ...o, more: undefined }), ['never us', 'old us']);
   const jobs = titleJobs(apps, [byId.gallery], NOW, o);
-  assert.deepEqual(jobs[3], { term: 'Big Gallery', cc: 'br', lang: 'en', kind: 'title', of: 'big', own: ['gallery'], nth: 1 });
+  assert.deepEqual(jobs[2], { term: 'Big Gallery', cc: 'br', lang: 'en', kind: 'title', of: 'big', own: ['gallery'], nth: 1 });
   // the marks: "ts" for the first search, a bit of "tc" for each further country; the first search again: all of them again
   titleAsked(apps, jobs[0], NOW);
   assert.equal(apps.never.ts, dayNo(NOW));
@@ -339,10 +340,10 @@ test('names as searches: after the first search each name in the further countri
   assert.equal(apps.old.tc, undefined);
   titleAsked(apps, { of: 'gone' }, NOW); // an app that left meanwhile
   // how it found an app: the further country goes with it, its app page may stand only there
-  assert.deepEqual([titleVia(jobs[0]), titleVia(jobs[3])], [['similar', 'never'], ['similar', 'big', 'br']]);
-  assert.deepEqual([viaCountry(titleVia(jobs[0])), viaCountry(titleVia(jobs[3])), viaCountry(['search', 'in', 'x', 1]), viaCountry(['dev', 'X', 'in'])], [null, 'br', 'in', null]);
+  assert.deepEqual([titleVia(jobs[0]), titleVia(jobs[2])], [['similar', 'never'], ['similar', 'big', 'br']]);
+  assert.deepEqual([viaCountry(titleVia(jobs[0])), viaCountry(titleVia(jobs[2])), viaCountry(['search', 'in', 'x', 1]), viaCountry(['dev', 'X', 'in'])], [null, 'br', 'in', null]);
   // in the quick pass's list: the mark goes with the search, also with one that is a topic's search too
-  const l = listJobs([], cfg, { extra: [{ term: 'Big Gallery', cc: 'br', lang: 'en', grp: 2, own: ['gallery'] }, ...jobs.slice(3, 5)] });
+  const l = listJobs([], cfg, { extra: [{ term: 'Big Gallery', cc: 'br', lang: 'en', grp: 2, own: ['gallery'] }, jobs[2], jobs[5]] });
   assert.deepEqual(l.map((j) => [j.term, j.cc, j.grp, j.of, j.nth]), [['Big Gallery', 'br', 2, 'big', 1], ['Small Gallery', 'in', null, 'small', 0]]);
 });
 
