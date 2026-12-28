@@ -198,7 +198,8 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   - `like`: lakhela shabd na biji rite lakhata roop (bija desh ni bhasha pan); te shabd kadhi nakho to te pan jaay.
   - `clear`: naam ekdam saaf hoy to Google Play ni koi pan category ni app aave (wallpaper, ringtone, keyboard ... sivay).
   - `about`: naam ma shabd na hoy pan description ni pehli line o kahe ke app aa j kaam ni chhe, to aave (page par kaaran lakhelu
-    hoy chhe). Khali topic ni potani search, sarkhi apps ane developer na page mathi maleli apps mate.
+    hoy chhe). Khali topic ni potani search, sarkhi apps ane developer na page mathi maleli apps mate. `about.first`: film ke live
+    TV ni app je short drama ne khali ek vadhara tarike lakhe chhe ("movies, series & short dramas"), te na aave.
 - Darek niyam badli shakay chhe (Claude ne kaho, te file badlashe):
   - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe; 18 Dec 2026 e tame "rakhvi" pasand karyu) ke `"drop"` (kadhi nakho).
   - Family/event album apps (FamilyAlbum, PhotoCircle, MyAlbum): atyare **bahar** (`rules.not.sharing`).

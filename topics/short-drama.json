@@ -55,6 +55,7 @@
       "word": "drama",
       "yes": "\\bshort[ -]?(?:form )?dramas?\\b|\\bmini[ -]?dramas?\\b|\\bmicro[ -]?dramas?\\b|\\bvertical (?:dramas?|series|shows?)\\b|\\bshort[ -]?(?:form )?series\\b|\\bdrama (?:shorts|reels|episodes|clips)\\b|\\bbite[ -]sized? (?:dramas?|series|shows?|episodes)\\b|\\bmini[ -]?series\\b(?! intelligent)|短剧|短劇|ショートドラマ|숏드라마",
       "not": "\\bai\\b|\\bstudio\\b|\\bplayer\\b|\\bbooks?\\b|\\bnovels?\\b|\\bfocus\\b|\\bscreen time\\b|\\bvpn\\b|\\bchat\\b|\\blive\\b|\\bfitness\\b|\\bnews\\b|\\bscriptures?\\b|\\bcomics?\\b|\\bfacts\\b|\\bsubtitles?\\b|\\bskip|跳过",
+      "first": "\\b(?:movies?|films?)\\b(?! (?:is|are)\\b)|\\blive tvs?\\b|\\btv channels?\\b|\\bnews\\b|電影|电影|影視|影视",
       "genres": ["Entertainment", "Video Players & Editors", "Tools", "Personalization", "Productivity", "Lifestyle", "Music & Audio", "Photography", "Books & Reference", "Art & Design"]
     },
     "allow": [],

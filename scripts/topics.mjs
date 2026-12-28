@@ -31,8 +31,11 @@
 // ("drama" yes, "drama maker" no).
 // rules.about (short-drama) = { yes, not, genres, chars }: a title without a topic word ("GoodTV") is kept when the short
 // description or the first `chars` (200) characters of the description say what the topic is (yes), its title names nothing
-// of about.not and its category is one of about.genres (none: any); about.word: only while that word is a typed one. A chart or search row (no description yet) passes when
-// it comes from one of the topic's own lists (ctx.own), so its page is read and judged.
+// of about.not and its category is one of about.genres (none: any); about.word: only while that word is a typed one;
+// about.first: words of a wider kind of app ("movies", "live TV"): where every text that names either names them before the
+// topic ("Discover movies, series, and short dramas"), the topic is one thing among many there and the app stays out. A
+// chart or search row (no description yet) passes when it comes from one of the topic's own lists (ctx.own), so its page is
+// read and judged.
 // words = { must, exclude }: the title words that the admin typed (a topic request, or "Edit topic" in the panel; kept apart
 // from the hand-made rules, so a typed word can be taken out again): a title with one of `must` has a topic word, like one
 // of rules.is; a title with one of `exclude` is dropped, also an app whose description is mostly about them. A topic needs
@@ -188,7 +191,7 @@ export function compile(topic) {
         }
       : null,
     // about.word: only while the admin's title words have it
-    about: r.about?.yes && (!r.about.word || lower.includes(r.about.word)) ? { yes: RX(r.about.yes), not: RX(r.about.not), genres: r.about.genres ? new Set(r.about.genres) : null, chars: r.about.chars ?? 200 } : null,
+    about: r.about?.yes && (!r.about.word || lower.includes(r.about.word)) ? { yes: RX(r.about.yes), not: RX(r.about.not), first: RX(r.about.first), genres: r.about.genres ? new Set(r.about.genres) : null, chars: r.about.chars ?? 200 } : null,
     first: topic.first?.not ? { not: RX(topic.first.not) } : null,
   };
 }
@@ -300,13 +303,17 @@ export function classify(app, T, ctx = {}) {
   return out(false, `DROP-${g}`, `tagline mentions ${tagHits}; description leads with ${g} (${Math.max(s, topS)} vs ${yes})`);
 }
 
-// rules.about (see the top): what the app says about itself -> a "keep" verdict, else null.
+// rules.about (see the top): what the app says about itself -> a "keep" verdict (a "drop" one by about.first), else null.
 function aboutVerdict(app, title, T, ctx, out) {
   const A = T.about;
   if (!A || (A.genres && app.genre && !A.genres.has(app.genre)) || (A.not && find(A.not, title, T))) return null;
-  const text = `${stripHtml(app.summary)}\n${stripHtml(app.description ?? app.desc).slice(0, A.chars)}`;
-  if (text.trim().length <= 20) return ctx.own ? out(true, 'KEEP', 'no topic word (description not checked)', ['unchecked', 'by-text']) : null;
-  return A.yes.test(text) ? out(true, 'KEEP', 'no topic word, but the first lines of the description name the topic', ['by-text']) : null;
+  const texts = [stripHtml(app.summary), stripHtml(app.description ?? app.desc).slice(0, A.chars)];
+  if (texts.join('\n').trim().length <= 20) return ctx.own ? out(true, 'KEEP', 'no topic word (description not checked)', ['unchecked', 'by-text']) : null;
+  if (!texts.some((s) => A.yes.test(s))) return null;
+  const at = (rx, s) => s.match(rx)?.index ?? Infinity;
+  const other = A.first && texts.every((s) => (!A.yes.test(s) && !A.first.test(s)) || at(A.first, s) < at(A.yes, s));
+  if (other) return out(false, 'DROP-other', 'no topic word; the first lines of the description name other things before the topic');
+  return out(true, 'KEEP', 'no topic word, but the first lines of the description name the topic', ['by-text']);
 }
 
 // rules.soft (see the top): a title with a soft word only.

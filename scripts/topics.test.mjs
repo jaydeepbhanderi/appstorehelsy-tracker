@@ -376,6 +376,11 @@ test('rules.about: an app without a topic word, by the first lines of its descri
   // about.word: only while that word is a typed one
   const W = (must) => typed({ must }, { about: { ...about, word: 'drama' } });
   assert.deepEqual([W(['drama']), W(['reels'])].map((T2) => title(T2, 'GoodTV', 'Entertainment', { description: text })), [true, false]);
+  // about.first: a film service that has them too stays out; one that names the topic first in one of the two texts does not
+  const T3 = typed({ must: ['drama'] }, { about: { ...about, chars: 200, first: '\\bmovies?\\b' } });
+  const film = (summary, description) => title(T3, 'GoodTV', 'Entertainment', { summary, description });
+  assert.deepEqual([film('Watch movies & short dramas', ''), film('All movies', 'Movies, series and short dramas.'), film('All movies', 'Good movies.')], [false, false, false]);
+  assert.deepEqual([film('Short dramas and movies', 'Movies and short dramas.'), film('Shows & movies', text), film('', text), film('Fun', text)], [true, true, true, true]);
 });
 
 test('stays: an app judged again without its page, after the topic was changed', () => {
