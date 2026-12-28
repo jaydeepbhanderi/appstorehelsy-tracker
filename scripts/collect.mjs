@@ -35,10 +35,12 @@ import { batchClient } from './batch.mjs';
 import {
   busy,
   byCountry,
+  dateDue,
   dayNo,
   discover,
   failRun,
   farIcon,
+  firstDate,
   isNewIn,
   isoDate,
   joinFields,
@@ -47,6 +49,7 @@ import {
   leftPut,
   noteRow,
   prepTopics,
+  releaseDates,
   saveIcon,
   searchJobs,
   searchYear,
@@ -621,6 +624,10 @@ function noteListing(id, cc, L) {
   }
 }
 let leftLog = 0;
+// Apps whose page shows no release date: [app, its page, country, store listing]. After the pages they are asked for in the
+// countries of countries.dates (discover.mjs releaseDates), all together, and then judged like the others.
+const DATE_CCS = cfg.countries?.dates || [];
+const undated = [];
 async function checkApp(id) {
   visited.add(id);
   if (pageStop) {
@@ -644,8 +651,34 @@ async function checkApp(id) {
   }
   stats.details++;
   checked.add(id);
+  const a = apps[id];
+  // (a new app only when it fits a topic; one without a date in any of these countries is asked for again after 14 days)
+  const fits = () => a || topics.some((tp) => classify({ ...d, appId: id }, tp.T, { coreRank: coreNow[tp.id]?.[id] }).keep);
+  if (!isoDate(d.released) && DATE_CCS.length && dateDue(a, now) && fits()) undated.push([id, d, cc, L]);
+  else takePage(id, d, cc, L);
+}
+async function takeUndated() {
+  const list = undated.splice(0);
+  if (!list.length) return;
+  const via = (id) => [cands.get(id), ...Object.values(apps[id]?.topics || {})].map((x) => viaCountry(x?.via)).find(Boolean);
+  const t0 = Date.now();
+  const dates = await releaseDates(list.map((x) => x[0]), { client, gate: pageGate, countries: DATE_CCS, also: via, until: pagesUntil });
+  const n = (stats.dates ||= { asked: 0, found: 0, ms: 0 });
+  for (const [id, d, cc, L] of list) {
+    const { rel, all } = dates.get(id);
+    n.asked++;
+    if (rel) n.found++;
+    try {
+      takePage(id, { ...d, released: rel }, cc, L);
+    } catch {} // (one odd page never stops the run: pageGate.each does the same)
+    if (!rel && all && apps[id]) apps[id].rd = dayNo(now);
+  }
+  n.ms += Date.now() - t0;
+}
+// One app's page: its topics, its row in data/apps.json, its count.
+function takePage(id, d, cc, L) {
   const prev = apps[id];
-  const rel = isoDate(d.released);
+  const rel = firstDate(isoDate(d.released), prev?.rel);
   const via = cands.get(id)?.via || ['daily'];
   const todo = cands.get(id)?.todo;
   // Each switched-on topic judges the page (topics.mjs). A followed app leaves a topic only after LEAVE_AFTER
@@ -661,7 +694,7 @@ async function checkApp(id) {
     let m = dailyStep(was, v, { rerun, changed: changedNow.has(tp.id), leaveAfterDrops: LEAVE_AFTER, now, add });
     // New apps of any size; older apps only from the topic's follow.minInstallsOld installs. Checked every day, so a
     // small new app leaves once it is older than newDays ("SMALL" lets it in again when its install bucket gets there).
-    const small = m && !followOk({ rel: rel || prev?.rel, inst: d.maxInstalls }, tp.follow, now);
+    const small = m && !followOk({ rel, inst: d.maxInstalls }, tp.follow, now);
     if (small) m = null;
     if (m) {
       member[tp.id] = m;
@@ -696,7 +729,7 @@ async function checkApp(id) {
     dev: d.developer,
     devId: d.developerId,
     genre: d.genre,
-    rel: rel || prev?.rel || null,
+    rel,
     upd: d.updated || prev?.upd || null,
     score: d.score ? +d.score.toFixed(2) : null,
     ratings: d.ratings || 0,
@@ -711,6 +744,7 @@ async function checkApp(id) {
     delete a.s;
     noteListing(id, cc, L);
   } else a.s = 1;
+  if (a.rel) delete a.rd;
   // found again: no longer missing / removed
   if (prev?.removed) stats.back = (stats.back || 0) + 1;
   foundStep(a);
@@ -736,6 +770,7 @@ function notVisited(list) {
   else stats.detailsTimeCut = (stats.detailsTimeCut || 0) + n;
 }
 await pageGate.each(ids, checkApp, pagesUntil);
+await takeUndated();
 notVisited(ids);
 
 // ---- 5b. Similar apps and developer pages of the new apps that joined today (the quick pass does this for its own
@@ -749,6 +784,7 @@ if (joinedNew.length && cfg.discovery?.graphPerNewApp !== false) {
   }
   stats.graphNew = { apps: joinedNew.length, req: g.disc.req, cands: more.length, stop: g.disc.stop };
   await pageGate.each(more, checkApp, pagesUntil);
+  await takeUndated();
   notVisited(more);
 }
 

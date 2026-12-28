@@ -12,6 +12,8 @@ import {
   discover,
   failRun,
   farIcon,
+  dateDue,
+  firstDate,
   joinFields,
   judgePage,
   leftOf,
@@ -24,6 +26,7 @@ import {
   newAppRow,
   noteRow,
   prepTopics,
+  releaseDates,
   rowsOfChart,
   rowsOfSearch,
   rowTopics,
@@ -55,6 +58,7 @@ const byId = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
 const DAY = 864e5;
 const NOW = Date.parse('2026-12-18T12:00:00Z');
 const day = (n) => new Date(NOW - n * DAY).toISOString().slice(0, 10);
+const isoDay = (s) => new Date(Date.parse(s)).toISOString().slice(0, 10);
 const ctxOf = (over = {}) => ({ topics: prepTopics(TOPICS, cfg), apps: {}, seen: { v: 1, apps: {} }, coreRank: {}, now: NOW, seenDays: 45, ...over });
 const row = (appId, title, genre = 'Photography', installs = '1,000+', lang = 'en') => ({ appId, title, genre, installs, dev: 'Dev', lang });
 // A Play app page as google-play-scraper returns it (only the fields the tracker reads).
@@ -587,6 +591,85 @@ test('discover: a whole quick pass with a stub Google Play (finds, follow rule, 
   const r5 = await discover({ cfg: c, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, client, gate: makeGate({ gapMs: 0 }), now, searches: false, pages: false });
   assert.deepEqual([...r5.cands.keys()].sort(), ['c.big', 'c.lich', 'g.lumi', 'g.seen', 'old.gallery', 'p.pdf']);
   assert.ok(r5.passIds.has('g.lumi') && !r5.passIds.has('v.calc'));
+});
+
+test('releaseDates: the earliest date an app shows in the given countries', async () => {
+  const asked = [];
+  const dates = { 'a|in': 'May 21, 2024', 'a|br': 'Jan 4, 2024', 'b|tw': 'Dec 20, 2026' };
+  const client = {
+    app: async (id, cc) => {
+      asked.push(`${id}|${cc}`);
+      if (id === 'd') throw Object.assign(new Error('App not found (404)'), { status: 404 });
+      if (id === 'e' && cc === 'br') throw Object.assign(new Error('Google Play error'), { status: 500 });
+      return { released: dates[`${id}|${cc}`] };
+    },
+  };
+  const got = await releaseDates(['a', 'b', 'c', 'd', 'e'], { client, gate: makeGate({ gapMs: 0 }), countries: ['in', 'br'], also: (id) => ({ a: 'in', b: 'tw' })[id] });
+  assert.deepEqual(got.get('a'), { rel: '2024-01-04', all: true });
+  assert.deepEqual(got.get('b'), { rel: '2026-12-20', all: true });
+  assert.deepEqual(got.get('c'), { rel: null, all: true });
+  assert.deepEqual(got.get('d'), { rel: null, all: true }); // "not found" is an answer
+  assert.deepEqual(got.get('e'), { rel: null, all: false }); // no answer from Brazil: asked again another day
+  // one country after the other, so that a request holds 100 apps
+  assert.deepEqual([...new Set(asked.map((x) => x.split('|')[1]))], ['in', 'br', 'tw']);
+  assert.deepEqual(asked.slice(0, 5), ['a|in', 'b|in', 'c|in', 'd|in', 'e|in']);
+  assert.equal((await releaseDates([], { client, gate: makeGate({ gapMs: 0 }), countries: ['in'] })).size, 0);
+  assert.equal(firstDate('2026-12-20', '2024-01-04'), '2024-01-04');
+  assert.equal(firstDate(null, '2024-01-04'), '2024-01-04');
+  assert.equal(firstDate('2024-01-04', undefined), '2024-01-04');
+  assert.equal(firstDate(undefined, null), null);
+  // a new app; none found: again after 14 days; known: never
+  const today = dayNo(NOW);
+  assert.deepEqual([undefined, {}, { rd: today }, { rd: today - 13 }, { rd: today - 14 }, { rel: '2026-01-01' }, { rel: '2026-01-01', rd: 1 }].map((a) => dateDue(a, NOW)), [true, true, false, false, true, false, false]);
+});
+
+test('discover: an app without a release date on its US page gets the one of another country and is a new app then', async () => {
+  const now = Date.now();
+  const fresh = new Date(now - 3 * DAY).toDateString().slice(4);
+  const c = { ...cfg, countries: { ...cfg.countries, newChart: ['in'], movers: [], quickSearch: ['us'], dates: ['in', 'kr'] } };
+  const list = [row('g.new', 'Nova Gallery'), row('g.none', 'Quiet Gallery'), row('g.known', 'Known Gallery'), row('g.other', 'Calculator', 'Tools')];
+  const pdf = { genre: 'Productivity', genreId: 'PRODUCTIVITY', summary: 'Open and read PDF files', description: 'Fast PDF viewer to open, read and search documents.', maxInstalls: 900 };
+  const pages = {
+    'g.new': page('Nova Gallery'),
+    'g.none': page('Quiet Gallery', { developerId: 'Quiet' }),
+    'g.known': page('Known Gallery'),
+    'p.small': page('PDF Reader Mini', { ...pdf, developerId: 'P1' }),
+    'p.old': page('PDF Reader Old', { ...pdf, developerId: 'P2' }),
+  };
+  const dates = { 'g.new|kr': fresh, 'p.small|in': fresh, 'p.old|in': 'Mar 3, 2015' };
+  const asked = [];
+  const client = {
+    chart: async (coll, cat) => (coll !== 'topselling_new_free' ? [] : cat === 'PHOTOGRAPHY' ? list : cat === 'PRODUCTIVITY' ? [row('p.small', 'PDF Reader Mini', 'Productivity'), row('p.old', 'PDF Reader Old', 'Productivity')] : []),
+    search: async () => [],
+    app: async (id, cc) => (asked.push(`${id}|${cc}`), { ...pages[id], released: dates[`${id}|${cc}`] ?? null }),
+    similar: async (id) => (asked.push(`similar|${id}`), []),
+    developer: async () => [],
+  };
+  // (the tracker follows g.known already, in another topic: its date is known)
+  const apps = { 'g.known': { t: 'Known Gallery', devId: 'x', rel: '2020-01-01', topics: { calendar: { why: 'x', fl: [], fd: 1, via: ['base'], base: true, drops: 0 } } } };
+  const seen = { v: 1, apps: {} };
+  const o = { cfg: c, topics: TOPICS, apps, seen, coreRank: {}, client, now };
+  const r = await discover({ ...o, gate: makeGate({ gapMs: 0 }) });
+  assert.equal(apps['g.new'].rel, isoDay(fresh));
+  assert.equal(apps['g.new'].topics.gallery.base, false);
+  assert.equal(apps['g.new'].rd, undefined);
+  assert.ok(asked.includes('similar|g.new')); // as for every new app
+  // no date in any country: it joins without one, and is not asked for again every day
+  assert.deepEqual([apps['g.none'].rel, apps['g.none'].rd, apps['g.none'].topics.gallery.base], [null, dayNo(now), false]);
+  assert.ok(!asked.includes('similar|g.none'));
+  // known already: not asked for
+  assert.deepEqual([apps['g.known'].rel, asked.filter((x) => x.startsWith('g.known|'))], ['2020-01-01', ['g.known|us']]);
+  assert.deepEqual(Object.keys(apps['g.known'].topics), ['calendar', 'gallery']);
+  // a topic with a size limit for older apps: a small app joins when the other country says that it is new
+  assert.equal(apps['p.small'].topics['pdf-reader'].base, false);
+  assert.equal(apps['p.old'], undefined);
+  assert.equal(seen.apps['p.old'][5]['pdf-reader'], 'SMALL');
+  assert.deepEqual(r.disc.dates, { asked: 4, found: 3 });
+  assert.equal(r.added.length, new Set(r.added).size);
+  // the time is up after the pages: they join without a date, and the next daily run asks for it
+  const later = {};
+  await discover({ ...o, apps: later, seen: { v: 1, apps: {} }, client: { ...client, app: async (id, cc) => (cc === 'us' ? { ...pages[id], released: null } : Promise.reject(Object.assign(new Error('busy'), { status: 500 }))) }, gate: makeGate({ gapMs: 0 }) });
+  assert.deepEqual([later['g.new'].rel, later['g.new'].rd], [null, undefined]);
 });
 
 test('makeGate: a 429 pause slows the gate (one at a time, longer gap) and pauses grow', async () => {

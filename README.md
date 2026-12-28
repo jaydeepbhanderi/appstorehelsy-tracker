@@ -252,6 +252,11 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Topic na mukhya shabdo baki na 59 desh ma pan** (`find.quickTerms` × `countries.wide`, darek desh roj ek vaar; te desh ni bhasha na
   `find.local` shabdo pan, jem ke "calendario" Argentina ma): ek j desh ma moti app khali tena desh ni search ma j aave chhe (jem ke
   Malaysia nu calendar, Finland nu caller id).
+- **Release tarikh bija desh na page parthi** (`countries.dates`: India, Indonesia, Japan, Brazil, Korea, Vietnam, Germany, UK, ane je desh
+  ni search ma app mali te): Google "Released on" khali te desh ma batave chhe jya app release thai hoy. 28 Dec 2026 e dar 100 mathi 11
+  apps (3,166) na page par tarikh nahoti, etle te New apps ma aavti nahoti; 1,312 ni tarikh aa desho ma mali, temathi 209 apps chhella 30
+  divas ma release thayeli hati. Sauthi juni tarikh rakhay chhe (`scripts/discover.mjs` → `releaseDates`). Koi desh ma tarikh na hoy
+  to te app na row ma `rd` (te divas) lakhay chhe ane 14 divas pachhi fari puchhay chhe.
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
   chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi

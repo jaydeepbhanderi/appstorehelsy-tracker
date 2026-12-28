@@ -12,7 +12,7 @@
 // Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
 // that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
 import { batchClient } from './batch.mjs';
-import { bucketNum, busy, byCountry, failRun, farIcon, isNotFound, isoDate, listJobs, makeGate, prepTopics, searchJobs, searchYear, statusOf, titleAsked, titleJobs, titleVia, viaCountry } from './discover.mjs';
+import { bucketNum, busy, byCountry, failRun, farIcon, firstDate, isNotFound, isoDate, listJobs, makeGate, prepTopics, releaseDates, searchJobs, searchYear, statusOf, titleAsked, titleJobs, titleVia, viaCountry } from './discover.mjs';
 import { tooManyMissing } from './gone.mjs';
 import { mergeLook } from './once.mjs';
 import { classify, followOk, isDaily, prefilter } from './topics.mjs';
@@ -159,69 +159,89 @@ export async function runLook(o) {
   const busyRun = failRun();
   const pageRun = failRun();
   const visited = new Set();
-  const readPages = (list) => pGate.each(
-    list,
-    async (id) => {
-      if (pageStop) return;
-      visited.add(id);
-      const c = cands.get(id);
-      const was = old[id];
-      const via = c?.via || was?.via || [];
-      const tries = [...new Set([was?.cc, 'us', viaCountry(via), ...Object.keys(chartRank[id] || {}), ...Object.keys(searchRank[id] || {}), 'in'].filter(Boolean))].slice(0, 5);
-      let d = null;
-      let cc = null;
-      let err = null;
-      for (const x of tries) {
-        try {
-          d = await pGate.ask(() => client.app(id, x));
-          cc = x;
-          break;
-        } catch (e) {
-          err = e;
-          if (!isNotFound(e)) break;
+  // One app's page: its record in this look, when it fits the topic
+  const takePage = (id, d, cc) => {
+    const was = old[id];
+    const via = cands.get(id)?.via || was?.via || [];
+    const rel = firstDate(isoDate(d.released), was?.rel);
+    const v = classify({ ...d, appId: id }, tp.T, { coreRank: coreRank[id], member: Boolean(was) });
+    if (!v.keep || !followOk({ rel, inst: d.maxInstalls }, tp.follow, now)) {
+      dropped.push(id);
+      return;
+    }
+    members[id] = {
+      t: d.title,
+      dev: d.developer ?? null,
+      devId: d.developerId ?? null,
+      genre: d.genre || '',
+      rel,
+      upd: d.updated || null,
+      score: d.score ? +d.score.toFixed(2) : null,
+      ratings: d.ratings || 0,
+      cc,
+      // true = the page says so, false = not stated (as the daily run)
+      ...(typeof d.offersIAP === 'boolean' ? { iap: Boolean(d.offersIAP) } : {}),
+      ...(typeof d.adSupported === 'boolean' ? { ads: Boolean(d.adSupported) } : {}),
+      inst: Number.isFinite(d.maxInstalls) ? d.maxInstalls : null,
+      readAt: Date.now(),
+      via,
+      why: v.why,
+      fl: v.fl || [],
+      icon: farIcon(d.icon) || old[id]?.icon || null,
+    };
+  };
+  const dateCcs = C.dates || [];
+  const readPages = async (list) => {
+    const undated = []; // fits the topic, but its page shows no release date: asked for in other countries (discover.mjs releaseDates)
+    await pGate.each(
+      list,
+      async (id) => {
+        if (pageStop) return;
+        visited.add(id);
+        const c = cands.get(id);
+        const was = old[id];
+        const via = c?.via || was?.via || [];
+        const tries = [...new Set([was?.cc, 'us', viaCountry(via), ...Object.keys(chartRank[id] || {}), ...Object.keys(searchRank[id] || {}), 'in'].filter(Boolean))].slice(0, 5);
+        let d = null;
+        let cc = null;
+        let err = null;
+        for (const x of tries) {
+          try {
+            d = await pGate.ask(() => client.app(id, x));
+            cc = x;
+            break;
+          } catch (e) {
+            err = e;
+            if (!isNotFound(e)) break;
+          }
         }
-      }
-      if (!d) {
-        stat.pageFail++;
-        if (pGate.stop) pageStop ||= pGate.stop;
-        else if (busy(err)) {
-          if (busyRun.fail(err) >= 5) pageStop ||= `HTTP ${statusOf(err) || '429/503'}`;
-        } else if (isNotFound(err)) {
-          if (was) gone.push(id);
-        } else if (pageRun.fail(err) >= 20) pageStop ||= '20 requests for app pages in a row failed';
-        return;
-      }
-      pageRun.ok();
-      stat.pages++;
-      const rel = isoDate(d.released);
-      const v = classify({ ...d, appId: id }, tp.T, { coreRank: coreRank[id], member: Boolean(was) });
-      if (!v.keep || !followOk({ rel: rel || was?.rel, inst: d.maxInstalls }, tp.follow, now)) {
-        dropped.push(id);
-        return;
-      }
-      members[id] = {
-        t: d.title,
-        dev: d.developer ?? null,
-        devId: d.developerId ?? null,
-        genre: d.genre || '',
-        rel,
-        upd: d.updated || null,
-        score: d.score ? +d.score.toFixed(2) : null,
-        ratings: d.ratings || 0,
-        cc,
-        // true = the page says so, false = not stated (as the daily run)
-        ...(typeof d.offersIAP === 'boolean' ? { iap: Boolean(d.offersIAP) } : {}),
-        ...(typeof d.adSupported === 'boolean' ? { ads: Boolean(d.adSupported) } : {}),
-        inst: Number.isFinite(d.maxInstalls) ? d.maxInstalls : null,
-        readAt: Date.now(),
-        via,
-        why: v.why,
-        fl: v.fl || [],
-        icon: farIcon(d.icon) || old[id]?.icon || null,
-      };
-    },
-    pagesUntil,
-  );
+        if (!d) {
+          stat.pageFail++;
+          if (pGate.stop) pageStop ||= pGate.stop;
+          else if (busy(err)) {
+            if (busyRun.fail(err) >= 5) pageStop ||= `HTTP ${statusOf(err) || '429/503'}`;
+          } else if (isNotFound(err)) {
+            if (was) gone.push(id);
+          } else if (pageRun.fail(err) >= 20) pageStop ||= '20 requests for app pages in a row failed';
+          return;
+        }
+        pageRun.ok();
+        stat.pages++;
+        const fits = () => classify({ ...d, appId: id }, tp.T, { coreRank: coreRank[id], member: Boolean(was) }).keep;
+        if (!isoDate(d.released) && !was?.rel && dateCcs.length && fits()) undated.push([id, d, cc]);
+        else takePage(id, d, cc);
+      },
+      pagesUntil,
+    );
+    if (!undated.length) return;
+    const also = (id) => viaCountry(cands.get(id)?.via || old[id]?.via);
+    const dates = await releaseDates(undated.map((x) => x[0]), { client, gate: pGate, countries: dateCcs, also, until: pagesUntil });
+    for (const [id, d, cc] of undated) {
+      try {
+        takePage(id, { ...d, released: dates.get(id).rel }, cc);
+      } catch {} // (one odd page never stops a look: pGate.each does the same)
+    }
+  };
   await readPages(ids);
   if (visited.size < ids.length) stat.cut ||= pageStop || pGate.stop ? null : 'app pages';
 

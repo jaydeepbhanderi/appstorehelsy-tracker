@@ -92,6 +92,7 @@
       "pl"
     ],
     "titlePace": { "in": 1, "br": 2.5, "id": 3.5, "vn": 3.5, "kr": 3.5, "jp": 4, "es": 10, "fr": 15, "ng": 15, "th": 15, "gb": 20, "pl": 20, "ru": 20, "tr": 20, "de": 25, "it": 25, "sa": 30, "tw": 30, "eg": 30 },
+    "dates": ["in", "id", "jp", "br", "kr", "vn", "de", "gb"],
     "wide": [
       "ar",
       "au",

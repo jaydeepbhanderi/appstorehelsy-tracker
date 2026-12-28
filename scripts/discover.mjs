@@ -502,6 +502,42 @@ export function suggestPick(results, topic, { year = searchYear(Date.now()), max
 // Country of a list row's via (newchart/movers/search/top, a name search in a further country), else null.
 export const viaCountry = (via) => (['newchart', 'movers', 'search', 'top'].includes(via?.[0]) ? via[1] : (via?.[0] === 'similar' && via[2]) || null);
 
+// Release dates of apps whose own page shows none. Google Play gives "Released on" only for the countries where the app was
+// released: every tenth app found (28 Dec 2026: 3,100 of 28,300, most of them brought by another country's search) has none on
+// its US page and so was never a "new app", and four in ten of those have one elsewhere. Asks the apps' pages in `countries`
+// (config.json countries.dates; also[id]: more countries of one app, as where it was found), one country after the other: 100
+// apps in a request. Returns a Map: app -> { rel: its earliest date or null, all: every country answered }. A row of data/apps.json
+// that has a date in none of them keeps the day in "rd" (days since 1970) and is asked for again 14 days later (dateDue).
+export async function releaseDates(ids, { client, gate, countries = [], also = () => null, until } = {}) {
+  const out = new Map(ids.map((id) => [id, { rel: null, open: 0 }]));
+  const lines = new Map(countries.map((cc) => [cc, []]));
+  for (const id of out.keys()) {
+    for (const cc of new Set([...countries, also(id)].filter(Boolean))) {
+      if (!lines.has(cc)) lines.set(cc, []);
+      lines.get(cc).push([id, cc]);
+      out.get(id).open++;
+    }
+  }
+  await gate.each(
+    [...lines.values()].flat(),
+    async ([id, cc]) => {
+      const o = out.get(id);
+      try {
+        const rel = isoDate((await gate.ask(() => client.app(id, cc))).released);
+        if (rel && (!o.rel || rel < o.rel)) o.rel = rel;
+      } catch (e) {
+        if (!isNotFound(e)) return; // no answer: asked again another day
+      }
+      o.open--;
+    },
+    until,
+  );
+  return new Map([...out].map(([id, o]) => [id, { rel: o.rel, all: !o.open }]));
+}
+export const dateDue = (a, now) => !a?.rel && dayNo(now) - (a?.rd || 0) >= 14;
+// The earlier one of two dates (YYYY-MM-DD, null: not known): an app's own page may show a later date than another country's.
+export const firstDate = (a, b) => (a && b ? (a < b ? a : b) : a || b || null);
+
 // Topic list for the candidate checks: [{ id, T: compiled rules, follow, base, settle }].
 // base: the topic's first run (every app that joins is baseline); settle: the day after it, or after a change of its
 // rules or search terms (an older app that joins is baseline; see joinFields).
@@ -884,10 +920,33 @@ export async function discover(o) {
 
   // 2. App pages of the candidates, judged per topic; 3. similar/developer pages of newly added new apps.
   const done = new Set();
+  const dateCcs = o.cfg.countries?.dates || [];
   let logged = 0;
   for (let round = 0; round < 2; round++) {
     const ids = [...cands.keys()].filter((id) => !done.has(id));
     const fresh = [];
+    const undated = []; // [app, its page, country]: fits a topic, but the page shows no release date
+    const judge = (id, d) => judgePage(d, id, [...cands.get(id).todo], ctx, { via: cands.get(id).via, now: Date.now() });
+    const take = (id, d, cc, { joins, verdicts }) => {
+      const c = cands.get(id);
+      seenPut(o.seen, id, d, verdicts, today, c.row);
+      const tids = Object.keys(joins);
+      if (!tids.length) return;
+      if (o.apps[id]) {
+        Object.assign((o.apps[id].topics ||= {}), joins);
+        o.apps[id].rel ||= isoDate(d.released);
+      } else {
+        o.apps[id] = newAppRow(d, { cc, now: Date.now(), today, topics: joins });
+        if (Number.isFinite(d.maxInstalls) && d.maxInstalls > 0) obs.push([id, Date.now(), d.maxInstalls]);
+      }
+      added.push(id);
+      for (const t of tids) {
+        disc.added[t] = (disc.added[t] || 0) + 1;
+        if (disc.found.length < 40) disc.found.push([id, t]);
+        if (++logged <= 300) log(`found ${t}: ${id} "${d.title}" via ${c.via.join(' ')}`);
+      }
+      if (D.graphPerNewApp !== false && isNewIn(o.apps[id], tids, topics, now)) fresh.push(id);
+    };
     const pagesDone = await gate.each(
       ids,
       async (id) => {
@@ -912,26 +971,29 @@ export async function discover(o) {
           return;
         }
         disc.pages++;
-        const { joins, verdicts } = judgePage(d, id, [...c.todo], ctx, { via: c.via, now: Date.now() });
-        seenPut(o.seen, id, d, verdicts, today, c.row);
-        const tids = Object.keys(joins);
-        if (!tids.length) return;
-        if (o.apps[id]) Object.assign((o.apps[id].topics ||= {}), joins);
-        else {
-          o.apps[id] = newAppRow(d, { cc, now: Date.now(), today, topics: joins });
-          if (Number.isFinite(d.maxInstalls) && d.maxInstalls > 0) obs.push([id, Date.now(), d.maxInstalls]);
-        }
-        added.push(id);
-        for (const t of tids) {
-          disc.added[t] = (disc.added[t] || 0) + 1;
-          if (disc.found.length < 40) disc.found.push([id, t]);
-          if (++logged <= 300) log(`found ${t}: ${id} "${d.title}" via ${c.via.join(' ')}`);
-        }
-        if (D.graphPerNewApp !== false && isNewIn(o.apps[id], tids, topics, now)) fresh.push(id);
+        if (!isoDate(d.released)) d.released = o.apps[id]?.rel || null;
+        const v = judge(id, d);
+        const fits = Object.keys(v.joins).length > 0 || Object.values(v.verdicts).includes('SMALL');
+        if (fits && !d.released && dateCcs.length && dateDue(o.apps[id], now)) undated.push([id, d, cc]);
+        else take(id, d, cc, v);
       },
       deadline,
     );
     if (!pagesDone) disc.cut ||= gate.stop ? null : 'app pages';
+    if (undated.length) {
+      const dates = await releaseDates(undated.map((x) => x[0]), { client, gate, countries: dateCcs, also: (id) => viaCountry(cands.get(id).via), until: deadline });
+      const n = (disc.dates ||= { asked: 0, found: 0 });
+      for (const [id, page, cc] of undated) {
+        const { rel, all } = dates.get(id);
+        n.asked++;
+        if (rel) n.found++;
+        const d = { ...page, released: rel };
+        try {
+          take(id, d, cc, judge(id, d));
+        } catch {} // (one odd page never stops a run: gate.each does the same)
+        if (!rel && all && o.apps[id]) o.apps[id].rd = dayNo(now);
+      }
+    }
     if (!fresh.length || !pagesDone || round === 1) break;
     await graph(fresh);
   }

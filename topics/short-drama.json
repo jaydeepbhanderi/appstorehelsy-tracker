@@ -59,7 +59,7 @@
       "genres": ["Entertainment", "Video Players & Editors", "Tools", "Personalization", "Productivity", "Lifestyle", "Music & Audio", "Photography", "Books & Reference", "Art & Design"]
     },
     "allow": [],
-    "block": ["com.dinnerdrama.app", "io.fooddrama.merchant", "jp.co.a_i_d.ishindrama", "arcadia.com.greektragedy", "app.gosetify.mobile"]
+    "block": ["com.dinnerdrama.app", "io.fooddrama.merchant", "jp.co.a_i_d.ishindrama", "arcadia.com.greektragedy", "app.gosetify.mobile", "co.jp.dramatch.matching"]
   },
   "follow": {
     "newDays": 30,

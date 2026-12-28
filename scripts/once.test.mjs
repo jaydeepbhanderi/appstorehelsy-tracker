@@ -220,6 +220,11 @@ test('runLook: older apps of any size without a limit; the titles of the apps fo
   assert.deepEqual(all.slice(0, 5), titles);
   assert.deepEqual(all.slice(5, 15).sort(), titles.flatMap((t) => ['in', 'jp'].map((c) => t.replace('us', c))).sort());
   assert.deepEqual(all.slice(15), ['Far File Manager|us', 'Far File Manager|in', 'Far File Manager|jp']);
+  // an app without a release date on its US page: the date of another country (config countries.dates)
+  const away = { ...client, async app(id, cc) { const p = await base.app(id, cc); return id === 'com.fm.new' && cc !== 'id' ? { ...p, released: null } : p; } };
+  const dated = async (dates) => (await runLook({ topic, cfg: { ...cfg, countries: { ...cfg.countries, dates } }, client: away, now: NOW, ...FAST })).data.apps['com.fm.new'];
+  assert.equal((await dated(['in', 'id'])).rel, new Date(Date.parse(relStr(PAGES['com.fm.new'].rel))).toISOString().slice(0, 10));
+  assert.equal((await dated(['in'])).rel, null); // no date there either: it joins without one
   // the icons stay at Google's own address
   const icons = { ...client, async app(id, cc) { return { ...(await base.app(id, cc)), icon: 'https://play-lh.googleusercontent.com/abc' }; } };
   const far = (await runLook({ topic, cfg, client: icons, now: NOW, ...FAST })).data.apps;
