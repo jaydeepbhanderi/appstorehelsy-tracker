@@ -75,7 +75,7 @@
     "extraNewChartCategories": [
       "APPLICATION"
     ],
-    "quickMaxMinutes": 10,
+    "quickMaxMinutes": 16,
     "graphPerNewApp": true,
     "suggestRefreshDays": 7,
     "seenKeepDays": 45,
@@ -84,10 +84,10 @@
     "searchGroups": 8,
     "listMaxMinutes": 40,
     "pageMaxMinutes": 56,
-    "titlesDaily": 1200,
-    "titlesQuick": 800,
+    "titlesDaily": 5000,
+    "titlesQuick": 3000,
     "titleEveryDays": 30,
-    "titleMaxMinutes": 12
+    "titleMaxMinutes": 15
   },
   "defaults": {
     "newDays": 30,

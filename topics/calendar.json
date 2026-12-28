@@ -14,7 +14,16 @@
       ["calendário", "br", "pt"], ["calendario", "mx", "es"], ["calendario de turnos", "mx", "es"], ["kalender", "id", "id"], ["takvim", "tr", "tr"],
       ["lịch", "vn", "vi"], ["lịch âm", "vn", "vi"], ["lịch vạn niên", "vn", "vi"], ["تقويم", "eg", "ar"], ["التقويم 2027", "eg", "ar"],
       ["kalender", "de", "de"], ["календарь", "ru", "ru"], ["カレンダー", "jp", "ja"], ["캘린더", "kr", "ko"], ["달력", "kr", "ko"], ["कैलेंडर 2027", "in", "hi"],
-      ["ক্যালেন্ডার", "bd", "bn"], ["کیلنڈر", "pk", "ur"]
+      ["ক্যালেন্ডার", "bd", "bn"], ["کیلنڈر", "pk", "ur"], ["odia calendar", "in", "en"], ["gujarati calendar", "in", "en"], ["tamil calendar", "in", "en"],
+      ["marathi calendar", "in", "en"], ["telugu calendar", "in", "en"], ["bengali calendar", "in", "en"], ["malayalam calendar", "in", "en"],
+      ["jain calendar", "in", "en"], ["hindu calendar", "in", "en"], ["kannada calendar", "in", "en"], ["punjabi calendar", "in", "en"],
+      ["thakur prasad calendar", "in", "en"], ["kalnirnay", "in", "en"], ["calendrier", "fr", "fr"], ["calendario", "it", "it"], ["kalendarz", "pl", "pl"],
+      ["calendar romanesc", "ro", "ro"], ["kalendář", "cz", "cs"], ["календар", "ua", "uk"], ["ปฏิทิน", "th", "th"], ["음력", "kr", "ko"],
+      ["ગુજરાતી કેલેન્ડર", "in", "gu"], ["मराठी कॅलेंडर", "in", "mr"], ["assamese calendar", "in", "en"], ["telugu panchangam", "in", "en"],
+      ["sinhala calendar", "lk", "en"], ["nepali patro", "np", "en"], ["schichtkalender", "de", "de"], ["производственный календарь", "ru", "ru"],
+      ["calendario laboral", "es", "es"], ["calendario chile", "cl", "es"], ["calendario turni", "it", "it"], ["kalendarz świąt", "pl", "pl"],
+      ["黃曆", "tw", "zh-TW"], ["予定表", "jp", "ja"], ["シフト カレンダー", "jp", "ja"], ["kalender indonesia", "id", "id"], ["lịch việt", "vn", "vi"],
+      ["kalender", "se", "sv"], ["kalendar", "uz", "uz"]
     ],
     "rankTerm": "calendar",
     "coreTerms": ["calendar", "calendar app", "calendar 2027"],

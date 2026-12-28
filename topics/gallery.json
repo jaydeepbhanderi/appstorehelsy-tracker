@@ -15,7 +15,7 @@
       ["album foto", "id", "id"], ["galeri", "tr", "tr"], ["fotoğraf galerisi", "tr", "tr"], ["thư viện ảnh", "vn", "vi"], ["album ảnh", "vn", "vi"],
       ["معرض الصور", "eg", "ar"], ["ألبوم الصور", "eg", "ar"], ["galerie", "de", "de"], ["fotogalerie", "de", "de"], ["галерея", "ru", "ru"],
       ["фотоальбом", "ru", "ru"], ["ギャラリー", "jp", "ja"], ["写真 アルバム", "jp", "ja"], ["갤러리", "kr", "ko"], ["사진 앨범", "kr", "ko"], ["गैलरी", "in", "hi"],
-      ["গ্যালারি", "bd", "bn"], ["گیلری", "pk", "ur"]
+      ["গ্যালারি", "bd", "bn"], ["گیلری", "pk", "ur"], ["相簿", "tw", "zh-TW"]
     ],
     "rankTerm": "gallery",
     "coreTerms": ["gallery", "photo gallery", "gallery app", "photo album", "photo manager"],

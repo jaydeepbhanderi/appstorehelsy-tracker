@@ -7,7 +7,7 @@
   "find": {
     "seedTerms": [
       "shorts", "drama", "reels", "daily episodes", "short drama", "mini drama", "micro drama", "vertical drama", "drama shorts", "drama reels", "mini series",
-      "short series", "shorts app", "shortswave", "shortstop", "short drama app free", "watch drama earn money", "reel tv"
+      "short series", "shorts app", "shortswave", "shortstop", "short drama app free", "watch drama earn money", "reel tv", "asian drama", "drama movies"
     ],
     "suggestFrom": ["short drama", "drama", "shorts"],
     "modifiers": false,
@@ -15,7 +15,9 @@
       ["dramas cortos", "mx", "es"], ["novelas cortas", "mx", "es"], ["novelas curtas", "br", "pt"], ["mini novelas", "br", "pt"],
       ["drama pendek", "id", "id"], ["phim ngắn", "vn", "vi"], ["ショートドラマ", "jp", "ja"], ["숏드라마", "kr", "ko"], ["短劇", "tw", "zh-TW"], ["短剧", "sg", "zh-CN"],
       ["kısa dizi", "tr", "tr"], ["короткие драмы", "ru", "ru"], ["mini dramas", "fr", "fr"], ["ละครสั้น", "th", "th"], ["مسلسلات قصيرة", "eg", "ar"],
-      ["शॉर्ट ड्रामा", "in", "hi"]
+      ["शॉर्ट ड्रामा", "in", "hi"], ["drakor", "id", "id"], ["dracin", "id", "id"], ["nonton drama", "id", "id"], ["doramas", "br", "pt"],
+      ["doramas", "mx", "es"], ["追劇", "tw", "zh-TW"], ["드라마", "kr", "ko"], ["дорамы", "ru", "ru"], ["séries courtes", "fr", "fr"],
+      ["indian drama", "in", "en"]
     ],
     "rankTerm": "short drama",
     "coreTerms": ["short drama", "drama", "shorts"],

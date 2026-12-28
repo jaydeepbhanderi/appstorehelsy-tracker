@@ -193,10 +193,14 @@ test('runLook: older apps of any size without a limit; the titles of the apps fo
   // the small old one is in; the one that only the title "File Explorer Pro" brings too; the vault stays out
   assert.deepEqual(Object.keys(data.apps).sort(), ['com.fm.alpha', 'com.fm.beta', 'com.fm.new', 'com.fm.oldsmall', 'com.fm.twin']);
   assert.deepEqual(data.apps['com.fm.twin'].via, ['similar', 'com.fm.beta']);
-  // each title once, in the country its page was read in; new apps and big ones first
+  // each title once, in the country its page was read in; new apps and big ones first, then the title of the app they brought
   const titles = base.log.search.filter((s) => /[A-Z]/.test(s));
-  assert.deepEqual(titles, ['Files Go Lite: File Manager|us', 'File Manager - Explorer|us', 'File Explorer Pro|us', 'Tiny File Manager|us']);
-  assert.deepEqual([stat.lists.title.req, stat.lists.title.ok, stat.lists.title.rows], [4, 4, 2]);
+  assert.deepEqual(titles, ['Files Go Lite: File Manager|us', 'File Manager - Explorer|us', 'File Explorer Pro|us', 'Tiny File Manager|us', 'My File Browser|us']);
+  assert.deepEqual([stat.lists.title.req, stat.lists.title.ok, stat.lists.title.rows], [5, 5, 2]);
+  // at most titlesCap titles in all
+  base.log.search.length = 0;
+  await runLook({ topic, cfg, client, now: NOW, titlesCap: 3, ...FAST });
+  assert.deepEqual(base.log.search.filter((s) => /[A-Z]/.test(s)), titles.slice(0, 3));
   // the icons stay at Google's own address
   const icons = { ...client, async app(id, cc) { return { ...(await base.app(id, cc)), icon: 'https://play-lh.googleusercontent.com/abc' }; } };
   const far = (await runLook({ topic, cfg, client: icons, now: NOW, ...FAST })).data.apps;

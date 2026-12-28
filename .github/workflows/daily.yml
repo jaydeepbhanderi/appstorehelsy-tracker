@@ -102,9 +102,11 @@ jobs:
       - name: Quick pass (new apps, install counts)
         id: quick
         if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
-        # discovery stops after 10 minutes (discovery.quickMaxMinutes), the counts get 8 more
-        timeout-minutes: 30
+        # discovery stops after 16 minutes (discovery.quickMaxMinutes), the counts get 8 more. A pass asked for by hand or by a
+        # changed topic (pass=quick) looks for new apps even right after another pass.
+        timeout-minutes: 35
         env:
+          QUICK_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.pass == 'quick' && '1' || '' }}
           QUICK_SKIP: ${{ github.event_name == 'push' && steps.collect.outputs.collected != 'true' }}
           AFTER_COLLECT: ${{ steps.collect.outputs.collected == 'true' }}
         run: node scripts/quick.mjs

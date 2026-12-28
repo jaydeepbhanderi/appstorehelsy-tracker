@@ -6,7 +6,8 @@
 // 3. Title check (topics.mjs prefilter) of every row, then the app page of the candidates and of the apps the last
 //    look found (at most pagesCap: the last look's apps biggest first, then new-apps-chart finds, then the biggest
 //    other finds; at least 100 places for new finds), judged with topics.mjs classify and the topic's follow rule.
-// 4. The titles of the apps found as searches (at most titlesCap, new and big apps first), and the pages of what they bring.
+// 4. The titles of the apps found as searches (at most titlesCap, new and big apps first), and the pages of what they bring;
+//    then the titles of the apps that this brought, and so on.
 // 5. scripts/once.mjs mergeLook -> the topic's data/once file.
 // Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
 // that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
@@ -19,11 +20,11 @@ import { classify, followOk, prefilter } from './topics.mjs';
 export class LookError extends Error {}
 
 // o: { topic (topic file), cfg, prev (data/once file or null), client and gate (batch.mjs batchClient; a client without a gate
-//      is asked through makeGate), now, maxMinutes = 20, pagesCap = 6000, titlesCap = 600, log,
+//      is asked through makeGate), now, maxMinutes = 20, pagesCap = 12000, titlesCap = 2000, log,
 //      listGapMs = 700, pageGapMs = 700, pauseMs = 60000 (tests: shorter) }.
 // Returns { data (new data/once file), stat }.
 export async function runLook(o) {
-  const { topic, cfg, prev = null, maxMinutes = 20, pagesCap = 6000, titlesCap = 600, listGapMs = 700, pageGapMs = 700, pauseMs = 60e3 } = o;
+  const { topic, cfg, prev = null, maxMinutes = 20, pagesCap = 12000, titlesCap = 2000, listGapMs = 700, pageGapMs = 700, pauseMs = 60e3 } = o;
   const log = o.log || (() => {});
   const { client, gate: gateOf } = o.client ? { client: o.client, gate: o.gate || makeGate } : batchClient();
   const now = o.now ?? Date.now();
@@ -222,13 +223,20 @@ export async function runLook(o) {
   await readPages(ids);
   if (visited.size < ids.length) stat.cut ||= pageStop || pGate.stop ? null : 'app pages';
 
-  // ---- 4. The titles of the apps found as searches: Google Play answers with the apps most like each
-  if (titlesCap && !pageStop && !pGate.stop && Date.now() < titlesUntil) {
-    const mine = Object.fromEntries(Object.entries(members).map(([id, m]) => [id, { t: m.t, rel: m.rel, cc: m.cc, topics: { [topic.id]: {} } }]));
-    const asked = new Set(sJobs.map((j) => `${j.term.toLowerCase()}|${j.cc}|${j.lang}`));
-    const tJobs = titleJobs(mine, [topic], now, { max: titlesCap, inst: (id) => members[id].inst || 0 }).filter((j) => !asked.has(`${j.term.toLowerCase()}|${j.cc}|${j.lang}`));
-    const tGate = gateOf({ n: 1, gapMs: listGapMs, pauses: 1, pauseMs });
-    const had = new Set(cands.keys());
+  // ---- 4. The titles of the apps found as searches: Google Play answers with the apps most like each. Then the titles of the
+  // apps that came in this way, until no more come.
+  const asked = new Set(sJobs.map((j) => `${j.term.toLowerCase()}|${j.cc}|${j.lang}`));
+  const tGate = gateOf({ n: 1, gapMs: listGapMs, pauses: 1, pauseMs });
+  const titled = new Set(); // apps whose title was asked, or was a search already
+  while (titled.size < titlesCap && !pageStop && !pGate.stop && !tGate.stop && Date.now() < titlesUntil) {
+    const mine = Object.fromEntries(Object.entries(members).filter(([id]) => !titled.has(id)).map(([id, m]) => [id, { t: m.t, rel: m.rel, cc: m.cc, topics: { [topic.id]: {} } }]));
+    const tJobs = titleJobs(mine, [topic], now, { max: titlesCap - titled.size, inst: (id) => members[id].inst || 0 }).filter((j) => {
+      const k = `${j.term.toLowerCase()}|${j.cc}|${j.lang}`;
+      titled.add(j.of);
+      return !asked.has(k) && asked.add(k);
+    });
+    if (!tJobs.length) break;
+    const had = new Set(cands.keys()), ok0 = L('title').ok;
     await tGate.each(
       tJobs,
       async (j) => {
@@ -252,7 +260,7 @@ export async function runLook(o) {
     const n0 = Object.keys(members).length;
     await readPages(more);
     ids.push(...more);
-    log(`Titles as searches: ${L('title').ok} of ${tJobs.length} answered, ${more.length} more candidates, ${Object.keys(members).length - n0} more in the topic.`);
+    log(`Titles as searches: ${L('title').ok - ok0} of ${tJobs.length} answered, ${more.length} more candidates, ${Object.keys(members).length - n0} more in the topic.`);
     stat.titleReq = tGate.req;
   }
   stat.stop ||= pageStop || pGate.stop;

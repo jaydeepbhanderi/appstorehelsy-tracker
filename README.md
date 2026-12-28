@@ -230,12 +230,13 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Darek 3 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart (12 desh) ane **"Movers & shakers"**
   chart (6 desh), darek topic na mukhya search shabd (US, India, Brazil, Japan + local bhasha na shabd), divas ni search
   no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu page joi ne topic na niyam.
-  Vadhu ma vadhu 10 minute.
+  Vadhu ma vadhu 16 minute.
 - **Roj ek vaar** (moto run): 22 desh na Top Free chart, topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
   apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
-- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (roj 1,200 sudhi moto run ma, 800 sudhi dar
-  3 kalake; kadi na thayela, navi ane moti pehla): Google tena jevi apps batave chhe. Short drama ma search na shabdo thi 1,000
-  apps mali hati, naam thi search kari to 3,000 (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
+- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma, 3,000 sudhi dar
+  3 kalake; kadi na thayela, navi ane moti pehla): Google tena jevi apps batave chhe, ane te apps na naam pachhi na run ma shodhay
+  chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati, badha naam thi search karya pachhi
+  97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
   chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi
@@ -481,8 +482,8 @@ vaparta. Page par "Refresh" thi navi look thay chhe; be look vachche Google e in
 install dekhay chhe, nahi to andaaj (kul install / umar).
 
 **Roj (Daily)**: competitor tarike roj track. "Track daily" thi (ke umerti vakhte Daily pasand karo to) topic roj na run
-ma aave chhe. Darek roj na topic thi **roj lagbhag 3–10 GitHub minute** vadhe chhe (andaaj, dar 3 kalake tapas sathe:
-Gallery ~7, Calendar ~10, message ~5; badha 8 topic = roj ~75 minute). Repo public chhe etle minute mafat chhe (niche juo).
+ma aave chhe. Darek roj na topic thi **roj lagbhag 3–15 GitHub minute** vadhe chhe (andaaj, dar 3 kalake tapas sathe:
+Gallery ~7, Calendar ~16, message ~6; badha 8 topic = roj ~90 minute). Repo public chhe etle minute mafat chhe (niche juo).
 
 - "Stop daily": topic roj na run mathi nikle chhe; page par teno hamna no data (frozen) rahe chhe, ane apps no itihas
   save rahe chhe (pachhi "Track daily" karo to tya thi aagal vadhe).
@@ -537,7 +538,7 @@ Gallery ~7, Calendar ~10, message ~5; badha 8 topic = roj ~75 minute). Repo publ
   kare). Bunny: page ane data rakhe ane batave. Saachi maryada have Google ni chhe ("too many requests"), ane ek run
   120 minute ni andar puro thavo joye (moto run: 8 topic ane 16,000 apps sathe 36 minute, uparant upload; 28 Dec 2026).
 - Minute bachava: ek request ma 100 app na page ke 20 search, nani apps no aankdo divas ma tran vaar, 3 kalak vala run ma navi apps ni
-  shodh vadhu ma vadhu 10 minute, desh na andaaj mate review vadhu ma vadhu 4 minute roj
+  shodh vadhu ma vadhu 16 minute, desh na andaaj mate review vadhu ma vadhu 4 minute roj
   (`config.json` → `geo.reviews.maxMinutes`). 120 divas sudhi koi list ma na dekhayeli ane roj 100 thi ochha install vali
   app no data bhuli javay chhe (`defaults.forgetAfterUnseenDays`).
 - Google "too many requests" kahe to tracker thobhe chhe (1, 2, 3, 4 minute) ane pachhi dhimo chale chhe. To pan

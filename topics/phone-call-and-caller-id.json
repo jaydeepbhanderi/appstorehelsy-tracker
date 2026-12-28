@@ -7,14 +7,15 @@
   "find": {
     "seedTerms": [
       "phone call", "caller id", "call blocker", "callerid", "phone call recorder", "phone call app free", "phone call recorder free", "phone call apps",
-      "phone dialer", "call recorder", "spam call blocker", "phone number lookup", "contacts dialer"
+      "phone dialer", "call recorder", "spam call blocker", "phone number lookup", "contacts dialer", "call history", "truecaller", "call center"
     ],
     "suggestFrom": ["phone call", "caller id"],
     "modifiers": false,
     "local": [
       ["identificador de chamadas", "br", "pt"], ["identificador de llamadas", "mx", "es"], ["gravador de chamadas", "br", "pt"],
       ["grabador de llamadas", "mx", "es"], ["panggilan telepon", "id", "id"], ["cuộc gọi", "vn", "vi"], ["arayan kimliği", "tr", "tr"],
-      ["هوية المتصل", "eg", "ar"], ["anrufer id", "de", "de"], ["определитель номера", "ru", "ru"], ["कॉल रिकॉर्डर", "in", "hi"]
+      ["هوية المتصل", "eg", "ar"], ["anrufer id", "de", "de"], ["определитель номера", "ru", "ru"], ["कॉल रिकॉर्डर", "in", "hi"],
+      ["bloqueador de llamadas", "mx", "es"]
     ],
     "rankTerm": "phone call",
     "coreTerms": ["phone call", "caller id"],
