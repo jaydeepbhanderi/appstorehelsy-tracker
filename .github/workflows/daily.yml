@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     # the full run stops its lists after 40 minutes and its app pages after 56 (config.json discovery), reviews take
     # 4 more; then the page build and upload. After a collect that failed late, a whole quick pass still runs.
-    timeout-minutes: 120
+    timeout-minutes: 130
     steps:
       # Latest main (not the commit that started the run): a run that waited in the queue behind another run must
       # see the data that run saved.
@@ -102,9 +102,9 @@ jobs:
       - name: Quick pass (new apps, install counts)
         id: quick
         if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
-        # discovery stops after 16 minutes (discovery.quickMaxMinutes), the counts get 8 more. A pass asked for by hand or by a
+        # discovery stops after 24 minutes (discovery.quickMaxMinutes), the counts get 8 more. A pass asked for by hand or by a
         # changed topic (pass=quick) looks for new apps even right after another pass.
-        timeout-minutes: 35
+        timeout-minutes: 45
         env:
           QUICK_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.pass == 'quick' && '1' || '' }}
           QUICK_SKIP: ${{ github.event_name == 'push' && steps.collect.outputs.collected != 'true' }}

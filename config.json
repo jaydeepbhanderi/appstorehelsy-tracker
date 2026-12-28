@@ -80,7 +80,16 @@
       "fr",
       "de",
       "gb",
-      "eg"
+      "eg",
+      "kr",
+      "it",
+      "es",
+      "sa",
+      "tw",
+      "th",
+      "ru",
+      "tr",
+      "pl"
     ],
     "wide": [
       "ar",
@@ -148,7 +157,7 @@
     "extraNewChartCategories": [
       "APPLICATION"
     ],
-    "quickMaxMinutes": 16,
+    "quickMaxMinutes": 24,
     "graphPerNewApp": true,
     "suggestRefreshDays": 7,
     "seenKeepDays": 45,
@@ -158,7 +167,7 @@
     "listMaxMinutes": 40,
     "pageMaxMinutes": 56,
     "titlesDaily": 5000,
-    "titlesQuick": 5000,
+    "titlesQuick": 8000,
     "titleEveryDays": 30,
     "titleMaxMinutes": 15
   },

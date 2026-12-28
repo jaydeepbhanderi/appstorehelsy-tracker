@@ -415,7 +415,7 @@ test('discover: the rotating searches after the other lists, judged like quick s
 
 test('quick gate: two requests at a time, 0.7 s after each, one 1-minute pause, then it stops; quick.mjs uses it', async () => {
   assert.deepEqual({ ...QUICK_GATE }, { n: 2, gapMs: 700, pauses: 1, pauseMs: 60000, many: 240 });
-  assert.equal(cfg.discovery.quickMaxMinutes, 16);
+  assert.equal(cfg.discovery.quickMaxMinutes, 24);
   const src = fs.readFileSync(path.join(ROOT, 'scripts/quick.mjs'), 'utf8');
   assert.match(src, /gate: batchGate\(QUICK_GATE\)/);
   assert.match(src, /extra: \[\.\.\.all, \.\.\.slots\.quickJobs\(started\), \.\.\.titles\]/);
@@ -1142,7 +1142,7 @@ test('collect.mjs: with no topic tracked daily there is nothing to collect, and 
 test('daily.yml: the time caps end every run well inside the job and step limits, also after "too many requests"', () => {
   const job = Number(YML.match(/^ {4}timeout-minutes: (\d+)$/m)[1]);
   const quickStep = Number(line(step('Quick pass (new apps, install counts)'), 'timeout-minutes'));
-  assert.equal(job, 120);
+  assert.equal(job, 130);
   const D = cfg.discovery;
   assert.deepEqual([D.listMaxMinutes, D.pageMaxMinutes, cfg.counts.slowEveryHours], [40, 56, 9]);
   // full run: no app page starts after pageMaxMinutes; one in flight may wait out the longest page pause (3 min) and
@@ -1176,7 +1176,7 @@ test('texts: the small apps\' counts, the quick pass\'s time limit and removals 
   assert.match(page, /apps with fewer than 200 installs a day three times a day/);
   assert.match(readme, /aankdo divas ma tran vaar levay chhe \(moto run ma, ane pachhi dar 9 kalake/);
   assert.ok(!/twice a day/.test(page) && !/divas ma be vaar/.test(readme));
-  // the quick pass's stop reason gives its real limit (16 minutes from its start, more after a long discovery)
+  // the quick pass's stop reason gives its real limit (10 minutes from its start, more after a long discovery)
   assert.match(fs.readFileSync(path.join(ROOT, 'scripts/quick.mjs'), 'utf8'), /st\.stop = `time limit \(\$\{Math\.round\(\(stopAt - now\) \/ 60e3\)\} min\)`/);
   // a daily topic's app is removed after 3 daily runs (gone.mjs missStep, 12 hours apart), not 3 of the day's 8 checks
   assert.match(page, /"Removed" after 3 daily runs in a row \(at least 12 hours apart\) without it in any country/);

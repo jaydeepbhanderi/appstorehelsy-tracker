@@ -231,18 +231,19 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Darek 3 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart (12 desh) ane **"Movers & shakers"**
   chart (6 desh), darek topic na mukhya search shabd (US, India, Brazil, Japan + local bhasha na shabd), divas ni search
   no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu page joi ne topic na niyam.
-  Vadhu ma vadhu 16 minute.
+  Vadhu ma vadhu 24 minute.
 - **Roj ek vaar** (moto run): 22 desh na Top Free chart, topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
   apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
-- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma ane 5,000 sudhi dar
+- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma ane 8,000 sudhi dar
   3 kalake; kadi na thayela, navi ane moti pehla; ek j naam ni ghani apps hoy to ek j vaar): Google tena jevi apps batave chhe, ane te
   apps na naam pachhi na run ma shodhay chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati,
   badha naam thi search karya pachhi 97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
-- **Te j naam bija 10 desh ma pan** (India, Brazil, Indonesia, Vietnam, Japan, Nigeria, France, Germany, UK, Egypt: `config.json` →
-  `countries.titles`; navo desh khali chhede umervo, vadhu ma vadhu 30 desh), moti apps na naam pehla: amuk apps khali thoda desh ni
+- **Te j naam bija 19 desh ma pan** (India, Brazil, Indonesia, Vietnam, Japan, Nigeria, France, Germany, UK, Egypt, Korea, Italy,
+  Spain, Saudi Arabia, Taiwan, Thailand, Russia, Turkey, Poland: `config.json` → `countries.titles`; navo desh khali chhede umervo, vadhu ma vadhu 30 desh), moti apps na naam pehla: amuk apps khali thoda desh ni
   search ma j aave chhe. 28 Dec 2026 ni tapas: short drama na 1,200 naam bija 5 desh ma shodhta 160 evi apps mali je America ni search
-  ma nahoti aavi, ane temathi 19 ne 1 lakh thi vadhu installs hata; 8 topics ma 13 desh mapya, temathi aa 10 desh lagbhag badhi evi
-  apps lave chhe. Badha naam no ek round (lagbhag 2.2 lakh search) 5-6 divas ma thay chhe.
+  ma nahoti aavi, ane temathi 19 ne 1 lakh thi vadhu installs hata; 8 topics ma 13 desh mapya, temathi pehla 10 desh lagbhag badhi
+  evi apps lave chhe. Pachhi bija 10 desh mapya: 7 topics na 80-80 naam thi chhupayeli 88 apps mali, temathi 31 khali chhella 9 desh ma.
+  Badha naam no ek round (lagbhag 4.3 lakh search) aashre 7 divas ma thay chhe, moti apps na naam pehla.
 - **Topic na mukhya shabdo baki na 59 desh ma pan** (`find.quickTerms` × `countries.wide`, darek desh roj ek vaar): ek j desh ma
   moti app khali tena desh ni search ma j aave chhe (jem ke Malaysia nu calendar, Finland nu caller id).
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
@@ -547,9 +548,9 @@ Gallery ~7, Calendar ~16, message ~6; badha 8 topic = roj ~90 minute). Repo publ
   roj na topic ni koi minute-maryada nathi. (Private repo ma mahine 2,000 free minute hoy; 8 topic ~2,200 vapre.)
 - GitHub nu kaam: crawling chalave te computer (Google Play par jaay, data bhego kare, ganatri kare, Bunny par upload
   kare). Bunny: page ane data rakhe ane batave. Saachi maryada have Google ni chhe ("too many requests"), ane ek run
-  120 minute ni andar puro thavo joye (moto run: 8 topic ane 16,000 apps sathe 36 minute, uparant upload; 28 Dec 2026).
+  130 minute ni andar puro thavo joye (moto run: 8 topic ane 16,000 apps sathe 36 minute, uparant upload; 28 Dec 2026).
 - Minute bachava: ek request ma 100 app na page ke 20 search, nani apps no aankdo divas ma tran vaar, 3 kalak vala run ma navi apps ni
-  shodh vadhu ma vadhu 16 minute, desh na andaaj mate review vadhu ma vadhu 4 minute roj
+  shodh vadhu ma vadhu 24 minute, desh na andaaj mate review vadhu ma vadhu 4 minute roj
   (`config.json` → `geo.reviews.maxMinutes`). 120 divas sudhi koi list ma na dekhayeli ane roj 100 thi ochha install vali
   app no data bhuli javay chhe (`defaults.forgetAfterUnseenDays`).
 - Google "too many requests" kahe to tracker thobhe chhe (1, 2, 3, 4 minute) ane pachhi dhimo chale chhe. To pan
