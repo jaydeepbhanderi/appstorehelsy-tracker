@@ -861,7 +861,7 @@ test("page: a topic's first two days, and an app's first two days in it: without
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{},qPut=()=>{},qBar=()=>"";',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
-      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'lateIn', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'lateBase', 'foundBits', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
+      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'lateIn', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'ZERO', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'lateBase', 'foundBits', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -927,6 +927,16 @@ test("page: a topic's first two days, and an app's first two days in it: without
   r = run(30, { apps: [...long.slice(0, 2), wait[0], wait[3]] });
   assert.doesNotMatch(r.text, /filling in|joined this topic/);
   assert.deepEqual([r.lab, r.list.at(-1)[1]], ['Daily', '—']);
+  // apps that nobody has installed yet: 0, last in the list (the newest release first), no estimate, and not among those that wait
+  const zero = [app('z.old', { inst: 0, age: 900, est: 0, rel: '2024-07-01', fd: now - DAY / 4 }), app('z.new', { inst: 0, age: 2, est: 0, rel: '2026-12-20', fd: now - DAY / 4 })];
+  r = run(30, { apps: [...long, app('few', { inst: 3, age: 20, est: 0 }), ...zero] });
+  assert.deepEqual(r.list.slice(-3), [['few', '~0', false], ['z.new', '0', false], ['z.old', '0', false]]);
+  assert.deepEqual([r.tip.at(-1), r.card.at(-1)], Array(2).fill('No installs yet: Google Play shows 0 for this app.'));
+  assert.deepEqual([r.lab, r.lead], ['Daily', 'All arrow apps, by daily new installs.']);
+  assert.doesNotMatch(r.text, /filling in|joined this topic/);
+  assert.deepEqual(r.ai.slice(-2), [['z.old', 0], ['z.new', 0]]);
+  assert.match(run(30, { apps: [...long, ...wait, ...zero] }).text, /2 apps joined this topic in the last two days\./);
+  assert.match(run(0.1, { apps: [...apps, ...zero] }).text, /1 of 4 apps have a real number so far/);
 });
 
 test('page: Storage & cost: sizes and small amounts of money are said plainly', () => {

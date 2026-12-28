@@ -383,6 +383,20 @@ test('runLook: Google answers "not found" for very many app pages at once -> no 
   assert.deepEqual(few.data.apps['com.lost.0'].gone, { at: NOW, sure: false });
 });
 
+test('looks: an app that nobody has installed yet counts 0, without a release date it is left out; the next look gives its installs a day', () => {
+  const L = (at, inst, o = {}) => ({ at, apps: Object.fromEntries(Object.entries(inst).map(([id, n]) => [id, { t: id, rel: '2026-12-10', inst: n, readAt: at, via: ['search', 'us', 'x', 1], why: 'w', fl: [], ...o[id] }])) });
+  const one = mergeLook(null, L(NOW - 2 * DAY, { zero: 0, nodate: 0, none: null, some: 9 }, { nodate: { rel: null } }), { id: 'x' });
+  assert.deepEqual(Object.keys(one.apps), ['zero', 'some']);
+  const e = (d) => entriesOf(d).find((x) => x.e.id === 'zero').e;
+  assert.deepEqual([e(one).inst, e(one).d1, e(one).est], [0, null, 0]);
+  const two = mergeLook(one, L(NOW, { zero: 300, some: 9 }), { id: 'x' });
+  assert.deepEqual([e(two).inst, e(two).d1], [300, 150]);
+  // "Stop daily": the same for a daily topic's apps
+  const row = (o) => ({ t: 'Z', topics: { x: { fd: NOW - DAY, via: [] } }, ...o });
+  const f = freezeDaily('x', { apps: { zero: row({ rel: '2026-12-10' }), nodate: row({ rel: null }) }, hist: { snaps: [], apps: {} }, ticks: { apps: {} }, at: NOW });
+  assert.deepEqual(Object.entries(f.apps).map(([id, r]) => [id, r.c]), [['zero', [[NOW, 0]]]]);
+});
+
 test('freezeDaily: a daily topic view kept as its look gives the same daily numbers', () => {
   const at = NOW;
   const apps = {

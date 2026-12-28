@@ -1712,7 +1712,7 @@ async function openTopic(id,keep,m){
 const isLook=d=>d.track==='once'||Number.isFinite(d.lookAt);
 const fresh=d=>{const s=d.topic?.start||d.first;return !isLook(d)&&s>0&&(d.chk||d.gen)-s<2*DAY};
 // An app that joined a running topic less than two days ago (d: the topic's data) waits for its first daily number just the same.
-const lateIn=(a,d)=>!isLook(d)&&a.d1==null&&Number.isFinite(a.fd)&&(d.chk||d.gen)-a.fd<2*DAY;
+const lateIn=(a,d)=>!isLook(d)&&a.d1==null&&a.inst!==0&&Number.isFinite(a.fd)&&(d.chk||d.gen)-a.fd<2*DAY;
 function setData(d,id){
  const ti=tinfo(id);
  // One-time look (t/<id>.json track 'once', or a daily topic still showing its one-time look until its first daily run).
@@ -1734,7 +1734,9 @@ function setData(d,id){
   // two days there: then it is shown for every app with a trustworthy release date ("~", estimate).
   const late=FRESH||lateIn(a,d);
   const est=ONCE||late?(a.relOk&&a.est!=null?a.est:null):a.relOk&&a.age!=null&&a.age<=EST_DAYS?a.est:null;
-  const day=gone?null:a.d1??est;
+  // Nobody has installed it yet (Google Play shows 0): 0 a day, neither measured nor an estimate.
+  const zero=!gone&&a.inst===0;
+  const day=gone?null:zero?0:a.d1??est;
   const real=!gone&&a.d1!=null;
   // Last known daily installs of a gone app (grey, and its place in a list sorted by daily installs): the average of its
   // last 7 days on Google Play in its daily history (ld, the same numbers as its chart), else its 7- or 30-day average,
@@ -1748,13 +1750,13 @@ function setData(d,id){
   // scripts/ticks.mjs dailyOf): "no change since …", in grey.
   const stall=!ONCE&&!gone&&a.d1===0&&Number.isFinite(a.da)&&(d.chk||d.gen)-a.da>2.5*864e5;
   // An estimate for an app older than EST_DAYS (looks and first days only) is its lifetime average: grey, "avg".
-  const life=!real&&day!=null&&a.age!=null&&a.age>EST_DAYS;
+  const life=!real&&!zero&&day!=null&&a.age!=null&&a.age>EST_DAYS;
   const wk=a.d7??a.d1;
   const long=ONCE?day:a.d30??a.d7??a.d1??(late?day:null);
   // Last update of the app on Google Play (ud = YYYY-MM-DD; older data only has days since the update).
   const ud=a.ud||(a.upd!=null?new Date(d.gen-a.upd*864e5).toISOString().slice(0,10):null);
   const base=!!(a.base||(fd0!=null&&(a.fd==null||a.fd<=fd0+36e5)));
-  return {...a,base,gone,pre:a.pre===true,small:a.s===1,sr:a.sr||{},ranks:a.ranks||{},mv:a.mv||{},fl:a.fl||[],via:a.via||[],spark:sp,day,real,life,wk,long,ud,lastD,lastEst,lastLd:ld!=null&&lastD===ld?ldn:0,stall,
+  return {...a,base,gone,pre:a.pre===true,small:a.s===1,sr:a.sr||{},ranks:a.ranks||{},mv:a.mv||{},fl:a.fl||[],via:a.via||[],spark:sp,day,real,zero,life,wk,long,ud,lastD,lastEst,lastLd:ld!=null&&lastD===ld?ldn:0,stall,
    // sort key of "daily installs": the daily number, for a gone app its last known one (it keeps its place; SORTS)
    sd:day??lastD,isNew:a.relOk&&a.age<=r.newDays,
    // Rising: young app (trustworthy release date) with many installs a day.
@@ -2044,9 +2046,11 @@ const MTH="Google Play's own exact install count, which Google updates about onc
 const dnT=a=>(a.dn??3)>1?`average of the last ${a.dn??3} days`:'the latest day';
 // No change in Google's count for over 2.5 days (stall), or no update since tracking began (no da) and nothing for 2 days.
 const noChg=a=>a.stall?`No change in Google's install count since ${uT(a.da)}.`:"No change in Google's install count for over 2 days.";
+const ZERO='No installs yet: Google Play shows 0 for this app.';
 function dayT(a,noAt,noPre){
  const at=a.da&&!noAt?` Google's latest count update: ${when(a.da)}.`:'',pre=a.pre&&!noPre&&a.day!=null?' '+PRE_TXT:'';
  if(a.gone)return `${a.gone.sure?'Removed from':'Not found on'} Google Play: no daily number now.${a.lastD!=null?` Last known: ${lastV(a)}${lastW(a)}.`:''}`;
+ if(a.zero)return ZERO;
  if(ONCE){
   if(a.day==null)return 'No number: a one-time look gives a daily number only after a second look with an exact count, or as an estimate when the release date is trustworthy.'+pre;
   if(a.life)return `Lifetime average, not today's installs: total installs ÷ days since release (${fmt(a.age)} days). A one-time look has no daily count; a second look with a changed count gives a real one.`+pre;
@@ -2062,6 +2066,7 @@ const LIFEN='Its real number comes with Google\'s next update of its count, usua
 // The same in a few words, for the Daily installs card of the details page (its section explains the method). HTML.
 function dayC(a){
  if(a.gone)return a.lastD!=null?`Last known: ${esc(lastV(a)+lastW(a))}. Google Play no longer shows this app.`:'Google Play no longer shows this app, so it has no daily number.';
+ if(a.zero)return ZERO;
  // the short Preinstalled note only next to a number (the section below has the long one)
  const pre=a.pre&&a.day!=null?' <b>Preinstalled</b>: new phones count too.':'';
  if(ONCE)return esc(dayT(a,true,true))+pre+daNote(a);
@@ -2069,7 +2074,7 @@ function dayC(a){
  const s=a.day==null?'No recent install-count update from Google (it updates each app about once a day).':a.life?`Average since its release, not today's installs: total installs ÷ ${fmt(a.age)} days. ${LIFEN}`:!a.real?'Estimate: total installs ÷ days since release (no full day of installs counted yet).':a.d1===0&&!a.da?noChg(a):a.df?"First measurement: Google's first count update since tracking began; more exact after its next one.":`Growth of Google's exact install count, ${dnT(a)}.`;
  return esc(s)+pre+daNote(a);
 }
-const dayV=a=>a.gone?(a.lastD!=null?(a.lastEst?'~':'')+sh(a.lastD):'—'):a.day==null?'—':(!a.real?'~':'')+sh(a.day);
+const dayV=a=>a.gone?(a.lastD!=null?(a.lastEst?'~':'')+sh(a.lastD):'—'):a.day==null?'—':(!a.real&&!a.zero?'~':'')+sh(a.day);
 const relDoubt='Release date looks doubtful (Google may have re-dated an old app)';
 function badges(a,o){
  const bd=[];
@@ -2133,7 +2138,7 @@ function tile(a,i,o){
 ${icon(a,52,G?`<span class="gtag" aria-hidden="true">${G.sure?'REMOVED':'NOT FOUND'}</span>`:a.isNew?'<span class="newtag">NEW APP</span>':'')}
 <span class="t">${esc(a.t)}</span><span class="d">${esc(a.dev)}</span><span class="gn"><span class="gt">${esc(a.genre||'')}</span>${tags(a)}${preChip(a)}</span>
 <span class="vb" aria-hidden="true" title="Daily installs (log scale) compared with the top app in this list"><i style="width:${w}%"></i></span>
-<span class="ln"><span title="${esc(G?`Last known: ${fmt(a.inst)} installs (Google Play's exact count before it went missing)`:fmt(a.inst)+" installs (Google Play's exact count)")}"><b>${sh(a.inst)}</b> <i>installs</i></span><span title="${esc((c&&!G?'Worldwide. ':'')+dayT(a))}"><b class="dy${G?'':a.day==null||a.stall?' na':a.life?' est':''}">${dayV(a)}</b><i>${a.life?' avg':'/day'}</i></span></span>
+<span class="ln"><span title="${esc(G?`Last known: ${fmt(a.inst)} installs (Google Play's exact count before it went missing)`:fmt(a.inst)+" installs (Google Play's exact count)")}"><b>${sh(a.inst)}</b> <i>installs</i></span><span title="${esc((c&&!G?'Worldwide. ':'')+dayT(a))}"><b class="dy${G?'':a.day==null||a.stall||a.zero?' na':a.life?' est':''}">${dayV(a)}</b><i>${a.life?' avg':'/day'}</i></span></span>
 ${o.stable&&!ONCE?`<span class="ln"><span><i>30-day avg</i></span><span title="Average installs a day over about the last 30 days"><b>${sh(a.d30)}</b><i>/day</i></span></span>`:''}
 <span class="ln"><span title="${esc(relT)}">${esc(relS)}</span><span title="${esc(a.ud?'Last update on Google Play: '+dstr(a.ud):'Last update unknown')}">${esc(updS)}</span></span>
 ${G?`<span class="gl" title="${esc(goneTip(a))}">${goneH(a)}</span>`:`<span class="cl${rk.h?'':' mu'}" title="${esc(rk.tip)}">${rk.h||(c?esc(c.toUpperCase())+': no rank':'No chart rank')}</span>`}
@@ -2155,7 +2160,7 @@ function row(a,i,o){
  return `<tr data-b="${G?'g':band(a)}"${G?` class="gone${G.sure?'':' chk'}"`:''} data-h="${esc(h)}"><td class="n">${i+1}</td>
 <td class="ap"><a class="al" href="${esc(h)}" data-id="${esc(a.id)}">${icon(a,34)}<span><b>${esc(a.t)}${o.hotTop&&i<3?'<span class="hotb">HOT</span>':''}</b><small>${esc(a.dev)}</small><small>${coChip(a)}${esc(a.genre||'')}${tags(a)}${preChip(a)}${acOn(a)?'<span class="cec">After call</span>':''}</small>${G?`<span class="gl" title="${esc(goneTip(a))}">${goneH(a)}</span>`:''}${bd?`<span class="bd">${bd}</span>`:''}</span></a></td>
 <td class="r" data-l="Total"><span title="${esc(G?'Last known: '+fmt(a.inst):fmt(a.inst))}">${sh(a.inst)}</span></td>
-<td class="r dy"><b class="${G?'':a.day==null||a.stall?'na':a.life?'est':''}" title="${esc((c&&!G?'Worldwide. ':'')+dayT(a))}">${dayV(a)}</b>${a.life?'<small>avg</small>':G&&a.lastD!=null?'<small>last</small>':''}</td>
+<td class="r dy"><b class="${G?'':a.day==null||a.stall||a.zero?'na':a.life?'est':''}" title="${esc((c&&!G?'Worldwide. ':'')+dayT(a))}">${dayV(a)}</b>${a.life?'<small>avg</small>':G&&a.lastD!=null?'<small>last</small>':''}</td>
 ${ONCE?'':`<td class="r" data-l="${o.stable?'30-day':'7-day'}">${avg!=null?sh(avg):'<span class="na" title="Needs about a week of daily checks">—</span>'}</td>
 <td class="r" data-l="Growth">${gr}</td>`}
 <td class="sp">${spark(a.spark)||'<span class="na">—</span>'}</td>
@@ -3844,12 +3849,12 @@ function detail(id){
  const bk=`<a class="bk" href="${bh}" data-back>← Back to the ${L0} list</a>`;
  if(!a)return `<div class="dp">${bk}<div class="empty"><h2 id="dh" tabindex="-1">App not in this topic</h2><p>"${esc(id)}" is not (or no longer) in the ${L0} list.</p><p><a href="${bh}" data-back>Back to the list</a></p></div></div>`;
  // A gone app: no age tint (its tile is grey striped), last known numbers in grey.
- const G=a.gone,b=G?4:band(a),c=cty(),est=!a.real&&a.day!=null,fb=foundBits(a);
+ const G=a.gone,b=G?4:band(a),c=cty(),est=!a.real&&!a.zero&&a.day!=null,fb=foundBits(a);
  const tg=alsoOf(a).filter(g=>own(TAGL,g));
  const g7=a.real&&a.g7!=null?`<span class="${a.g7>0?'up':a.g7<0?'dn':''}">${a.g7>0?'↑':a.g7<0?'↓':''}${Math.round(Math.abs(a.g7)*100)}%</span>`:'—';
  const sts=[
   stat(G?'Total installs (last known)':'Total installs',sh(a.inst),esc(fmt(a.inst))+(G?" · Google Play's exact count before it went missing":" · Google Play's exact count")),
-  stat(G?'Daily installs (last known)':a.life?'Daily installs (lifetime average)':est?'Daily installs (estimate)':'Daily installs',`<span class="${G||a.day==null?'':a.stall?'na':a.life?'est':'up'}">${esc(dayV(a))}</span>`,dayC(a)),
+  stat(G?'Daily installs (last known)':a.life?'Daily installs (lifetime average)':est?'Daily installs (estimate)':'Daily installs',`<span class="${G||a.day==null?'':a.stall||a.zero?'na':a.life?'est':'up'}">${esc(dayV(a))}</span>`,dayC(a)),
   ...(ONCE?[FROZEN?stat('Frozen',esc(lk(D.lookAt)),waitDaily()?'Daily tracking stopped then and starts again with the next daily run; until then these numbers stay as they were.':'Daily tracking stopped then; Refresh for a new look, or Track daily. No 7-day or 30-day averages here.'):stat('Looks',esc(D.looks),`Latest ${esc(lk(D.lookAt))}${D.prevLookAt?` · previous ${esc(lk(D.prevLookAt))}`:''}. ${waitDaily()?'Daily tracking starts with the next daily run; until then this is a one-time look (no 7-day or 30-day averages).':'One-time topic: no 7-day or 30-day averages.'}`)]:[
   stat('7-day avg',sh(a.d7),G?(a.d7==null?'None from before it went missing':'Installs a day over its last 7 days before it went missing'):a.d7==null?'Needs about a week of daily checks':'Installs a day over about the last 7 days'),
   stat('30-day avg',sh(a.d30),G?(a.d30==null?'None from before it went missing':'Installs a day over its last 30 days before it went missing'):a.d30==null?'Needs about a month of daily checks':'Installs a day over about the last 30 days'),
@@ -4578,7 +4583,7 @@ const ck=(a,c)=>own(a.ranks,c)?(a.ranks[c].c===(D.topic?.charts||[])[0]?0:1000)+
 // once its removal is sure, so a big app that disappears is noticed; after that it goes after the apps on Google Play
 // (d, w, i; it stays in the Removed list).
 const oldG=a=>a.gone?.sure&&((ONCE?D.lookAt:D.chk)||D.gen)-a.gone.at>7*864e5?1:0;
-const SORTS={cd:(x,y)=>(EC.get(y.id)?.day??-1)-(EC.get(x.id)?.day??-1)||ck(x,cty())-ck(y,cty()),ct:(x,y)=>(EC.get(y.id)?.tot??-1)-(EC.get(x.id)?.tot??-1)||ck(x,cty())-ck(y,cty()),k:(x,y)=>ck(x,cty())-ck(y,cty()),d:(x,y)=>(ONCE?y.real-x.real:0)||oldG(x)-oldG(y)||(y.sd??-1)-(x.sd??-1)||y.inst-x.inst,w:(x,y)=>oldG(x)-oldG(y)||(y.wk??-1)-(x.wk??-1)||y.inst-x.inst,i:(x,y)=>oldG(x)-oldG(y)||y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0),l:(x,y)=>(ONCE?y.real-x.real:0)||(y.long??-1)-(x.long??-1)||y.inst-x.inst,
+const SORTS={cd:(x,y)=>(EC.get(y.id)?.day??-1)-(EC.get(x.id)?.day??-1)||ck(x,cty())-ck(y,cty()),ct:(x,y)=>(EC.get(y.id)?.tot??-1)-(EC.get(x.id)?.tot??-1)||ck(x,cty())-ck(y,cty()),k:(x,y)=>ck(x,cty())-ck(y,cty()),d:(x,y)=>(ONCE?y.real-x.real:0)||oldG(x)-oldG(y)||(y.sd??-1)-(x.sd??-1)||y.inst-x.inst||(y.rel||'').localeCompare(x.rel||''),w:(x,y)=>oldG(x)-oldG(y)||(y.wk??-1)-(x.wk??-1)||y.inst-x.inst,i:(x,y)=>oldG(x)-oldG(y)||y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0),l:(x,y)=>(ONCE?y.real-x.real:0)||(y.long??-1)-(x.long??-1)||y.inst-x.inst,
  f:(x,y)=>(x.base-y.base)||(y.fd??0)-(x.fd??0)||(y.rel||'').localeCompare(x.rel||'')};
 
 // The line while a country is chosen: Google Play publishes one worldwide install number per app, none per country.
@@ -4931,13 +4936,13 @@ function draw(){
  const realDay=A.some(a=>a.real),wkOk=A.some(a=>a.d7!=null);
  // One-time look: daily numbers may all be estimates (one look); they can still be sorted by.
  // Labels say "estimate" unless most daily numbers are measured (a one-time look: real numbers only from two looks).
- const withDay=A.filter(a=>a.day!=null).length,wait=!ONCE&&(FRESH||A.some(a=>a.life)),mostReal=ONCE||wait?withDay>0&&A.filter(a=>a.real).length>=.8*withDay:realDay;
+ const withDay=A.filter(a=>a.day!=null&&!a.zero).length,wait=!ONCE&&(FRESH||A.some(a=>a.life)),mostReal=ONCE||wait?withDay>0&&A.filter(a=>a.real).length>=.8*withDay:realDay;
  const dayAny=realDay||(ONCE||wait)&&withDay>0,dLab=mostReal?'Daily':'Daily (est.)';
  DLAB=dLab;
  // First 2 days of a topic, or many apps that joined it in the last 2 days (wait): daily numbers arrive app by app, as Google
  // updates each app's count (no country sum until most have one).
  // (apps Google Play no longer shows are left out of the counting: they get no new numbers)
- const AL=A.filter(a=>!a.gone),dOk=dayOk(),filling=wait&&AL.length>0&&!dOk,nReal=AL.filter(a=>a.real).length;
+ const AL=A.filter(a=>!a.gone&&!a.zero),dOk=dayOk(),filling=wait&&AL.length>0&&!dOk,nReal=AL.filter(a=>a.real).length;
  EC=new Map();if(c)A.forEach(a=>{const e=cEst(a,c);if(e)EC.set(a.id,e)});
  const cday=c&&realDay&&dOk&&D.geo?K.reduce((t,a)=>t+(EC.get(a.id)?.day||0),0):null;
  // Removed from Google Play (sure) and not found right now (still checking): "N removed", "M not found" (when any).
@@ -5014,7 +5019,7 @@ function draw(){
   const pre=`<div class="sg strip" role="group" aria-label="Found by the tracker (India time)">${Object.entries(FL).map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${fnd===k}">${l} <b>${cnt[k]}</b></button>`).join('')}</div>`
    +`<div class="grp rel" role="group" aria-label="Released"><span class="l" aria-hidden="true">Released</span><span class="sg">${AG.map(([k,l])=>`<button type="button" data-g="${k}" aria-pressed="${ageF===k}">${l}</button>`).join('')}</span></div>`;
   // Daily first (the default), in the same order as in Daily installs: the country's buttons, then worldwide.
-  h+=`${tools([...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),...rankB,['d',(c?'🌐 ':'')+(L.some(a=>!a.real&&a.day!=null)?'Daily (some est.)':'Daily')],['f','Newest found'],['r','Newest released']],pre)}`;
+  h+=`${tools([...(geoOn?[['cd',flag(c)+' Daily (est.)']]:[]),...rankB,['d',(c?'🌐 ':'')+(L.some(a=>!a.real&&!a.zero&&a.day!=null)?'Daily (some est.)':'Daily')],['f','Newest found'],['r','Newest released']],pre)}`;
   h+=`${cap(`${what}, ${SL[sort]}.${exT(L)}`)}${firstDay}`;
   // Nothing to show: the filter's words, and a way to those that "Any" has (nAny with an empty list = the filter took them away).
   const wc=c?' in '+esc(cin(c)):'',rw=`released in the last ${ageF||r.newDays} days`;

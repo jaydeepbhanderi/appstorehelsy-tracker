@@ -137,7 +137,8 @@ export function mergeLook(prev, look, { id, follow = {} } = {}) {
       ranks: ranksOf(appId, old),
       pr: old?.ranks || {},
       sr: look.sr?.[appId] || {},
-      c: [...(old?.c || []).slice(-1), ...(Number.isFinite(a.inst) && a.inst > 0 ? [[a.readAt ?? at, a.inst]] : [])].slice(-2),
+      // (0: nobody has installed it yet; one without a release date is not out yet)
+      c: [...(old?.c || []).slice(-1), ...(a.inst > 0 || (a.inst === 0 && (a.rel || old?.rel)) ? [[a.readAt ?? at, a.inst]] : [])].slice(-2),
       sp: old?.sp || [],
       spAt: old?.spAt ?? null,
     };
@@ -197,6 +198,7 @@ export function freezeDaily(id, { apps, hist, ticks, at }) {
     let c = obsOfRows(ticks?.apps?.[appId]);
     if (!c.length && pts.length) c = [pts.at(-1)];
     if (!c.length && a.inst0) c = [[a.inst0At || at, a.inst0]];
+    if (!c.length && !gone && a.rel) c = [[at, 0]]; // nobody has installed it yet (build.mjs shows it with 0)
     if (!c.length) continue;
     const td = dailyOf(rowsOf(c), at, true);
     out[appId] = {

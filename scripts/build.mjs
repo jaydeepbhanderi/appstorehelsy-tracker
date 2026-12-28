@@ -214,15 +214,18 @@ for (const [id, a] of Object.entries(apps)) {
   // Not updated for 3+ days: leave it out (an app gone from Google Play: its last numbers). Not in the latest
   // snapshot: show totals but no daily numbers.
   let lagDays = pts.length ? (latest - pts.at(-1)[0]) / DAY : Infinity;
+  // Nobody has installed it yet: Google Play shows "0+", so no check brought a count. It is shown with 0 once its release date is
+  // known (28 Dec 2026: 384 of 489 such apps were under 30 days old), so New apps has a new app from its first day.
+  const zero = !gone && !pts.length && !tk?.length && a.inst0 == null && Boolean(a.rel);
   // An app just found by a quick discovery pass has no daily snapshot yet: its first count (inst0) is shown
   // with no daily numbers until the daily job has looked at it.
-  const manual = lagDays > 3 && a.inst0 != null && a.inst0At >= latest - 3 * DAY;
+  const manual = zero || (lagDays > 3 && a.inst0 != null && a.inst0At >= latest - 3 * DAY);
   if (manual) {
     pts = [];
     lagDays = Infinity;
   } else if (lagDays > 3 && !(gone && (pts.length || tk?.length || a.inst0 != null))) continue;
   const fresh = lagDays < 0.5;
-  const inst = manual ? a.inst0 : pts.length ? pts.at(-1)[1] : tk?.length ? tk.at(-1)[1] : a.inst0;
+  const inst = zero ? 0 : manual ? a.inst0 : pts.length ? pts.at(-1)[1] : tk?.length ? tk.at(-1)[1] : a.inst0;
   const relT = a.rel ? Date.parse(a.rel) : NaN;
   const age = Number.isNaN(relT) ? null : Math.max(0, Math.floor((latest - relT) / DAY));
   const updDays = a.upd ? Math.max(0, Math.floor((latest - a.upd) / DAY)) : null;
@@ -327,7 +330,7 @@ for (const [id, a] of Object.entries(apps)) {
     ...(a.s ? { s: 1 } : {}),
   };
   list.push({ e, a });
-  geoIn.push({ e, id, a, manual, gone: Boolean(gone), t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
+  if (!zero) geoIn.push({ e, id, a, manual, gone: Boolean(gone), t: pts.at(-1)?.[0] ?? null, inst, d7, age, young: relOk && age <= (cfg.geo?.params.youngDays ?? 60) });
 }
 
 // ---- Country andaaj (estimate): the exact worldwide numbers split over countries (scripts/geo.mjs, config.json "geo").
