@@ -163,224 +163,142 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798475858756,
+    "at": 1798476145223,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25601
+        "rows": 25600
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13103
+        "rows": 13102
       },
       "title": {
-        "req": 508,
-        "ok": 508,
+        "req": 192,
+        "ok": 192,
         "fail": 0,
-        "rows": 123054
+        "rows": 47235
       },
       "search": {
-        "req": 264,
-        "ok": 264,
+        "req": 265,
+        "ok": 265,
         "fail": 0,
-        "rows": 65743
+        "rows": 65982
       },
       "similar": {
-        "req": 12,
-        "ok": 12,
+        "req": 1,
+        "ok": 1,
         "fail": 0,
-        "rows": 70
+        "rows": 35
       },
       "dev": {
-        "req": 12,
-        "ok": 12,
+        "req": 1,
+        "ok": 1,
         "fail": 0,
-        "rows": 100
+        "rows": 36
       }
     },
-    "rows": 50362,
-    "cands": 138,
-    "pages": 138,
+    "rows": 35557,
+    "cands": 50,
+    "pages": 50,
     "pageFail": 0,
     "added": {
-      "short-drama": 4,
-      "calendar": 23,
-      "gallery": 1,
-      "message": 10,
-      "arrow": 19,
-      "video-player": 1
+      "message": 3,
+      "video-player": 1,
+      "calendar": 15,
+      "arrow": 1
     },
     "found": [
       [
-        "jp.co.a_i_d.ishindrama",
-        "short-drama"
-      ],
-      [
-        "com.okcrizz.calturno",
-        "calendar"
-      ],
-      [
-        "com.reelstorm.webdrama.app",
-        "short-drama"
-      ],
-      [
-        "com.reelshelf.cards",
-        "short-drama"
-      ],
-      [
-        "com.app.shelftv",
-        "short-drama"
-      ],
-      [
-        "com.cosmos.assistant",
-        "calendar"
-      ],
-      [
-        "com.utility_timer",
-        "calendar"
-      ],
-      [
-        "com.whatsyourbeem.sunnycal",
-        "calendar"
-      ],
-      [
-        "com.figusmatch.app",
-        "gallery"
-      ],
-      [
-        "com.goldenhijri.calendar",
-        "calendar"
-      ],
-      [
-        "design.technosoft.app2",
+        "app.phoneappointment",
         "message"
       ],
       [
-        "com.josh.messageexporter",
-        "message"
+        "be.akretio.shelf",
+        "video-player"
       ],
       [
-        "com.infocare.engagement",
-        "message"
-      ],
-      [
-        "com.zeta.sigma",
-        "message"
-      ],
-      [
-        "com.traxware.booksms",
-        "message"
-      ],
-      [
-        "com.astisapps.promosms.app",
-        "message"
-      ],
-      [
-        "egov.ac.e_gov",
-        "message"
-      ],
-      [
-        "com.invoicecarrot.app",
-        "message"
-      ],
-      [
-        "com.xproduct.routeflowsms",
-        "message"
-      ],
-      [
-        "com.pins100.v1",
-        "message"
-      ],
-      [
-        "com.positiveskeptic.daygenie",
+        "no.novamentis.famenda",
         "calendar"
       ],
       [
-        "studio.krida.chhukchhuk",
-        "arrow"
-      ],
-      [
-        "com.vickolplay.flachazo",
-        "arrow"
-      ],
-      [
-        "com.dualgames.arrowislands",
-        "arrow"
-      ],
-      [
-        "com.arrowisles.arrow_isles",
-        "arrow"
-      ],
-      [
-        "com.ameerhamzakamboh.flown",
-        "arrow"
-      ],
-      [
-        "com.NasMoStuido.GrandCarSimulatorVintageCar",
-        "arrow"
-      ],
-      [
-        "com.recharge.ng",
+        "com.appsamimanera.calendariopanama",
         "calendar"
       ],
       [
-        "com.rbxapps.arrowpuzzel2d",
+        "kalender.deutschland.calendar",
+        "calendar"
+      ],
+      [
+        "tekeze.netherland",
+        "calendar"
+      ],
+      [
+        "com.foxhole.messages",
+        "message"
+      ],
+      [
+        "com.payxt.app",
+        "message"
+      ],
+      [
+        "kr.omniai.puzzle01",
         "arrow"
       ],
       [
-        "co.median.android.nmlqnqa",
-        "arrow"
-      ],
-      [
-        "com.lbxstudio.arrownook",
-        "arrow"
-      ],
-      [
-        "com.familyappspro.kalenderfurdeutschland",
+        "net.taqueem.tawali3.twa",
         "calendar"
       ],
       [
-        "com.familyappspro.calendariopanama",
+        "net.taqueem.qada.twa",
         "calendar"
       ],
       [
-        "com.tan.takvimpro",
+        "com.epoch.birthday.calendar.reminders",
         "calendar"
       ],
       [
-        "com.takaos.apps.scrollcalendar",
+        "com.xxxproject.sexycalendar",
         "calendar"
       ],
       [
-        "com.harmony42.arrow_escape",
-        "arrow"
-      ],
-      [
-        "com.moss.calendar",
+        "com.softser.scheduler",
         "calendar"
       ],
       [
-        "com.simplecalendar.app",
+        "io.github.keronimo119ui.calendar",
         "calendar"
       ],
       [
-        "app.folga.calendar",
+        "de.bgak.ngennccalendar",
         "calendar"
       ],
       [
-        "com.akash604.arrowescape",
-        "arrow"
+        "com.toshiikuo.calendar",
+        "calendar"
+      ],
+      [
+        "com.adamsoph.calendarthis",
+        "calendar"
+      ],
+      [
+        "com.shaunniekins.ahead",
+        "calendar"
+      ],
+      [
+        "app.kalendiko",
+        "calendar"
       ]
     ],
     "stop": null,
     "cut": null,
-    "ms": 128614,
-    "req": 227,
+    "ms": 101869,
+    "req": 178,
     "slots": {
       "groups": [],
       "done": [],
@@ -446,16 +364,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798475858696,
-    "apps": 26636,
-    "due": 3987,
-    "later": 22649,
-    "ok": 3467,
-    "none": 518,
+    "at": 1798476145171,
+    "apps": 26656,
+    "due": 3955,
+    "later": 22701,
+    "ok": 3434,
+    "none": 519,
     "fail": 2,
     "stop": null,
     "missing": 2,
     "pauses": 0,
-    "series": 61
+    "series": 20
   }
 }
