@@ -198,9 +198,13 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   - `apart`: jodela naam shabd pramane vanchay ("FreeDrama" = "Free Drama").
   - `like`: lakhela shabd na biji rite lakhata roop (bija desh ni bhasha pan); te shabd kadhi nakho to te pan jaay.
   - `clear`: naam ekdam saaf hoy to Google Play ni koi pan category ni app aave (wallpaper, ringtone, keyboard ... sivay).
-  - `about`: naam ma shabd na hoy pan description ni pehli line o kahe ke app aa j kaam ni chhe, to aave (page par kaaran lakhelu
-    hoy chhe). Khali topic ni potani search, sarkhi apps ane developer na page mathi maleli apps mate. `about.first`: film ke live
-    TV ni app je short drama ne khali ek vadhara tarike lakhe chhe ("movies, series & short dramas"), te na aave.
+  - `about`: naam ma topic no shabd na hoy ("Getcontact", "GoodTV") pan app potani description ni pehli line o ma kahe ke te aa j
+    kaam ni chhe, to aave (page par kaaran lakhelu hoy chhe). Naam ma saav halvo shabd to joie j (`about.title`, jem ke phone call
+    mate "phone", "contact", "spam"), ane biji jaat na shabd hoy to na aave (`about.not` naam ma, `about.veto` description ma, jem ke
+    internet calling, office phone). `about.first`: film ke live TV ni app je short drama ne khali ek vadhara tarike lakhe chhe
+    ("movies, series & short dramas"), te na aave. `about.named`: biji category ni app jena naam ma topic no shabd ane biju pan hoy
+    ("Short Drama & Video Player", Tools ma), te pan description ma topic nu kaam lakhelu hoy to aave.
+    Khali topic ni potani search, sarkhi apps ane developer na page mathi maleli apps mate.
 - Darek niyam badli shakay chhe (Claude ne kaho, te file badlashe):
   - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe; 18 Dec 2026 e tame "rakhvi" pasand karyu) ke `"drop"` (kadhi nakho).
   - Family/event album apps (FamilyAlbum, PhotoCircle, MyAlbum): atyare **bahar** (`rules.not.sharing`).
@@ -623,6 +627,7 @@ Gallery ~7, Calendar ~16, message ~6; badha 8 topic = roj ~90 minute). Repo publ
 | `data/dev-country.json` | Darek app na developer na account no desh (be akshar; "" = Google Play desh aaptu nathi); khali desh, sarnamu nahi |
 | `data/listings.json` | Store listing: darek app (ek line) na desh, listing na version (image link, naam, short description, bhasha) ane badlav no itihas |
 | `data/seen.json` | Tapaseli pan topic ma na aaveli apps (45 divas yaad, fari tapasvani jarur nahi), ane topic mathi nikleli apps kyare mali hati (`left`, 1 varas) |
+| `data/ask.json` | (hoy to) Apps na id je aavta 3 kalak vala run ma ek vaar tapasva chhe, naam game te hoy: `{ "app id": ["desh", "topic id", ...] }`. Tapasai jaay etle file ma thi nikli jaay chhe |
 | `data/topics-state.json` | Darek topic kyare sharu thayo, tena niyam/search shabd ni chhaap (badlay to tracker jaane chhe), off kyare thayo |
 | `data/` (baaki) | Itihas: install aankda, chart kram, desh no andaaj. Roj GitHub pote save kare chhe. |
 | `data/archive/` | Topic niyam pachhi bahar kadheli gallery apps no juno data (jarur pade to paachhu laavi shakay) |

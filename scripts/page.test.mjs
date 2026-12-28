@@ -939,6 +939,29 @@ test("page: a topic's first two days, and an app's first two days in it: without
   assert.match(run(0.1, { apps: [...apps, ...zero] }).text, /1 of 4 apps have a real number so far/);
 });
 
+test('page: "Why in this topic": a name without the topic\'s word, one with it in another category, by the search, by the id', () => {
+  const x = vm.createContext({});
+  vm.runInContext(
+    [
+      "let D={topic:{label:'Short drama'},rankTerm:'short drama',rules:{risingMaxAgeDays:180,risingMinDaily:2000}};const steady=()=>false,TAGL={vault:'vault'};",
+      ...['own', 'esc', 'lc', 'fmt', 'trim', 'sh', 'alsoOf', 'whyList'].map(decl),
+    ].join('\n'),
+    x
+  );
+  const why = (...fl) => {
+    x.a = { genre: 'Tools & <b>', fl };
+    return text(vm.runInContext('whyList(a)', x));
+  };
+  assert.equal(why('by-text'), 'Its name has no short drama word, but the first lines of its Play Store description do, so the tracker counts it as a short drama app.');
+  assert.equal(why('by-text', 'named'), 'Its name and the first lines of its Play Store description have a short drama word, so the tracker counts it as a short drama app, although Google Play lists it under Tools &#38; &#60;b&#62;.');
+  assert.equal(why('unchecked', 'by-text', 'named'), 'Its name has a short drama word, so the tracker counts it as a short drama app, although Google Play lists it under Tools &#38; &#60;b&#62; (its Play Store description was not checked).');
+  assert.match(why('unchecked', 'by-text'), /^Its name has no short drama word, but it is among the first apps of a Play Store search/);
+  assert.match(why('by-rank'), /near the top of the Play Store search for &#34;short drama&#34;, so/);
+  assert.match(why(), /^It passed the short drama rules/);
+  vm.runInContext("D.topic.label='alarm'", x);
+  assert.match(why('by-text'), /^Its name has no alarm word, .* counts it as an alarm app\.$/);
+});
+
 test('page: Storage & cost: sizes and small amounts of money are said plainly', () => {
   const s = (code) => vm.runInContext(code, S);
   assert.deepEqual([113179091, 1.04e9, 25.3e9, 1156281, 10020000, 185595, 999499, 999500, 812, 0].map((b) => s(`bsz(${b})`).replace('\u00a0', ' ')), ['113 MB', '1.04 GB', '25.3 GB', '1.16 MB', '10 MB', '186 KB', '999 KB', '1 MB', '812 bytes', '0 bytes']);
@@ -1598,6 +1621,10 @@ test('page: Edit topic: the form holds the details as the tracker has them, and 
   assert.match(text(g), /One search in another language is built in and stays\. .*Title must contain optional The title words of this topic are built in and stay\. Apps with one of the words here in their name come in as well/);
   assert.match(text(v), /must have one of these words, separated by commas\. The other title rules of this topic are built in and stay\..*a new look: about 5–15 minutes/);
   assert.doesNotMatch(text(v), /other languages|another language/);
+  // apps come in by their description too: said where it is so
+  assert.doesNotMatch(text(a + g + v), /whose description/);
+  topicList({ ...DRAMA, edit: { ...DRAMA.edit, text: 1 } });
+  assert.match(text(h('short-drama')), /Leave empty to use the search words\. Apps whose description says it in its first lines come in too\. /);
   assert.match(v, /<option value="10000">From 10,000 installs<\/option><option value="50000" selected>From 50,000 installs<\/option><option value="100000">/);
   assert.equal(field(v, 'exclude'), 'music, x&#60;b');
   // not in the panel any more

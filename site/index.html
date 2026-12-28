@@ -3787,13 +3787,14 @@ function rankTable(a){
 }
 // Why the app is in this topic: the topic's rule flags (fl) in plain words.
 function whyList(a){
- const T=lc(D.topic?.label||''),r=D.rules,out=[];
- if(a.fl.includes('by-rank'))out.push(`Its name has no ${T} word, but it is near the top of the Play Store search for "${D.rankTerm||''}", so the tracker counts it as a ${T} app.`);
- else if(a.fl.includes('by-text'))out.push(a.fl.includes('unchecked')?`Its name has no ${T} word, but it is among the first apps of a Play Store search for this topic.`:`Its name has no ${T} word, but the first lines of its Play Store description do, so the tracker counts it as a ${T} app.`);
+ const T=lc(D.topic?.label||''),N=(/^[aeiou]/i.test(T)?'an ':'a ')+T,r=D.rules,out=[];
+ if(a.fl.includes('by-rank'))out.push(`Its name has no ${T} word, but it is near the top of the Play Store search for "${D.rankTerm||''}", so the tracker counts it as ${N} app.`);
+ else if(a.fl.includes('named'))out.push(`Its name ${a.fl.includes('unchecked')?'has':'and the first lines of its Play Store description have'} ${N} word, so the tracker counts it as ${N} app, although Google Play lists it under ${a.genre}${a.fl.includes('unchecked')?' (its Play Store description was not checked)':''}.`);
+ else if(a.fl.includes('by-text'))out.push(a.fl.includes('unchecked')?`Its name has no ${T} word, but it is among the first apps of a Play Store search for this topic.`:`Its name has no ${T} word, but the first lines of its Play Store description do, so the tracker counts it as ${N} app.`);
  else if(a.fl.includes('by-id'))out.push(`Its name has no ${T} word, but its app ID${a.fl.includes('unchecked')?'':' and its Play Store description'} name${a.fl.includes('unchecked')?'s':''} the topic.`);
- else if(a.fl.includes('unchecked'))out.push(`Its name says it is a ${T} app (its Play Store description was not checked).`);
- else out.push(`It passed the ${T} rules: its name and its Play Store description point to a ${T} app.`);
- for(const g of alsoOf(a))out.push(own(TAGL,g)?`It also offers: ${TAGL[g]} (the "+ ${TAGL[g]}" tag). It stays in the list because it is mainly a ${T} app.`:`It also does something else besides being a ${T} app.`);
+ else if(a.fl.includes('unchecked'))out.push(`Its name says it is ${N} app (its Play Store description was not checked).`);
+ else out.push(`It passed the ${T} rules: its name and its Play Store description point to ${N} app.`);
+ for(const g of alsoOf(a))out.push(own(TAGL,g)?`It also offers: ${TAGL[g]} (the "+ ${TAGL[g]}" tag). It stays in the list because it is mainly ${N} app.`:`It also does something else besides being ${N} app.`);
  if(a.rising)out.push(`Rising: under ${r.risingMaxAgeDays} days old with ${sh(r.risingMinDaily)}+ installs a day.`);
  if(steady(a))out.push('Steady: its daily installs vary little.');
  return `<ul class="why">${out.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -5488,7 +5489,7 @@ function etHtml(v){
 ${v.again?`<p class="hint wrn">You already asked for this change at ${esc(hm(v.again))}. Send it again only if you did not create that issue on GitHub.</p>`:''}
 ${f('name','Topic name',false,'')}
 ${f('search','Search words',false,`What the tracker types in the Play Store to find the apps, separated by commas (1–30).${n?` ${n===1?'One search in another language is':`${n} searches in other languages are`} built in and stay${n===1?'s':''}.`:''}`,3)}
-${f('must','Title must contain',!!e.own&&!e.both,e.own&&!e.both?'The title words of this topic are built in and stay. Apps with one of the words here in their name come in as well, separated by commas.':`An app's name must have one of these words, separated by commas.${e.both?' The other title rules of this topic are built in and stay.':' Leave empty to use the search words.'}`,2)}
+${f('must','Title must contain',!!e.own&&!e.both,(e.own&&!e.both?'The title words of this topic are built in and stay. Apps with one of the words here in their name come in as well, separated by commas.':`An app's name must have one of these words, separated by commas.${e.both?' The other title rules of this topic are built in and stay.':' Leave empty to use the search words.'}`)+(e.text?' Apps whose description says it in its first lines come in too.':''),2)}
 ${f('exclude','Leave out apps with',true,'Apps with one of these words are left out, separated by commas.',2)}
 ${minFld('et-min','ek',ET.min)}
 <p class="hint">${once?'After this change the tracker takes a new look: about 5–15 minutes.':'Apps that no longer fit leave the list in a few minutes. Apps for new words come in with a check that starts by itself: about half an hour.'} The numbers of the other apps stay.</p>

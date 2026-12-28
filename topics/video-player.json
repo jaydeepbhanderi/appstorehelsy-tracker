@@ -29,7 +29,7 @@
   "rules": {
     "both": true,
     "like": {
-      "player": "player"
+      "player": "player|\\breproductor de v[ií]deo|\\blecteur vid[ée]o|видеоплеер|медиаплеер|プレ[イー]ヤ|视频播放器|影音播放器|플레이어"
     },
     "genres": ["Video Players & Editors", "Music & Audio"],
     "is": "video|\\bmovies?\\b|\\bmp4|\\bmkv|\\bfilms?\\b|(?<!\\bmp3 )\\bmedia player\\b",
@@ -51,8 +51,21 @@
     "clear": {
       "not": "\\bslowmo\\b|\\bcoach|\\bequali[sz]er\\b"
     },
-    "allow": ["org.videolan.vlc"],
-    "block": []
+    "allow": [
+      "org.videolan.vlc", "org.xbmc.kodi", "com.soludens.movieview", "com.bolero.soulmoviepro", "com.lottie.speedplayvideo", "movidex.app2",
+      "com.funplusplay.app", "com.xfplay.phone"
+    ],
+    "block": [],
+    "about": {
+      "word": "player",
+      "title": "player",
+      "not": "music|\\bmp3|audio|podcast|radio|\\bsongs?\\b|\\bdj\\b|download|saver|tube|\\bip ?tv|\\bm3u|xtream|smarters?|(?<!\\b(?:android|for|on) )tv\\b|\\blive\\b|edit|convert|record|\\bstatus\\b|equali[sz]er|tiktok|telegram|\\bseries\\b|\\bcast\\b|\\bvr\\b|\\brss\\b|\\bgif\\b|\\bflash\\b|\\bswf\\b|\\bgames?\\b|\\bmulti-?players?\\b|\\bfootball|\\bsoccer|\\bcricket|\\bbenchmark|\\bsubtitle creator|\\bcrd\\b|\\bsignage\\b|\\bmp4 to\\b|\\bcloud\\b|\\bplayers\\b|\\bfive player|\\b[2-9] player|\\btwo player|\\bcd player|\\bvinyl\\b|\\bcassette|\\bwalkman|\\bmidi\\b|\\bsheet|\\bguitar|\\bpiano|\\bebook|\\bbook|\\bvpn\\b|\\bminecraft|\\bcartoon|\\btorrent|\\bremote\\b|\\bslide ?show|script|\\bsearch\\b",
+      "yes": "\\b(?:video|movie|film|hd|4k|mp4|multi-?format|all[ -]format) (?:and (?:music|audio) |& (?:music|audio) |media )?play(?:er|back)\\b|\\bplays? (?:all|any|your|local|most)[a-z ]{0,24}\\bvideos?\\b|\\blocal (?:video|media)|\\bvideo formats?\\b|\\bvideo playback\\b|\\bplaying (?:local )?videos?\\b|видеоплеер|reproductor de v[ií]deo|lecteur vid[ée]o|動画|视频播放",
+      "veto": "\\bip ?tv\\b|\\bm3u8?\\b|\\bw3u\\b|\\bxtream|\\bepg\\b|\\blive ?tv\\b|\\bvod\\b|\\btv channels?\\b|\\bott\\b|\\bplaylists? (?:url|link|code)|\\byour (?:own )?(?:tv )?playlists?\\b|\\bstalker\\b|\\bmac address\\b|\\bprovider|\\bportal\\b|\\bstreaming links?\\b|\\be-?learning\\b|\\bsignage\\b|\\bfor (?:android )?(?:smart )?tvs?\\b|\\bonly for tv\\b|\\bradio\\b|\\btorrents?\\b|\\bstremio\\b|\\bdoes not (?:include|contain|provide)\\b|\\bno content\\b",
+      "first": "\\bmusic\\b|\\bmp3\\b|\\bsongs?\\b",
+      "chars": 600,
+      "genres": ["Tools", "Entertainment", "Productivity", "Personalization"]
+    }
   },
   "first": {
     "label": "Also with a video player in the name: video downloaders, music players and more",

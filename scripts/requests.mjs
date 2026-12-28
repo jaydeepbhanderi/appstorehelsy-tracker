@@ -404,7 +404,8 @@ export function makeTopic(req, { id, order = 99, rows = [], suggestions = [], is
 
 // The details as the form shows them (topics.json "edit"): name, search terms, title words, words that leave an app out and
 // the installs an older app needs. own: the topic has hand-made title words besides (rules.is), so the typed ones may be
-// empty; both: its titles need one of the typed words and a hand-made one; local: how many searches in other languages.
+// empty; both: its titles need one of the typed words and a hand-made one; text: apps that say it in their description come in
+// too (rules.about); local: how many searches in other languages.
 export function editOf(topic) {
   const f = topic.find || {};
   return {
@@ -415,12 +416,14 @@ export function editOf(topic) {
     min: topic.follow?.minInstallsOld || 0,
     ...(topic.rules?.is ? { own: 1 } : {}),
     ...(topic.rules?.both ? { both: 1 } : {}),
+    ...(byText(topic) ? { text: 1 } : {}),
     ...(f.local?.length ? { local: f.local.length } : {}),
     ...(topic.made?.edited ? { at: topic.made.edited } : {}),
   };
 }
 
 const lc = (s) => clean(s).toLowerCase();
+const byText = ({ rules, words }) => Boolean(rules?.about?.yes && (!rules.about.word || (words?.must || []).map(lc).includes(rules.about.word)));
 const same = (a, b) => JSON.stringify((a || []).map(lc)) === JSON.stringify((b || []).map(lc));
 // A topic with the request's changes (parseFields of "edit"): { topic, changed: [the details that changed: name, search,
 // must, exclude, min] }. Hand-made parts (rules, searches in other languages, chart categories) stay. The terms with a
@@ -470,10 +473,10 @@ export function editTopic(topic, req, now = Date.now()) {
 export function aboutOf(topic) {
   const what = topic.rules?.games ? 'Games' : 'Apps';
   const q = (ws) => ws.map((w) => `"${w}"`).join(', ');
-  const { must, exclude, min } = editOf(topic);
+  const { must, exclude, min, text } = editOf(topic);
   const n = topic.follow?.newDays ?? 30;
   return [
-    topic.about || `${what} with ${q(must)} in their name${topic.rules?.byId ? ', or in their app id and description' : ''}.`,
+    topic.about || `${what} with ${q(must)} in their name${topic.rules?.byId ? ', or in their app id and description' : ''}${text ? ', and apps whose description says it in its first lines' : ''}.`,
     exclude.length ? `Not included: ${what.toLowerCase()} with ${q(exclude)} in their name.` : '',
     min ? `${what} older than ${n} days only from ${min.toLocaleString('en-US')} installs.` : `${what} of any size.`,
   ].filter(Boolean).join(' ');

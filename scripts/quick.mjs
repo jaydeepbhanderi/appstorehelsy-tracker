@@ -3,7 +3,9 @@
 //    searches, the pass's share of the rotating searches (scripts/slots.mjs: every search term once a day, spread
 //    over the day's runs) and of the topics' own titles as searches (discover.mjs titleJobs), added to data/apps.json at
 //    once (at most discovery.quickMaxMinutes). A topic whose details were just changed gets all its searches at once. Topics
-//    that have not had their first daily run yet (data/topics-state.json) wait for it.
+//    that have not had their first daily run yet (data/topics-state.json) wait for it. data/ask.json, when it is there: apps
+//    handed over by their ids ({ appId: [country, topic id, ...] }), each looked at once for those topics, whatever its
+//    title says, and then taken out of the file.
 // 2. Exact install count of the followed apps, 100 in a request (scripts/batch.mjs), kept in data/ticks.json (see
 //    scripts/ticks.mjs). Google updates each
 //    app's count about once a day at its own time; checking every few hours shows when, so daily installs come from
@@ -36,6 +38,7 @@ const SERIES_FILE = P('data/series.json');
 const RUN_FILE = P('data/last-run.json');
 const STATE_FILE = P('data/topics-state.json');
 const LISTINGS_FILE = P('data/listings.json');
+const ASK_FILE = P('data/ask.json');
 const readJson = (f, d) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : d);
 if (process.env.QUICK_SKIP === 'true') {
   console.log('Code push: no quick pass (the next scheduled pass does it).');
@@ -95,11 +98,13 @@ else if (started.length && (force || changed.length || now - (run?.disc?.at || 0
   const D = cfg.discovery || {};
   const all = started.filter((t) => changed.includes(t.id)).flatMap((t) => searchJobs(t, cfg, { sug: sug[t.id]?.terms || [], year: searchYear(now), maxSug: t.find?.suggestMax ?? D.suggestMax ?? 100 }));
   const titles = titleJobs(apps, started, now, { max: D.titlesQuick ?? 800, every: D.titleEveryDays ?? 30, inst: (id) => ticks?.apps?.[id]?.at(-1)?.[1] || apps[id].inst0 || 0, more: cfg.countries?.titles, pace: cfg.countries?.titlePace });
+  const ask = readJson(ASK_FILE, {});
   const r = await discover({
     cfg,
     topics: started,
     apps,
     seen,
+    ask,
     coreRank: readJson(P('data/core-rank.json'), {}),
     settle,
     now,
@@ -120,6 +125,12 @@ else if (started.length && (force || changed.length || now - (run?.disc?.at || 0
   // rotating searches; collect.mjs keep() and the forget rule read it)
   markSeen(apps, r.passIds, now);
   slots.triedAll(r.tried);
+  if (r.asked.size) {
+    const left = Object.entries(ask).filter(([id]) => !r.asked.has(id));
+    if (left.length) fs.writeFileSync(ASK_FILE, JSON.stringify(Object.fromEntries(left)));
+    else fs.rmSync(ASK_FILE);
+    console.log(`Apps handed over (data/ask.json): ${r.asked.size} looked at, ${left.length} left for the next pass.`);
+  }
   console.log(`Discovery: ${JSON.stringify(disc)}`);
   if (disc.warn) console.log(`::warning::${disc.warn}`);
 } else if (started.length) console.log('Discovery ran less than an hour ago: skipped.');

@@ -593,6 +593,43 @@ test('discover: a whole quick pass with a stub Google Play (finds, follow rule, 
   assert.ok(r5.passIds.has('g.lumi') && !r5.passIds.has('v.calc'));
 });
 
+test('discover: apps handed over by their ids are judged from their pages, whatever a list says of them', async () => {
+  const now = Date.now();
+  const c = { ...cfg, countries: { ...cfg.countries, newChart: ['in'], movers: [], quickSearch: [], dates: ['kr'] } };
+  const mine = () => ({ 'a.in': { t: 'A Gallery', rel: '2020-01-01', topics: { gallery: { why: 'x', fl: [], fd: 1, via: ['base'], base: true, drops: 0 } } } });
+  const ask = { 'a.kr': ['kr', 'gallery'], 'a.list': ['br', 'gallery'], 'a.pdf': ['us', 'gallery', 'none'], 'a.in': ['us', 'gallery'], 'a.gone': ['us', 'gallery'] };
+  const pages = { 'a.kr': page('Lumi Gallery', { released: null }), 'a.list': page('Nova Gallery'), 'a.pdf': page('PDF Reader Pro', { genre: 'Productivity', genreId: 'PRODUCTIVITY', summary: 'Open and read PDF files', description: 'Fast PDF viewer to open, read and search documents.' }) };
+  const got = [];
+  const client = {
+    chart: async (coll, cat) => (cat === 'PHOTOGRAPHY' ? [row('a.list', 'Nova Gallery')] : []),
+    search: async () => [],
+    app: async (id, cc) => {
+      got.push(`${id} ${cc}`);
+      if (!pages[id] || (id === 'a.kr' && cc !== 'kr')) throw Object.assign(new Error('App not found (404)'), { status: 404 });
+      return { ...pages[id] };
+    },
+    similar: async () => [],
+    developer: async () => [],
+  };
+  const apps = mine();
+  const seen = { v: 1, apps: { 'a.kr': ['Lumi Gallery', null, 'Photography', '10+', isoDay(new Date(now).toISOString()), { gallery: 'DROP-other' }] } };
+  const o = { cfg: c, topics: TOPICS, seen, coreRank: {}, client, now, ask };
+  const r = await discover({ ...o, apps, gate: makeGate({ gapMs: 0 }) });
+  // asked again although it was judged today; its page stands only in the country where it was found
+  assert.deepEqual([apps['a.kr'].cc, apps['a.kr'].topics.gallery.via], ['kr', []]);
+  // a list of the same pass shows it too: that is how it was found
+  assert.deepEqual(apps['a.list'].topics.gallery.via, ['newchart', 'in', 'PHOTOGRAPHY', 1]);
+  assert.deepEqual(seen.apps['a.pdf'][5], { gallery: 'DROP-other' });
+  assert.ok(!got.some((x) => x.startsWith('a.in ')));
+  // all are dealt with, also the one already in the topic and the one that is not on Google Play
+  assert.deepEqual([...r.asked].sort(), ['a.gone', 'a.in', 'a.kr', 'a.list', 'a.pdf']);
+  // Google Play asks to slow down: those not looked at stay for the next pass
+  const slow = { ...client, app: async () => Promise.reject(Object.assign(new Error('x'), { status: 429 })) };
+  const r2 = await discover({ ...o, apps: mine(), seen: { v: 1, apps: {} }, client: slow, gate: makeGate({ n: 1, gapMs: 0 }) });
+  assert.equal(r2.disc.stop, 'HTTP 429');
+  assert.ok(r2.asked.has('a.in') && r2.asked.size < 5, [...r2.asked].join());
+});
+
 test('releaseDates: the earliest date an app shows in the given countries', async () => {
   const asked = [];
   const dates = { 'a|in': 'May 21, 2024', 'a|br': 'Jan 4, 2024', 'b|tw': 'Dec 20, 2026' };

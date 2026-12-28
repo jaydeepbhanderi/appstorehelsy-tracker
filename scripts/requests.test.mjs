@@ -369,6 +369,12 @@ test('editTopic: the typed words change, the hand-made parts stay', () => {
   const w = editTopic(own, { must: ['album'], exclude: ['cloud'] }, 9).topic;
   assert.deepEqual(['My Gallery', 'Album Pro', 'Cloud Gallery', 'Gallery Wallpaper', 'Camera'].map((x) => prefilter(x, 'Tools', compile(w))), [true, true, false, false, false]);
   assert.deepEqual([editOf(w).own, editTopic(w, { must: [] }).topic.words.must], [1, []]);
+  // apps by their description: said as long as the word that the rule was made for is typed
+  const told = { ...e.topic, rules: { ...e.topic.rules, about: { word: 'file', yes: 'file manager' } } };
+  assert.equal(editOf(told).text, 1);
+  assert.match(aboutOf(told), /^Apps with "file", "folder" in their name, and apps whose description says it in its first lines\. Not included/);
+  assert.equal(editOf(editTopic(told, { must: ['folder'] }).topic).text, undefined);
+  assert.equal(editOf({ ...told, rules: { about: { yes: 'file manager' } }, words: undefined }).text, 1); // (a rule for every word)
   const both = compile({ id: 'v', words: { must: ['player'] }, rules: { is: 'video', both: true } });
   assert.deepEqual(['Video Player', 'Video Editor', 'Music Player'].map((x) => prefilter(x, null, both)), [true, false, false]);
 });

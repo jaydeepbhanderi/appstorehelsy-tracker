@@ -601,13 +601,16 @@ export function rowTopics(row, ctx, own = null) {
   return { pass, todo };
 }
 
-// Collects candidates: Map appId -> { row, via, todo: Set }. The first source that found an app is its via.
+// Collects candidates: Map appId -> { row, via, todo: Set }. The first source that found an app is its via (an app that was
+// only handed over by its id has none yet: discover()'s "ask").
 export function noteRow(cands, row, via, ctx, own = null) {
   const { pass, todo } = rowTopics(row, ctx, own);
   if (!todo.length) return pass;
   const c = cands.get(row.appId);
-  if (c) for (const t of todo) c.todo.add(t);
-  else cands.set(row.appId, { row, via, todo: new Set(todo) });
+  if (c) {
+    for (const t of todo) c.todo.add(t);
+    if (!c.via.length) Object.assign(c, { row, via });
+  } else cands.set(row.appId, { row, via, todo: new Set(todo) });
   return pass;
 }
 
@@ -824,10 +827,12 @@ export async function saveIcon(iconDir, id, url) {
 //      base: Set of topic ids whose finds are baseline, settle: Set of settling topic ids, charts = true, searches = true,
 //      pages = true (false: return the candidates instead of judging them), graphOf: app ids whose similar and
 //      developer pages to look at, extra: more searches after the lists (the pass's rotating searches, listJobs),
+//      ask: { appId: [country, topic id, ...] } = apps whose pages to read and judge whatever their titles say (data/ask.json),
 //      client, gate (both from batch.mjs batchClient, or playClient and makeGate), now, deadline, log }
 // Returns { disc (stats for data/last-run.json), cands, passIds (apps seen in a list that passed a title check, or
 // followed apps), added: [appIds], obs: [[appId, time, count]], tried: Set of the searches asked (searchKey; answered,
-// or failed but not with "too many requests" or after a stop) }. An app whose title was searched gets the day in "ts".
+// or failed but not with "too many requests" or after a stop), asked: Set of the ids of "ask" that are dealt with }. An app
+// whose title was searched gets the day in "ts".
 export async function discover(o) {
   const t0 = Date.now();
   const now = o.now ?? t0;
@@ -847,6 +852,12 @@ export async function discover(o) {
   const added = [];
   const obs = [];
   const tried = new Set();
+  const done = new Set(); // apps whose page was asked for
+  for (const [id, [cc, ...tids]] of Object.entries(o.ask || {})) {
+    const todo = tids.filter((t) => topics.some((tp) => tp.id === t) && !o.apps[id]?.topics?.[t]);
+    if (todo.length) cands.set(id, { row: { appId: id }, via: [], cc, todo: new Set(todo) });
+  }
+  const home = (id) => viaCountry(cands.get(id).via) || cands.get(id).cc || null; // the country where it was found
   // the lists leave the apps found so far the time for their pages and similar-apps lookups (listEndOf); without pages
   // (the full run judges them itself) they stop at 60% of the time, as before
   const listEnd = o.pages === false ? t0 + (deadline - t0) * LIST_SHARE : () => listEndOf({ t0, deadline, cands: cands.size, gap: gate.gap, per: gate.per });
@@ -919,7 +930,6 @@ export async function discover(o) {
   if (o.pages === false) return finish();
 
   // 2. App pages of the candidates, judged per topic; 3. similar/developer pages of newly added new apps.
-  const done = new Set();
   const dateCcs = o.cfg.countries?.dates || [];
   let logged = 0;
   for (let round = 0; round < 2; round++) {
@@ -954,7 +964,7 @@ export async function discover(o) {
         const c = cands.get(id);
         // the US page first: its English listing is what the topic rules read best (a Turkish listing of a vault
         // app hides the vault words); then the country where the app was found
-        const tries = [...new Set([o.apps[id]?.cc, 'us', viaCountry(c.via), 'in'].filter(Boolean))].slice(0, 3);
+        const tries = [...new Set([o.apps[id]?.cc, 'us', home(id), 'in'].filter(Boolean))].slice(0, 3);
         let d = null;
         let cc = null;
         for (const x of tries) {
@@ -981,7 +991,7 @@ export async function discover(o) {
     );
     if (!pagesDone) disc.cut ||= gate.stop ? null : 'app pages';
     if (undated.length) {
-      const dates = await releaseDates(undated.map((x) => x[0]), { client, gate, countries: dateCcs, also: (id) => viaCountry(cands.get(id).via), until: deadline });
+      const dates = await releaseDates(undated.map((x) => x[0]), { client, gate, countries: dateCcs, also: home, until: deadline });
       const n = (disc.dates ||= { asked: 0, found: 0 });
       for (const [id, page, cc] of undated) {
         const { rel, all } = dates.get(id);
@@ -1010,6 +1020,7 @@ export async function discover(o) {
     // Health line for the page: the new-apps chart is the main source of brand-new apps.
     if (nc && nc.req && !nc.rows) disc.warn = 'new-app chart not answering; searches only';
     else if (gate.stop) disc.warn = `Google Play asked to slow down (${gate.stop}); discovery stopped early`;
-    return { disc, cands, passIds, added, obs, tried };
+    const asked = new Set(Object.keys(o.ask || {}).filter((id) => done.has(id) || !cands.has(id)));
+    return { disc, cands, passIds, added, obs, tried, asked };
   }
 }
