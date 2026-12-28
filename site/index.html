@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>PlayStoreSPY</title>
-<meta name="claude:search" content="A personal Google Play market tracker with a Market section (Trending, Top Free and Top New Release apps and games, worldwide and per country, updated once a day), a live Search of Google Play (any words, app or developer account: daily installs, total installs, new apps) and topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, store listing with icon, screenshots and custom listings per country, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with country tabs and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
+<meta name="claude:search" content="A personal Google Play market tracker with a Market section (Trending, Top Free and Top New Release apps and games, worldwide and per country, updated once a day), a live Search of Google Play, its box on top of every page (any words, app or developer account: daily installs, total installs, new apps) and topics (gallery, calendar, PDF reader and topics the owner adds): per topic a dense grid of small app tiles (icon, worldwide daily installs, total installs, release and update age, country chart ranks, rating, tile colour = app age) or a details table, and a details page per app (daily-installs chart, store listing with icon, screenshots and custom listings per country, country estimate, Top Free chart and search ranks). Each topic has two sections, daily installs (all, rising, stable) and new apps (found today, yesterday, last 7 days, with how each app was found), with a country button, a small filter for the open list and a per-country install estimate. Topics are tracked daily (competitors) or are one-time looks; New topic and Manage panels send requests to the tracker as GitHub issues.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="same-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,12 +27,23 @@ a{color:var(--acc);text-underline-offset:2px}
 .w{max-width:1560px;margin:0 auto;padding:0 20px}
 /* ---- Top bar: brand, actions, topic tabs */
 header{background:var(--card);border-bottom:1px solid var(--line)}
+/* one row when there is room, the search in its middle; else the search has a row of its own */
 .hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding-block:12px 6px}
+@media(min-width:1240px){.hd{flex-wrap:nowrap;padding-block:10px 8px}}
 .brand{display:flex;align-items:center;gap:9px;flex:none}
 .logo{width:26px;height:26px;border-radius:7px;background:var(--acc);display:grid;place-items:center;flex:none}
 h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
-#sub{margin:0;font-size:12.5px;color:var(--mut);padding-left:14px;border-left:1px solid var(--line);line-height:18px}
-.hact{margin-left:auto;display:flex;align-items:center;gap:6px}
+/* The main search, all of Google Play, on every page */
+#sf{display:flex;align-items:center;flex:1 1 380px;max-width:640px;height:42px;padding:3px;border:1.5px solid var(--acc);border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(37,99,235,.12)}
+#sf:focus-within{box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+#sk,#sk:hover,#sk:focus{flex:1 1 0;height:34px;padding:0 8px 0 36px;border:0;border-radius:9px;box-shadow:none;font-size:15px;text-overflow:ellipsis;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%232563eb' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E") no-repeat 11px 50%/17px 17px}
+#sk::placeholder{color:var(--mut)}
+#sgo{height:34px;padding:0 18px;border-radius:9px;font-size:14px;font-weight:600}
+.live{display:inline-flex;align-items:center;gap:5px;flex:none;margin:0 10px 0 4px;font-size:12px;font-weight:600;color:var(--up)}
+.live i{width:7px;height:7px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.16)}
+@media(max-width:1239px){#sf{order:4;flex:1 1 100%;max-width:none}}
+@media(max-width:850px){.mode{order:5}}
+.hact{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
 /* Who is signed in: a round button, and a small panel under it */
 .acct{position:relative;flex:none}
 .av{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--zone2);color:var(--ink2);font:650 13px/1 inherit;font-family:inherit;cursor:pointer}
@@ -106,14 +117,14 @@ h1{font-size:15px;font-weight:650;margin:0;letter-spacing:-.01em}
 .cd details{margin-top:8px;font-size:12.5px}.cd summary{width:max-content;color:var(--acc);font-weight:500;cursor:pointer}
 .cdn{margin:0;padding-left:16px;color:var(--mut);font-size:12.5px}.cdn li{margin:0 0 4px}
 @media(max-width:600px){.cd .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cd .st:nth-child(3):last-child{grid-column:1/-1}}
-/* Main switch: the topics, the Market (body.mk: its own bar, no topic cards, no topic buttons), Search (body.sx: its search box) or Ads (body.ga) */
+/* Main switch: the topics, the Market (body.mk: its own bar, no topic cards, no topic buttons), Search (body.sx) or Ads (body.ga) */
 .mode{display:flex;gap:2px;padding:3px;background:var(--zone2);border:1px solid var(--line2);border-radius:10px;flex:none}
 .mode a{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:30px;padding:0 14px;border-radius:7px;color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
 .mode a:hover{background:rgba(255,255,255,.75)}
 .mode a[aria-current]{background:var(--acc);color:#fff;box-shadow:0 1px 3px rgba(37,99,235,.35)}
 @media(forced-colors:active){.mode a[aria-current]{border:2px solid}}
-body:is(.mk,.sx,.ga) :is(.tprow,#bNew,#bMan,#bAsk),body.mk #tabs,body:not(.mk) :is(#mtabs,#mkrow),body.sx .qw,body:not(.sx) #srow{display:none}
-body.mk .hd{padding-block:12px 6px}
+body:is(.mk,.sx,.ga) :is(.tprow,#bNew,#bMan,#bAsk),body.mk #tabs,body:not(.mk) :is(#mtabs,#mkrow),body:not(.sx) #srow,#srow:has(#sch:empty),body.sx .qw>:not(.cty){display:none}
+body:is(.sx,.ga) .hd{padding-bottom:12px}
 /* New topic, Manage and the requests to the tracker are the owner's (body.own: see account()); everybody else can ask the owner for a topic
    (body.mem) */
 body:not(.own) :is(#bNew,#bMan,#pend,.oba),body:not(.mem) #bAsk{display:none}
@@ -214,8 +225,31 @@ input:hover{border-color:var(--hov)}
 input:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 input[aria-invalid=true]{border-color:#f87171}
 .qw{display:flex;gap:8px;min-width:0;margin-left:auto}
-#q{flex:0 1 280px;width:280px;min-width:0}
-/* the companies: a button over the search box's end, its list is the browser's own */
+/* the box of the open list: small, and a filter's sign instead of a magnifier (that is the main search's) */
+#q{flex:0 1 190px;width:190px;min-width:0;padding-left:28px;font-size:13px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2.5 4.5h11M4.5 8h7M6.5 11.5h3'/%3E%3C/svg%3E") no-repeat 8px 50%/15px 15px}
+#q::placeholder{color:var(--mut)}
+#q:placeholder-shown::-webkit-search-cancel-button{display:none}
+/* the country: one button, its list under it (narrow windows: from the row's right end, so that it stays in the window) */
+.cty{position:relative;flex:none}
+.cty:has(#ctabs[hidden]){display:none}
+#ctyb{padding:0 8px 0 10px;color:var(--ink2)}
+#ctyb.on{border-color:var(--accln);background:var(--accbg);color:var(--acc2);font-weight:600}
+#ctyb .cv{width:14px;height:14px;color:var(--mut)}
+#ctyb .fg,.ctabs .fg{flex:none;width:19px;height:14px;border-radius:3px}
+.glb{flex:none;display:grid;place-items:center;width:19px;color:var(--mut)}.glb svg{width:15px;height:15px}
+.ctyp{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:560px;max-width:calc(100vw - 28px);max-height:min(76vh,560px);overflow:auto;overscroll-behavior:contain;padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.18)}
+.ctyp[hidden]{display:none}
+.ctyp p{margin:8px 8px 2px;padding-top:8px;border-top:1px solid var(--line2);font-size:12px;line-height:1.45;color:var(--mut)}.ctyp p:empty{display:none}
+.ctabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px}
+.ctabs[hidden]{display:none}
+.ctabs button{justify-content:flex-start;gap:8px;height:34px;padding:0 8px;border-color:transparent;background:none;box-shadow:none}
+.ctabs button:hover{background:var(--zone2)}
+.ctabs button>span{line-height:1.4;overflow:hidden;text-overflow:ellipsis}
+.ctabs small{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--mut)}
+.ctabs button[aria-pressed=true]{background:var(--accbg);color:var(--acc2);font-weight:600}
+.ctabs button[aria-pressed=true] small{color:var(--acc)}
+@media(max-width:1199px){.r1{position:relative}.cty{position:static}.ctyp{top:calc(100% - 4px)}}
+/* the companies: a button after the list's box, its list is the browser's own */
 .cs{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:var(--h);padding:0 7px 0 10px;border:1px solid var(--line);border-radius:var(--r);background:#fff;box-shadow:var(--sh);color:var(--ink2);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
 .cs[hidden]{display:none}
 .cs:hover{border-color:var(--hov);color:var(--ink)}
@@ -224,10 +258,10 @@ input[aria-invalid=true]{border-color:#f87171}
 .cs b{font-weight:500}
 .cs select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px;cursor:pointer}
 .cs:focus-within{outline:2px solid var(--acc);outline-offset:2px}
-#q,#mcq{padding-left:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E") no-repeat 9px 50%/14px 14px}
+#mcq{padding-left:30px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E") no-repeat 9px 50%/14px 14px}
 :is(a,button,summary,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sg>:focus-visible{outline-offset:0}
-/* ---- Section bar (sticky): Daily installs / New apps, search, country chips */
+/* ---- Section bar (sticky): Daily installs / New apps, the country, the filter of the list */
 .bar{position:sticky;top:0;z-index:3;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
 .bar[hidden]{display:none}
 .r1{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0}
@@ -259,17 +293,8 @@ input[aria-invalid=true]{border-color:#f87171}
 .mcg a.go{border-color:color-mix(in oklab,var(--k) 45%,transparent)}
 @media(max-width:900px){.mcg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.mcg{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ctabs{display:flex;gap:6px;padding:0 0 10px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#d4d9e1 transparent}
-.ctabs[hidden]{display:none}
-.ctabs button{flex:none;font-size:12.5px;padding:0 10px;color:var(--ink2);box-shadow:none}
-.ctabs small{font-size:11.5px;font-weight:500;color:var(--mut)}
-.ctabs button[aria-pressed=true]{background:var(--accbg);border-color:var(--accln);color:var(--acc2)}
-.ctabs button[aria-pressed=true] small{color:var(--acc)}
-/* ---- Search: its box and the related searches in the header, the start page, an account's page */
-header .srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-block:6px 14px}
-#sf{display:flex;gap:8px;flex:0 1 640px}
-#sk{flex:1 1 0;height:44px;padding:0 10px 0 42px;border-radius:12px;font-size:16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%232563eb' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E") no-repeat 14px 50%/18px 18px}
-#sgo{height:44px;padding:0 20px;border-radius:12px;font-size:14px;font-weight:600}
+/* ---- Search: the related searches in the header, the start page, an account's page */
+header .srow{padding-block:0 12px}
 .sch{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .sch:empty{display:none}
 .sch>span{font-size:12.5px;color:var(--mut)}
@@ -296,7 +321,7 @@ p.xw{margin:4px 0 14px;font-size:14px;color:var(--ink2)}
 .xt{max-width:100ch;color:var(--ink2);font-size:13.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
 .dv a{font-weight:500;text-decoration:none}.dv a:hover{text-decoration:underline}
 @media(max-width:600px){
- header .srow{gap:8px;padding-block:8px 10px}#sf{flex:1 1 100%}#sgo{padding:0 15px}.wl{display:none}.nl{display:inline}
+ header .srow{padding-block:0 10px}.wl{display:none}.nl{display:inline}
  /* phones: the related searches in one line that scrolls sideways */
  .srow .sch{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.srow .sch::-webkit-scrollbar{display:none}.sch>span{flex:none}
  .xh{gap:18px;padding-top:2px}.xdh .ic{width:48px;height:48px;border-radius:13px}.xdh .ic svg{width:27px;height:27px}.xdh h2{font-size:19px}
@@ -308,8 +333,10 @@ main{padding:14px 0 40px}
 .ob svg{color:var(--mut);flex:none}
 .ob i{font-style:normal;color:var(--mut)}
 .oba{display:flex;gap:6px;flex-wrap:wrap}
-.kpi{display:flex;flex-wrap:wrap;gap:4px 0;margin:0 0 14px;font-size:13px;color:var(--mut);line-height:20px}
-.kpi[hidden]{display:none}
+.kpr{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 18px;margin:0 0 12px}
+.kpr:has(#kpi[hidden]){display:none}
+.kpi{display:flex;flex-wrap:wrap;gap:4px 0;font-size:13px;color:var(--mut);line-height:20px}
+#sub{margin:0;font-size:12.5px;line-height:18px;color:var(--mut)}
 .kpi>span{white-space:nowrap;padding:0 14px;border-left:1px solid var(--line)}
 .kpi>span:first-child{padding-left:0;border-left:0}
 .kpi b{color:var(--ink);font-weight:600;margin-right:3px}
@@ -317,6 +344,9 @@ h2{font-size:18px;font-weight:650;margin:0 0 4px;letter-spacing:-.01em}
 .lead{color:var(--mut);margin:0;font-size:13px;max-width:100ch}
 .cap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:0 0 12px}
 .info{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.ctn{margin:-4px 0 10px;font-size:12px;line-height:1.45;color:var(--mut)}.ctn b{font-weight:600;color:var(--ink2)}
+.qn{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--accln);border-radius:9px;background:var(--accbg);font-size:13px;color:var(--ink2);overflow-wrap:anywhere}
+.qn b{font-weight:600;color:var(--ink)}.qn a{font-weight:600;text-decoration:none}.qn a:hover{text-decoration:underline}
 .tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 10px}
 .grp{display:flex;align-items:center;gap:8px;flex:0 1 auto;max-width:100%}
 .grp>.l{font-size:12.5px;color:var(--mut);flex:none}
@@ -386,7 +416,7 @@ body.agec .tl[data-b="3"]{background:var(--a3);border-color:color-mix(in oklab,v
 .tl .dy{color:var(--tup)}.tl .dy.na{color:var(--tmut)}
 /* a lifetime average (one-time look: total installs ÷ days since release) is not a measured number: grey */
 .tl .dy.est{color:var(--tmut);font-weight:550}
-.tl .cl{font-weight:600;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.tl .cl.mu{font-weight:500;color:var(--tmut)}
+.tl .cl{font-weight:500;color:var(--tmut);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tl .bd{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
 .tl .bd .bdg{font-size:10px;padding:0 5px}
 .ft{margin-top:auto;padding-top:5px;border-top:1px solid color-mix(in oklab,var(--tmut) 16%,transparent);display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap}
@@ -761,9 +791,10 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
  .w{padding:0 14px}
  .hd{padding-block:10px 2px;gap:4px 10px}
  .tprow{padding-block:6px 12px}
- #sub{order:3;flex-basis:100%;padding:0;border:0;font-size:12px}
+ #sf{height:46px;margin-top:4px}#sk,#sk:hover,#sk:focus{height:38px;padding:0 4px 0 38px;font-size:16px}#sgo{height:38px;padding:0 14px}.live{display:none}
+ #sub{font-size:12px}
  .hact .btn{padding:0 9px}
- .mode{order:2;flex:1 1 100%}.mode a{flex:1}
+ .mode{flex:1 1 100%;margin-top:4px}.mode a{flex:1}
  /* phones: apps and games share the first row; under it "All categories" and the categories as small chips */
  .mkrow{gap:9px 8px;padding-block:6px 10px}.mkrow::after{display:none}
  .mkind{flex:1 1 100%;gap:8px}.mkind .mc{flex:1 1 0;height:50px;padding:0 8px;gap:9px}
@@ -779,9 +810,13 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
  #pend{margin-left:0;padding:6px 0 0}
  .bar{position:static}
  .r1{gap:8px;padding:10px 0 8px}
- .qw{flex:1 1 100%;margin-left:0}#q{flex:1 1 0}.cs{height:34px;padding:0 9px 0 12px}.cs>b{display:none}.cs svg{width:16px;height:16px}
+ /* the country (its flag or the globe), the filter, company and after call share one row; in Search the country stands next to the lists */
+ .qw{flex:1 1 100%;margin-left:0}#q{flex:1 1 0;padding:0 6px 0 29px;font-size:16px}#q::placeholder{font-size:13.5px}
+ #ctyb{height:34px;gap:5px}#ctyb>span{display:none}.ctyp{left:0;width:auto;max-width:none;max-height:none;padding:6px}.ctabs{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:2px}.ctabs button{height:42px}
+ body.sx .lt2{flex:1 1 0}body.sx .qw{flex:none}
+ .cs{height:34px;padding:0 9px 0 12px}.cs>b{display:none}.cs svg{width:16px;height:16px}
  input,textarea{font-size:16px;height:34px}
- .kpi{gap:2px 12px;margin-bottom:12px}.kpi>span{padding:0;border:0}
+ .kpi{gap:2px 12px}.kpi>span{padding:0;border:0}
  .tools{gap:8px 12px}
  .tools .sg{flex-wrap:wrap;height:auto;overflow:visible}
  .pc{white-space:normal;height:auto;min-height:26px;padding-block:3px;border-radius:14px;line-height:1.35}
@@ -805,7 +840,8 @@ dialog::backdrop{background:rgba(15,23,42,.32)}
  .ob{padding:8px 8px 8px 10px}
 }
 @media(max-width:519px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
-@media(max-width:900px){#sub{order:3;flex-basis:100%;padding:0;border:0}}
+/* (narrow phones: the filter's text needs the room) */
+@media(max-width:389px){.qw{gap:6px}#ctyb{padding:0 6px 0 8px}.cs{padding:0 6px 0 9px}#q{padding:0 4px 0 25px;background-position:7px 50%}#q::placeholder{font-size:12.5px}}
 @media(max-width:380px){:is(#bNew,#bAsk) .nw{display:none}.lt2 a{padding:0 6px 0 4px;gap:4px;font-size:12.5px}.lt2 svg{width:16px;height:16px}.mkind .ic{width:30px;height:30px}}
 @media(max-width:350px){.lt2 svg{display:none}.lt2 a{padding:0 6px}.mcs .mc{padding:0 9px 0 4px}.mcg a{column-gap:6px;font-size:12px}.mcg .ic{width:28px;height:28px}}
 @media(max-width:400px){.hact .btn{padding:0 8px;gap:5px}#bMan svg{display:none}.brand{gap:8px}.dlf .cl2,.nlo{display:none}}
@@ -1187,7 +1223,6 @@ h3 .msp{vertical-align:2px;margin-left:4px}
  .avn{top:28dvh}.avn.n{right:14px}.avm.nx>iframe{left:0;width:100%;height:calc(100% - 60px)}.avm.nx~.avn{top:calc(56dvh - 30px)}
 }
 /* ---- Ads (#ads): the Google ads of many apps and companies at once; "Select apps" in the lists */
-body.ga .hd{padding-bottom:12px}
 .gx{display:grid;gap:16px}
 .gx>.bk{margin-bottom:-8px}.gx>.rdb{margin:0}
 .gxh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
@@ -1303,7 +1338,7 @@ body.gsel .lt tbody tr:has([aria-checked=true]){background:var(--accbg)}
 <div class="w hd">
 <div class="brand"><div class="logo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h1>PlayStoreSPY</h1></div>
 <nav class="mode" id="mode" aria-label="Main"><a href="#" data-m="t"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Topics</a><a href="#market" data-m="m"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11.5l4-4 2.7 2.7L14 5"/><path d="M10.2 5H14v3.8"/></svg>Market</a><a href="#search" data-m="s"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5 14 14"/></svg>Search</a><a href="#ads" data-m="a"><svg width="16" height="16" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M850-450h-90q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5ZM677-274q8-10 19.83-12 11.82-2 22.17 6l73 54q10 8 12 19.83 2 11.82-6 22.17-8 10-19.83 12-11.82 2-22.17-6l-73-54q-10-8-12-19.83-2-11.82 6-22.17Zm115-460-70 53q-10.35 8-22.17 6Q688-677 680-687q-8-10-6-22t12-20l70-53q10.35-8 22.17-6Q790-786 798-776q8 10 6 22t-12 20ZM210-360h-70q-24.75 0-42.37-17.63Q80-395.25 80-420v-120q0-24.75 17.63-42.38Q115.25-600 140-600h180l155-93q15-9 30-.06 15 8.93 15 26.06v374q0 17.13-15 26.06-15 8.94-30-.06l-155-93h-50v130q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-130Zm350 14v-268q27 24 43.5 58.5T620-480q0 41-16.5 75.5T560-346Z"/></svg>Ads</a></nav>
-<p id="sub">Google Play · loading…</p>
+<form id="sf" role="search"><input id="sk" type="search" placeholder="Search all of Google Play" aria-label="Search all of Google Play: words, a developer, an app ID or a Play Store link" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="400"><span class="live" title="Asks Google Play itself, right now"><i></i>Live</span><button class="btn pri" id="sgo">Search</button></form>
 <div class="hact"><button type="button" class="btn nt0" id="bNew" aria-label="New topic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span>New<span class="nw"> topic</span></span></button><button type="button" class="btn" id="bMan"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>Manage</button><button type="button" class="btn nt0" id="bAsk" aria-label="Request topic" title="Ask the admin of this panel for a new topic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span>Request<span class="nw"> topic</span></span></button><div class="acct" id="acct" hidden><button type="button" class="av" id="bAcc" aria-expanded="false" aria-controls="acm"></button><div class="acm" id="acm" hidden></div></div></div>
 </div>
 <div class="w tprow"><nav class="topics" id="topics" aria-label="Topics"></nav><div id="pend" aria-live="polite"></div></div>
@@ -1313,17 +1348,16 @@ body.gsel .lt tbody tr:has([aria-checked=true]){background:var(--accbg)}
 <nav class="mcs" id="mcs" aria-label="Categories"></nav>
 <div class="mcp" id="mcatp" role="group" aria-label="All categories" hidden><div class="mcr"><input id="mcq" type="search" placeholder="Search a category" aria-label="Search a category" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div><p class="sr" id="mcn" role="status"></p><div id="mcl"></div></div>
 </div>
-<div class="w srow" id="srow"><form id="sf" role="search"><input id="sk" type="search" placeholder="Search all of Google Play" aria-label="Search all of Google Play: words, a developer, an app ID or a Play Store link" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="400"><button class="btn pri" id="sgo">Search</button></form><nav class="sch" id="sch" aria-label="Related searches"></nav></div>
+<div class="w srow" id="srow"><nav class="sch" id="sch" aria-label="Related searches"></nav></div>
 </header>
 <div class="bar" id="bar"><div class="w">
 <div class="r1">
 <nav class="lt2" id="tabs" aria-label="Sections"><a class="k-blue" href="#" data-v="top"><i data-i="trending_up"></i>Daily installs</a><a class="k-green" href="#" data-v="new"><i data-i="rocket_launch"></i>New apps</a></nav>
 <nav class="lt2" id="mtabs" aria-label="Market lists"><a class="k-orange" href="#market" data-l="trend"><i data-i="local_fire_department"></i>Trending</a><a class="k-green" href="#market/free" data-l="free"><i data-i="trophy"></i>Top Free</a><a class="k-pink" href="#market/new" data-l="new"><i data-i="rocket_launch"></i>Top New Release</a></nav>
-<div class="qw"><input id="q" type="search" placeholder="Search app or developer" aria-label="Search app or developer"><label class="cs" id="cs" title="Only the apps of a company" hidden></label><label class="cs cef" id="acs" title="Apps with an after-call screen" hidden></label></div>
+<div class="qw"><div class="cty" id="cty"><button type="button" id="ctyb" title="Choose a country" aria-expanded="false" aria-controls="ctyp"></button><div class="ctyp" id="ctyp" hidden><div class="ctabs" id="ctabs" role="group" aria-label="Country"></div><p id="ctyn"></p></div></div><input id="q" type="search" placeholder="Filter this list" aria-label="Filter this list by app, developer or company" title="Looks only in this list. To find any app on Google Play, use the search at the top." autocomplete="off"><label class="cs" id="cs" title="Only the apps of a company" hidden></label><label class="cs cef" id="acs" title="Apps with an after-call screen" hidden></label></div>
 </div>
-<div class="ctabs" id="ctabs" role="group" aria-label="Country"></div>
 </div></div>
-<main><div class="w"><div id="ob"></div><div class="kpi" id="kpi"></div><div id="notice" aria-live="polite"></div><div id="main"><p class="empty">Loading…</p></div></div></main>
+<main><div class="w"><div id="ob"></div><div class="kpr"><div class="kpi" id="kpi"></div><p id="sub">Google Play · loading…</p></div><div id="notice" aria-live="polite"></div><div id="main"><p class="empty">Loading…</p></div></div></main>
 <dialog id="dlg" aria-labelledby="dlgT"><div id="dlgC"></div></dialog>
 <button type="button" class="aib" id="bAi" hidden aria-haspopup="dialog" aria-label="AI analysis"><i></i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 3.2c.9 5.2 3.6 7.9 8.8 8.8-5.2.9-7.9 3.6-8.8 8.8-.9-5.2-3.6-7.9-8.8-8.8 5.2-.9 7.9-3.6 8.8-8.8Z"/><path d="M18.6 1.6c.4 2.4 1.6 3.6 4 4-2.4.4-3.6 1.6-4 4-.4-2.4-1.6-3.6-4-4 2.4-.4 3.6-1.6 4-4Z"/></svg><b>AI</b><span>Analysis</span></button>
 <div class="gxb" id="gxB" role="region" aria-label="Selected apps" hidden></div>
@@ -1753,11 +1787,12 @@ function bind(){
   // (old = a page of before a reload: open again, but nothing is known of it)
   const k=history.state?.i,prev=RT,old=Number.isInteger(k);let w=null;
   if(old){HI=k;w=HS[k]||null}else{HS.length=++HI;history.replaceState({i:HI},'')}
-  RT=route();mcShow(false);xRetry();
+  RT=route();mcShow(false);ctShow(false);xRetry();
   // (its address can have changed since: the first search of a visit, an account opened by one of its apps)
   if(w&&(w.t!==RT.t||w.app!==RT.app||w.x!==RT.x))w=null;
-  // the search box is for one section: empty in the other
+  // the filter is for one section: empty in the other; the main search keeps the words of the open search only while Search is open
   if(RT.t!==prev.t&&[RT.t,prev.t].some(t=>['market','search','ads'].includes(t))){$('q').value='';lastCt=''}
+  if(RT.t!==prev.t&&prev.t==='search')$('sk').value='';
   if(RT.app){
    // List -> details: remember the list's place for Back.
    // (details -> details: the entry before is not the list any more)
@@ -1782,15 +1817,20 @@ function bind(){
  pvBind();aiBind();adBind();gxBind();
  // Esc on a details page = Back (not while a panel or the big screenshots are open: there Esc closes them).
  addEventListener('keydown',e=>{if(e.key==='Escape'&&RT.app&&!$('dlg').open&&!$('pv').open&&!$('ai').open&&!$('av').open&&e.target!==$('sk')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();if(RT.x)$('main').querySelector('.bk')?.click();else goBack()}});
- // Country tabs. draw() may rebuild them, so focus goes back to the same tab (keyboard and screen-reader users).
+ // The country button: its list opens under it (a choice, Esc, a click or the focus elsewhere closes it, and the button has the focus again).
+ $('ctyb').onclick=()=>ctShow($('ctyp').hidden);
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ctyp').hidden){e.preventDefault();ctShow(false);$('ctyb').focus()}});
+ document.addEventListener('pointerdown',e=>{if(!$('cty').contains(e.target))ctShow(false)},{passive:true});
+ $('cty').addEventListener('focusout',e=>{if(e.relatedTarget&&!$('cty').contains(e.relatedTarget))ctShow(false)});
  $('ctabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-c]');if(!b)return;
+  ctShow(false);
   if(RT.t==='market'){mGo({c:b.dataset.c});return}
   if(RT.t==='search'){xGo({cc:b.dataset.c});return}
   const wasDef=sort===defSort();
   cur=b.dataset.c;limit=PAGE;ls.set('gt-cty',cur);
   if(wasDef)sort=defSort();
-  draw();$('ctabs').querySelector(`button[data-c="${CSS.escape(cur)}"]`)?.focus({preventScroll:true});toList();
+  draw();$('ctyb').focus({preventScroll:true});toList();
  });
  // Market: the category panel (Esc, a click elsewhere or a choice closes it).
  $('mcatb').onclick=()=>mcShow($('mcatp').hidden);
@@ -1812,6 +1852,11 @@ function bind(){
   if(!matchMedia('(hover:hover) and (pointer:fine)').matches)$('sk').blur(); // (a phone's keyboard goes)
   if('#search/'+s!==location.hash)location.hash='search/'+s;else{xRetry();draw()}
  });
+ // (words that were typed there and then a click on "Search" in the main switch: they are searched, not lost)
+ $('mode').addEventListener('click',e=>{if(e.target.closest('[data-m="s"]')&&RT.t!=='search'&&xFind($('sk').value)&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();$('sf').requestSubmit()}});
+ // its placeholder says more where there is room
+ const wide=matchMedia('(min-width:1420px),(min-width:640px) and (max-width:1239px)'),hint=()=>{$('sk').placeholder='Search all of Google Play'+(wide.matches?': any app, game or developer':'')};
+ hint();wide.addEventListener('change',hint);PHN.addEventListener('change',()=>qPut(...QN));
  $('main').addEventListener('click',e=>{
   if(e.target.closest('[data-back]')){if(fromList){e.preventDefault();history.back()}return}
   // Search: back to the app an account was opened from, "Try again", best matches or all results, "Clear" the latest searches
@@ -1832,7 +1877,7 @@ function bind(){
   if(e.target.closest('#agesw')){AGEC=!AGEC;ls.set('pt-agec',AGEC?'1':'0');ageCls();$('agesw').setAttribute('aria-checked',String(AGEC));return}
   if(e.target.closest('[data-acf]')){ACF='';limit=PAGE;draw();toList();$('q').focus({preventScroll:true});return}
   // Found today / yesterday / last 7 days: tap again to show all new apps.
-  if(e.target.closest('[data-qx]')){$('q').value='';limit=PAGE;draw();toList();$('ctabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});return}
+  if(e.target.closest('[data-qx]')){$('q').value='';limit=PAGE;draw();toList();$('ctyb').focus({preventScroll:true});return}
   const f=e.target.closest('button[data-f]');if(f){fnd=fnd===f.dataset.f?'':f.dataset.f;limit=PAGE;draw();$('main').querySelector(`button[data-f="${f.dataset.f}"]`)?.focus();return}
   const g=e.target.closest('button[data-g]');if(g){ageF=g.dataset.g;limit=PAGE;draw();$('main').querySelector(`button[data-g="${ageF}"]`)?.focus();return}
   // Show more: keep the place on the page; keyboard focus goes to the first new app.
@@ -1941,13 +1986,13 @@ const acX=a=>own(AC,a.id),acOn=a=>acX(a)?.y===1,acOff=a=>acX(a)?.y===0,acD=(c=''
 const ACTX='It opens a screen of its own when a phone call ends';
 const acMark=a=>acOn(a)?`<span class="cem" title="After call: ${ACTX.replace('It','it')}${acX(a).v?` (version ${esc(acX(a).v)})`:''}">${ACP}<b>After call</b></span>`:'';
 const acBdg=a=>acOn(a)?`<span class="bdg cec" title="${ACTX} (its latest version)">${acD()}After call</span>`:'';
-// The filter next to the search box: '' all | 'y' with | 'n' without | 'r' not in the latest version any more. acIn: does an app fit it?
+// The after-call button next to the filter: '' all | 'y' with | 'n' without | 'r' not in the latest version any more. acIn: does an app fit it?
 let ACF='',ACH='';
 const acIn=a=>!ACF||(ACF==='y'?acOn(a):ACF==='r'?acOff(a):!acOn(a));
 const acW=()=>({y:' with after call',n:' without after call',r:' that had after call before'})[ACF]||'';
 // (a list without any app because of it: where to, w: "here", "in this list")
 const acNo=w=>`No app${acW()} ${w}. <button type="button" class="btn lnk" data-acf="">All apps</button>`;
-// The button. L: the open list without the search words.
+// The button. L: the open list without the filter's words.
 function acSel(L){
  const el=$('acs'),y=L.filter(acOn).length,r=L.filter(acOff).length;
  el.hidden=!y&&!r&&!ACF;el.classList.toggle('on',!!ACF);if(el.hidden)return;
@@ -4036,17 +4081,13 @@ ${X?'':`<td class="r" data-l="7-day">${a.w!=null?sh(a.w):'<span class="na" title
 <td class="r" data-l="Rating">${a.s?`${Number(a.s).toFixed(1)} ★<small title="${esc(fmt(a.r)+' ratings')}">${sh(a.r)}</small>`:'—'}</td>
 ${kl?`<td class="k" data-l="${X?'Search':'Top Free'}"><span title="${esc(rk.tip)}">${rk.h||'—'}</span></td>`:''}</tr>`}).join('')}</tbody></table></div>`;
 }
-// Country tabs of the Market: worldwide, then the countries with charts, the biggest first.
-function mTabs(){
- const html=`<button type="button" data-c="" aria-pressed="${!MK.c}">🌐 Worldwide</button>`+MI.cs.map(k=>`<button type="button" data-c="${esc(k)}" aria-pressed="${k===MK.c}">${flag(k)} ${esc(cname(k))}</button>`).join(''),el=$('ctabs');
- el.hidden=false;
- if(html!==lastCt){el.innerHTML=html;lastCt=html;const p=el.querySelector('[aria-pressed=true]');if(p&&el.scrollWidth>el.clientWidth)el.scrollLeft+=p.getBoundingClientRect().left-el.getBoundingClientRect().left-(el.clientWidth-p.offsetWidth)/2}
-}
-// Another country or category: a new entry in the browser's history, the list's top, focus on the chosen tab (or on f).
+// The countries of the Market: worldwide, then those with charts, the biggest first.
+function mTabs(){$('ctabs').hidden=false;ctPut(ctB('',MK.c,'Worldwide')+MI.cs.map(k=>ctB(k,MK.c,cname(k))).join(''))}
+// Another country or category: a new entry in the browser's history, the list's top, focus on the country button (or on f).
 function mGo(o,f){
  const h=mHref(o);
  if(h!==location.hash){hGo(h);limit=PAGE;draw();toList()}
- (typeof f==='string'?document.querySelector(f):f||$('ctabs').querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
+ (typeof f==='string'?document.querySelector(f):f||$('ctyb'))?.focus({preventScroll:true});
 }
 // The Market's cards: apps, games and all categories with their numbers; the categories, the most installed first; and the panel
 // with all of them by name.
@@ -4116,7 +4157,7 @@ function mDraw(){
  if(G){$('sub').textContent=`Google Play · updated once a day · checked ${when(MI.cat)}`;document.title=`${up1(mWhat())} · Market · PlayStoreSPY`}
  $('kpi').innerHTML=[...(G?[[fmt(G[2]),WG+' followed'],...(daily?[[sh(G[3]),'installs a day in all']]:[])]:[]),[MI.cs.length,'countries'],...(d=>[[d,d===1?'day of data':'days of data']])(G?MI.cdays:MI.days),['Next update',mNext()]].map(([b,t])=>`<span><b>${b}</b>${t}</span>`).join('');
  const d=mFile(G?`c/${MK.k}-${G[0]}`:`${c||'ww'}-${MK.k}`);
- if(!d||d==='err'){main.innerHTML=`<p class="empty">${d?'Could not load this list. Please try again in a little while.':'Loading…'}</p>`;return}
+ if(!d||d==='err'){qPut(0);main.innerHTML=`<p class="empty">${d?'Could not load this list. Please try again in a little while.':'Loading…'}</p>`;return}
  const Z=(G?d.L?.[c||'ww']:d)||{},o=Z[MK.l]||{},q=$('q').value.trim().toLowerCase(),P=G&&mPlaces(d);
  // a category's file: its name, the country's share and the places are not in each app
  const of=(x,i)=>G?{g:G[1],...d.apps[x],c:o.c?.[i],rk:P.f.get(x)||[],nk:c&&P.n.get(x)?.find(y=>y[0]===c)?.[1]}:d.apps[x];
@@ -4125,15 +4166,17 @@ function mDraw(){
  const acl=L.some(acOn);
  coSel(L);acSel(L);
  L=L.filter(acIn);
+ const nl=L.length;qPut(nl,W);
  if(q)L=L.filter(coFind(q,a=>a.g||''));
  const T=MT.find(x=>x[0]===MK.l)[1],where=c?'in '+cn:'worldwide',gn=G?' '+esc(G[1]):'';
  const lead=MK.l==='trend'?(daily?(c?`${up1(WG)} of the Google Play charts in ${cn}, by estimated installs a day there.`:`The ${WG} installed most right now, worldwide: by installs a day (${mDays()>1?`average of the last ${mDays()} days`:'last day'}).`):`${up1(WG)} at the top of Google Play's Top Free${gn} charts ${where}.`)
   :MK.l==='free'?(c?`Google Play's Top Free ${WG} chart in ${cn}, in Google's order.`:`Google Play's Top Free ${WG} charts of ${MI.cs.length} countries in one list.`)
   :(c?`Google Play's Top New ${WG} chart in ${cn}, in Google's order: mostly released in the last 30 days.`:`Google Play's Top New ${WG} charts of ${MI.cs.length} countries in one list: mostly released in the last 30 days.`);
- const info=[!daily?`Daily installs need two daily checks: from ${esc(mNext())} on, Trending is sorted by installs a day. Until then it follows the Top Free charts; "~" = estimate for new ${W}.`:'',Z.old?`The latest check could not read the charts ${where}: this list is from ${esc(dstr(Z.old))}.`:'',c&&daily?`${flag(c)} "est." = our <b>estimate</b> for ${cn}, not Google data: Google Play gives one worldwide number per app. Installs and /day are worldwide.`:''].filter(Boolean).map(x=>`<div class="info"><span>${x}</span></div>`).join('');
+ const info=[!daily?`Daily installs need two daily checks: from ${esc(mNext())} on, Trending is sorted by installs a day. Until then it follows the Top Free charts; "~" = estimate for new ${W}.`:'',Z.old?`The latest check could not read the charts ${where}: this list is from ${esc(dstr(Z.old))}.`:''].filter(Boolean).map(x=>`<div class="info"><span>${x}</span></div>`).join('')
+  +(c&&daily?`<p class="ctn">${fgI(c)} "est." = our <b>estimate</b> for ${cn}, not Google data: Google Play gives one worldwide number per app. Installs and /day are worldwide.</p>`:'');
  const page=L.slice(0,limit),more=L.length>limit?`<button type="button" class="more" id="more">Show more (${L.length-limit} left)</button>`:'';
  const list=!L.length?`<div class="grid"><p class="empty">${q?`Nothing${acW()} in this list matches "${esc($('q').value.trim())}" (${all} ${W}).${xTry()}`:ACF?acNo('in this list'):G?`Google Play has no ${WG} in this chart now.`:`No ${W} in this list yet.`}</p></div>`:VW==='list'?mTable(page):`<ul class="grid" aria-label="${esc(T)}">${page.map(a=>mTile(a,vmax)).join('')}</ul>`;
- main.innerHTML=`<h2 class="sr">Market: ${esc(T)}, ${WG} ${where}</h2>${tools(null)}${cap(lead,acl)}${info}${coBar(W)}${list}${more}<p class="note">Updated once a day (about 06:00–07:00 India time). Total installs = Google Play's exact count. Installs a day = how much that count grew a day, average of up to 3 days. The Market follows the ${W} of the charts of ${MI.cs.length} countries: all categories together (Top Free, Top New and Movers &amp; shakers, 200 places each)${mCats(MK.k).length?', and each category (Top Free and Top New, 100 places each)':''}.</p>`;
+ main.innerHTML=`<h2 class="sr">Market: ${esc(T)}, ${WG} ${where}</h2>${tools(null)}${cap(lead,acl)}${info}${coBar(W)}${qBar(L.length,nl,W)}${list}${more}<p class="note">Updated once a day (about 06:00–07:00 India time). Total installs = Google Play's exact count. Installs a day = how much that count grew a day, average of up to 3 days. The Market follows the ${W} of the charts of ${MI.cs.length} countries: all categories together (Top Free, Top New and Movers &amp; shakers, 200 places each)${mCats(MK.k).length?', and each category (Top Free and Top New, 100 places each)':''}.</p>`;
 }
 // Details of an app of the Market (#market/app/<appId>).
 function mApp(){
@@ -4292,14 +4335,14 @@ const xRetry=()=>{XB=null;for(const[k,c]of XC)if(c.err)XC.delete(k);for(const[k,
 // The latest searches, in this browser only.
 const xLate=()=>{const L=store.get('pt-find',[]);return Array.isArray(L)?L.filter(x=>typeof x==='string'&&xWords(x)===x).slice(0,12):[]};
 const xSave=q=>store.set('pt-find',[q,...xLate().filter(x=>x!==q)].slice(0,12));
-// What was typed: words, or an app ID or a Google Play link (then that app or account is opened).
-function xFind(s){
+// What was typed: words, or an app ID or a Google Play link (then that app or account is opened). cc: the country to search in.
+function xFind(s,cc=XCC){
  s=String(s||'').trim();
  const l=/(?:^|\/)(details|dev|developer)\?(?:[^#\s]*&)?id=([^&#\s]+)/.exec(s),id=l?xDec(l[2].replace(/\+/g,' ')):XID.test(s)&&(/^(com|org|net|io|co|in|app|me|air|tv)\./i.test(s)||s.split('.').length>2)?s:'';
  if((!l||l[1]==='details')&&XID.test(id))return 'app/'+encodeURIComponent(id);
  if(l&&l[1]!=='details'&&/^\d{1,24}$/.test(id))return 'dev/'+id;
  const q=xWords(l?id:s);
- return q?xAddr({k:'q',q,cc:XCC}):'';
+ return q?xAddr({k:'q',q,cc}):'';
 }
 // An app of an answer, with the numbers the page shows. Installs a day: the topics' or the Market's when it is followed there, else the program's
 // own count; before its second count an estimate (~, new apps) or its average since release (life).
@@ -4329,8 +4372,8 @@ const xWait=t=>`<p class="lead xw" role="status">${t}</p><ul class="grid skl" ar
 const XER={google:'Google Play did not answer.',busy:'Google Play asks us to slow down. Please wait about 5 minutes; searches of the last 24 hours still open.',many:'Too many new searches in one hour. Please wait a little; searches of the last 24 hours still open.',net:'Could not reach the search. Check the internet connection.',login:'Your login has ended. <a href="./">Log in again</a>',off:"Live search works only at the panel's own address."};
 const xErr=(e,h='')=>`<div class="empty">${h}<p>${own(XER,e)||'This search did not work.'}</p>${e==='login'||e==='off'?'':'<p><button type="button" class="btn" data-xr>Try again</button></p>'}</div>`;
 const xChip=(q,cc)=>`<a href="#search/${cc||'ww'}/${esc(encodeURIComponent(q))}">${esc(q)}</a>`;
-// In Topics and the Market, when the small search box finds nothing in the open list: the same words in Search.
-const xTry=()=>{const q=xWords(coAsk()??$('q').value);return q?` <a href="#${esc('search/'+xAddr({k:'q',q,cc:''}))}">Search all of Google Play</a>`:''};
+// In Topics and the Market, when the filter finds nothing in the open list: the same words in Search.
+const xTry=()=>{const s=xFind(coAsk()??$('q').value,'');return s?` <a href="#${esc('search/'+s)}">Search all of Google Play</a>`:''};
 // The list with its line for the apps whose real daily number is still to come (al, before the app at place at).
 function xList(L,at,al){
  const vmax=Math.max(0,...L.map(a=>a.day||0)),page=L.slice(0,limit),X={rk:XQ.k==='q'?xRk:()=>({h:'',tip:''}),kl:XQ.k==='q'?'Places in the search':'',at,al};
@@ -4383,15 +4426,12 @@ function xDraw(){
  main.innerHTML=`<h2 class="sr">Search: ${Q}, ${XQ.nw?'new apps':'daily installs'}</h2>${tools(XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total'],['k',"Google's order"]],seg+(XQ.nw?xAges():''))}${cap(lead,L.some(acOn))}${info}${S.info}`
   +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">${!all.length?`Google Play has no app for ${Q} ${wh}.`:`No app released in the last ${ageF} days among these ${fmt(F.length)}.`}</p></div>`)+`<p class="note">${XNOTE} Google Play ends a search at about 250 apps per country.</p>`;
 }
-// Country tabs of a search: worldwide, then the panel's countries.
-function xTabs(){
- const el=$('ctabs'),html=[['','🌐 Worldwide'],...Object.keys(CN).map(k=>[k,`${flag(k)} ${esc(CN[k])}`])].map(([k,l])=>`<button type="button" data-c="${k}" aria-pressed="${k===XQ.cc}">${l}</button>`).join('');
- if(html!==lastCt){el.innerHTML=html;lastCt=html;const p=el.querySelector('[aria-pressed=true]');if(p&&el.scrollWidth>el.clientWidth)el.scrollLeft+=p.getBoundingClientRect().left-el.getBoundingClientRect().left-(el.clientWidth-p.offsetWidth)/2}
-}
+// The countries of a search: worldwide, then the panel's.
+const xTabs=()=>ctPut(ctB('',XQ.cc,'Worldwide')+Object.keys(CN).map(k=>ctB(k,XQ.cc,CN[k])).join(''));
 function xGo(o){
  const h=xHref(o);
  if(h!==location.hash){hGo(h);limit=PAGE;draw();toList()}
- $('ctabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ $('ctyb').focus({preventScroll:true});
 }
 // The start page: the latest searches and some to try.
 const XTRY=[['Photo editor','photo_camera','pink'],['Video editor','movie','red'],['PDF reader','auto_stories','orange'],['Music player','music_note','violet'],['File manager','build','slate'],['Keyboard','font_download','indigo'],['Wallpaper','palette','teal'],['Weather','partly_cloudy_day','sky'],['Fitness','fitness_center','green'],['Kids learning','school','amber'],['Ludo','casino','blue'],['Car racing','directions_car','red']];
@@ -4452,7 +4492,7 @@ function xDev(c){
  const none=XQ.rm?`No removed app of ${esc(nm)} is known.`:!all.length?'Google Play shows no app of this account now.':`No app released in the last ${ageF} days.${nt?` The newest is <a href="${esc(appHref(nt.id))}">${esc(nt.t)}</a>, released ${esc(agoL(nt.age))}.`:''}`;
  main.innerHTML=`${bk}<div class="xdh"><i class="ic k-indigo">${mIc('group')}</i><div><h2 id="xn" tabindex="-1">${esc(nm)}</h2>${coLine({id:'',dev:nm})}<p>${dcA?`<span title="The country of its address on Google Play">${cF(dcA)}</span> · `:''}<a href="https://play.google.com/store/apps/developer?id=${esc(encodeURIComponent(nm))}" target="_blank" rel="noopener">Open on Google Play ↗</a></p></div></div><div class="stats xst">${sts}</div>`
   +(j.old?`<div class="info"><span>Google Play does not answer right now: this is the list of ${esc(when(j.at))}.</span></div>`:'')
-  +`${tools(XQ.rm?[['d','Daily'],['i','Total'],['g','Latest removed']]:XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total']],seg+(XQ.nw?xAges():''))}${cap(`${XQ.rm?`Apps of ${esc(nm)} that Google Play no longer shows`:XQ.nw?`Apps of ${esc(nm)} released in the last ${ageF} days`:`All apps of ${esc(nm)}`}, ${by}.`)}${S.info}`
+  +`${tools(XQ.rm?[['d','Daily'],['i','Total'],['g','Latest removed']]:XQ.nw?[['d','Daily'],['r','Newest released']]:[['d','Daily'],['i','Total']],seg+(XQ.nw?xAges():''))}${cap(`${XQ.rm?`Apps of ${esc(nm)} that Google Play no longer shows`:XQ.nw?`Apps of ${esc(nm)} released in the last ${ageF} days`:`All apps of ${esc(nm)}`}, ${by}. Checked ${esc(when(j.at))}.`)}${S.info}`
   +(L.length?xList(L,S.at,S.al):`<div class="grid"><p class="empty">${none}</p></div>`)
   +`<p class="note">${XQ.rm?`Google Play has no list of removed apps, so PlayStoreSPY notes them itself${sn?`: for this account since ${sn}`:''}. Apps that were removed before that are not known here. "Removed" = not found in 3 daily checks in a row, the last time in all ${Object.keys(CN).length} countries; "Not found" = still looked for. The numbers are the last known ones.`:XNOTE}</p>`;
 }
@@ -4529,24 +4569,33 @@ const oldG=a=>a.gone?.sure&&((ONCE?D.lookAt:D.chk)||D.gen)-a.gone.at>7*864e5?1:0
 const SORTS={cd:(x,y)=>(EC.get(y.id)?.day??-1)-(EC.get(x.id)?.day??-1)||ck(x,cty())-ck(y,cty()),ct:(x,y)=>(EC.get(y.id)?.tot??-1)-(EC.get(x.id)?.tot??-1)||ck(x,cty())-ck(y,cty()),k:(x,y)=>ck(x,cty())-ck(y,cty()),d:(x,y)=>(ONCE?y.real-x.real:0)||oldG(x)-oldG(y)||(y.sd??-1)-(x.sd??-1)||y.inst-x.inst,w:(x,y)=>oldG(x)-oldG(y)||(y.wk??-1)-(x.wk??-1)||y.inst-x.inst,i:(x,y)=>oldG(x)-oldG(y)||y.inst-x.inst,r:(x,y)=>(y.rel||'').localeCompare(x.rel||'')||(y.day??0)-(x.day??0),l:(x,y)=>(ONCE?y.real-x.real:0)||(y.long??-1)-(x.long??-1)||y.inst-x.inst,
  f:(x,y)=>(x.base-y.base)||(y.fd??0)-(x.fd??0)||(y.rel||'').localeCompare(x.rel||'')};
 
-// Banner while a country is chosen: Google Play publishes one worldwide install number per app, none per country.
+// The line while a country is chosen: Google Play publishes one worldwide install number per app, none per country.
 function cbar(c){
  const cn=esc(cname(c));
- return `<div class="info"><span>${flag(c)} <b>${cn}</b>: apps ranked in ${esc(cin(c))} (top charts or "${esc(D.rankTerm||'')}" search) or found there by the tracker. Installs and /day = Google's exact worldwide numbers${D.geo?`; "est." = our <b>estimate</b> for ${cn}, not Google data`:''}.</span></div>`;
+ return `<p class="ctn">${fgI(c)} <b>${cn}</b>: apps ranked in ${esc(cin(c))} (top charts or "${esc(D.rankTerm||'')}" search) or found there by the tracker. Installs and /day = Google's exact worldwide numbers${D.geo?`; "est." = our <b>estimate</b> for ${cn}, not Google data`:''}.</p>`;
 }
-// Country tabs, with how many of the section's apps each country has.
+// The country choice of Topics, the Market and Search: a small button that shows the chosen one, its list opens under it.
+// ctB: one country (k, '' = all of them) of the list; c: the chosen one, t: its name, n: how many apps of the open list it has.
+const ctB=(k,c,t,n)=>`<button type="button" data-c="${esc(k)}" aria-pressed="${k===c}" title="${esc(t)}">${k?fgI(k).replace(' alt',' loading="lazy" alt'):`<i class="glb">${GLB}</i>`}<span>${esc(t)}</span>${n==null?'':`<small>${fmt(n)}</small>`}</button>`;
+function ctPut(html){
+ if(html===lastCt)return;
+ const el=$('ctabs'),b=$('ctyb'),f=el.contains(document.activeElement)?document.activeElement.dataset.c:null;
+ el.innerHTML=lastCt=html;
+ const p=el.querySelector('[aria-pressed=true]'),k=p?.dataset.c,t=p?.querySelector('span').textContent;
+ b.innerHTML=`${k?fgI(k):`<i class="glb">${GLB}</i>`}<span>${esc(t)}</span><svg class="cv" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5 8 10.5l4-4"/></svg>`;
+ b.classList.toggle('on',!!k);b.setAttribute('aria-label','Country: '+t);
+ $('ctyn').textContent=el.querySelector('small')?'Number = apps of this list that are in the charts or the search of Google Play there, or were found there by the tracker.':'';
+ // (drawn again while it is open: the focus stays on the same country)
+ if(f!=null)(el.querySelector(`[data-c="${CSS.escape(f)}"]`)||b).focus({preventScroll:true});
+}
+function ctShow(on){$('ctyp').hidden=!on;$('ctyb').setAttribute('aria-expanded',String(on))}
+// The countries of the open topic's list, with how many of its apps each has.
 function ctabs(base){
- const el=$('ctabs');el.hidden=!A.length;
  const c=cty(),cnt={};
  base.forEach(a=>new Set(cKeys(a)).forEach(k=>cnt[k]=(cnt[k]||0)+1));
  const list=allC.filter(k=>cnt[k]||k===c).sort((x,y)=>(cnt[y]||0)-(cnt[x]||0)||cname(x).localeCompare(cname(y)));
- const html=`<button type="button" data-c="" aria-pressed="${!c}">All countries <small>${base.length}</small></button>`+list.map(k=>`<button type="button" data-c="${esc(k)}" aria-pressed="${k===c}">${flag(k)} ${esc(cname(k))} <small>${cnt[k]||0}</small></button>`).join('');
- if(html!==lastCt){
-  el.innerHTML=html;lastCt=html;
-  // Keep the chosen country tab in view (the row scrolls sideways).
-  const p=el.querySelector('[aria-pressed=true]');
-  if(p&&el.scrollWidth>el.clientWidth)el.scrollLeft+=p.getBoundingClientRect().left-el.getBoundingClientRect().left-(el.clientWidth-p.offsetWidth)/2;
- }
+ $('ctabs').hidden=!list.length;
+ ctPut(ctB('',c,'All countries',base.length)+list.map(k=>ctB(k,c,cname(k),cnt[k]||0)).join(''));
 }
 // Topic tabs, as cards: the name, a clock for one-time topics and how many were found since your last look at that
 // topic; below it the apps, and for daily topics the apps found today (India day, as the tooltip).
@@ -4626,23 +4675,32 @@ const coI=a=>{if(!CO)return[];const v=own(CO.p,a.id)??own(CO.a,a.dev);return v==
 const coN=a=>coI(a).map(i=>CO.c[i]);
 const COV='<svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M1 11.5V1.4C1 1.18 1.18 1 1.4 1h5.2c.22 0 .4.18.4.4V5h3.6c.22 0 .4.18.4.4v6.1H1ZM2.5 2.6v1.2h1.1V2.6H2.5Zm1.9 0v1.2h1.1V2.6H4.4ZM2.5 5v1.2h1.1V5H2.5Zm1.9 0v1.2h1.1V5H4.4ZM2.5 7.4v1.2h1.1V7.4H2.5Zm1.9 0v1.2h1.1V7.4H4.4ZM8.4 6.6v1.2h1.1V6.6H8.4Zm0 2.4v1.2h1.1V9H8.4Z"/></svg>';
 const coOne=(L,k='')=>`<span class="co${k}" title="${esc((L.length>1?'Companies: ':'Company: ')+L.join(', '))}">${COV}<span class="sr">Company </span><b>${esc(L[0])}</b>${L.length>1?`<i>+${L.length-1}</i>`:''}</span>`;
-// (of several companies the one that the search box asks for comes first)
+// (of several companies the one that the filter asks for comes first)
 const coChip=a=>{const L=coN(a),i=L.length>1?L.findIndex(y=>y.toLowerCase()===coAsk()):0;if(i>0)L.unshift(...L.splice(i,1));return L.length?coOne(L):''};
 // On an app's page: its company (each of them) under the developer's name; more: the topic's other apps of it.
 const coLine=(a,more=()=>'')=>coI(a).map(i=>`<p class="cop">${coOne([CO.c[i]],' l')}${more(i)}</p>`).join('');
-// What the search box finds: the words in an app's name, its developer's or its company's, "after call" (the apps that have it); "company: NAME" = that company's apps only
+// What the filter finds: the words in an app's name, its developer's or its company's, "after call" (the apps that have it); "company: NAME" = that company's apps only
 // ("company:" alone = the apps of all of them). coAsk: that NAME, null = not asked for one.
 const coAsk=(q=$('q').value)=>{const m=CO&&/^company:(.*)$/.exec(q.trim().toLowerCase());return m?m[1].trim():null};
 function coFind(q,g=()=>''){
  const n=coAsk(q),x=n!=null&&CO.c.some(y=>y.toLowerCase()===n);
  return n!=null?a=>coN(a).some(y=>x?y.toLowerCase()===n:y.toLowerCase().includes(n)):a=>[a.t,a.dev,g(a),...coN(a),acOn(a)?'after call':''].join(' ').toLowerCase().includes(q);
 }
-// The line above such a list, with the way back to all apps.
+// The filter's box says how many apps it looks in: n = those of the open list without its words, w = what they are.
+const PHN=matchMedia('(max-width:700px)');
+let QN=[0,'apps'];
+const qPut=(n,w)=>{QN=[n,w];$('q').placeholder=n>1?`Filter ${PHN.matches?'':'these '}${fmt(n)} ${w}`:'Filter this list'};
+// While words stand in it: how many of them fit, that it looks only here, and the way to the same words in all of Google Play.
+function qBar(n,all,w){
+ const q=$('q').value.trim(),s=xFind(q,'');
+ return !q||!n||coAsk()!=null?'':`<div class="qn"><span><b>${fmt(n)}</b> of ${all===1?'this 1 '+w.slice(0,-1):`these ${fmt(all)} ${w}`} match${n===1?'es':''} <b>${esc(q)}</b>. The filter looks only in this list.</span>${s?`<a href="#${esc('search/'+s)}">Search all of Google Play for "${esc(q)}" ›</a>`:''}</div>`;
+}
+// The line above a company's list, with the way back to all apps.
 function coBar(w){
  const n=coAsk(),x=n&&CO.c.find(y=>y.toLowerCase()===n);
  return n===''||x?`<div class="info"><span class="cob">Only ${w} of ${x?coOne([x]):'the companies in the list'}</span><button type="button" class="btn" data-qx>Show all ${w}</button></div>`:'';
 }
-// The button next to the search box: one company, or any of them. L: the open list without the search words; only the companies that
+// The button next to the filter: one company, or any of them. L: the open list without the filter's words; only the companies that
 // have an app in it are offered, each with their number.
 let COH='';
 function coSel(L){
@@ -4664,7 +4722,7 @@ async function coLoad(o){
   const s=await r.text(),j=JSON.parse(s),n=Array.isArray(j.c)?j.c.length:0,ok=v=>[v].flat().every(i=>Number.isInteger(i)&&i>=0&&i<n);
   if(s===COS||!n||!j.c.every(x=>typeof x==='string'&&x)||![j.a,j.p].every(o=>isO(o)&&Object.values(o).every(ok)))return;
   const same=CO&&JSON.stringify([j.c,j.a,j.p])===JSON.stringify([CO.c,CO.a,CO.p]);
-  COS=s;CO=j;$('q').placeholder='Search app, developer or company';$('q').setAttribute('aria-label',$('q').placeholder);
+  COS=s;CO=j;
   if(!same&&TI?.topics?.length){xAgain();aiDraw(true)}
   if(!o&&!(Date.now()-j.at<36e5))coLoad({cache:'no-cache'});
  }catch{}
@@ -4837,7 +4895,7 @@ function aiBind(){
  $('ai').addEventListener('change',e=>{if(e.target.matches('[data-anp]')){AIN[AI.by]=AI.np=+e.target.checked;aiDraw(true)}});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-aic],[data-aio]');if(b)aiShow(b.dataset.aic??b.dataset.aio,b.dataset.aio!=null?'o':'')});
 }
-// The apps of one company in the open topic's list: by the search box, all of them (every country, all apps).
+// The apps of one company in the open topic's list: by the filter, all of them (every country, all apps).
 function coList(n){
  cur='';ls.set('gt-cty','');limit=PAGE;$('q').value='company: '+n;
  if(location.hash!=='#'+RT.t)location.hash=RT.t;else{draw();toList()}
@@ -4856,7 +4914,7 @@ function draw(){
  const F=filtered(),all=filtered(true),t0=istDay(Date.now());
  topicRow();notice();
  document.querySelectorAll('#tabs a').forEach(a=>{const k=a.dataset.v;a.href='#'+RT.t+(k==='new'?'/new':'');if(k===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- // Header numbers follow the chosen country (search box excluded).
+ // The numbers on top follow the chosen country (not the filter).
  const K=c?A.filter(a=>inC(a,c)):A;
  const realDay=A.some(a=>a.real),wkOk=A.some(a=>a.d7!=null);
  // One-time look: daily numbers may all be estimates (one look); they can still be sorted by.
@@ -4890,12 +4948,13 @@ function draw(){
  document.title='PlayStoreSPY';
  const stableOk=a=>!a.gone&&a.age!=null&&a.age>=r.stableMinAgeDays;
  // New apps: those found today, yesterday or in the last 7 days (fnd), else the new ones: released in the last newDays days or found this
- // week. Of these the open list has the ones that fit the "Released" filter (every number on its buttons and country tabs too).
+ // week. Of these the open list has the ones that fit the "Released" filter (every number on its buttons and in the country list too).
  const relIn=a=>!ageF||a.relOk&&a.age!=null&&a.age<=+ageF,newAny=a=>fnd?found(a,fnd,t0):a.isNew||found(a,'7d',t0),newIn=a=>relIn(a)&&newAny(a);
  const secL=B=>v==='new'?B.filter(newIn):s==='hot'?hotList(B):s==='stable'?B.filter(stableOk):s==='removed'?B.filter(a=>a.gone):B;
- ctabs(secL(all));coSel(secL(K));acSel(secL(K));
+ const nl=secL(K.filter(acIn)).length;
+ ctabs(secL(all));coSel(secL(K));acSel(secL(K));qPut(nl,'apps');
  const firstDay=filling?`<div class="info"><span>Worldwide daily installs are filling in: Google updates each app's install count about once a day, each app at its own time, and the tracker checks every 3 hours. ${nReal} of ${AL.length} apps have a real number so far${(D.chk||D.gen)-(T.start||D.first)<864e5?', most of the rest by tomorrow':''}. The others show an estimate until then ("~"): total installs ÷ days since release; grey "avg" = an older app, where that can be far from today's installs. A first real number comes from one Google update and can be off for a few apps.</span></div>`:'';
- // Empty list because of the search box: say so (not "no data").
+ // Empty list because of the filter: say so (not "no data").
  const none=q?`No app${acW()} matches "${esc($('q').value.trim())}".${xTry()}`:A.length&&ACF?acNo('here'):!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
  // " Video player apps first, then 31 that only have it as an extra." (topics with extras, see grid)
@@ -4903,7 +4962,7 @@ function draw(){
  const geoOn=!!(c&&D.geo),cSL={cd:'by estimated daily installs there',ct:'by estimated total installs there'};
  let h='';
  if(c)h+=cbar(c);
- h+=coBar('apps');
+ h+=coBar('apps')+qBar(secL(F).length,nl,'apps');
  if(v==='top'){
   // "Removed (N)": apps Google Play no longer shows (only when there are any, or while it is open).
   // (removed for sure, and not found right now: two numbers)

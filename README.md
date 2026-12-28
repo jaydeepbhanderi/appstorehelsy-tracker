@@ -20,10 +20,19 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
 - **Navi apps jaate aave chhe**: "+ Add app" button have nathi. Topic ma navi app aave to tracker te pote shodhi ne
   umere chhe (niche "Navi apps kevi rite male chhe" juo).
 - Page English ma chhe: nana app tile nu ghattu grid (1280 px screen par line ma ~7), "Details" table view, ane darek app
-  nu alag details page. Upar 3 vibhag: **Topics**, **Market** ane **Search**.
+  nu alag details page. Upar 4 vibhag: **Topics**, **Market**, **Search** ane **Ads**.
 
 ## Page par shu chhe
 
+- **Be search, be alag kaam**:
+  - Darek page par sauthi upar **"Search all of Google Play"** (Live): Google Play ne tarat puchhe chhe, koi pan app, game ke
+    developer mate (niche "Search" juo).
+  - List ni upar nanu khanu **"Filter these 333 apps"**: khali kholeli list ma shodhe chhe. Shabd lakho tyare ek line kahe chhe
+    ketli apps mali ("40 of these 333 apps match vault. The filter looks only in this list."), ane te j shabd aakha Google Play ma
+    shodhvani link aape chhe.
+- **Country button** (filter ni baju ma; pasand karya pehla "All countries", Market ane Search ma "Worldwide"): dabavo to badha desh
+  ni yaadi flag sathe khule chhe, Topics ma darek desh ni apps no aankdo pan. Desh pasand karya pachhi button par tenu flag ane naam
+  hoy chhe (phone par khali flag).
 - Upar **topic na card**: darek card ma topic nu naam, ketli apps ("282 apps") ane aaje tracker e ketli navi apps shodhi
   (**"+15 today"**, lila akshar ma; 0 hoy to grey): badhi, juni release ni pan (New apps ma Released "Any" karo to "Found
   today" ma aa j aankdo dekhay chhe).
@@ -37,7 +46,7 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
     Daily ma chhelle aave (total install pramane). Navi apps mate New apps vibhag chhe.
   - **New apps**: chhella 30 divas ma release thayeli apps (Released: **≤ 30 days** pehla thi; ≤ 7 days ke Any pan chhe: Any =
     sathe chhella 7 divas ma tracker e shodheli juni apps pan). Upar **"Found today N · Yesterday M · Last 7 days K"** (dabavo to
-    khali te apps); aa aankda ane desh na tab na aankda Released pramane badlay chhe. Sort: Daily (pehla, ahi pan; desh pasand
+    khali te apps); aa aankda ane country button ni yaadi na aankda Released pramane badlay chhe. Sort: Daily (pehla, ahi pan; desh pasand
     karo to te desh nu Daily), Newest found, Newest released.
     "Found today" dabavo to pan sort badlatu nathi. Darek tile par
     **"Found 19 Dec, 14:17 via 🇮🇳 New apps chart"** jevi line: tracker e app kyare ane kyathi shodhi.
@@ -68,8 +77,8 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
   na video, photo ane text (niche "Marketing sources" juo).
 - **Ads** (upar Topics, Market, Search ni baju ma, badha login ma): ghani apps ane company ni Google ads ek sathe. **Select apps**
   (darek list ni upar): list ma apps pasand karo ane temni ads ek sathe mangavo (niche "Ads" juo).
-- Banne vibhag ma desh na tab (🌍 All countries, 🇮🇳 India, ...) ane desh pramane install no andaaj (niche juo).
-  Desh na tab ma te desh na chart/search ma dekhati apps, ane tracker e je apps te desh na chart ke search ma shodhi te.
+- Banne vibhag ma country button ane desh pramane install no andaaj (niche juo). Desh pasand karo to te desh na chart/search ma
+  dekhati apps, ane tracker e je apps te desh na chart ke search ma shodhi te.
 - Gallery app jema vault feature pan hoy (naam gallery, vault khali tagline ma) te **"+ vault"** nana tag sathe dekhay chhe.
 - Page ni niche topic ni line: aa topic ma shu aave chhe ane shu nathi aavtu.
 - Page khullu hoy ane navo data aave to "Newer data is ready · Show it" aave chhe; page fari kholo to navo data pote aave chhe.
@@ -95,7 +104,7 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Category shodhvi**: "All categories" kholo (tir par dabavo), upar search chhe: naam lakho ("photo") ke app no prakar
   ("gallery", "calendar", "ludo"), Apps ane Games banne ni malti category dekhay. Shabdo ni yaadi (`MCW`, page ma) sacha app na
   naam parthi banavi chhe.
-- Desh na tab, search, Grid / Details, umar na rang: topic jevu j. ▲3 / ▼2 = aagla divas karta kram,
+- Country button, filter, Grid / Details, umar na rang: topic jevu j. ▲3 / ▼2 = aagla divas karta kram,
   "entered" = aagla divase aa list ma na hati.
 - Tile dabavo to app nu page: total ane roj na install, chart (1 varas sudhi yaad), desh pramane andaaj, ane darek desh ma
   Top Free / Top New / Movers no kram (badhi apps ma) ane teni category ma kram.
@@ -128,10 +137,10 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 
 ## Search (Google Play ma live search, account na page)
 
-- Upar **Search** dabavo, shabd lakho (jem ke "gallery") ane Enter: Google Play ne tarat puchhay chhe (~1 second) ane apps roj na
-  install pramane aave chhe. App ID ke Play Store ni link lakho to sidhi te app (ke te account) khule.
-- **Worldwide** = US, India, Brazil ane Indonesia ni search bhegi; upar na desh na tab = khali te desh ni search (Google ek
-  desh ma ~250 apps sudhi j aape chhe). Install hammesha worldwide chhe. "Search US:1 IN:3" = Google ni search ma te app no kram.
+- Koi pan page par upar na search ma shabd lakho (jem ke "gallery") ane Enter: Google Play ne tarat puchhay chhe (~1 second) ane
+  apps roj na install pramane aave chhe. App ID ke Play Store ni link lakho to sidhi te app (ke te account) khule.
+- **Worldwide** = US, India, Brazil ane Indonesia ni search bhegi; country button thi desh pasand karo to khali te desh ni search
+  (Google ek desh ma ~250 apps sudhi j aape chhe). Install hammesha worldwide chhe. "Search US:1 IN:3" = Google ni search ma te app no kram.
 - **Best matches** (pehla thi) = shabd app na naam ma chhe, athva Google e pehla 20 ma mukeli chhe. **All results** = Google
   je aape te badhu. Sort: Daily (pehla), Total, Google's order. **New apps** = 7, 30 ke 90 divas ma release thayeli.
   **Related** = Google na bija suchan.
@@ -644,7 +653,7 @@ build chalta nathi ("Old data format"): pehla `node scripts/migrate-topics.mjs` 
 - Etle tracker darek desh mate **saacho Play Store kram** saachve chhe: Top Free chart (badha topic ni chart category,
   jem ke Photography, Tools, Productivity, Lifestyle, Business, Education, Books; top 200) ane topic no mukhya search
   (gallery: "gallery", calendar: "calendar", PDF: "pdf reader"; top 30). 22 desh, roj ek vaar.
-- Desh no tab pasand karo to banne vibhag ma khali te desh ma dekhati apps aave. ▲/▼ = chart ma ~7 divas (sharuaat ma 1 divas) ma kram no ferfar.
+- Desh pasand karo (country button) to banne vibhag ma khali te desh ma dekhati apps aave. ▲/▼ = chart ma ~7 divas (sharuaat ma 1 divas) ma kram no ferfar.
 - Desh pasand karya pachhi tile par te desh no kram ("TR #30 · search #2") ane andaaj ("est. ≈712/day · 6%") aave.
   Tile na "installs" ane "/day" aakhi duniya na install chhe, te desh na nahi.
 - "~" andaaj (kul install ÷ release pachhi na divas) khali 60 divas sudhi ni navi apps mate. Juni apps mate e aakhi umar no
@@ -679,9 +688,9 @@ company nu chhe te) vanche chhe; te tool ma kai badlatu nathi.
 - **Kya dekhay chhe**: card ni niche jambli patti (Topics, Market, Search ane account na page), Details table ma genre pehla, app na
   page par developer na naam niche. Topic ni app na page par sathe "8 of 300 Gallery apps" jevu button: dabavo to te company nu analysis.
   Ek app be company ni hoy to pehlu naam ane "+1" (app na page par banne).
-- **Company button** (search box ni baju ma, Topics ane Market ma): company pasand karo to list ma khali teni apps; "Any company" = yaadi
+- **Company button** (filter ni baju ma, Topics ane Market ma): company pasand karo to list ma khali teni apps; "Any company" = yaadi
   ni badhi company ni. Naam sathe kholeli list ma ketli apps chhe te. "All apps" ke "Show all apps" thi paachhi badhi apps.
-- **Search box**: company nu naam lakho to pan teni apps aave. Button search box ma `company: naam` lakhe chhe (hathe pan lakhi shakay;
+- **Filter ma**: company nu naam lakho to pan teni apps aave. Button filter ma `company: naam` lakhe chhe (hathe pan lakhi shakay;
   khali `company:` = badhi company ni).
 - **AI analysis → Companies**: topic ma kai company na ketla % install, ketli apps ane ketla account; company dabavo to tena account,
   top 5 apps ane "Show its apps in the list". Chhelli line "Other developers" = je koi company ni yaadi ma nathi. Be company ni app
@@ -704,7 +713,7 @@ shortcut, ads): "after call", "caller end" ke "call end" screen. Panel aavi app 
 - **Kya dekhay chhe**: Topics, Market, Search ane account na page par icon ni baju ma laal phone ane "After call"; Details table ma ane
   bija nana icon na khune nani nishani. App na page par **After call** bhag: description nu vakya jema teno ullekh chhe, screenshot jema
   te dekhay chhe, ane chhella version ni permission.
-- **After call button** (search box ni baju ma, Topics ane Market ma): with / without / not in the latest version. Search box ma "after
+- **After call button** (filter ni baju ma, Topics ane Market ma): with / without / not in the latest version. Filter ma "after
   call" lakho to pan te apps aave. Aavi ek pan app na hoy te list ma button nathi.
 - **AI analysis → After call**: topic ma ketli apps ma chhe, te ketla % install lye chhe, ane te vagar ni apps sathe sarkhamani (roj na
   install, rating, ads, navi apps); **All topics** = darek topic ma ketli.

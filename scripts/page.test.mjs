@@ -751,7 +751,7 @@ test('page: New apps open with the apps released in the last 30 days, and every 
       "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
       'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
-      'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},acSel=b=>{OUT.ac=b.map(a=>a.id)},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
+      'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},acSel=b=>{OUT.ac=b.map(a=>a.id)},qPut=(n,w)=>{OUT.q=[n,w]},qBar=(n,all,w)=>{OUT.bar=[n,all,w];return ""},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
       // (PAGE: with it AGE0, what the filter opens with; DAY: with it istDay)
       ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'xAges', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
@@ -789,8 +789,10 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   assert.equal(r.empty, 'No app matches "FOUND &#60;b&#62;".');
   r = run("__el('q').value='old.found'");
   assert.match(r.empty, /^No app released in the last 30 days matches "old\.found"\. <button [^>]*data-g="">Any release date \(2\)<\/button>$/);
-  // (the company button offers what the list has without the search words)
-  assert.deepEqual([r.list, r.sel], [[], ['new.start', 'new.today', 'new.gone']]);
+  // (the company button offers what the list has without the filter's words; the filter says how many those are)
+  assert.deepEqual([r.list, r.sel, J(x('OUT.q')), J(x('OUT.bar'))], [[], ['new.start', 'new.today', 'new.gone'], [3, 'apps'], [0, 3, 'apps']]);
+  run("__el('q').value='new.'");
+  assert.deepEqual([J(x('OUT.q')), J(x('OUT.bar'))], [[3, 'apps'], [3, 3, 'apps']]);
   // Any: the new ones and those found in the last 7 days
   r = run("__el('q').value='';ageF=''");
   assert.deepEqual([r.on, r.list, r.n], [[''], ['old.found.today', 'old.found.3d', 'new.start', 'new.today', 'new.gone', 'doubt.yday', 'no.date'], [['today', 2], ['yday', 1], ['7d', 5]]]);
@@ -846,7 +848,7 @@ test("page: a topic's first two days: an app without a daily number yet shows it
   vm.runInContext(
     [
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
-      'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{};',
+      'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{},qPut=()=>{},qBar=()=>"";',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
       ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
@@ -1092,7 +1094,7 @@ test("page: an app's company: by its developer's name, or by the app itself; two
   });
 });
 
-test('page: the search box finds a company by its name; "company: NAME" = exactly its apps, with the way back to all', () => {
+test('page: the filter finds a company by its name; "company: NAME" = exactly its apps, with the way back to all', () => {
   const L = TOPIC.apps.map((a) => ({ ...a }));
   C.L = L;
   const find = (q) => J(c(`Q.value=${JSON.stringify(q)};L.filter(coFind(Q.value.trim().toLowerCase())).map(a=>a.id)`));
@@ -1114,6 +1116,87 @@ test('page: the search box finds a company by its name; "company: NAME" = exactl
   });
   // a name that is also the beginning of another one: only its own apps
   withList({ c: ['Bold', 'Bold Labs'], a: { 'Dev b.one': 0, 'Dev b.two': 1 }, p: {} }, () => assert.deepEqual([find('company: bold'), find('bold')], [['b.one'], ['b.one', 'b.two']]));
+});
+
+// ---- The main search on every page, the country button and the filter of the open list.
+const bar = (o = {}) => {
+  const el = new Proxy({}, { get: (t, id) => (t[id] ||= { value: '', placeholder: '', innerHTML: '', textContent: '', hidden: false, cls: {}, at: {}, contains: () => false, classList: { toggle: (c, on) => { t[id].cls[c] = on; } }, setAttribute: (k, v) => { t[id].at[k] = v; }, querySelector: () => null }) });
+  const c = vm.createContext({ __el: (id) => el[id], document: { activeElement: null }, CSS: { escape: String }, matchMedia: () => ({ matches: !!o.phone }) });
+  vm.runInContext(["let XCC='',lastCt='',D={rankTerm:'gallery',geo:{}};", 'const $=id=>__el(id);', ...['esc', 'own', 'fmt', 'lc', 'XID', 'xDec', 'xWords', 'xParse', 'xAddr', 'xFind', 'xTry', 'CO', 'coI', 'coAsk', 'DCO', 'fgI', 'GLB', 'CN', 'CNA', 'cname', 'cin', 'cty', 'cbar', 'ctB', 'ctPut', 'ctShow', 'PHN', 'QN', 'qPut', 'qBar'].map(decl)].join('\n'), c);
+  return { el, x: (code) => vm.runInContext(code, c) };
+};
+// what stands on the button after a list was put in (the chosen one is found in the list's own text)
+const chosen = (el) => { const b = /<button [^>]*data-c="([^"]*)" aria-pressed="true"[^>]*>[\s\S]*?<span>([\s\S]*?)<\/span>/.exec(el.ctabs.innerHTML); return { dataset: { c: b[1] }, querySelector: () => ({ textContent: b[2].replace(/&#(\d+);/g, (m, n) => String.fromCharCode(n)) }) }; };
+
+test('page: the main search stands in the header, outside of every section; the countries stand only in the list of their button', () => {
+  const head = /<header>([\s\S]*?)<\/header>/.exec(html)[1];
+  const hd = head.slice(head.indexOf('<div class="w hd"'), head.indexOf('<div class="w', head.indexOf('<div class="w hd"') + 5));
+  assert.equal((html.match(/id="sf"/g) || []).length, 1);
+  assert.match(hd, /<form id="sf" role="search"><input id="sk" [^>]*placeholder="Search all of Google Play"[\s\S]*?Live<\/span><button [^>]*id="sgo">Search<\/button><\/form>/);
+  // nothing of a section's styles hides it (body.mk, body.sx, body.ga)
+  assert.doesNotMatch(html.slice(0, html.indexOf('</style>')), /body[^{}]*#sf[^{}]*\{[^}]*display:none/);
+  assert.match(html, /<div class="cty" id="cty"><button [^>]*id="ctyb"[^>]*aria-expanded="false" aria-controls="ctyp"><\/button><div class="ctyp" id="ctyp" hidden><div class="ctabs" id="ctabs" /);
+});
+
+test('page: the country button shows the chosen country; its list has a flag for each, and says what the numbers are', () => {
+  const { el, x } = bar();
+  const put = (code) => { el.ctabs.querySelector = (q) => (q === 'small' ? (/<small>/.test(el.ctabs.innerHTML) ? {} : null) : chosen(el)); x(code); };
+  put("ctPut(ctB('','','All countries',1333)+ctB('in','',cname('in'),73))");
+  assert.match(el.ctabs.innerHTML, /^<button type="button" data-c="" aria-pressed="true" title="All countries"><i class="glb"><svg[\s\S]*?<\/i><span>All countries<\/span><small>1,333<\/small><\/button><button type="button" data-c="in" aria-pressed="false" title="India"><img class="fg" src="flags\/in\.webp" loading="lazy" alt=""[^>]*><span>India<\/span><small>73<\/small><\/button>$/);
+  assert.match(el.ctyb.innerHTML, /^<i class="glb"><svg[\s\S]*?<\/i><span>All countries<\/span><svg class="cv"/);
+  assert.deepEqual([el.ctyb.cls.on, el.ctyb.at['aria-label']], [false, 'Country: All countries']);
+  assert.match(el.ctyn.textContent, /^Number = apps of this list that are in the charts or the search of Google Play there, or were found there by the tracker\.$/);
+  // a country: its flag and name on the button; without numbers (Market, Search) no line about them
+  put("ctPut(ctB('','in','Worldwide')+ctB('in','in',cname('in')))");
+  assert.match(el.ctyb.innerHTML, /^<img class="fg" src="flags\/in\.webp" alt=""[^>]*><span>India<\/span>/);
+  assert.deepEqual([el.ctyb.cls.on, el.ctyb.at['aria-label'], el.ctyn.textContent], [true, 'Country: India', '']);
+  // the same list again: nothing is written
+  el.ctyb.innerHTML = 'as it was';
+  put("ctPut(ctB('','in','Worldwide')+ctB('in','in',cname('in')))");
+  assert.equal(el.ctyb.innerHTML, 'as it was');
+  put("ctPut(ctB('x','x','<img src=x>&\"'))");
+  assert.doesNotMatch(el.ctabs.innerHTML + el.ctyb.innerHTML, /<img src=x>/);
+  // open and closed, also for screen readers
+  x('ctShow(true)');
+  assert.deepEqual([el.ctyp.hidden, el.ctyb.at['aria-expanded']], [false, 'true']);
+  x('ctShow(false)');
+  assert.deepEqual([el.ctyp.hidden, el.ctyb.at['aria-expanded']], [true, 'false']);
+});
+
+test('page: the line of a chosen country says in small print what its apps and numbers are', () => {
+  const { x } = bar();
+  assert.equal(text(x("cbar('in')").replace(/<img[^>]*>/, '')), 'India : apps ranked in India (top charts or "gallery" search) or found there by the tracker. Installs and /day = Google\'s exact worldwide numbers; "est." = our estimate for India, not Google data.');
+  assert.match(x("cbar('in')"), /^<p class="ctn"><img class="fg"/);
+  // (a topic without estimates per country does not speak of them)
+  assert.doesNotMatch(x("D={rankTerm:'<b>'};cbar('in')"), /est\.|"<b>"/);
+});
+
+test('page: the filter says how many apps it looks in, and while words stand in it that it looks only there, with the way to all of Google Play', () => {
+  const { el, x } = bar();
+  const box = (n, w) => { x(`qPut(${n},'${w}')`); return el.q.placeholder; };
+  assert.deepEqual([box(333, 'apps'), box(1234, 'games'), box(1, 'apps'), box(0, 'apps')], ['Filter these 333 apps', 'Filter these 1,234 games', 'Filter this list', 'Filter this list']);
+  assert.equal((({ el: e, x: y }) => (y("qPut(333,'apps')"), e.q.placeholder))(bar({ phone: true })), 'Filter 333 apps');
+  const line = (q, n, all, w = 'apps') => { el.q.value = q; return x(`qBar(${n},${all},'${w}')`); };
+  const link = (h) => /<a href="([^"]*)">([^<]*)<\/a>/.exec(h)?.slice(1);
+  let h = line(' vault ', 40, 333);
+  assert.equal(text(h), '40 of these 333 apps match vault . The filter looks only in this list. Search all of Google Play for "vault" ›');
+  assert.deepEqual(link(h), ['#search/ww/vault', 'Search all of Google Play for "vault" ›']);
+  assert.match(text(line('x', 1, 1200, 'games')), /^1 of these 1,200 games matches x \./);
+  assert.match(text(line('x', 1, 1)), /^1 of this 1 app matches x \./);
+  // no words, nothing found (the list says so itself), a company's own line: none
+  x("CO={c:['Acme'],a:{},p:{}}");
+  assert.deepEqual([line('', 333, 333), line('  ', 333, 333), line('zz', 0, 333), line('company: Acme', 4, 333)], ['', '', '', '']);
+  // a country that was open in Search before does not come along; a Play Store link or an app ID opens that app
+  x("XCC='in'");
+  assert.equal(link(line('photo lock', 3, 9))[0], '#search/ww/photo%20lock');
+  assert.equal(link(line('https://play.google.com/store/apps/details?id=com.example.one&hl=en', 1, 9))[0], '#search/app/com.example.one');
+  el.q.value = 'com.example.one';
+  assert.equal(link(x('xTry()'))[0], '#search/app/com.example.one');
+  // (the main search stays in the country that is open)
+  assert.equal(x("xFind('photo lock')"), 'in/photo%20lock');
+  h = line('<img src=x>"', 2, 9);
+  assert.doesNotMatch(h, /<img/);
+  assert.equal(link(line('???', 2, 9)), undefined);
 });
 
 test("page: the company button offers the companies of the open list, each with its number of apps; none there: no button", () => {
@@ -1204,7 +1287,7 @@ test('page: what stands out among the companies: each sentence is a number of th
 });
 
 test("page: the list of companies: only one of the right shape is taken; one of over an hour ago is asked for again; the page is drawn again only for something new", async () => {
-  const el = { value: '', placeholder: 'Search app or developer', setAttribute: (k, v) => { el[k] = v; } };
+  const el = { value: '' };
   let now = 1e12, answer = '', status = 200;
   const asked = [], drawn = [];
   const x = vm.createContext({ $: () => el, Date: { now: () => now }, ask: async (u, o) => { asked.push([u, o?.cache || '']); if (status === 'down') throw new Error('net'); return new Response(answer, { status }); }, TI: { topics: [{ id: 'gallery' }] }, xAgain: () => drawn.push('list'), aiDraw: (k) => drawn.push(k) });
@@ -1216,11 +1299,10 @@ test("page: the list of companies: only one of the right shape is taken; one of 
     [status, answer] = [st, a];
     assert.deepEqual(await load(), [[''], 0, null], String(a));
   }
-  assert.equal(el.placeholder, 'Search app or developer');
   status = 200;
   answer = list();
   assert.deepEqual(await load(), [[''], 1 + 1, ['Acme']]);
-  assert.deepEqual([asked[0][0], el.placeholder, el['aria-label']], ['logins/companies.json', 'Search app, developer or company', 'Search app, developer or company']);
+  assert.equal(asked[0][0], 'logins/companies.json');
   // the same list, made again later: nothing is drawn; a new name: drawn
   now += 60e3;
   answer = list();
