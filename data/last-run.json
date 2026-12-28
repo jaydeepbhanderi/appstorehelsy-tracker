@@ -122,31 +122,9 @@
   "ci": true,
   "event": "schedule",
   "listing": {
-    "snaps": 2625,
+    "snaps": 1073,
     "miss": 0,
-    "changed": 9,
-    "sweep": {
-      "due": 1858,
-      "apps": 77,
-      "req": 1000,
-      "ok": 1000,
-      "fail": 0,
-      "na": 0,
-      "dropped": 0,
-      "changed": 0,
-      "stop": "request limit (1000)",
-      "zz": 96,
-      "zzMain": 88,
-      "late": 0,
-      "min": 7.8
-    },
-    "icons": {
-      "pairs": 8,
-      "same": 2,
-      "diff": 6,
-      "fail": 0
-    },
-    "dropped": 20,
+    "changed": 4,
     "apps": 2640,
     "wrote": true
   },
@@ -156,32 +134,164 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798423690485,
-    "mode": "daily",
+    "at": 1798445112716,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25242
+        "rows": 25154
       },
       "movers": {
-        "req": 10,
-        "ok": 10,
+        "req": 72,
+        "ok": 72,
         "fail": 0,
-        "rows": 2000
+        "rows": 13075
+      },
+      "search": {
+        "req": 131,
+        "ok": 131,
+        "fail": 0,
+        "rows": 3635
+      },
+      "similar": {
+        "req": 13,
+        "ok": 12,
+        "fail": 1,
+        "rows": 148
+      },
+      "dev": {
+        "req": 13,
+        "ok": 13,
+        "fail": 0,
+        "rows": 102
       }
     },
-    "rows": 9367,
-    "cands": 14,
-    "pages": 0,
+    "rows": 16344,
+    "cands": 45,
+    "pages": 45,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "phone-call-and-caller-id": 1,
+      "message": 1,
+      "arrow": 6,
+      "calendar": 3,
+      "short-drama": 8,
+      "video-player": 3,
+      "gallery": 2
+    },
+    "found": [
+      [
+        "com.truefriend.app",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.appandtools.deletedmessages",
+        "message"
+      ],
+      [
+        "com.arrowclick.arrowpuzzle.escape.arrow.puzzle",
+        "arrow"
+      ],
+      [
+        "com.zadyawmi.hijri",
+        "calendar"
+      ],
+      [
+        "com.puzzerax.reelafrika",
+        "short-drama"
+      ],
+      [
+        "games.arrowtrails.ink",
+        "arrow"
+      ],
+      [
+        "com.gameselegin.videoplayer21",
+        "video-player"
+      ],
+      [
+        "com.amorette.romance.drama",
+        "short-drama"
+      ],
+      [
+        "com.hurseygame.vanearrows",
+        "arrow"
+      ],
+      [
+        "de.opennoodle.gallery",
+        "gallery"
+      ],
+      [
+        "com.pathwin.cnxplayer",
+        "video-player"
+      ],
+      [
+        "com.populardrama.reels.watch.shortstory",
+        "short-drama"
+      ],
+      [
+        "com.AbsurdGames.ArrowPuzzle",
+        "arrow"
+      ],
+      [
+        "com.toonshort.drama",
+        "short-drama"
+      ],
+      [
+        "com.lvo.tvshort",
+        "short-drama"
+      ],
+      [
+        "com.friendlygames.beauty.arrows.tap.away.sexy.date.girls.tile.block.puzzle.game",
+        "arrow"
+      ],
+      [
+        "com.arrowember.snapdash",
+        "arrow"
+      ],
+      [
+        "com.im.reelora.short.drama.reels",
+        "short-drama"
+      ],
+      [
+        "com.tranquiltmt.silkreel",
+        "short-drama"
+      ],
+      [
+        "com.thegioimoicau.vn",
+        "calendar"
+      ],
+      [
+        "com.xt.lumiflick.shortdrama.show",
+        "short-drama"
+      ],
+      [
+        "kr.co.itamy.gallery",
+        "gallery"
+      ],
+      [
+        "com.okto29.turnos",
+        "calendar"
+      ],
+      [
+        "com.paradox.anx",
+        "video-player"
+      ]
+    ],
     "stop": null,
     "cut": "lists",
-    "ms": 219269,
-    "req": 178
+    "ms": 580892,
+    "req": 443,
+    "slots": {
+      "groups": [
+        2,
+        3
+      ],
+      "done": [],
+      "searches": 224,
+      "asked": 4
+    }
   },
   "searchCut": [
     "gallery",
@@ -235,5 +345,16 @@
   "series": {
     "added": 517,
     "dropped": 0
+  },
+  "quick": {
+    "at": 1798445112698,
+    "apps": 2649,
+    "due": 1468,
+    "later": 1181,
+    "ok": 1079,
+    "fail": 3,
+    "stop": "time limit (18 min)",
+    "pauses": 0,
+    "series": 135
   }
 }
