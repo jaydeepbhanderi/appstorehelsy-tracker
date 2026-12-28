@@ -266,8 +266,9 @@ export const topicCats = (topics) => [...new Set(topics.flatMap((t) => t.find?.c
 
 // The quick pass's list requests, most useful first (the time cap cuts the end). extra: more searches at the end
 // (searchJobs rows: the pass's rotating searches, scripts/slots.mjs, each keeping its group (grp) and its topic; titleJobs:
-// "of" = the app whose title it is); one that is also a quick search is asked once, as the quick search. own: the topics
-// whose search it is (topics.mjs rules.about).
+// "of" = the app whose name it is, "nth" = which further country); one that is also a quick search is asked once, as the quick
+// search. own: the topics whose search it is (topics.mjs rules.about).
+const ofName = (j) => (j.of ? { of: j.of, ...(j.nth == null ? {} : { nth: j.nth }) } : {});
 export function listJobs(topics, cfg, { charts = true, searches = true, extra = [] } = {}) {
   const C = cfg.countries || {};
   const cats = topicCats(topics);
@@ -287,13 +288,13 @@ export function listJobs(topics, cfg, { charts = true, searches = true, extra = 
       for (const [term, cc, lang] of t.find?.local || []) jobs.push({ kind: 'search', term, cc, lang: lang || 'en', own });
     }
   }
-  for (const j of extra) jobs.push({ kind: 'search', term: j.term, cc: j.cc, lang: j.lang || 'en', grp: j.grp ?? null, own: j.own || [], ...(j.of ? { of: j.of } : {}) });
+  for (const j of extra) jobs.push({ kind: 'search', term: j.term, cc: j.cc, lang: j.lang || 'en', grp: j.grp ?? null, own: j.own || [], ...ofName(j) });
   const have = new Map();
   for (const j of jobs) {
     const k = j.kind === 'search' ? `s|${j.term.toLowerCase()}|${j.cc}|${j.lang}` : `${j.coll}|${j.cat}|${j.cc}`;
     const first = have.get(k);
     if (!first) have.set(k, j);
-    else if (j.own) have.set(k, { ...first, own: [...new Set([...first.own, ...j.own])], ...(j.of && !first.of ? { of: j.of } : {}) });
+    else if (j.own) have.set(k, { ...first, own: [...new Set([...first.own, ...j.own])], ...(first.of ? {} : ofName(j)) });
   }
   return [...have.values()];
 }
@@ -318,28 +319,67 @@ export function byCountry(items, { block = 2000, of = (x) => x } = {}) {
   return out;
 }
 
-// Titles of the topics' own apps as searches [{ term, cc, lang, kind: "title", of: appId, own: its topics }]: Google Play
+// Names of the topics' own apps as searches [{ term, cc, lang, kind: "title", of: appId, own: its topics, nth }]: Google Play
 // answers with the apps most like it, the best way to those that a topic's search terms do not reach (28 Dec 2026: the
-// drama apps found went from 1,000 to 3,000). Each title once in `every` days (data/apps.json "ts": the day of its last
-// search, days since 1970): those never asked first, then the oldest; the topics in turn, each with its new apps and its
-// biggest ones first (inst: appId -> installs).
+// drama apps found went from 1,000 to 3,000). A name that several apps have (117 are called "Alarm Clock") is one search.
+// Each name once in `every` days in its app's country (data/apps.json "ts": the day of that search, days since 1970), then
+// once in each country of `more` (config.json countries.titles; nth: which one): every country's Google Play has its own order,
+// and some big apps come in the answers of a few countries only (28 Dec 2026: two drama apps with 3 and 4 million installs
+// came in Brazil, Indonesia and Mexico, not in the United States or India). "tc": the countries of `more` asked since the day
+// "ts", one bit each (1 the first, 2 the second, 4 the third ...): a new country goes to the list's end.
+// Order: the names never asked, new apps and the biggest first; then the further countries, the biggest names first, each country
+// `step` names behind the one before it; then the names asked longest ago. The topics in turn. inst: appId -> installs.
 export const dayNo = (t) => Math.floor(t / DAY);
-export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = () => 0 } = {}) {
+export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = () => 0, more = [], step = 300 } = {}) {
   const day = dayNo(now);
   const by = new Map(topics.map((t) => [t.id, []]));
+  const names = new Map();
   for (const [id, a] of Object.entries(apps)) {
-    if (a.removed || a.missAt != null || a.stale || day - a.ts < every) continue;
+    if (a.removed || a.missAt != null || a.stale) continue;
     const own = Object.keys(a.topics || {}).filter((t) => by.has(t));
     const term = String(a.t || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 80);
     if (!own.length || term.length < 2) continue;
-    const isNew = now - Date.parse(a.rel || '') <= 60 * DAY;
-    by.get(own[0]).push({ ts: a.ts ?? -1, isNew, n: inst(id) || 0, job: { term, cc: a.cc || 'us', lang: 'en', kind: 'title', of: id, own } });
+    const k = term.toLowerCase();
+    let x = names.get(k);
+    if (!x) names.set(k, (x = { n: -1, own: new Set(), isNew: false, ts: -1, tc: 0 }));
+    const n = inst(id) || 0;
+    const cc = a.cc || 'us';
+    if (n > x.n) Object.assign(x, { n, term, id, cc }); // the name's biggest app
+    if ((a.ts ?? -1) > x.ts) Object.assign(x, { ts: a.ts, at: id, atCc: cc }); // the app that the name was last asked for
+    if (day - a.ts < every) x.tc |= a.tc || 0;
+    for (const t of own) x.own.add(t);
+    x.isNew ||= now - Date.parse(a.rel || '') <= 60 * DAY;
   }
-  const lines = [...by.values()].map((l) => l.sort((x, y) => x.ts - y.ts || y.isNew - x.isNew || y.n - x.n));
+  for (const x of names.values()) {
+    x.own = [...x.own];
+    by.get(x.own[0]).push(x);
+  }
+  const lines = [...by.values()].map((l) => {
+    const jobs = [];
+    l.sort((x, y) => y.n - x.n);
+    l.forEach((x, i) => {
+      const job = (cc, of, nth) => ({ term: x.term, cc, lang: 'en', kind: 'title', of, own: x.own, ...(nth == null ? {} : { nth }) });
+      if (day - x.ts >= every) jobs.push({ at: x.ts < 0 ? [0, x.isNew ? 0 : 1, i] : [2, x.ts, i], job: job(x.cc, x.id) });
+      else more.forEach((cc, nth) => cc !== x.atCc && !((x.tc >> nth) & 1) && jobs.push({ at: [1, i + nth * step, nth], job: job(cc, x.at, nth) }));
+    });
+    return jobs.sort((p, q) => p.at[0] - q.at[0] || p.at[1] - q.at[1] || p.at[2] - q.at[2]);
+  });
   const out = [];
   for (let i = 0; out.length < max && lines.some((l) => i < l.length); i++) for (const l of lines) if (i < l.length && out.length < max) out.push(l[i].job);
   return out;
 }
+// The mark of a name search that was answered (j: a job of titleJobs).
+export function titleAsked(apps, j, now) {
+  const a = apps[j.of];
+  if (!a) return;
+  if (j.nth != null) a.tc = (a.tc || 0) | (1 << j.nth);
+  else {
+    a.ts = dayNo(now);
+    delete a.tc;
+  }
+}
+// How a name search found an app: a further country's with that country (its app page may stand only there).
+export const titleVia = (j) => ['similar', j.of, ...(j.nth == null ? [] : [j.cc])];
 
 // ---- Daily searches (scripts/collect.mjs)
 
@@ -440,8 +480,8 @@ export function suggestPick(results, topic, { year = searchYear(Date.now()), max
   return out.slice(0, max);
 }
 
-// Country of a list row's via (newchart/movers/search/top), else null.
-export const viaCountry = (via) => (['newchart', 'movers', 'search', 'top'].includes(via?.[0]) ? via[1] : null);
+// Country of a list row's via (newchart/movers/search/top, a name search in a further country), else null.
+export const viaCountry = (via) => (['newchart', 'movers', 'search', 'top'].includes(via?.[0]) ? via[1] : (via?.[0] === 'similar' && via[2]) || null);
 
 // Topic list for the candidate checks: [{ id, T: compiled rules, follow, base, settle }].
 // base: the topic's first run (every app that joins is baseline); settle: the day after it, or after a change of its
@@ -761,7 +801,7 @@ export async function discover(o) {
   const listsDone = await gate.each(
     jobs,
     async (j) => {
-      const s = L(j.of ? 'title' : j.grp != null ? 'rot' : j.kind);
+      const s = L(j.nth != null ? 'title2' : j.of ? 'title' : j.grp != null ? 'rot' : j.kind);
       s.req++;
       let rows;
       try {
@@ -772,12 +812,12 @@ export async function discover(o) {
         return;
       }
       if (j.kind === 'search') tried.add(searchKey(j));
-      if (j.of && o.apps[j.of]) o.apps[j.of].ts = dayNo(now);
+      if (j.of) titleAsked(o.apps, j, now);
       s.ok++;
       s.rows += rows.length;
       rows.forEach((r, i) => {
         rowIds.add(r.appId);
-        const pass = noteRow(cands, r, j.of ? ['similar', j.of] : j.kind === 'search' ? ['search', j.cc, j.term, i + 1] : [j.kind, j.cc, j.cat, i + 1], ctx, j.own);
+        const pass = noteRow(cands, r, j.of ? titleVia(j) : j.kind === 'search' ? ['search', j.cc, j.term, i + 1] : [j.kind, j.cc, j.cat, i + 1], ctx, j.own);
         if (pass.length || o.apps[r.appId]) passIds.add(r.appId);
       });
     },

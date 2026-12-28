@@ -57,7 +57,9 @@ import {
   suggestJobs,
   suggestPick,
   syncTopics,
+  titleAsked,
   titleJobs,
+  titleVia,
   topicCats,
   topicStarts,
   viaCountry,
@@ -377,7 +379,7 @@ console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${g
   const titleGate = listGate();
   const T = (stats.titles = { jobs: 0, ok: 0, fail: 0 });
   const before = cands.size;
-  const jobs = titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst });
+  const jobs = byCountry(titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst, more: cfg.countries?.titles }));
   T.jobs = jobs.length;
   await titleGate.each(jobs, async (j) => {
     let rows;
@@ -388,8 +390,8 @@ console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${g
       return;
     }
     T.ok++;
-    if (apps[j.of]) apps[j.of].ts = dayNo(now);
-    for (const r of rows) if (noteRow(cands, r, ['similar', j.of], ctx, j.own).length || apps[r.appId]) seenToday.add(r.appId);
+    titleAsked(apps, j, now);
+    for (const r of rows) if (noteRow(cands, r, titleVia(j), ctx, j.own).length || apps[r.appId]) seenToday.add(r.appId);
   }, Math.min(searchUntil, Date.now() + (cfg.discovery?.titleMaxMinutes ?? 12) * 60e3));
   T.cands = cands.size - before;
   if (titleGate.stop) T.stop = titleGate.stop;

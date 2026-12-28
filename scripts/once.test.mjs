@@ -201,6 +201,25 @@ test('runLook: older apps of any size without a limit; the titles of the apps fo
   base.log.search.length = 0;
   await runLook({ topic, cfg, client, now: NOW, titlesCap: 3, ...FAST });
   assert.deepEqual(base.log.search.filter((s) => /[A-Z]/.test(s)), titles.slice(0, 3));
+  // then the same names in more countries (config countries.titles), 600 at a time, and the name of what they bring; a name that
+  // is one of the topic's searches there is not asked again
+  base.log.search.length = 0;
+  PAGES['com.fm.far'] = { title: 'Far File Manager', genre: 'Tools', maxInstalls: 700_000, rel: 400 };
+  const wide = {
+    ...client,
+    async search(term, cc, lang) {
+      if (cc !== 'jp' || term !== 'My File Browser') return client.search(term, cc, lang);
+      base.log.search.push(`${term}|${cc}`);
+      return [row('com.fm.far', lang)];
+    },
+  };
+  const more = (await runLook({ topic, cfg: { ...cfg, countries: { ...cfg.countries, titles: ['in', 'jp'] } }, client: wide, now: NOW, ...FAST })).data;
+  delete PAGES['com.fm.far'];
+  assert.deepEqual(more.apps['com.fm.far'].via, ['similar', 'com.fm.twin', 'jp']);
+  const all = base.log.search.filter((s) => /[A-Z]/.test(s));
+  assert.deepEqual(all.slice(0, 5), titles);
+  assert.deepEqual(all.slice(5, 15).sort(), titles.flatMap((t) => ['in', 'jp'].map((c) => t.replace('us', c))).sort());
+  assert.deepEqual(all.slice(15), ['Far File Manager|us', 'Far File Manager|in', 'Far File Manager|jp']);
   // the icons stay at Google's own address
   const icons = { ...client, async app(id, cc) { return { ...(await base.app(id, cc)), icon: 'https://play-lh.googleusercontent.com/abc' }; } };
   const far = (await runLook({ topic, cfg, client: icons, now: NOW, ...FAST })).data.apps;

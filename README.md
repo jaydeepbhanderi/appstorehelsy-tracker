@@ -234,9 +234,14 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Roj ek vaar** (moto run): 22 desh na Top Free chart, topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
   apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
 - **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma ane 5,000 sudhi dar
-  3 kalake; kadi na thayela, navi ane moti pehla): Google tena jevi apps batave chhe, ane te apps na naam pachhi na run ma shodhay
-  chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati, badha naam thi search karya pachhi
-  97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
+  3 kalake; kadi na thayela, navi ane moti pehla; ek j naam ni ghani apps hoy to ek j vaar): Google tena jevi apps batave chhe, ane te
+  apps na naam pachhi na run ma shodhay chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati,
+  badha naam thi search karya pachhi 97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
+- **Te j naam bija 10 desh ma pan** (India, Brazil, Indonesia, Vietnam, Japan, Nigeria, France, Germany, UK, Egypt: `config.json` →
+  `countries.titles`; navo desh khali chhede umervo, vadhu ma vadhu 30 desh), moti apps na naam pehla: amuk apps khali thoda desh ni
+  search ma j aave chhe. 28 Dec 2026 ni tapas: short drama na 1,200 naam bija 5 desh ma shodhta 160 evi apps mali je America ni search
+  ma nahoti aavi, ane temathi 19 ne 1 lakh thi vadhu installs hata; 8 topics ma 13 desh mapya, temathi aa 10 desh lagbhag badhi evi
+  apps lave chhe. Badha naam no ek round (lagbhag 2.2 lakh search) 5-6 divas ma thay chhe.
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
   chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi
@@ -264,6 +269,9 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   Google ek update ma aankdo vadhari ne 8 kalak ni andar thodo ghatade, to te update no vadharo ghatela aankda sudhi j
   ganay chhe (be vaar nahi). Update pehla na aankda thi pan niche jaay ane 8 kalak ma pachho vadhe, to vadharo te
   pehla na aankda thi j ganay.
+- Google kyarek navo aankdo batavi ne thodi j minute ma pachho juno batave chhe (tena badha server par navo aankdo ek sathe nathi
+  aavto; 28 Dec 2026: 3,600 mathi 60 apps). Te divas tyare **ganato nathi** (0 pan nahi): card ane chart pehla jeva j rahe chhe,
+  ane aankdo pachho dekhay tyare te divas ma umeray chhe (`updatesOf`, `shownDays`).
 - 19 Dec 2026 na data par chakasyu: 10K+ install vali 96–100% apps no aankdo divas ma barabar ek vaar badlayo, koi
   aankdo ghatyo nahi, ane badha desh ma e j aankdo.
 - **Preinstalled apps** (phone ma pehlethi aavti: Google Photos, Samsung / ColorOS / Xiaomi Gallery, Google Calendar …)

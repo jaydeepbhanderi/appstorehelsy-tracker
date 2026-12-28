@@ -69,6 +69,18 @@
       "in",
       "br",
       "jp"
+    ],
+    "titles": [
+      "in",
+      "br",
+      "id",
+      "vn",
+      "jp",
+      "ng",
+      "fr",
+      "de",
+      "gb",
+      "eg"
     ]
   },
   "discovery": {

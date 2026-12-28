@@ -94,7 +94,7 @@ else if (started.length && (force || changed.length || now - (run?.disc?.at || 0
   const sug = readJson(P('data/suggest.json'), null)?.topics || {};
   const D = cfg.discovery || {};
   const all = started.filter((t) => changed.includes(t.id)).flatMap((t) => searchJobs(t, cfg, { sug: sug[t.id]?.terms || [], year: searchYear(now), maxSug: t.find?.suggestMax ?? D.suggestMax ?? 100 }));
-  const titles = titleJobs(apps, started, now, { max: D.titlesQuick ?? 800, every: D.titleEveryDays ?? 30, inst: (id) => ticks?.apps?.[id]?.at(-1)?.[1] || apps[id].inst0 || 0 });
+  const titles = titleJobs(apps, started, now, { max: D.titlesQuick ?? 800, every: D.titleEveryDays ?? 30, inst: (id) => ticks?.apps?.[id]?.at(-1)?.[1] || apps[id].inst0 || 0, more: cfg.countries?.titles });
   const r = await discover({
     cfg,
     topics: started,

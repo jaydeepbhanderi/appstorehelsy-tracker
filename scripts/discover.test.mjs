@@ -35,9 +35,12 @@ import {
   suggestJobs,
   suggestPick,
   syncTopics,
+  titleAsked,
   titleJobs,
+  titleVia,
   topicCats,
   topicStarts,
+  viaCountry,
 } from './discover.mjs';
 import { loadTopics, topicKeys } from './topics.mjs';
 
@@ -260,7 +263,7 @@ test('daily searches: seeds in every search country, rank term in every chart co
   assert.deepEqual(picked, [['gallery app for android', 'us', 'en'], ['galeria pro', 'br', 'pt']]);
 });
 
-test("titles as searches: the topics in turn, each with those never asked, its new apps and its biggest ones first; each title once in 30 days", () => {
+test("names as searches: the topics in turn, each with those never asked, its new apps and its biggest ones first; each name once in 30 days", () => {
   const inst = { 'g.big': 9e6, 'g.small': 10, 'g.new': 5, 'c.one': 3 };
   const a = (t, topics, o = {}) => ({ t, topics: Object.fromEntries(topics.map((x) => [x, {}])), rel: '2020-01-01', cc: 'us', ...o });
   const apps = {
@@ -283,6 +286,53 @@ test("titles as searches: the topics in turn, each with those never asked, its n
   assert.equal(jobs[3].term, 'Small Gallery');
   assert.deepEqual(titleJobs(apps, T, NOW, { max: 2 }).map((j) => j.of), ['g.new', 'c.one']);
   assert.deepEqual(titleJobs(apps, T, NOW, { every: 7, inst: (id) => inst[id] }).map((j) => j.of).slice(-2), ['g.old', 'g.asked']);
+});
+
+test('names as searches: a name that several apps have is one search', () => {
+  const a = (t, topics, o = {}) => ({ t, topics: Object.fromEntries(topics.map((x) => [x, {}])), rel: '2020-01-01', cc: 'us', ...o });
+  const T = [byId.gallery, byId.calendar];
+  const inst = { 'g.two': 50 };
+  const o = { inst: (id) => inst[id] };
+  const apps = { 'g.one': a('My Gallery', ['gallery']), 'g.two': a('My  gallery', ['gallery', 'calendar']), 'g.three': a('MY GALLERY', ['gallery'], { rel: day(3) }) };
+  // the biggest app's row, all their topics
+  assert.deepEqual(titleJobs(apps, T, NOW, o), [{ term: 'My gallery', cc: 'us', lang: 'en', kind: 'title', of: 'g.two', own: ['gallery', 'calendar'] }]);
+  // asked for any of them: not again for the others, until 30 days have passed
+  apps['g.one'].ts = dayNo(NOW) - 29;
+  assert.deepEqual(titleJobs(apps, T, NOW, o), []);
+  apps['g.one'].ts--;
+  assert.deepEqual(titleJobs(apps, T, NOW, o).map((j) => j.of), ['g.two']);
+});
+
+test('names as searches: after the first search each name in the further countries, the biggest names first', () => {
+  const a = (t, o = {}) => ({ t, topics: { gallery: {} }, rel: '2020-01-01', cc: 'us', ts: dayNo(NOW) - 3, ...o });
+  const inst = { big: 9e6, mid: 5e3, small: 10, never: 1, old: 8e6 };
+  const apps = { small: a('Small Gallery'), big: a('Big Gallery'), mid: a('Mid Gallery', { cc: 'br' }), never: a('Never asked', { ts: undefined }), old: a('Asked long ago', { ts: dayNo(NOW) - 30, tc: 7 }) };
+  const o = { inst: (id) => inst[id], more: ['in', 'br', 'jp'], step: 2 };
+  const list = (x = o) => titleJobs(apps, [byId.gallery], NOW, x).map((j) => `${j.of} ${j.cc}`);
+  // the name never asked in its own country first, the one asked 30 days ago last; between them the further countries, each two
+  // names behind the one before (the app from Brazil was asked there)
+  assert.deepEqual(list(), ['never us', 'big in', 'mid in', 'big br', 'small in', 'big jp', 'small br', 'mid jp', 'small jp', 'old us']);
+  assert.deepEqual(list({ ...o, more: undefined }), ['never us', 'old us']);
+  const jobs = titleJobs(apps, [byId.gallery], NOW, o);
+  assert.deepEqual(jobs[3], { term: 'Big Gallery', cc: 'br', lang: 'en', kind: 'title', of: 'big', own: ['gallery'], nth: 1 });
+  // the marks: "ts" for the first search, a bit of "tc" for each further country; the first search again: all of them again
+  titleAsked(apps, jobs[0], NOW);
+  assert.equal(apps.never.ts, dayNo(NOW));
+  for (const j of jobs.filter((x) => x.of === 'big' && x.cc !== 'in')) titleAsked(apps, j, NOW);
+  assert.equal(apps.big.tc, 6);
+  assert.equal(apps.big.ts, dayNo(NOW) - 3);
+  assert.deepEqual(list().filter((x) => x.startsWith('big')), ['big in']);
+  assert.deepEqual(list().filter((x) => x.startsWith('never')), ['never in', 'never br', 'never jp']);
+  titleAsked(apps, jobs.at(-1), NOW);
+  assert.equal(apps.old.ts, dayNo(NOW));
+  assert.equal(apps.old.tc, undefined);
+  titleAsked(apps, { of: 'gone' }, NOW); // an app that left meanwhile
+  // how it found an app: the further country goes with it, its app page may stand only there
+  assert.deepEqual([titleVia(jobs[0]), titleVia(jobs[3])], [['similar', 'never'], ['similar', 'big', 'br']]);
+  assert.deepEqual([viaCountry(titleVia(jobs[0])), viaCountry(titleVia(jobs[3])), viaCountry(['search', 'in', 'x', 1]), viaCountry(['dev', 'X', 'in'])], [null, 'br', 'in', null]);
+  // in the quick pass's list: the mark goes with the search, also with one that is a topic's search too
+  const l = listJobs([], cfg, { extra: [{ term: 'Big Gallery', cc: 'br', lang: 'en', grp: 2, own: ['gallery'] }, ...jobs.slice(3, 5)] });
+  assert.deepEqual(l.map((j) => [j.term, j.cc, j.grp, j.of, j.nth]), [['Big Gallery', 'br', 2, 'big', 1], ['Small Gallery', 'in', null, 'small', 0]]);
 });
 
 test("a topic with rules.about reads the page of an app without a topic word, when the row is from one of its own lists", () => {

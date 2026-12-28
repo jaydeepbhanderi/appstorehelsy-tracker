@@ -6,25 +6,26 @@
 // 3. Title check (topics.mjs prefilter) of every row, then the app page of the candidates and of the apps the last
 //    look found (at most pagesCap: the last look's apps biggest first, then new-apps-chart finds, then the biggest
 //    other finds; at least 100 places for new finds), judged with topics.mjs classify and the topic's follow rule.
-// 4. The titles of the apps found as searches (at most titlesCap, new and big apps first), and the pages of what they bring;
-//    then the titles of the apps that this brought, and so on.
+// 4. The names of the apps found as searches (at most titlesCap, new and big apps first), and the pages of what they bring;
+//    then the names of the apps that this brought, and so on; then the biggest names in more countries (config countries.titles).
 // 5. scripts/once.mjs mergeLook -> the topic's data/once file.
 // Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
 // that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
 import { batchClient } from './batch.mjs';
-import { bucketNum, busy, byCountry, failRun, farIcon, isNotFound, isoDate, listJobs, makeGate, prepTopics, searchJobs, searchYear, statusOf, titleJobs, viaCountry } from './discover.mjs';
+import { bucketNum, busy, byCountry, failRun, farIcon, isNotFound, isoDate, listJobs, makeGate, prepTopics, searchJobs, searchYear, statusOf, titleAsked, titleJobs, titleVia, viaCountry } from './discover.mjs';
 import { tooManyMissing } from './gone.mjs';
 import { mergeLook } from './once.mjs';
-import { classify, followOk, prefilter } from './topics.mjs';
+import { classify, followOk, isDaily, prefilter } from './topics.mjs';
 
 export class LookError extends Error {}
+const MORE = 600; // names asked in more countries before the names of what they brought
 
 // o: { topic (topic file), cfg, prev (data/once file or null), client and gate (batch.mjs batchClient; a client without a gate
-//      is asked through makeGate), now, maxMinutes = 20, pagesCap = 12000, titlesCap = 2000, log,
+//      is asked through makeGate), now, maxMinutes = 20, pagesCap = 12000, titlesCap (a one-time topic 4000, a daily one 2000: its passes go on), log,
 //      listGapMs = 700, pageGapMs = 700, pauseMs = 60000 (tests: shorter) }.
 // Returns { data (new data/once file), stat }.
 export async function runLook(o) {
-  const { topic, cfg, prev = null, maxMinutes = 20, pagesCap = 12000, titlesCap = 2000, listGapMs = 700, pageGapMs = 700, pauseMs = 60e3 } = o;
+  const { topic, cfg, prev = null, maxMinutes = 20, pagesCap = 12000, titlesCap = isDaily(o.topic) ? 2000 : 4000, listGapMs = 700, pageGapMs = 700, pauseMs = 60e3 } = o;
   const log = o.log || (() => {});
   const { client, gate: gateOf } = o.client ? { client: o.client, gate: o.gate || makeGate } : batchClient();
   const now = o.now ?? Date.now();
@@ -223,19 +224,28 @@ export async function runLook(o) {
   await readPages(ids);
   if (visited.size < ids.length) stat.cut ||= pageStop || pGate.stop ? null : 'app pages';
 
-  // ---- 4. The titles of the apps found as searches: Google Play answers with the apps most like each. Then the titles of the
-  // apps that came in this way, until no more come.
+  // ---- 4. The names of the apps found as searches: Google Play answers with the apps most like each. Then the names of the
+  // apps that came in this way, until no more come; then the same names in more countries, the biggest first (discover.mjs
+  // titleJobs), MORE at a time, and the names of what those bring.
   const asked = new Set(sJobs.map((j) => `${j.term.toLowerCase()}|${j.cc}|${j.lang}`));
   const tGate = gateOf({ n: 1, gapMs: listGapMs, pauses: 1, pauseMs });
-  const titled = new Set(); // apps whose title was asked, or was a search already
-  while (titled.size < titlesCap && !pageStop && !pGate.stop && !tGate.stop && Date.now() < titlesUntil) {
-    const mine = Object.fromEntries(Object.entries(members).filter(([id]) => !titled.has(id)).map(([id, m]) => [id, { t: m.t, rel: m.rel, cc: m.cc, topics: { [topic.id]: {} } }]));
-    const tJobs = titleJobs(mine, [topic], now, { max: titlesCap - titled.size, inst: (id) => members[id].inst || 0 }).filter((j) => {
-      const k = `${j.term.toLowerCase()}|${j.cc}|${j.lang}`;
-      titled.add(j.of);
-      return !asked.has(k) && asked.add(k);
-    });
-    if (!tJobs.length) break;
+  const marks = {}; // app -> the marks of its name's searches (also of one that was a search already, or that failed)
+  let titled = 0;
+  while (titled < titlesCap && !pageStop && !pGate.stop && !tGate.stop && Date.now() < titlesUntil) {
+    const mine = Object.fromEntries(Object.entries(members).map(([id, m]) => [id, { t: m.t, rel: m.rel, cc: m.cc, topics: { [topic.id]: {} }, ...marks[id] }]));
+    const due = titleJobs(mine, [topic], now, { max: titlesCap - titled, inst: (id) => members[id].inst || 0, more: C.titles });
+    if (!due.length) break;
+    const first = due.filter((j) => j.nth == null);
+    const tJobs = byCountry(
+      (first.length ? first : due.slice(0, MORE)).filter((j) => {
+        const k = `${j.term.toLowerCase()}|${j.cc}|${j.lang}`;
+        marks[j.of] ||= {};
+        titleAsked(marks, j, now);
+        return !asked.has(k) && asked.add(k);
+      }),
+    );
+    if (!tJobs.length) continue;
+    titled += tJobs.length;
     const had = new Set(cands.keys()), ok0 = L('title').ok;
     await tGate.each(
       tJobs,
@@ -251,7 +261,7 @@ export async function runLook(o) {
         }
         s.ok++;
         s.rows += rows.length;
-        for (const r of rows) note(r, ['similar', j.of], true);
+        for (const r of rows) note(r, titleVia(j), true);
       },
       titlesUntil,
     );
