@@ -163,232 +163,232 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798479673161,
+    "at": 1798480596860,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
-        "ok": 164,
-        "fail": 4,
-        "rows": 24804
+        "ok": 168,
+        "fail": 0,
+        "rows": 26160
       },
       "movers": {
         "req": 72,
-        "ok": 66,
-        "fail": 6,
-        "rows": 11897
+        "ok": 72,
+        "fail": 0,
+        "rows": 13088
       },
       "search": {
-        "req": 275,
-        "ok": 275,
+        "req": 279,
+        "ok": 279,
         "fail": 0,
-        "rows": 68568
-      },
-      "title2": {
-        "req": 4753,
-        "ok": 4753,
-        "fail": 0,
-        "rows": 1176015
+        "rows": 69575
       },
       "title": {
-        "req": 247,
-        "ok": 247,
+        "req": 196,
+        "ok": 196,
         "fail": 0,
-        "rows": 59848
+        "rows": 47438
+      },
+      "title2": {
+        "req": 4804,
+        "ok": 4804,
+        "fail": 0,
+        "rows": 1187370
       },
       "similar": {
-        "req": 14,
-        "ok": 14,
+        "req": 11,
+        "ok": 11,
         "fail": 0,
-        "rows": 220
+        "rows": 175
       },
       "dev": {
-        "req": 14,
-        "ok": 14,
-        "fail": 0,
-        "rows": 100
+        "req": 11,
+        "ok": 10,
+        "fail": 1,
+        "rows": 28
       }
     },
-    "rows": 130894,
-    "cands": 500,
-    "pages": 500,
+    "rows": 134132,
+    "cands": 468,
+    "pages": 468,
     "pageFail": 0,
     "added": {
-      "alarm": 10,
-      "short-drama": 30,
-      "message": 43,
-      "phone-call-and-caller-id": 45,
-      "gallery": 19,
-      "calendar": 34,
       "video-player": 16,
-      "arrow": 14
+      "message": 44,
+      "gallery": 14,
+      "phone-call-and-caller-id": 20,
+      "calendar": 21,
+      "short-drama": 29,
+      "alarm": 7,
+      "arrow": 7
     },
     "found": [
       [
-        "com.roastalarm.app",
-        "alarm"
+        "app.itrack.android",
+        "video-player"
       ],
       [
-        "com.means.app.video",
-        "short-drama"
+        "com.vizox.play",
+        "video-player"
       ],
       [
-        "com.sms.chat.messenger.reader",
+        "com.video.player.hd.mp4player.videoplayer",
+        "video-player"
+      ],
+      [
+        "it.b4b.smsmanager",
         "message"
       ],
       [
-        "com.sms.chat.messenger.reader",
-        "phone-call-and-caller-id"
+        "com.agusharyanto.net.sms",
+        "message"
       ],
       [
-        "com.mimedia.coolpad",
+        "com.sausecode.pic",
         "gallery"
       ],
       [
-        "com.speak_a_mind",
+        "com.norfila.gallery",
+        "gallery"
+      ],
+      [
+        "org.halwa.home.max",
         "phone-call-and-caller-id"
       ],
       [
-        "com.bigswitchlabs.alarmup",
-        "alarm"
-      ],
-      [
-        "com.esysolutions.app.default",
-        "message"
-      ],
-      [
-        "com.olss.app",
-        "message"
-      ],
-      [
-        "in.smsps.smspublicschool",
-        "message"
-      ],
-      [
-        "org.halwa.home.lite",
+        "org.halwa.home.plus",
         "phone-call-and-caller-id"
       ],
       [
-        "com.merryrai.whatsappmessageMn",
+        "com.t3chforge.galerism",
+        "gallery"
+      ],
+      [
+        "com.smart.ai.photo.gallery.app",
+        "gallery"
+      ],
+      [
+        "com.bmw.delhi",
         "message"
       ],
       [
-        "io.enkra.calendar",
+        "com.bbginformatique.bbgsms",
+        "message"
+      ],
+      [
+        "com.Friends.Teasing.sms.messages",
+        "message"
+      ],
+      [
+        "com.telgue.smes",
+        "message"
+      ],
+      [
+        "com.shriram.calendar",
         "calendar"
       ],
       [
-        "air.com.phonefusion.pfccc",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.henrymob.callbye",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.pure.player",
-        "video-player"
-      ],
-      [
-        "com.flagmantelecom.sms",
-        "message"
-      ],
-      [
-        "ai.alarm.clock.smart",
-        "alarm"
-      ],
-      [
-        "com.ucgbilisim.ucgbilisimmobilsms",
-        "message"
-      ],
-      [
-        "com.aistudio.catplayer.kdwzpq",
-        "video-player"
-      ],
-      [
-        "com.pavan.vidplay",
-        "video-player"
-      ],
-      [
-        "com.movo.mv.release",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.iconicapplicationz.khmer.keyboard",
-        "video-player"
-      ],
-      [
-        "com.faugan4.sms",
-        "message"
-      ],
-      [
-        "com.deya.app.joy",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.jtdev.tringcalendar",
+        "in.tringcalendar.app",
         "calendar"
       ],
       [
-        "com.t3e.sms",
+        "com.tongchangya.abhiraza",
+        "calendar"
+      ],
+      [
+        "com.conveyfive.conveyfiveapp",
         "message"
       ],
       [
-        "com.keepnetlabs.smsreport.android",
+        "com.fuchsia.app.protext",
         "message"
       ],
       [
-        "com.jaikumar.easymsgsendanyone",
+        "com.insightfulinventions.textbanana.free",
         "message"
       ],
       [
-        "com.mans.quickMessage",
+        "com.EricBROU.liebes_gedichte_und_sms",
         "message"
       ],
       [
-        "com.diveintothedark.smsmetakinisis",
+        "com.gbdev.schonenmuttertag",
         "message"
       ],
       [
-        "com.devsmsapps.volimte",
+        "com.womensdaysms.womenislove",
         "message"
       ],
       [
-        "com.belleapps.amorsms",
+        "com.felizdiadasmulheres.melheresmulheressms",
         "message"
       ],
       [
-        "fijnevalentijnsdag.liefdeberichten.sms",
+        "com.onesms.app",
         "message"
       ],
       [
-        "seniseviyorum.askherseydir.sms",
+        "ma.alosoft.denti_sms",
         "message"
       ],
       [
-        "ichliebedich.liebesbriefe.Nachricht",
-        "message"
-      ],
-      [
-        "diadasmaess.felizmensagem.sms",
-        "message"
-      ],
-      [
-        "com.felizdiadelamujer.encantadorasmujeres",
-        "message"
-      ],
-      [
-        "com.mutlusevgililergunu.bestvalentinesday",
-        "message"
-      ],
-      [
-        "com.cineshort.androidx.app",
+        "com.mwzmedia.zureels",
         "short-drama"
+      ],
+      [
+        "bhakti.photophonedialer.ganapatibappa.animatedcallerid",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "naveen.photophonedialer.indiaflagflying.animatedcallerid",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.vigilapp.vigil",
+        "message"
+      ],
+      [
+        "com.memocall.ai",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.yyysdrama.yyys",
+        "short-drama"
+      ],
+      [
+        "com.daydreamersteam.alarm_max",
+        "alarm"
+      ],
+      [
+        "in.mahato.bankholiday",
+        "calendar"
+      ],
+      [
+        "com.calendar.hkarmali",
+        "calendar"
+      ],
+      [
+        "com.koela.live",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.priydost.chatapp",
+        "short-drama"
+      ],
+      [
+        "co.smsmagic.trial.trial_simulator",
+        "message"
+      ],
+      [
+        "com.wsegroup.clicko",
+        "gallery"
       ]
     ],
     "stop": null,
     "cut": null,
-    "ms": 774983,
-    "req": 922,
+    "ms": 780546,
+    "req": 915,
     "slots": {
       "groups": [],
       "done": [],
@@ -454,16 +454,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798479672909,
-    "apps": 27161,
-    "due": 4044,
-    "later": 23117,
-    "ok": 3516,
-    "none": 526,
+    "at": 1798480596589,
+    "apps": 27318,
+    "due": 4050,
+    "later": 23268,
+    "ok": 3519,
+    "none": 529,
     "fail": 2,
     "stop": null,
     "missing": 2,
     "pauses": 0,
-    "series": 1
+    "series": 0
   }
 }
