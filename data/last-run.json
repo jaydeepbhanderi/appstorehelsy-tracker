@@ -1,189 +1,157 @@
 {
-  "v": 3,
+  "v": 4,
   "rankTerm": "gallery",
   "rankTerms": {
     "gallery": "gallery",
     "calendar": "calendar",
     "message": "messages",
-    "short-drama": "shorts",
+    "short-drama": "short drama",
     "alarm": "alarm clock",
     "video-player": "video player",
     "arrow": "arrow game",
     "phone-call-and-caller-id": "phone call"
   },
   "date": "2026-12-28",
-  "at": 1798423690416,
-  "terms": 593,
-  "search": 542,
-  "searchFail": 1,
-  "searchHits": 13977,
+  "at": 1798464684835,
+  "terms": 995,
+  "search": 2097,
+  "searchFail": 0,
+  "searchHits": 520829,
   "chart": 264,
   "chartFail": 0,
-  "chartHits": 52799,
-  "similar": 61,
-  "similarFail": 1,
-  "developers": 66,
-  "developersFail": 2,
-  "details": 2676,
-  "detailsFail": 15,
-  "removed": 7,
-  "newApps": 29,
-  "newIcons": 29,
+  "chartHits": 52798,
+  "similar": 193,
+  "similarFail": 3,
+  "developers": 753,
+  "developersFail": 8,
+  "details": 19916,
+  "detailsFail": 17,
+  "removed": 0,
+  "newApps": 13302,
+  "newIcons": 0,
   "topics": {
     "gallery": {
-      "search": 134,
+      "search": 231,
       "searchFail": 0,
-      "searchHits": 3007,
-      "members": 333,
-      "joined": 5,
-      "found": 5,
+      "searchHits": 57491,
+      "members": 820,
+      "joined": 485,
+      "found": 26,
       "left": 0,
-      "jobs": 254,
-      "terms": 144
+      "jobs": 231,
+      "terms": 128
     },
     "calendar": {
-      "search": 113,
-      "searchFail": 1,
-      "searchHits": 3089,
-      "members": 575,
-      "joined": 4,
-      "found": 4,
-      "left": 3,
-      "jobs": 271,
-      "terms": 140
+      "search": 248,
+      "searchFail": 0,
+      "searchHits": 61702,
+      "members": 4132,
+      "joined": 3554,
+      "found": 303,
+      "left": 0,
+      "jobs": 248,
+      "terms": 126
     },
     "message": {
-      "search": 44,
+      "search": 260,
       "searchFail": 0,
-      "searchHits": 1183,
-      "members": 212,
-      "joined": 3,
-      "found": 3,
-      "left": 1,
-      "jobs": 123,
-      "terms": 37
+      "searchHits": 64418,
+      "members": 1276,
+      "joined": 1063,
+      "found": 49,
+      "left": 0,
+      "jobs": 260,
+      "terms": 121
     },
     "short-drama": {
-      "search": 50,
+      "search": 335,
       "searchFail": 0,
-      "searchHits": 1439,
-      "members": 483,
-      "joined": 4,
-      "found": 4,
-      "left": 4,
-      "jobs": 135,
-      "terms": 38
+      "searchHits": 83362,
+      "members": 1966,
+      "joined": 1475,
+      "found": 99,
+      "left": 0,
+      "jobs": 335,
+      "terms": 134
     },
     "alarm": {
-      "search": 42,
+      "search": 231,
       "searchFail": 0,
-      "searchHits": 1042,
-      "members": 112,
-      "joined": 0,
-      "found": 0,
-      "left": 2,
-      "jobs": 112,
-      "terms": 36
+      "searchHits": 57638,
+      "members": 990,
+      "joined": 878,
+      "found": 76,
+      "left": 0,
+      "jobs": 231,
+      "terms": 117
     },
     "video-player": {
-      "search": 47,
+      "search": 256,
       "searchFail": 0,
-      "searchHits": 1316,
-      "members": 203,
-      "joined": 0,
-      "found": 0,
-      "left": 1,
-      "jobs": 136,
-      "terms": 38
+      "searchHits": 63416,
+      "members": 1479,
+      "joined": 1273,
+      "found": 54,
+      "left": 0,
+      "jobs": 256,
+      "terms": 123
     },
     "arrow": {
-      "search": 70,
+      "search": 259,
       "searchFail": 0,
-      "searchHits": 1692,
-      "members": 425,
-      "joined": 4,
-      "found": 4,
-      "left": 8,
-      "jobs": 263,
+      "searchHits": 64010,
+      "members": 3426,
+      "joined": 2995,
+      "found": 316,
+      "left": 0,
+      "jobs": 259,
       "terms": 122
     },
     "phone-call-and-caller-id": {
-      "search": 42,
+      "search": 277,
       "searchFail": 0,
-      "searchHits": 1209,
-      "members": 315,
-      "joined": 9,
-      "found": 4,
-      "left": 2,
-      "jobs": 136,
-      "terms": 38
+      "searchHits": 68792,
+      "members": 2011,
+      "joined": 1695,
+      "found": 107,
+      "left": 0,
+      "jobs": 277,
+      "terms": 124
     }
   },
   "ci": true,
-  "event": "schedule",
+  "event": "push",
   "listing": {
-    "snaps": 2053,
+    "snaps": 4759,
     "miss": 0,
-    "changed": 19,
-    "apps": 2640,
+    "changed": 3,
+    "sweep": {
+      "due": 3925,
+      "apps": 1501,
+      "req": 20000,
+      "ok": 19936,
+      "fail": 0,
+      "na": 64,
+      "dropped": 0,
+      "changed": 1,
+      "stop": "request limit (20000)",
+      "zz": 2231,
+      "zzMain": 2076,
+      "late": 0,
+      "min": 7.1
+    },
+    "icons": {
+      "pairs": 30,
+      "same": 3,
+      "diff": 27,
+      "fail": 0
+    },
+    "dropped": 589,
+    "apps": 4776,
     "wrote": true
   },
   "base": [],
   "settle": [
-    "phone-call-and-caller-id"
-  ],
-  "disc": {
-    "v": 1,
-    "at": 1798463109933,
-    "mode": "quick",
-    "lists": {
-      "newchart": {
-        "req": 168,
-        "ok": 168,
-        "fail": 0,
-        "rows": 25282
-      },
-      "movers": {
-        "req": 72,
-        "ok": 72,
-        "fail": 0,
-        "rows": 13106
-      },
-      "search": {
-        "req": 159,
-        "ok": 159,
-        "fail": 0,
-        "rows": 4453
-      },
-      "rot": {
-        "req": 45,
-        "ok": 44,
-        "fail": 1,
-        "rows": 1173
-      }
-    },
-    "rows": 16663,
-    "cands": 11,
-    "pages": 0,
-    "pageFail": 0,
-    "added": {},
-    "found": [],
-    "stop": "HTTP 429",
-    "cut": null,
-    "ms": 501196,
-    "req": 445,
-    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
-    "slots": {
-      "groups": [
-        2,
-        3
-      ],
-      "done": [],
-      "searches": 220,
-      "asked": 47
-    }
-  },
-  "searchCut": [
     "gallery",
     "calendar",
     "message",
@@ -193,31 +161,66 @@
     "arrow",
     "phone-call-and-caller-id"
   ],
-  "listStop": "HTTP 429",
-  "listPauses": 4,
-  "listMin": 32.6,
-  "candidates": 59,
-  "droppedNotInTopic": 20,
+  "disc": {
+    "v": 1,
+    "at": 1798464684916,
+    "mode": "daily",
+    "lists": {
+      "newchart": {
+        "req": 168,
+        "ok": 168,
+        "fail": 0,
+        "rows": 25493
+      },
+      "movers": {
+        "req": 72,
+        "ok": 72,
+        "fail": 0,
+        "rows": 13108
+      }
+    },
+    "rows": 15470,
+    "cands": 383,
+    "pages": 0,
+    "pageFail": 0,
+    "added": {},
+    "found": [],
+    "stop": null,
+    "cut": null,
+    "ms": 39475,
+    "req": 31
+  },
+  "suggest": 238,
+  "titles": {
+    "jobs": 1200,
+    "ok": 1200,
+    "fail": 0,
+    "cands": 4799
+  },
+  "listStop": null,
+  "listPauses": 0,
+  "listMin": 19.5,
+  "candidates": 16938,
   "graphNew": {
-    "apps": 13,
-    "req": 32,
-    "cands": 1,
+    "apps": 942,
+    "req": 124,
+    "cands": 352,
     "stop": null
   },
   "pageStop": null,
   "pagePauses": 0,
-  "missing": 15,
-  "seen": 2496,
-  "followed": 2625,
+  "pageMin": 22.9,
+  "missing": 17,
+  "seen": 19535,
+  "followed": 15951,
   "reviews": {
-    "apps": 81,
-    "req": 1134,
+    "apps": 128,
+    "req": 1792,
     "fail": 0,
     "stop": null
   },
   "slots": {
     "groups": [
-      6,
       2,
       3,
       4,
@@ -227,25 +230,21 @@
       1
     ],
     "done": [
-      6
+      2,
+      3,
+      4,
+      5,
+      7,
+      0,
+      1
     ],
-    "searches": 1059,
-    "asked": 171
+    "searches": 1420,
+    "asked": 1420
   },
   "series": {
-    "added": 517,
-    "dropped": 0
-  },
-  "quick": {
-    "at": 1798463109914,
-    "apps": 2649,
-    "due": 2636,
-    "later": 13,
-    "ok": 2048,
-    "fail": 7,
-    "stop": "time limit (16 min)",
-    "missing": 2,
-    "pauses": 0,
-    "series": 824
+    "added": 590,
+    "dropped": 0,
+    "restarted": 86,
+    "known": 2612
   }
 }
