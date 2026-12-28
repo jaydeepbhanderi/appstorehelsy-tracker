@@ -394,13 +394,15 @@ export const MODS = (k, year) => [
 
 // One topic's daily searches: [{ term, cc, lang, kind, core, rank }]. kind: seed (seedTerms in countries.search; the
 // rank term also in every chart country), local (find.local), mod (MODS of the rank term, us + in), sug (Google's
-// suggestions, data/suggest.json). core: a coreTerms search (its top 10 can keep a title without a topic word);
-// rank: the rank-term search shown as the topic's search rank.
+// suggestions, data/suggest.json), wide (find.quickTerms in countries.wide, all the other countries: an app that is big in one
+// country, "Kalendar Malaysia", stands only in that country's answers). core: a coreTerms search (its top 10 can keep a
+// title without a topic word); rank: the rank-term search shown as the topic's search rank.
 // Core, rank-term and local searches ("fixed", isFixedSearch) are made by every full run. The others only find
-// candidates ("rotating": seed terms that are neither core nor the rank term, modifiers, suggestions):
-// - groups > 1 (discovery.searchGroups): they are split into `groups` fixed groups (slotOf) that are spread over the
-//   day's runs, the full run and the quick passes (scripts/slots.mjs picks each run's groups: pick = group numbers,
-//   null = all). Each rotating search returned carries its group (grp); fixed: false leaves the fixed ones out.
+// candidates ("rotating": seed terms that are neither core nor the rank term, modifiers, suggestions, wide ones):
+// - groups > 1 (discovery.searchGroups): they are split into `groups` fixed groups (slotOf; the wide ones a country at a
+//   time, as searches of one country share a request) that are spread over the day's runs, the full run and the quick passes
+//   (scripts/slots.mjs picks each run's groups: pick = group numbers, null = all). Each rotating search returned carries its
+//   group (grp); fixed: false leaves the fixed ones out.
 // - else rotate > 1 (discovery.searchRotateDays alone, the older way): split into `rotate` fixed groups (rotGroup),
 //   and a full run makes one group a day (day = days since 1970). rotate 1: all of them in every full run.
 export const searchKey = (j) => `${lc(j.term)}|${j.cc}|${j.lang}`;
@@ -431,18 +433,21 @@ export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now())
   for (const [t, cc, lang] of f.local || []) jobs.push({ term: t, cc, lang: lang || 'en', kind: 'local' });
   if (f.modifiers && rankTerm) for (const t of MODS(rankTerm, year)) for (const cc of ['us', 'in']) jobs.push({ term: t, cc, lang: 'en', kind: 'mod' });
   for (const [t, cc, lang] of sug.slice(0, maxSug)) jobs.push({ term: t, cc, lang: lang || 'en', kind: 'sug' });
+  (C.wide || []).forEach((cc, turn) => {
+    for (const t of f.quickTerms || []) jobs.push({ term: t, cc, lang: 'en', kind: 'wide', turn });
+  });
   const have = new Set();
   const all = jobs
     .filter((j) => {
       const k = `${lc(j.term)}|${j.cc}|${j.lang}`;
       return !have.has(k) && have.add(k);
     })
-    .map((j) => ({ ...j, own, core: j.lang === 'en' && core.has(lc(j.term)), rank: j.lang === 'en' && lc(j.term) === rankTerm }));
+    .map((j) => ({ ...j, own, core: j.kind !== 'wide' && j.lang === 'en' && core.has(lc(j.term)), rank: j.kind !== 'wide' && j.lang === 'en' && lc(j.term) === rankTerm }));
   if (groups > 1) {
     const want = pick == null ? null : new Set(pick);
     return all.flatMap((j) => {
       if (isFixedSearch(j)) return fixed ? [j] : [];
-      const grp = slotOf(j, groups);
+      const grp = j.kind === 'wide' ? j.turn % groups : slotOf(j, groups);
       return !want || want.has(grp) ? [{ ...j, grp }] : [];
     });
   }

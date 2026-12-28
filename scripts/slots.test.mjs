@@ -343,7 +343,7 @@ test('searchJobs: the older settings as before; searchGroups keeps the fixed sea
   assert.ok(rot.every((r) => r.length > 0));
   // no pick: every group; fixed: false (a quick pass) leaves the fixed ones out; pick []: only the fixed ones
   assert.equal(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8 }).length, all.length);
-  assert.ok(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8, fixed: false }).every((j) => !isFixedSearch(j) && j.grp === slotOf(j, 8)));
+  assert.ok(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8, fixed: false }).every((j) => !isFixedSearch(j) && j.grp === (j.kind === 'wide' ? cfg.countries.wide.indexOf(j.cc) % 8 : slotOf(j, 8))));
   assert.deepEqual(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8, pick: [] }).map(key), fixed.map(key));
   // the plan of a run with the older settings gives exactly the older call (rotate, day); nothing is saved
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-slots-'));

@@ -19,6 +19,7 @@ import {
   leftPut,
   listJobs,
   makeGate,
+  isFixedSearch,
   MODS,
   newAppRow,
   noteRow,
@@ -246,6 +247,16 @@ test('daily searches: seeds in every search country, rank term in every chart co
   assert.equal(k('mod').length, MODS('gallery', 2027).filter((t) => !g.find.seedTerms.includes(t)).length * 2); // "gallery hd" is a seed
   assert.ok(jobs.some((j) => j.term === 'gallery 2027'));
   assert.deepEqual(k('sug').map((j) => j.term), ['gallery app for android']); // "gallery" us is already a seed search
+  // the main words in all the other countries: neither core nor rank searches; the rank term is asked in the chart countries anyway
+  const { search, charts, wide } = cfg.countries;
+  assert.ok(wide.length > 50 && new Set(wide).size === wide.length && !wide.some((c) => search.includes(c)));
+  assert.equal(k('wide').length, g.find.quickTerms.length * wide.length - wide.filter((c) => charts.includes(c)).length);
+  assert.ok(k('wide').every((j) => !j.core && !j.rank && !isFixedSearch(j) && g.find.quickTerms.includes(j.term)));
+  // spread over the day's runs, a country at a time
+  const at = new Map();
+  for (const t of TOPICS) for (const j of searchJobs(t, cfg, { groups: 8, fixed: false })) if (j.kind === 'wide') at.set(j.cc, (at.get(j.cc) || new Set()).add(j.grp));
+  assert.ok([...at.values()].every((x) => x.size === 1));
+  assert.ok([0, 1, 2, 3, 4, 5, 6, 7].every((n) => [...at.values()].filter((x) => x.has(n)).length >= 7));
   assert.equal(searchJobs(g, cfg, { sug: Array.from({ length: 300 }, (_, i) => [`t${i}`, 'us', 'en']), maxSug: 100 }).filter((j) => j.kind === 'sug').length, 100);
   assert.equal(searchYear(Date.parse('2026-12-18')), 2027);
   assert.equal(searchYear(Date.parse('2026-06-01')), 2026);

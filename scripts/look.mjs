@@ -50,7 +50,8 @@ export async function runLook(o) {
 
   // ---- 1. Searches
   const sGate = gateOf({ n: 1, gapMs: listGapMs, pauses: 2, pauseMs });
-  const sJobs = byCountry(searchJobs(topic, cfg, { sug: [], year: searchYear(now), rotate: 1 }));
+  // (not those in all the other countries, kind wide: few of a look's searches share a request there)
+  const sJobs = byCountry(searchJobs(topic, cfg, { sug: [], year: searchYear(now), rotate: 1 }).filter((j) => j.kind !== 'wide'));
   await sGate.each(
     sJobs,
     async (j) => {

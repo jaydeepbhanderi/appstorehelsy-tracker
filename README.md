@@ -242,6 +242,8 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   search ma j aave chhe. 28 Dec 2026 ni tapas: short drama na 1,200 naam bija 5 desh ma shodhta 160 evi apps mali je America ni search
   ma nahoti aavi, ane temathi 19 ne 1 lakh thi vadhu installs hata; 8 topics ma 13 desh mapya, temathi aa 10 desh lagbhag badhi evi
   apps lave chhe. Badha naam no ek round (lagbhag 2.2 lakh search) 5-6 divas ma thay chhe.
+- **Topic na mukhya shabdo baki na 59 desh ma pan** (`find.quickTerms` × `countries.wide`, darek desh roj ek vaar): ek j desh ma
+  moti app khali tena desh ni search ma j aave chhe (jem ke Malaysia nu calendar, Finland nu caller id).
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
   chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi
