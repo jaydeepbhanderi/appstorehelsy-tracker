@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { apart, classify, compile, followOf, followOk, isFirst, isGame, isMain, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, stays, topicKeys } from './topics.mjs';
+import { apart, classify, compile, dailyStep, followOf, followOk, isFirst, isGame, isMain, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, stays, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -307,6 +307,17 @@ test('memberStep: joins on one keep, leaves after 3 drops in a row, at once when
   assert.equal(back.fd, now); // found time and "via" stay
   assert.deepEqual(back.via, m1.via);
   assert.equal(memberStep(m1, { ...drop, hard: true }), null);
+});
+
+test('dailyStep: a run that replaces the same day counts no drop; after a change of the rules an app goes at once in any run', () => {
+  const m = { why: 'identity "Gallery"', fl: [], fd: 1797600000000, via: [], base: false, drops: 0 };
+  const [keep, drop, blocked] = [{ keep: true, why: 'identity "Gallery"', fl: [] }, { keep: false, why: 'title: "VPN"' }, { keep: false, hard: true, why: 'block' }];
+  const step = (prev, v, o) => dailyStep(prev, v, { leaveAfterDrops: 3, now: m.fd + 864e5, ...o });
+  assert.deepEqual([step(m, drop)?.drops, step(m, drop, { rerun: true })?.drops, step({ ...m, drops: 2 }, drop)], [1, 0, null]);
+  assert.deepEqual([step(m, drop, { changed: true }), step(m, drop, { rerun: true, changed: true })], [null, null]);
+  // a blocked app goes in any run; an app that fits stays; one that joins joins
+  assert.deepEqual([step(m, blocked, { rerun: true }), step({ ...m, drops: 2 }, keep, { rerun: true }).drops, step(m, keep, { rerun: true, changed: true }).fd], [null, 0, m.fd]);
+  assert.deepEqual([step(undefined, drop, { rerun: true }), step(undefined, keep, { rerun: true }).drops], [null, 0]);
 });
 
 test('followOk: new apps of any size, older apps from minInstallsOld', () => {

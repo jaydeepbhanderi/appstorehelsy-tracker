@@ -330,8 +330,8 @@ export function byCountry(items, { block = 2000, of = (x) => x } = {}) {
 // Order: the names never asked, new apps and the biggest first; then the further countries, the biggest names first, each country
 // at its own pace; then the names asked longest ago. The topics in turn. inst: appId -> installs.
 // pace (config.json countries.titlePace): country -> a number, 1 the fastest: with 1 and 8, the first country is at its 80th name
-// when the other one is at its 10th. 28 Dec 2026: 1,000 names brought about 50 new apps in India, also the names of small apps,
-// 25 in Brazil and 10 to 20 in the others, there mostly those of big apps.
+// when the other one is at its 10th. 28 Dec 2026, new apps for 1,000 names: India 53, Brazil 23, Vietnam, Indonesia, Korea and
+// Japan 13 to 17, the other countries 0 to 8 (of these some big ones, for the names of big apps).
 export const dayNo = (t) => Math.floor(t / DAY);
 export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = () => 0, more = [], pace = {} } = {}) {
   const day = dayNo(now);

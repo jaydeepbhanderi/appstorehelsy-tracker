@@ -347,7 +347,7 @@ export function prefilter(title, genre, T, ctx = {}) {
 }
 
 // Sticky membership, one step per DAILY verdict (quick passes only add apps, they never count drops; a daily re-run
-// within 12 hours counts no drop either):
+// within 12 hours counts no drop either, unless the topic's rules changed: dailyStep):
 //   prev = the app's current topics[id] entry (or undefined), v = classify() result.
 // An app joins on one "keep"; it leaves only after `leaveAfterDrops` drop verdicts in a row (a block-list entry
 // removes it at once). Returns the new entry, or null when the app is not (or no longer) in the topic.
@@ -359,6 +359,13 @@ export function memberStep(prev, v, { leaveAfterDrops = 3, now = Date.now(), add
   if (!prev || v.hard) return null;
   const drops = (prev.drops || 0) + 1;
   return drops >= leaveAfterDrops ? null : { ...prev, drops };
+}
+
+// The step of one daily run (scripts/collect.mjs). rerun: it replaces the data of the same day and counts no drop.
+// changed: the topic's rules changed after the latest daily data, so an app that they leave out goes at once, also in a rerun.
+export function dailyStep(prev, v, { rerun = false, changed = false, leaveAfterDrops = 3, ...o } = {}) {
+  if (rerun && !changed && prev && !v.keep && !v.hard) return prev;
+  return memberStep(prev, v, { ...o, leaveAfterDrops: changed ? 1 : leaveAfterDrops });
 }
 
 // Released within the topic's newDays (rel = YYYY-MM-DD or ms). Apps without a release date count as old.

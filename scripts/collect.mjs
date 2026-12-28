@@ -70,7 +70,7 @@ import { addCheck, newTicks, observe, prune, seedLook } from './ticks.mjs';
 import { iconIdsOf } from './once.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
 import { foundStep, missStep, removedDue, removedForget, tooManyMissing } from './gone.mjs';
-import { classify, followOk, isDaily, isMain, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
+import { classify, dailyStep, followOk, isDaily, isMain, loadTopics, oldData, prefilter, topicKeys } from './topics.mjs';
 import { iconCheck, listingCfg, pruneListings, readListings, recordSnap, serializeListings, sweep, writeListings } from './listing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -658,7 +658,7 @@ async function checkApp(id) {
     const was = prev?.topics?.[tp.id];
     const v = classify({ ...d, appId: id }, tp.T, { coreRank: cr, member: Boolean(was) });
     const add = joinFields(tp, { rel, via, now, left: leftOf(seen, id, tp.id) || lookLeft(id, tp.id) });
-    let m = rerun && was && !v.keep && !v.hard ? was : memberStep(was, v, { leaveAfterDrops: changedNow.has(tp.id) ? 1 : LEAVE_AFTER, now, add });
+    let m = dailyStep(was, v, { rerun, changed: changedNow.has(tp.id), leaveAfterDrops: LEAVE_AFTER, now, add });
     // New apps of any size; older apps only from the topic's follow.minInstallsOld installs. Checked every day, so a
     // small new app leaves once it is older than newDays ("SMALL" lets it in again when its install bucket gets there).
     const small = m && !followOk({ rel: rel || prev?.rel, inst: d.maxInstalls }, tp.follow, now);

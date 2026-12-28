@@ -43,7 +43,7 @@
     },
     "not": {
       "other": {
-        "title": "\\bmakers?\\b|\\bcreat(?:e|or|ors|ion)\\b|\\bedit(?:s|or|ors|ing)?\\b|\\bgenerat(?:e|or|ors|ion)\\b|\\btemplates?\\b|\\bdownload|\\bsav(?:e|er|ing)\\b|\\brepost|\\bblock|\\bscroll|\\bcount(?:er)?\\b|\\baudio|\\bbible\\b|\\bquran\\b|\\bislamic\\b|\\blearn|\\bbrowser\\b|\\bwallpapers?\\b|vpn\\b|\\bvideo studio\\b|\\bquotes?\\b|مباريات|دراما لايف"
+        "title": "\\bmakers?\\b|\\bcreat(?:e|or|ors|ion)\\b|\\bedit(?:s|or|ors|ing)?\\b|\\bgenerat(?:e|or|ors|ion)\\b|\\btemplates?\\b|\\bdownload|\\bsav(?:e|er|ing)\\b|\\brepost|\\bblock|\\bscroll|\\bcount(?:er)?\\b|\\baudio|\\bbible\\b|\\bquran\\b|\\bislamic\\b|\\blearn|\\bbrowser\\b|\\bwallpapers?\\b|vpn\\b|\\bvideo studio\\b|\\bquotes?\\b|مباريات|دراما لايف|\\b(?:no|sem|sin|sans|ohne|without)[ -]dramas?\\b"
       }
     },
     "clear": {
@@ -59,7 +59,7 @@
       "genres": ["Entertainment", "Video Players & Editors", "Tools", "Personalization", "Productivity", "Lifestyle", "Music & Audio", "Photography", "Books & Reference", "Art & Design"]
     },
     "allow": [],
-    "block": []
+    "block": ["com.dinnerdrama.app", "io.fooddrama.merchant", "jp.co.a_i_d.ishindrama", "arcadia.com.greektragedy", "app.gosetify.mobile"]
   },
   "follow": {
     "newDays": 30,
