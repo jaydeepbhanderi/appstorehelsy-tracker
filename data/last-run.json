@@ -163,232 +163,232 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798481535952,
+    "at": 1798482536378,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25585
+        "rows": 25571
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13074
+        "rows": 13043
       },
       "search": {
-        "req": 836,
-        "ok": 836,
+        "req": 269,
+        "ok": 269,
         "fail": 0,
-        "rows": 208381
+        "rows": 67016
       },
       "title2": {
-        "req": 4728,
-        "ok": 4728,
+        "req": 7871,
+        "ok": 7871,
         "fail": 0,
-        "rows": 1149777
+        "rows": 1939380
       },
       "title": {
-        "req": 147,
-        "ok": 147,
+        "req": 129,
+        "ok": 129,
         "fail": 0,
-        "rows": 34956
+        "rows": 30988
       },
       "similar": {
-        "req": 14,
-        "ok": 14,
+        "req": 18,
+        "ok": 18,
         "fail": 0,
-        "rows": 217
+        "rows": 185
       },
       "dev": {
-        "req": 14,
-        "ok": 14,
+        "req": 18,
+        "ok": 18,
         "fail": 0,
-        "rows": 49
+        "rows": 152
       }
     },
-    "rows": 137803,
-    "cands": 1653,
-    "pages": 1653,
+    "rows": 174302,
+    "cands": 1278,
+    "pages": 1278,
     "pageFail": 0,
     "added": {
-      "short-drama": 24,
-      "gallery": 13,
-      "video-player": 14,
-      "alarm": 9,
-      "phone-call-and-caller-id": 34,
-      "message": 20,
-      "calendar": 13,
-      "arrow": 11
+      "phone-call-and-caller-id": 52,
+      "short-drama": 37,
+      "video-player": 13,
+      "calendar": 28,
+      "gallery": 8,
+      "message": 35,
+      "arrow": 22,
+      "alarm": 11
     },
     "found": [
       [
-        "com.talefork.storypaths.android",
-        "short-drama"
-      ],
-      [
-        "tech.sandeepkumar.galleryphotosearch",
-        "gallery"
-      ],
-      [
-        "com.tmsoudure.player27",
-        "video-player"
-      ],
-      [
-        "app.wakin",
-        "alarm"
-      ],
-      [
-        "com.sabthings.nexaipcaller",
+        "com.consultease.app",
         "phone-call-and-caller-id"
       ],
       [
-        "com.techcrafts.boishakhsms",
-        "message"
+        "com.draxelx.secondlead",
+        "short-drama"
       ],
       [
-        "com.brainitysolutions.velodownloader",
+        "com.veloplayer.hd.ultimate.media.videoplayer",
         "video-player"
       ],
       [
-        "com.jatisaristudio.slovakia.calendar",
+        "com.lichmoi.app",
         "calendar"
       ],
       [
-        "primesimulatorapps.beststrangervideocall.videocallrandomchatlivetalk",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.kirtisinh.schoolsms",
-        "message"
-      ],
-      [
-        "co.diy7.ajuxt",
-        "message"
-      ],
-      [
-        "com.diogoaoliveira.bjjstopwatch",
-        "alarm"
-      ],
-      [
-        "com.knowyours.callmeoutpilot",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.rasnet.isms",
-        "message"
-      ],
-      [
-        "com.glory.reel",
-        "short-drama"
-      ],
-      [
-        "com.kztec.dramatide",
-        "short-drama"
-      ],
-      [
-        "com.nathan.mapphoto",
+        "com.silifton.galleryshift",
         "gallery"
       ],
       [
-        "com.projecio",
+        "com.alexblackapp.calendar.free",
         "calendar"
       ],
       [
-        "com.tideshort.app",
+        "tech.ttsnzai.sms",
+        "message"
+      ],
+      [
+        "com.sounddrama.sounddrama",
         "short-drama"
       ],
       [
-        "com.mgigo.kanalix",
-        "video-player"
+        "com.soloras.drameloop",
+        "short-drama"
       ],
       [
-        "com.arrow.puzzle2",
+        "com.Flick.Rush",
+        "short-drama"
+      ],
+      [
+        "com.ajinkyayogeshapps.smsappnewappnewapp",
+        "message"
+      ],
+      [
+        "com.nexcodelabs.nockout",
         "arrow"
       ],
       [
-        "co.photoviewer.gothru",
-        "gallery"
-      ],
-      [
-        "com.awstheme.safeplay",
-        "video-player"
-      ],
-      [
-        "com.velawave.apps.sleepwell.alarm",
-        "alarm"
-      ],
-      [
-        "org.saath.homecall.max",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "nz.onesandzeros.simplemultisig",
-        "message"
-      ],
-      [
-        "com.hypertill.hyperbooks",
-        "message"
-      ],
-      [
-        "br.com.linconvenicios.galleryls",
-        "gallery"
-      ],
-      [
-        "app.rork.rambam_daily_tracker_1jf82dy",
+        "com.corecalendar",
         "calendar"
       ],
       [
-        "com.jui.gallery",
-        "gallery"
+        "com.aistudio.spamcallblocker.vuxqtz",
+        "message"
       ],
       [
-        "com.glimzo.havelo.app",
+        "com.qevix.shareliop.app",
         "short-drama"
       ],
       [
-        "tech.mulki.divinecallcentre",
+        "com.dramamove.fortyone",
+        "short-drama"
+      ],
+      [
+        "com.jokant.app",
+        "short-drama"
+      ],
+      [
+        "com.alex.judgethedrama",
+        "short-drama"
+      ],
+      [
+        "com.cinemi.shortdrama",
+        "short-drama"
+      ],
+      [
+        "com.toky.reel.user",
+        "short-drama"
+      ],
+      [
+        "com.chatgptmn",
+        "message"
+      ],
+      [
+        "ca.callo.tv",
         "phone-call-and-caller-id"
       ],
       [
-        "com.dussoft.smsmobile",
+        "com.callbright.callbright",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.fastoder.callwaiter",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.barnardhq.callsign",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.flapfit.app",
+        "alarm"
+      ],
+      [
+        "com.whitehatmgmt.aurora_alarm",
+        "alarm"
+      ],
+      [
+        "com.vizastudio.intervalstopwatch",
+        "alarm"
+      ],
+      [
+        "com.cendikia.calendar.argentina",
+        "calendar"
+      ],
+      [
+        "appinventor.ai_jt2354.AirRadioMessages",
         "message"
       ],
       [
-        "com.videodownloader.videosaver.video.downloader.pro",
-        "video-player"
+        "br.com.deway.srsmsapp",
+        "message"
       ],
       [
-        "com.quququick.app",
+        "com.familyappspro.calendarioecuador",
+        "calendar"
+      ],
+      [
+        "com.drama99.video1",
         "short-drama"
       ],
       [
-        "com.Romantic.text.sms.messages",
+        "com.thalior.lichdica",
+        "calendar"
+      ],
+      [
+        "com.reeloid",
+        "short-drama"
+      ],
+      [
+        "com.downloadplaytool",
+        "video-player"
+      ],
+      [
+        "com.network.enzoshort",
+        "short-drama"
+      ],
+      [
+        "com.simplesms.messages.textmessage.sms",
         "message"
       ],
       [
-        "com.Wisdom.text.sms.messages",
-        "message"
+        "com.reels.star",
+        "short-drama"
       ],
       [
-        "com.True.Love.sms.messages",
-        "message"
-      ],
-      [
-        "com.micromerger.ssdms",
-        "message"
-      ],
-      [
-        "jp.soushiatsumi.messagesender",
+        "com.fintracker.message",
         "message"
       ]
     ],
     "stop": null,
-    "cut": "lists",
-    "ms": 858563,
-    "req": 1129,
+    "cut": null,
+    "ms": 815207,
+    "req": 1395,
     "slots": {
       "groups": [],
       "done": [],
@@ -454,16 +454,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798481535735,
-    "apps": 27456,
-    "due": 4057,
-    "later": 23399,
-    "ok": 3522,
-    "none": 533,
+    "at": 1798482536004,
+    "apps": 27662,
+    "due": 4077,
+    "later": 23585,
+    "ok": 3532,
+    "none": 543,
     "fail": 2,
     "stop": null,
     "missing": 2,
     "pauses": 0,
-    "series": 0
+    "series": 3
   }
 }
