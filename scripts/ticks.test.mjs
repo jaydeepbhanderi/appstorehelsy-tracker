@@ -49,6 +49,23 @@ test('updatesOf: change time is the middle of the gap; steps within 8 hours are 
   assert.deepEqual(U[1], { t: T0 + 16 * H, from: 210, to: 500 });
 });
 
+test('a new count that Google takes back at once is no update until it comes again: the daily number stays, the app is checked at every pass', () => {
+  // +5,000 a day; at 45 h one check sees the new count, 12 minutes later another of Google's servers says the old one
+  const day1 = [[0, 100000], [21, 100000], [24, 105000], [42, 105000]];
+  const flip = [...day1, [45, 110000], [45.2, 105000]];
+  const U = updatesOf(rowsOf(flip));
+  assert.deepEqual(U, updatesOf(rowsOf(day1)));
+  assert.deepEqual(dailyOf(rowsOf(flip), T0 + 45.2 * H), { d1: 5000, at: U[0].t, first: true });
+  // (as a slow app, with 0 a day, it would wait 9 hours for its next check)
+  assert.deepEqual(countDue(['x'], {}, { v: 1, checks: [], apps: { x: rowsOf(flip) } }, T0 + 46 * H), { due: ['x'], later: [] });
+  // the count comes again: now it is the day's update
+  const back = updatesOf(rowsOf([...flip, [48, 110000]]));
+  assert.deepEqual(back.slice(1), [{ t: T0 + 46.6 * H, from: 105000, to: 110000 }]);
+  assert.equal(dailyOf(rowsOf([...flip, [48, 110000]]), T0 + 48 * H).d1, 5000);
+  // an app that has no other update yet: not known (null), not 0
+  assert.equal(dailyOf(rowsOf([[0, 1000], [3, 1500], [3.2, 1000]]), T0 + 4 * H), null);
+});
+
 test('dailyOf: no update seen yet -> null (not 0)', () => {
   const rows = rowsOf([[0, 1000], [4, 1000], [8, 1000]]);
   assert.equal(dailyOf(rows, T0 + 8 * H), null);

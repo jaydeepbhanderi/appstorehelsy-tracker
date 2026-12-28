@@ -361,12 +361,16 @@ test('series: backfill of the real data/ticks.json (18-19 Dec 2026), twice gives
   const text = serialize(s);
   recordAll(s, ticks);
   assert.equal(serialize(s), text);
-  // every value is a whole number >= 0; every step of every app is in the series exactly once
+  // every value is a whole number >= 0; every step of every app is in the series exactly once (a count that went down
+  // meanwhile, for a while or for good: never less than the growth to the newest count, never more than all its steps up)
   for (const [id, r] of Object.entries(s.apps)) {
     assert.ok(r.v.every((x) => x === null || (Number.isInteger(x) && x >= 0)), id);
-    const rows = ticks.apps[id];
+    const counts = ticks.apps[id].map((x) => x[1]);
     const total = r.v.reduce((a, x) => a + (x || 0), 0);
-    assert.equal(total, Math.max(...rows.map((x) => x[1])) - rows[0][1], id);
+    const ups = counts.slice(1).map((x, i) => Math.max(0, x - counts[i]));
+    const all = ups.reduce((a, x) => a + x, 0);
+    if (counts.every((x, i) => !i || x > counts[i - 1])) assert.equal(total, all, id);
+    else assert.ok(total >= counts.at(-1) - counts[0] && total <= all, `${id}: ${total} of ${all}`);
   }
   const p = s.apps['com.google.android.apps.photos'];
   if (p && ticks.apps['com.google.android.apps.photos'].length === 2) assert.deepEqual(p.v, [18648]);
@@ -605,6 +609,43 @@ test('series: "r" lists each shared step (start, days); it moves with v, goes to
   recordApp(o, 'x', ticksOf([[65, 3000], [113, 3000], [119, 5000]]).apps.x);
   assert.deepEqual(o.apps.x.v, [1000, 500, 500, 1000, 1000]);
   assert.deepEqual(o.apps.x.r, [[3, 2]]);
+});
+
+test('series: a new count that Google takes back at once: its day waits for the count to come again, it is no day with 0 installs', () => {
+  // real counts of 26-28 Dec 2026 (hours after 18 Dec): on the 28th one check saw the new count, 16 minutes later the old one
+  const days = [[206, 1591778], [212, 1591778], [215, 1593085], [236, 1593085], [239, 1594054], [261.5, 1594054]];
+  const seen = [...days, [263.7, 1595244], [263.9, 1594054]];
+  const s = newSeries();
+  recordAll(s, ticksOf(days));
+  const [card, chart] = [dayNow(rec(s)), shownDays(rec(s))];
+  assert.deepEqual(chart.v, [1307, 969]);
+  const tk = newTicks();
+  const step = newSeries();
+  for (const x of seen) {
+    ticksOf([x], tk);
+    recordAll(step, tk);
+  }
+  // the file keeps the day, the page does not show it
+  assert.deepEqual(rec(step).v, [1307, 969, 0]);
+  assert.deepEqual([dayNow(rec(step)), shownDays(rec(step)).v, hFileOf('x', rec(step)).v], [card, chart.v, chart.v]);
+  // three hours later the count is back: the day has its installs
+  recordAll(step, ticksOf([[266.9, 1595244]], tk));
+  assert.deepEqual([rec(step).v, shownDays(rec(step)).v], [[1307, 969, 1190], [1307, 969, 1190]]);
+  // the first update of all, taken back: no number yet, and the first step after it is still the first
+  const f = newSeries();
+  recordAll(f, ticksOf([[5, 1000], [8, 1500], [8.2, 1000]]));
+  assert.deepEqual([dayNow(rec(f)), shownDays(rec(f)), hFileOf('x', rec(f))], [null, null, null]);
+  const g = newSeries();
+  recordAll(g, ticksOf([[5, 1000], [8, 1500], [29, 1500], [32, 2100], [32.2, 1500]]));
+  assert.deepEqual([rec(g).v, dayNow(rec(g))], [[500, 0], { v: 500, n: 1, first: true }]);
+  // an update over two days, taken back: both days wait, the days before stay
+  const two = newSeries();
+  recordAll(two, ticksOf([[5, 1000], [8, 1500], [56, 1500], [59, 2500], [59.2, 1500]]));
+  assert.deepEqual([rec(two).v, rec(two).r, shownDays(rec(two)).v, shownDays(rec(two)).r], [[500, 0, 0], [[1, 2]], [500], []]);
+  // a day that has other installs keeps them
+  const half = newSeries();
+  recordAll(half, ticksOf([[5, 1000], [8, 1500], [17, 1500], [20, 1800], [20.2, 1500]]));
+  assert.deepEqual([rec(half).v, shownDays(rec(half)).v], [[500], [500]]);
 });
 
 test('series: the card shows the average of the last 3 bars of the chart (dayNow); "first" only while there is but the first step', () => {

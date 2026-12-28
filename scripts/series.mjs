@@ -46,7 +46,8 @@
 // app leaves data/apps.json (left its topics, forgotten) its series stays until its last value is KEEP_LEFT_DAYS old,
 // so an app that comes back soon goes on with its chart, then it is dropped.
 // The file keeps every step on the day Google made it. The page shows whole days (shownDays: a day's installs that came late
-// or in two parts are put together, scripts/play.mjs evenDays), and the card the average of the chart's last 3 days (dayNow).
+// or in two parts are put together, scripts/play.mjs evenDays; an update that Google took back is left out until it comes
+// again), and the card the average of the chart's last 3 days (dayNow).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -184,9 +185,21 @@ export function recordApp(series, id, rows, away = null) {
   return true;
 }
 
+// A record without the days of its newest update when that update has brought no installs: Google showed a new count, then
+// the old one again (ticks.mjs updatesOf), or a lower one. Those days have no number yet (they are not 0 installs): they come
+// back with the count, at one of the next checks.
+function settled(rec) {
+  const [, u, k, , g] = rec?.c || [];
+  if (g !== 0 || u == null || rec.d0 == null) return rec;
+  const from = Math.max(0, dayOf(u) - k + 1 - dayNum(rec.d0));
+  let n = rec.v.length;
+  while (n > from && !rec.v[n - 1]) n--;
+  return n === rec.v.length ? rec : { ...rec, v: rec.v.slice(0, n), ...(rec.a ? { a: rec.a.filter((i) => i < n) } : {}), ...(rec.r ? { r: rec.r.filter(([i, d]) => i + d <= n) } : {}) };
+}
 // The days of a record as the page's chart shows them: { d0, v, a, r } as in the file, from = days left out at the start
 // (counting began between the two parts of a day). null: no value. away: its times off Google Play; those days stay empty.
 export function shownDays(rec, away = null) {
+  rec = settled(rec);
   if (rec?.d0 == null || !rec.v?.some(Number.isFinite)) return null;
   const d0 = dayNum(rec.d0);
   const off = awayOf({ away }).flatMap(([f, t]) => Array.from({ length: dayOf(t) - dayOf(f) + 1 }, (_, i) => dayOf(f) - d0 + i));
@@ -198,6 +211,7 @@ export function shownDays(rec, away = null) {
 // The daily number of an app's card (scripts/build.mjs): { v, n, first } = the average of the chart's last n days with a
 // value (3, fewer at the start); first = all of them belong to the series' first step (its first measurement). null: no value.
 export function dayNow(rec, away = null) {
+  rec = settled(rec);
   const now = rateOf(shownDays(rec, away) || { v: [] });
   return now && { v: Math.round(now.v), n: now.n, first: rec.v.findLastIndex(Number.isFinite) < (rec.r?.find((x) => x[0] === 0)?.[1] ?? 1) };
 }

@@ -67,7 +67,9 @@ export function prune(ticks, now, keepIds) {
 // Google's updates of one app: [{ t, from, to }]. t = middle of the gap between the last check that saw the old
 // count and the first that saw the new one, but at most 12 hours before that first check (after days without checks
 // the middle of the gap would be days away from the real update). A change within MERGE of an update's first change
-// joins that update. away (data/apps.json "away", scripts/gone.mjs): see changeAt.
+// joins that update; one that brings the count back to where the update started takes it away: not all of Google's servers
+// have a new count at the same time, and it comes again at one of the next checks (28 Dec 2026: 60 of 3,600 apps within an
+// hour of many checks). away (data/apps.json "away", scripts/gone.mjs): see changeAt.
 // Estimated time of the change from count row `a` to the next row `b` (the rule above). An app that came back to Google
 // Play between the two checks (a time away ended after `a` was last seen) had no installs while it was away: its change
 // is dated after the last check that still found it missing (the middle of the gap from that check to `b`, or later by
@@ -86,8 +88,9 @@ export function updatesOf(rows, away = null) {
   for (let i = 1; i < rows.length; i++) {
     const t = changeAt(rows[i - 1], rows[i], away);
     const prev = out.at(-1);
-    if (prev && t - prev.t <= MERGE) prev.to = rows[i][1];
-    else out.push({ t, from: rows[i - 1][1], to: rows[i][1] });
+    if (!prev || t - prev.t > MERGE) out.push({ t, from: rows[i - 1][1], to: rows[i][1] });
+    else if (rows[i][1] === prev.from) out.pop();
+    else prev.to = rows[i][1];
   }
   return out;
 }
