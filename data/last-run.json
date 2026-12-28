@@ -163,32 +163,231 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798464684916,
-    "mode": "daily",
+    "at": 1798467458499,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 168,
         "ok": 168,
         "fail": 0,
-        "rows": 25493
+        "rows": 26199
       },
       "movers": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 13108
+        "rows": 13109
+      },
+      "title": {
+        "req": 130,
+        "ok": 130,
+        "fail": 0,
+        "rows": 18466
+      },
+      "search": {
+        "req": 1323,
+        "ok": 1323,
+        "fail": 0,
+        "rows": 320102
+      },
+      "similar": {
+        "req": 69,
+        "ok": 69,
+        "fail": 0,
+        "rows": 847
+      },
+      "dev": {
+        "req": 69,
+        "ok": 69,
+        "fail": 0,
+        "rows": 541
       }
     },
-    "rows": 15470,
-    "cands": 383,
-    "pages": 0,
+    "rows": 42246,
+    "cands": 1072,
+    "pages": 1072,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "short-drama": 126,
+      "calendar": 540,
+      "gallery": 19,
+      "phone-call-and-caller-id": 64,
+      "video-player": 15,
+      "alarm": 3,
+      "arrow": 8
+    },
+    "found": [
+      [
+        "com.reelvuni.shortdrama",
+        "short-drama"
+      ],
+      [
+        "com.dramanibble.thebes.app",
+        "short-drama"
+      ],
+      [
+        "com.abundant.gold.reels",
+        "short-drama"
+      ],
+      [
+        "com.cinebite.storyhubs.app",
+        "short-drama"
+      ],
+      [
+        "com.odiacalendar.new2026",
+        "calendar"
+      ],
+      [
+        "com.pixelonlabs.odiacalendar",
+        "calendar"
+      ],
+      [
+        "com.jagannath.calenadar.odia_calendar_jagannath_2026",
+        "calendar"
+      ],
+      [
+        "skr.susanta.odiacalendar",
+        "calendar"
+      ],
+      [
+        "com.studioashish.odiacalendar",
+        "calendar"
+      ],
+      [
+        "com.odiapanji.calendar",
+        "calendar"
+      ],
+      [
+        "com.birajacalendar.india",
+        "calendar"
+      ],
+      [
+        "com.odiacalendar.india",
+        "calendar"
+      ],
+      [
+        "com.bhagyadeepcalendar.india",
+        "calendar"
+      ],
+      [
+        "com.radharamancalendar.india",
+        "calendar"
+      ],
+      [
+        "com.odiacalendar.app.io",
+        "calendar"
+      ],
+      [
+        "com.jk.calendar",
+        "calendar"
+      ],
+      [
+        "com.bhuyangen.gntripathyodiacalendar",
+        "calendar"
+      ],
+      [
+        "com.bsmj.odiacalendar",
+        "calendar"
+      ],
+      [
+        "com.project.odiacalendar202",
+        "calendar"
+      ],
+      [
+        "com.klptechnologies.odiacalendar",
+        "calendar"
+      ],
+      [
+        "com.srikanta.odiacalendar",
+        "calendar"
+      ],
+      [
+        "com.bhagyadeep.calendar",
+        "calendar"
+      ],
+      [
+        "com.asutosh123.OdiaCalender2025",
+        "calendar"
+      ],
+      [
+        "com.swaraj.calendar_app",
+        "calendar"
+      ],
+      [
+        "com.saroj.odishacalendar",
+        "calendar"
+      ],
+      [
+        "com.kohinoorcalendar.app",
+        "calendar"
+      ],
+      [
+        "odia.calender.sarthak",
+        "calendar"
+      ],
+      [
+        "com.calendarsworld.odia.govt.calendar",
+        "calendar"
+      ],
+      [
+        "com.gujaraticalendar",
+        "calendar"
+      ],
+      [
+        "com.syncodeinfotech.gujaraticalendar",
+        "calendar"
+      ],
+      [
+        "com.gujaratical.tithipatra",
+        "calendar"
+      ],
+      [
+        "com.zywebs.gujaraticalendar",
+        "calendar"
+      ],
+      [
+        "com.tinygoodapps.gujaratipanchang",
+        "calendar"
+      ],
+      [
+        "com.dsdeveloper.gujaraticalendar2027.gujaraticalendar2027",
+        "calendar"
+      ],
+      [
+        "com.gujaratipanchangcalendar.sanatanpanchang",
+        "calendar"
+      ],
+      [
+        "com.klptechnologies.gujaraticalendar",
+        "calendar"
+      ],
+      [
+        "com.edelta.gujarati_calendar_2027",
+        "calendar"
+      ],
+      [
+        "com.gujju_calendar.app",
+        "calendar"
+      ],
+      [
+        "com.infocrud.gujaraticalendar",
+        "calendar"
+      ],
+      [
+        "com.svtechsolutions.shubhpanchang",
+        "calendar"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 39475,
-    "req": 31
+    "cut": "lists",
+    "ms": 939442,
+    "req": 638,
+    "slots": {
+      "groups": [],
+      "done": [],
+      "searches": 0,
+      "asked": 0
+    }
   },
   "suggest": 238,
   "titles": {
@@ -246,5 +445,18 @@
     "dropped": 0,
     "restarted": 86,
     "known": 2612
+  },
+  "quick": {
+    "at": 1798467458420,
+    "apps": 16726,
+    "due": 3979,
+    "later": 12747,
+    "ok": 3807,
+    "none": 170,
+    "fail": 2,
+    "stop": null,
+    "missing": 2,
+    "pauses": 0,
+    "series": 414
   }
 }
