@@ -44,6 +44,7 @@ import {
   viaCountry,
 } from './discover.mjs';
 import { loadTopics, topicKeys } from './topics.mjs';
+import { SPOKEN, homesOf } from './words.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -250,8 +251,13 @@ test('daily searches: seeds in every search country, rank term in every chart co
   // the main words in all the other countries: neither core nor rank searches; the rank term is asked in the chart countries anyway
   const { search, charts, wide } = cfg.countries;
   assert.ok(wide.length > 50 && new Set(wide).size === wide.length && !wide.some((c) => search.includes(c)));
-  assert.equal(k('wide').length, g.find.quickTerms.length * wide.length - wide.filter((c) => charts.includes(c)).length);
-  assert.ok(k('wide').every((j) => !j.core && !j.rank && !isFixedSearch(j) && g.find.quickTerms.includes(j.term)));
+  const [main, own] = [k('wide').filter((j) => j.lang === 'en'), k('wide').filter((j) => j.lang !== 'en')];
+  assert.equal(main.length, g.find.quickTerms.length * wide.length - wide.filter((c) => charts.includes(c)).length);
+  assert.ok(k('wide').every((j) => !j.core && !j.rank && !isFixedSearch(j)) && main.every((j) => g.find.quickTerms.includes(j.term)));
+  // and the topic's words in other languages where these are spoken too: "galerie" (Germany) in Austria and Switzerland
+  assert.deepEqual(own.filter((j) => j.term === 'galerie').map((j) => `${j.cc} ${j.lang}`), ['at de', 'ch de']);
+  assert.deepEqual(own.filter((j) => j.term === 'galería').map((j) => j.cc).sort(), ['ar', 'bo', 'cl', 'co', 'ec', 'es', 'pe', 've']);
+  assert.ok(own.every((j) => SPOKEN[j.lang].includes(j.cc) && g.find.local.some(([t, , l]) => t === j.term && l === j.lang)));
   // spread over the day's runs, a country at a time
   const at = new Map();
   for (const t of TOPICS) for (const j of searchJobs(t, cfg, { groups: 8, fixed: false })) if (j.kind === 'wide') at.set(j.cc, (at.get(j.cc) || new Set()).add(j.grp));
@@ -299,6 +305,21 @@ test("names as searches: the topics in turn, each with those never asked, its ne
   assert.deepEqual(titleJobs(apps, T, NOW, { every: 7, inst: (id) => inst[id] }).map((j) => j.of).slice(-2), ['g.old', 'g.asked']);
 });
 
+test('homesOf: the countries whose own language a name is written in, by its letters and by the topic\'s words', () => {
+  const local = byId.calendar.find.local;
+  const homes = (name, l) => [...homesOf(name, l)].sort().join(' ');
+  assert.deepEqual(['교대근무 달력', 'カレンダー 予定', '黃曆', 'ปฏิทินไทย', 'لوحة التقويم', 'Календарь', 'Церковний календар України'].map((n) => homes(n)), ['kr', 'jp', 'hk sg tw', 'th', 'ae dz eg iq ma sa tn', 'kz ru uz', 'ua']);
+  assert.deepEqual(['Lịch Việt', 'Takvim Yıldız', 'Kalendarz świąt', 'Naptár – Ünnepnapok őrző', 'हिंदी कैलेंडर', 'বাংলা ক্যালেন্ডার'].map((n) => homes(n)), ['vn', 'tr', 'pl', 'hu', 'in np', 'bd in']);
+  assert.deepEqual([homes('Müllkalender'), homes('Mañana'), homes('Mensagens rápidas não lidas')], ['at ch de', 'ar bo cl co ec es mx pe ve', 'br pt']);
+  // plain letters say nothing, a word of the topic does: with its own country and all where its language is spoken
+  assert.deepEqual([homes('Calendar 2027', local), homes('Calendar 2027'), homes('Abfallkalender'), homes(null)], ['', '', '', '']);
+  assert.ok(['de', 'at', 'id'].every((c) => homesOf('Abfallkalender Berlin', local).has(c)));
+  assert.ok(['es', 'mx', 'co'].every((c) => homesOf('Calendario Laboral', local).has(c)) && !homesOf('Calendario Laboral', local).has('kr'));
+  assert.equal(homes('Gujarati Calendar 2027', local), ''); // an English search word is no word of another language
+  // every language of the topics' own words is known
+  for (const t of TOPICS) for (const [w, cc, lang = 'en'] of t.find?.local || []) assert.ok(lang === 'en' || SPOKEN[lang], `${t.id}: ${w} ${cc} ${lang}`);
+});
+
 test('names as searches: a name that several apps have is one search', () => {
   const a = (t, topics, o = {}) => ({ t, topics: Object.fromEntries(topics.map((x) => [x, {}])), rel: '2020-01-01', cc: 'us', ...o });
   const T = [byId.gallery, byId.calendar];
@@ -327,6 +348,11 @@ test('names as searches: after the first search each name in the further countri
   assert.deepEqual(list({ ...o, more: undefined }), ['never us', 'old us']);
   const jobs = titleJobs(apps, [byId.gallery], NOW, o);
   assert.deepEqual(jobs[2], { term: 'Big Gallery', cc: 'br', lang: 'en', kind: 'title', of: 'big', own: ['gallery'], nth: 1 });
+  // a name in a country's own language: there before all others, the biggest first; then at the usual pace in the rest
+  const inn = { a1: 900, k1: 30, k2: 700, g1: 5 };
+  const lang = { a1: a('Gallery One'), k1: a('갤러리 - 사진 앨범'), k2: a('내 갤러리'), g1: a('Meine Fotogalerie'), k3: a('갤러리 새로', { ts: undefined }) };
+  const order = titleJobs(lang, [byId.gallery], NOW, { inst: (id) => inn[id], more: ['in', 'kr', 'de'], pace: { in: 1, kr: 1.5, de: 10 } }).map((j) => `${j.of} ${j.cc}`);
+  assert.deepEqual(order, ['k3 us', 'k2 kr', 'k1 kr', 'g1 de', 'a1 in', 'a1 kr', 'k2 in', 'k1 in', 'g1 in', 'g1 kr', 'a1 de', 'k2 de', 'k1 de']);
   // the marks: "ts" for the first search, a bit of "tc" for each further country; the first search again: all of them again
   titleAsked(apps, jobs[0], NOW);
   assert.equal(apps.never.ts, dayNo(NOW));

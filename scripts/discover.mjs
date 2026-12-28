@@ -33,7 +33,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classify, compile, followOf, followOk, isMain, isNewRel, memberStep, prefilter, topicKeys } from './topics.mjs';
-import { wordsRx } from './words.mjs';
+import { SPOKEN, homesOf, wordsRx } from './words.mjs';
 
 export const DAY = 864e5;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -327,16 +327,19 @@ export function byCountry(items, { block = 2000, of = (x) => x } = {}) {
 // and some big apps come in the answers of a few countries only (28 Dec 2026: two drama apps with 3 and 4 million installs
 // came in Brazil, Indonesia and Mexico, not in the United States or India). "tc": the countries of `more` asked since the day
 // "ts", one bit each (1 the first, 2 the second, 4 the third ...): a new country goes to the list's end.
-// Order: the names never asked, new apps and the biggest first; then the further countries, the biggest names first, each country
-// at its own pace; then the names asked longest ago. The topics in turn. inst: appId -> installs.
+// Order: the names never asked, new apps and the biggest first; then the names written in a further country's own language, there
+// (words.mjs homesOf; 28 Dec 2026: 1,000 of them brought 103 new apps, Korean names in Korea 561); then the further countries, the
+// biggest names first, each country at its own pace; then the names asked longest ago. The topics in turn. inst: appId -> installs.
 // pace (config.json countries.titlePace): country -> a number, 1 the fastest: with 1 and 8, the first country is at its 80th name
 // when the other one is at its 10th. 28 Dec 2026, new apps for 1,000 names: India 53, Brazil 23, Vietnam, Indonesia, Korea and
 // Japan 13 to 17, the other countries 0 to 8 (of these some big ones, for the names of big apps).
 export const dayNo = (t) => Math.floor(t / DAY);
+const HOME = 0.01; // the pace of the names in a country's own language: before all others
 export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = () => 0, more = [], pace = {} } = {}) {
   const day = dayNo(now);
   const by = new Map(topics.map((t) => [t.id, []]));
   const names = new Map();
+  const local = new Map(topics.map((t) => [t.id, t.find?.local || []]));
   for (const [id, a] of Object.entries(apps)) {
     if (a.removed || a.missAt != null || a.stale) continue;
     const own = Object.keys(a.topics || {}).filter((t) => by.has(t));
@@ -362,8 +365,14 @@ export function titleJobs(apps, topics, now, { max = 1000, every = 30, inst = ()
     l.sort((x, y) => y.n - x.n);
     l.forEach((x, i) => {
       const job = (cc, of, nth) => ({ term: x.term, cc, lang: 'en', kind: 'title', of, own: x.own, ...(nth == null ? {} : { nth }) });
-      if (day - x.ts >= every) jobs.push({ at: x.ts < 0 ? [0, x.isNew ? 0 : 1, i] : [2, x.ts, i], job: job(x.cc, x.id) });
-      else more.forEach((cc, nth) => cc !== x.atCc && !((x.tc >> nth) & 1) && jobs.push({ at: [1, (i + 1) * (pace[cc] ?? 10), nth], job: job(cc, x.at, nth) }));
+      if (day - x.ts >= every) {
+        jobs.push({ at: x.ts < 0 ? [0, x.isNew ? 0 : 1, i] : [2, x.ts, i], job: job(x.cc, x.id) });
+        return;
+      }
+      const homes = more.length ? homesOf(x.term, x.own.flatMap((t) => local.get(t))) : null;
+      more.forEach((cc, nth) => {
+        if (cc !== x.atCc && !((x.tc >> nth) & 1)) jobs.push({ at: [1, (i + 1) * (homes.has(cc) ? HOME : (pace[cc] ?? 10)), nth], job: job(cc, x.at, nth) });
+      });
     });
     return jobs.sort((p, q) => p.at[0] - q.at[0] || p.at[1] - q.at[1] || p.at[2] - q.at[2]);
   });
@@ -397,8 +406,9 @@ export const MODS = (k, year) => [
 
 // One topic's daily searches: [{ term, cc, lang, kind, core, rank }]. kind: seed (seedTerms in countries.search; the
 // rank term also in every chart country), local (find.local), mod (MODS of the rank term, us + in), sug (Google's
-// suggestions, data/suggest.json), wide (find.quickTerms in countries.wide, all the other countries: an app that is big in one
-// country, "Kalendar Malaysia", stands only in that country's answers). core: a coreTerms search (its top 10 can keep a
+// suggestions, data/suggest.json), wide (find.quickTerms, and the find.local words of the languages spoken there, in
+// countries.wide, all the other countries: an app that is big in one country, "Kalendar Malaysia", "Calendario Argentina",
+// stands only in that country's answers). core: a coreTerms search (its top 10 can keep a
 // title without a topic word); rank: the rank-term search shown as the topic's search rank.
 // Core, rank-term and local searches ("fixed", isFixedSearch) are made by every full run. The others only find
 // candidates ("rotating": seed terms that are neither core nor the rank term, modifiers, suggestions, wide ones):
@@ -438,6 +448,7 @@ export function searchJobs(topic, cfg, { sug = [], year = searchYear(Date.now())
   for (const [t, cc, lang] of sug.slice(0, maxSug)) jobs.push({ term: t, cc, lang: lang || 'en', kind: 'sug' });
   (C.wide || []).forEach((cc, turn) => {
     for (const t of f.quickTerms || []) jobs.push({ term: t, cc, lang: 'en', kind: 'wide', turn });
+    for (const [t, , lang] of f.local || []) if (SPOKEN[lang]?.includes(cc)) jobs.push({ term: t, cc, lang, kind: 'wide', turn });
   });
   const have = new Set();
   const all = jobs

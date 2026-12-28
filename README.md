@@ -246,8 +246,12 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   Darek desh potani jhadape aagal vadhe chhe (`countries.titlePace`: nano aankdo = jaldi): 28 Dec 2026 na run ma 1,000 naam e Bharat ma
   53 navi apps mali, Brazil ma 23, Vietnam, Indonesia, Korea ane Japan ma 13–17, baki na desho ma 0–8 (pan temathi amuk moti). Etle Bharat ma
   badha naam pehla 1–2 divas ma, bija desho ma pehla moti apps na. Badho round (lagbhag 4.3 lakh search) aashre 7 divas ma thay chhe.
-- **Topic na mukhya shabdo baki na 59 desh ma pan** (`find.quickTerms` × `countries.wide`, darek desh roj ek vaar): ek j desh ma
-  moti app khali tena desh ni search ma j aave chhe (jem ke Malaysia nu calendar, Finland nu caller id).
+  **Je naam koi desh ni potani bhasha ma chhe te tya sauthi pehla shodhay chhe** (`scripts/words.mjs` → `homesOf`: naam na akshar parthi
+  ke topic na bija bhasha na shabd `find.local` parthi): 28 Dec 2026 e aava 2,970 naam thi 306 navi apps mali (Korean naam Korea ma: dar
+  1,000 naam e 561), biji koi rite aatli nathi malti.
+- **Topic na mukhya shabdo baki na 59 desh ma pan** (`find.quickTerms` × `countries.wide`, darek desh roj ek vaar; te desh ni bhasha na
+  `find.local` shabdo pan, jem ke "calendario" Argentina ma): ek j desh ma moti app khali tena desh ni search ma j aave chhe (jem ke
+  Malaysia nu calendar, Finland nu caller id).
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
   chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi
