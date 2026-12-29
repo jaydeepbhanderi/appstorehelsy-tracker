@@ -16,7 +16,12 @@
       ["báo thức", "vn", "vi"], ["çalar saat", "tr", "tr"], ["منبه", "eg", "ar"], ["wecker", "de", "de"], ["будильник", "ru", "ru"], ["目覚まし時計", "jp", "ja"],
       ["알람 시계", "kr", "ko"], ["अलार्म घड़ी", "in", "hi"], ["alarma", "mx", "es"], ["alarme", "br", "pt"], ["réveil", "fr", "fr"], ["chronomètre", "fr", "fr"],
       ["секундомер", "ru", "ru"], ["ساعة توقيت", "eg", "ar"], ["鬧鐘", "tw", "zh-TW"], ["알람", "kr", "ko"], ["アラーム", "jp", "ja"], ["sveglia", "it", "it"],
-      ["budzik", "pl", "pl"], ["นาฬิกาปลุก", "th", "th"], ["wekker", "nl", "nl"], ["שעון מעורר", "il", "he"]
+      ["budzik", "pl", "pl"], ["นาฬิกาปลุก", "th", "th"], ["wekker", "nl", "nl"], ["שעון מעורר", "il", "he"], ["digital clock", "us", "en"],
+      ["digital clock", "in", "en"], ["night clock", "us", "en"], ["night clock", "in", "en"], ["talking clock", "us", "en"], ["talking clock", "in", "en"],
+      ["world clock", "us", "en"], ["world clock", "in", "en"], ["bedside clock", "us", "en"], ["bedside clock", "in", "en"], ["sunrise alarm", "us", "en"],
+      ["sunrise alarm", "in", "en"], ["puzzle alarm", "us", "en"], ["puzzle alarm", "in", "en"], ["vibrating alarm", "us", "en"],
+      ["vibrating alarm", "in", "en"], ["voice alarm", "us", "en"], ["voice alarm", "in", "en"], ["wake up alarm", "us", "en"], ["wake up alarm", "in", "en"],
+      ["nap timer", "us", "en"], ["nap timer", "in", "en"]
     ],
     "rankTerm": "alarm clock",
     "coreTerms": ["alarm clock", "stopwatch"],

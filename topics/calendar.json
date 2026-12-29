@@ -25,7 +25,9 @@
       ["黃曆", "tw", "zh-TW"], ["予定表", "jp", "ja"], ["シフト カレンダー", "jp", "ja"], ["kalender indonesia", "id", "id"], ["lịch việt", "vn", "vi"],
       ["kalender", "se", "sv"], ["kalendar", "uz", "uz"], ["almanacka", "se", "sv"], ["kalenteri", "fi", "fi"], ["εορτολόγιο", "gr", "el"],
       ["ημερολόγιο", "gr", "el"], ["календар", "bg", "bg"], ["לוח שנה", "il", "he"], ["ቀን መቁጠሪያ", "et", "am"], ["ලිත", "lk", "si"], ["naptár", "hu", "hu"],
-      ["تقویم فارسی", "ae", "fa"]
+      ["تقویم فارسی", "ae", "fa"], ["calendar with notes", "us", "en"], ["calendar with notes", "in", "en"], ["to do list calendar", "us", "en"],
+      ["to do list calendar", "in", "en"], ["work shift calendar", "us", "en"], ["work shift calendar", "in", "en"], ["lock screen calendar", "us", "en"],
+      ["lock screen calendar", "in", "en"]
     ],
     "rankTerm": "calendar",
     "coreTerms": ["calendar", "calendar app", "calendar 2027"],
