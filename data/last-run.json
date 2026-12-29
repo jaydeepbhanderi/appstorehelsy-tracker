@@ -163,241 +163,245 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798505986002,
+    "at": 1798509817573,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41992
+        "rows": 41481
       },
       "movers": {
         "req": 264,
         "ok": 264,
         "fail": 0,
-        "rows": 42997
+        "rows": 42901
       },
       "search": {
-        "req": 276,
-        "ok": 276,
+        "req": 3892,
+        "ok": 3892,
         "fail": 0,
-        "rows": 68816
+        "rows": 955051
       },
       "title2": {
-        "req": 7830,
-        "ok": 7830,
+        "req": 61,
+        "ok": 61,
         "fail": 0,
-        "rows": 1899596
+        "rows": 14668
       },
-      "title": {
-        "req": 170,
-        "ok": 170,
+      "rot": {
+        "req": 31,
+        "ok": 31,
         "fail": 0,
-        "rows": 40351
+        "rows": 1550
       },
       "similar": {
-        "req": 62,
-        "ok": 61,
-        "fail": 1,
-        "rows": 825
+        "req": 32,
+        "ok": 32,
+        "fail": 0,
+        "rows": 516
       },
       "dev": {
-        "req": 62,
-        "ok": 57,
-        "fail": 5,
-        "rows": 1136
+        "req": 44,
+        "ok": 42,
+        "fail": 2,
+        "rows": 383
       }
     },
-    "rows": 184239,
-    "cands": 3082,
-    "pages": 3082,
-    "pageFail": 0,
+    "rows": 63531,
+    "cands": 13312,
+    "pages": 13311,
+    "pageFail": 1,
     "added": {
-      "phone-call-and-caller-id": 87,
-      "video-player": 48,
-      "gallery": 38,
-      "short-drama": 99,
-      "arrow": 82,
-      "calendar": 153,
-      "alarm": 75,
-      "message": 70
+      "arrow": 23,
+      "calendar": 112,
+      "video-player": 21,
+      "phone-call-and-caller-id": 90,
+      "short-drama": 88,
+      "alarm": 199,
+      "message": 36,
+      "gallery": 8
     },
     "found": [
       [
-        "ai.adsum.meet",
-        "phone-call-and-caller-id"
+        "com.cs.arrow.escape.puzzle.game",
+        "arrow"
       ],
       [
-        "all.video.downloader.proxy.browser.videoplayer.hdvideodownloader",
+        "com.dinar.project.calendardailyplanner",
+        "calendar"
+      ],
+      [
+        "com.avelisdeo.xxvideoplayer.avelisooplayer",
         "video-player"
       ],
       [
-        "app.anomllc.framefold",
-        "gallery"
+        "com.sonicplayer.playmuzo.xxzovideos",
+        "video-player"
       ],
       [
-        "app.cheokcheokcall",
+        "com.mrrokesh.phone",
         "phone-call-and-caller-id"
       ],
       [
-        "app.contacts.com",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "app.copperleaf.video",
+        "com.fandorix.qelvani.app",
         "short-drama"
       ],
       [
-        "app.orezeno.gallery",
-        "gallery"
-      ],
-      [
-        "app.screwarrow.puzzle",
+        "com.goolny.arrows.color.target",
         "arrow"
       ],
       [
-        "appinventor.ai_rainbowcrosshk.Bahrain_Calendar_2025",
+        "com.beam.arrow.bounce.k2n8.x5r4",
+        "arrow"
+      ],
+      [
+        "com.conic.gp.stack.y5u1.i9o3",
+        "arrow"
+      ],
+      [
+        "com.yx.arrow.top.match",
+        "arrow"
+      ],
+      [
+        "com.kinderia.dutyPocket",
         "calendar"
       ],
       [
-        "appinventor.ai_rainbowcrosshk.HongKong_Calendar_2025_R1",
+        "com.game.puzzle.level.arrow.shuttle.out",
+        "arrow"
+      ],
+      [
+        "arrow.escape2",
+        "arrow"
+      ],
+      [
+        "com.apex.virelshort",
+        "short-drama"
+      ],
+      [
+        "com.withfamily.familycalendar",
         "calendar"
       ],
       [
-        "appinventor.ai_rainbowcrosshk.Japan_Calendar_2025",
-        "calendar"
+        "com.limonitlab.velkoplayer",
+        "video-player"
       ],
       [
-        "appinventor.ai_rainbowcrosshk.Macau_Calendar_2025",
-        "calendar"
+        "com.languageconservancy.cowlitzmp",
+        "video-player"
       ],
       [
-        "appinventor.ai_rainbowcrosshk.Macau_Calendar_2026",
-        "calendar"
+        "com.cb.xstream.player",
+        "video-player"
       ],
       [
-        "appinventor.ai_rainbowcrosshk.Singapore_Calendar_2025",
-        "calendar"
+        "com.cb.stream.iptv.player",
+        "video-player"
       ],
       [
-        "appinventor.ai_rainbowcrosshk.Taiwan_Calendar_2025",
-        "calendar"
-      ],
-      [
-        "appinventor.ai_rainbowcrosshk.Taiwan_Calendar_2026",
-        "calendar"
-      ],
-      [
-        "appinventor.ai_rainbowcrosshk.United_Kingdom_Calendar_2025",
-        "calendar"
-      ],
-      [
-        "appinventor.ai_rainbowcrosshk.Zimbabwe_Calendar_2025",
-        "calendar"
-      ],
-      [
-        "asia.remix.sportswatch",
+        "com.fgcai.cronometro_v_pro",
         "alarm"
       ],
       [
-        "balitsky.spacealarm",
+        "com.fgcai.cronometro_pro",
         "alarm"
       ],
       [
-        "berichtengeluk.kignieuwjaarsms.sms",
-        "message"
-      ],
-      [
-        "br.com.filisoft.arrowtrix",
-        "arrow"
-      ],
-      [
-        "br.com.helpdev.lapscounter.cycling",
+        "io.kodular.independienteitaliaargentina.cronometroretrouzbe1full",
         "alarm"
       ],
       [
-        "buonanotteamore.miomessaggi.tiamo",
-        "message"
+        "io.kodular.independienteitaliaargentina.cronometroretroucra1full",
+        "alarm"
       ],
       [
-        "calendario.espana.calendar",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretroturq1full",
+        "alarm"
       ],
       [
-        "calendrier.france.calendar",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretrosuec1full",
+        "alarm"
       ],
       [
-        "cendikia.calendar.capeverde",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretroserb1full",
+        "alarm"
       ],
       [
-        "com.ADIGAMESANDAPPS.englishcalendar2022toy",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretrosmar1full",
+        "alarm"
       ],
       [
-        "com.ADIGAMESANDAPPS.kanadacalendar2022gd",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretrorusi1full",
+        "alarm"
       ],
       [
-        "com.ADIGAMESANDAPPS.kanadacalendar2022guruji",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretroruma1full",
+        "alarm"
       ],
       [
-        "com.ADIGAMESANDAPPS.urducalendar2022",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretropolo1full",
+        "alarm"
       ],
       [
-        "com.ADIGAMESANDAPPS.urducalendar2022b",
-        "calendar"
+        "io.kodular.independienteitaliaargentina.cronometroretronoru1full",
+        "alarm"
       ],
       [
-        "com.HanoiGames.ArrowLayer",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretromonac1full",
+        "alarm"
       ],
       [
-        "com.HanoiGames.WigglyArrowStrike",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretromold1full",
+        "alarm"
       ],
       [
-        "com.KeyCreation.ArrowPuzzleArt",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretromalt1full",
+        "alarm"
       ],
       [
-        "com.KeyCreation.ArrowsCruise",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretromace1full",
+        "alarm"
       ],
       [
-        "com.KeyCreation.ArrowsTheThreadofFate",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretroluxe1full",
+        "alarm"
       ],
       [
-        "com.KeyCreation.ChargeArrowPuzzle",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretrolitu1full",
+        "alarm"
       ],
       [
-        "com.KeyCreation.DrawArrowPuzzle",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretroliec1full",
+        "alarm"
       ],
       [
-        "com.KeyCreation.LightArrowPuzzle",
-        "arrow"
+        "io.kodular.independienteitaliaargentina.cronometroretroleto1full",
+        "alarm"
+      ],
+      [
+        "io.kodular.independienteitaliaargentina.cronometroretrokoso1full",
+        "alarm"
       ]
     ],
     "stop": null,
-    "cut": null,
+    "cut": "lists",
+    "elsewhere": 22,
     "dates": {
-      "asked": 149,
-      "found": 82
+      "asked": 97,
+      "found": 50
     },
-    "ms": 850416,
-    "req": 1551,
+    "ms": 1084314,
+    "req": 1518,
     "slots": {
-      "groups": [],
+      "groups": [
+        0,
+        5
+      ],
       "done": [],
-      "searches": 0,
-      "asked": 0
+      "searches": 979,
+      "asked": 899
     }
   },
   "suggest": 238,
@@ -458,16 +462,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798505985676,
-    "apps": 31598,
-    "due": 5175,
-    "later": 26423,
-    "ok": 4486,
-    "none": 684,
+    "at": 1798509816942,
+    "apps": 32175,
+    "due": 5749,
+    "later": 26426,
+    "ok": 4973,
+    "none": 771,
     "fail": 5,
     "stop": null,
     "missing": 5,
     "pauses": 0,
-    "series": 3
+    "series": 10
   }
 }
