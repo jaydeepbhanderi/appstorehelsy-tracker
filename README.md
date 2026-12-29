@@ -183,6 +183,8 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 | PDF reader | PDF reader/viewer, all-document reader (editor/scanner vala reader "+ editor" / "+ scanner" tag sathe) | Mukhya kaam editor, sign, scanner, converter hoy evi apps, office suite, ebook reader |
 | Video player | Video player apps **pehla** (naam ma "video" na hoy to pan: MX Player, VLC). Pachhi, ek line ni niche, evi apps jena naam ma video player pan hoy (video downloader, music player) | Khali music player, khali downloader, IPTV, TV channel ni apps, video editor |
 
+- **"Pachhi" vali apps** (topic file ma `first`) hajaro mukhya apps ni pachhal hoy chhe. List ni upar teni ginti chhe ("then 41 that
+  only have it as an extra"): te par click karo to khali e j dekhay, "Show all" thi pachhi badhi.
 - **Badhi size ni apps aave chhe**, navi ke juni, nani ke moti (28 Dec 2026 thi; pehla 30 divas thi juni ane 1 lakh thi ochha install
   vali apps bahar raheti hati). Had joie to **Manage → Edit → "Apps older than 30 days"** (file ma `follow.minInstallsOld`): te
   thi nani juni app nikli jaay chhe, ane install had par pahonche to fari aave chhe (pehli vaar kyare mali hati te yaad rahe chhe).

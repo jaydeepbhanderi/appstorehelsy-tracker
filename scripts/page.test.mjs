@@ -759,7 +759,7 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   const sorts = lines.findIndex((l) => l.startsWith('const SORTS='));
   vm.runInContext(
     [
-      "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
+      "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',exo=false,ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
       'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
       'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},acSel=b=>{OUT.ac=b.map(a=>a.id)},qPut=(n,w)=>{OUT.q=[n,w]},qBar=(n,all,w)=>{OUT.bar=[n,all,w];return ""},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
@@ -828,6 +828,32 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   const js = lines.join('\n');
   assert.deepEqual([...new Set(js.match(/\bageF=(?!=)[\w.]*/g))].sort(), ['ageF=AGE0', 'ageF=g.dataset.g']);
   assert.match(x('ageF=AGE0;xAges()'), /data-g="30" aria-pressed="true">≤ 30 /);
+  // apps that only have the topic as an extra: their number in the caption is a button that shows only them, or all again
+  const lead = (set) => text(run(set).lead);
+  assert.equal(lead("D.topic.also='Also with a gallery';LIST[4].x=1;LIST[5].x=1;ageF=AGE0;exo=false"), 'Gallery apps released in the last 30 days, most daily installs first. Gallery apps first, then 2 that only have it as an extra .');
+  assert.match(el.main.innerHTML, /<button type="button" class="un" data-exo>2 that only have it as an extra<\/button>\./);
+  assert.equal(lead('exo=true'), 'Gallery apps released in the last 30 days, most daily installs first. Shown now: only the 2 that have it as an extra. Show all 3');
+  assert.match(lead('exo=false;LIST[5].x=0'), /Gallery apps first, then 1 that only has it as an extra \.$/);
+  // (a list of extras alone, or without any, has no such button)
+  assert.doesNotMatch(run("__el('q').value='new.today'").lead + run("__el('q').value='new.start'").lead, /data-exo/);
+});
+
+test('page: a list of a topic with extras: the main apps first, or only the extras under their line', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(
+    ["let exo=false,limit=3,VW='grid',D={topic:{also:'Also <b>'}};const PAGE=3,tile=a=>`<li>${a.id}</li>`,table=(l,o)=>JSON.stringify([l.map(a=>a.id),o.at]);", ...['esc', 'fmt', 'extras', 'grid'].map(decl)].join('\n'),
+    ctx
+  );
+  ctx.L = [{ id: 'x1', x: 1 }, { id: 'm1' }, { id: 'x2', x: 1 }, { id: 'm2' }];
+  const x = (code) => vm.runInContext(code, ctx);
+  const line = '<li class="also"><h3>Also &#60;b&#62; <b>2</b></h3></li>';
+  assert.equal(x('grid(L)'), `<ul class="grid" aria-label="Apps"><li>m1</li><li>m2</li>${line}<li>x1</li></ul><button type="button" class="more" id="more">Show more (1 left)</button>`);
+  assert.equal(x('exo=true;grid(L)'), `<ul class="grid" aria-label="Apps">${line}<li>x1</li><li>x2</li></ul>`);
+  assert.equal(x("VW='list';grid(L)"), '[["x1","x2"],0]');
+  assert.equal(x('exo=false;limit=9;grid(L)'), '[["m1","m2","x1","x2"],2]');
+  // nothing here has it only as an extra (the filter's words): the list as always
+  assert.equal(x('exo=true;grid(L.filter(a=>!a.x))'), '[["m1","m2"],-1]');
+  assert.equal(x('D.topic.also=null;grid(L)'), '[["x1","m1","x2","m2"],-1]');
 });
 
 // ---- Storage & cost (scripts/usage.mjs writes u.json), in the owner's login only.

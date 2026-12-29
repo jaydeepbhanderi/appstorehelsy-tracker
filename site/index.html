@@ -1464,7 +1464,7 @@ const OKI='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="c
 // running topic in the last two days (lateIn).
 // ageF = the "Released" filter of the New apps lists: the last so many days, '' = Any (topics only). AGE0 = what they open with.
 const PAGE=84,AGE0='30';
-let DLAB='Daily',TI=null,D=null,A=[],V='',newer=null,sort='d',limit=PAGE,cur='',allC=[],lastCt='',lastTp='',fnd='',ageF=AGE0,prevSeen=null,loadTok=0,ONCE=false,FROZEN=false,FRESH=false;
+let DLAB='Daily',TI=null,D=null,A=[],V='',newer=null,sort='d',limit=PAGE,cur='',allC=[],lastCt='',lastTp='',fnd='',exo=false,ageF=AGE0,prevSeen=null,loadTok=0,ONCE=false,FROZEN=false,FRESH=false;
 let VW=ls.get('pt-view')==='list'?'list':'grid',AGEC=ls.get('pt-agec')!=='0';
 const ageCls=()=>document.body.classList.toggle('agec',AGEC);
 ageCls();
@@ -1523,8 +1523,8 @@ let LB=null,fromList=false,listY=0,chartW=0;
 // The pages of this visit by their place in the tab's history (history.state.i; HI = the open one), and how each looked when it was
 // left: Back shows it like that again, also over several steps (results -> app -> its account -> another app …).
 let HI=0;const HS=[];
-function hSave(){HS[HI]={...RT,y:RT.app?scrollY:listY,sort,limit,ageF,fnd,all:XALL,q:$('q').value,lb:LB,fl:fromList,n:(RT.app?$('dh'):$('xn')||$('gxn'))?.textContent||''}}
-function hRest(m){({sort,limit,ageF,fnd}=m);XALL=m.all;$('q').value=m.q}
+function hSave(){HS[HI]={...RT,y:RT.app?scrollY:listY,sort,limit,ageF,fnd,exo,all:XALL,q:$('q').value,lb:LB,fl:fromList,n:(RT.app?$('dh'):$('xn')||$('gxn'))?.textContent||''}}
+function hRest(m){({sort,limit,ageF,fnd,exo}=m);XALL=m.all;$('q').value=m.q}
 // Another address by a button: a new page in the history (without the hashchange event).
 function hGo(h){hSave();history.pushState({i:++HI},'',h);HS.length=HI;RT=route();fromList=false}
 // (an app that was opened on the page of a company, #ads/…, stands in Search)
@@ -1704,7 +1704,7 @@ async function openTopic(id,keep,m){
  seen[id]=Math.max(seen[id]||0,D.chk||0,...(ti?.recent||[]));
  store.set('pt-seen',seen);
  if(!keep||def){sort=defSort()}
- if(!keep){limit=PAGE;fnd='';ageF=AGE0}
+ if(!keep){limit=PAGE;fnd='';exo=false;ageF=AGE0}
  if(m)hRest(m);
  draw();
 }
@@ -1818,7 +1818,7 @@ function bind(){
   // Back: the same section, country, sort, search and "Show more" as before; the same place on the page; focus on the app.
   const place=()=>{scrollTo({top:w?w.y:0});listY=scrollY;if(w&&prev.app)$('main').querySelector(`a[data-id="${CSS.escape(prev.app)}"]`)?.focus({preventScroll:true})};
   if(RT.t!==prev.t){const tok=loadTok+1,p=openTopic(RT.t,false,w);place();if(w&&Math.abs(scrollY-w.y)>1)p.then(()=>{if(tok===loadTok)place()});return}
-  if(w)hRest(w);else{limit=PAGE;sort=defSort();if(RT.t==='search'){ageF=AGE0;if(xParse(RT.s).q!==XQ.q)XALL=false}}
+  if(w)hRest(w);else{limit=PAGE;exo=false;sort=defSort();if(RT.t==='search'){ageF=AGE0;if(xParse(RT.s).q!==XQ.q)XALL=false}}
   draw();place();
   if(seg)$('main').querySelector('.seg [aria-current]')?.focus();
  });
@@ -1888,6 +1888,8 @@ function bind(){
   if(e.target.closest('[data-qx]')){$('q').value='';limit=PAGE;draw();toList();$('ctyb').focus({preventScroll:true});return}
   const f=e.target.closest('button[data-f]');if(f){fnd=fnd===f.dataset.f?'':f.dataset.f;limit=PAGE;draw();$('main').querySelector(`button[data-f="${f.dataset.f}"]`)?.focus();return}
   const g=e.target.closest('button[data-g]');if(g){ageF=g.dataset.g;limit=PAGE;draw();$('main').querySelector(`button[data-g="${ageF}"]`)?.focus();return}
+  // Only the apps that have the topic as an extra, or all again (exT).
+  if(e.target.closest('button[data-exo]')){exo=!exo;limit=PAGE;draw();$('main').querySelector('button[data-exo]')?.focus({preventScroll:true});return}
   // Show more: keep the place on the page; keyboard focus goes to the first new app.
   if(e.target.closest('#more')){limit+=PAGE;draw();$('main').querySelectorAll('a[data-id]')[limit-PAGE]?.focus({preventScroll:true});return}
   // Details view: a click anywhere on a row opens the app (the title link is the keyboard way).
@@ -2173,11 +2175,11 @@ ${o.found?`<td class="fd" data-l="Found" title="${esc(fb?.tip||'')}">${fb?esc(a.
 // Grid or Details view of a list, with "Show more".
 // A topic file can name its main apps ("first", as video players): they come first in every list, in the chosen order; the
 // apps that only have the topic as an extra (x: 1 in the data, as "Video downloader & player") follow under a line with the
-// file's label (topic.also).
+// file's label (topic.also); exo = only those (the button in the list's caption: they stand behind thousands of main apps).
 const extras=L=>D.topic?.also?L.filter(a=>a.x):[];
 function grid(list,o={}){
  if(!list.length)return `<div class="grid"><p class="empty">${o.empty||'No apps here yet.'}</p></div>`;
- const ex=extras(list);if(ex.length)list=[...list.filter(a=>!a.x),...ex];
+ const ex=extras(list);if(ex.length)list=exo?ex:[...list.filter(a=>!a.x),...ex];
  const at=ex.length?list.length-ex.length:-1,al=ex.length?`<h3>${esc(D.topic.also)} <b>${fmt(ex.length)}</b></h3>`:'';
  const vmax=Math.max(0,...list.map(a=>a.day||0)),page=list.slice(0,limit);
  const more=list.length>limit?`<button type="button" class="more" id="more">Show more (${list.length-limit} left)</button>`:'';
@@ -4977,8 +4979,9 @@ function draw(){
  // Empty list because of the filter: say so (not "no data").
  const none=q?`No app${acW()} matches "${esc($('q').value.trim())}".${xTry()}`:A.length&&ACF?acNo('here'):!A.length?(ONCE?`No ${l0} apps in this look.`:`No ${l0} apps yet: the tracker adds them after its next run.`):null;
  const rankB=c?[['k',flag(c)+' Rank']]:[];
- // " Video player apps first, then 31 that only have it as an extra." (topics with extras, see grid)
- const exT=L=>{const n=extras(L).length;return n&&n<L.length?` ${L0} apps first, then ${n} that only have it as an extra.`:''};
+ // " Video player apps first, then 31 that only have it as an extra." (topics with extras, see grid); the number opens only those.
+ const exB=t=>`<button type="button" class="un" data-exo>${t}</button>`;
+ const exT=L=>{const n=extras(L).length,x=n===1?'has it as an extra':'have it as an extra';return!n||n===L.length?'':exo?` Shown now: only the ${fmt(n)} that ${x}. ${exB(`Show all ${fmt(L.length)}`)}`:` ${L0} apps first, then ${exB(`${fmt(n)} that only ${x}`)}.`};
  const geoOn=!!(c&&D.geo),cSL={cd:'by estimated daily installs there',ct:'by estimated total installs there'};
  let h='';
  if(c)h+=cbar(c);
