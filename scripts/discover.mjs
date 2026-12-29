@@ -28,7 +28,8 @@
 //
 // via = how an app was found: ["newchart", country, category, position], ["movers", country, category, position],
 //   ["search", country, term, position], ["top", country, category, position] (daily Top free charts),
-//   ["similar", appId], ["dev", developer], ["daily"] (a followed app's own page), ["base"] (before topics existed).
+//   ["similar", appId] and ["dev", developer] (both with a country behind when it was not the US store), ["daily"] (a followed
+//   app's own page), ["base"] (before topics existed).
 import gplay from 'google-play-scraper';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -144,8 +145,8 @@ export function playClient({ timeoutMs = 30000 } = {}) {
       const list = await gplay.similar({ appId, lang: 'en', country: 'us', requestOptions });
       return list.map((x) => ({ appId: x.appId, title: x.title, genre: null, installs: null, dev: x.developer || null, lang: 'en' }));
     },
-    async developer(devId) {
-      const list = await gplay.developer({ devId: devName(devId), lang: 'en', country: 'us', num: 60, requestOptions });
+    async developer(devId, cc = 'us') {
+      const list = await gplay.developer({ devId: devName(devId), lang: 'en', country: cc, num: 60, requestOptions });
       return list.map((x) => ({ appId: x.appId, title: x.title, genre: null, installs: null, dev: x.developer || null, lang: 'en' }));
     },
     suggest: (term, cc, lang = 'en') => gplay.suggest({ term, lang, country: cc, requestOptions }),
@@ -521,7 +522,23 @@ export function suggestPick(results, topic, { year = searchYear(Date.now()), max
 }
 
 // Country of a list row's via (newchart/movers/search/top, a name search in a further country), else null.
-export const viaCountry = (via) => (['newchart', 'movers', 'search', 'top'].includes(via?.[0]) ? via[1] : (via?.[0] === 'similar' && via[2]) || null);
+export const viaCountry = (via) => (['newchart', 'movers', 'search', 'top'].includes(via?.[0]) ? via[1] : (['similar', 'dev'].includes(via?.[0]) && via[2]) || null);
+
+// The stores in which a developer account is asked for its other apps: the US one, and its own country's (dc: app -> the country of
+// the developer's Play Console account, data/dev-country.json). A US account, one from China (no Google Play there) or one of an
+// unknown country: the country where a list showed an app of it. ids: the account's apps. Measured 29 Dec 2026: of 23,500 accounts
+// 243 show no app in the US store, and of 2,000 others 8 have apps of the topics in other stores that their US page does not show.
+export function devStores(ids, apps, dc = {}) {
+  const most = (list) => {
+    const n = {};
+    for (const c of list) if (c && c !== 'us' && c !== 'cn') n[c] = (n[c] || 0) + 1;
+    return Object.keys(n).sort((x, y) => n[y] - n[x] || (x < y ? -1 : 1))[0];
+  };
+  const own = most(ids.map((id) => dc[id])) || most(ids.flatMap((id) => [apps[id]?.cc, ...Object.values(apps[id]?.topics || {}).map((m) => viaCountry(m.via))]));
+  return own ? ['us', own] : ['us'];
+}
+// The "via" of an app that a developer's page showed: ["dev", account] or, in another store than the US one, ["dev", account, country].
+export const devVia = (name, cc) => ['dev', name, ...(cc && cc !== 'us' ? [cc] : [])];
 
 // Release dates of apps whose own page shows none. Google Play gives "Released on" only for the countries where the app was
 // released: every tenth app found (28 Dec 2026: 3,100 of 28,300, most of them brought by another country's search) has none on
@@ -597,7 +614,8 @@ export function seenFresh(seen, row, tp, now, days = 45) {
 // ctx: { topics (prepTopics), apps, seen, coreRank: { topic: { appId: rank } }, now, seenDays }
 // own: the topics whose own list the row is from (their searches, similar apps and developers of their apps): a topic with
 // rules.about then reads the app's page also when the title says nothing. Only rows that say their category (the first 50 of
-// a search): the far end of a search holds thousands of apps of every kind.
+// a search): the far end of a search holds thousands of apps of every kind (29 Dec 2026, the main words' searches read to
+// their end: 7 of 2,745 such apps belonged to a topic).
 const TITLES = new WeakMap(); // ctx -> app, category, title -> the topics whose title check it passes
 export function rowTopics(row, ctx, own = null) {
   const todo = [];
@@ -622,17 +640,50 @@ export function rowTopics(row, ctx, own = null) {
   return { pass, todo };
 }
 
-// Collects candidates: Map appId -> { row, via, todo: Set }. The first source that found an app is its via (an app that was
-// only handed over by its id has none yet: discover()'s "ask").
+// Collects candidates: Map appId -> { row, via, todo: Set, names? (noteName) }. The first source that found an app is its via (an
+// app that was only handed over by its id has none yet: discover()'s "ask").
 export function noteRow(cands, row, via, ctx, own = null) {
   const { pass, todo } = rowTopics(row, ctx, own);
   if (!todo.length) return pass;
-  const c = cands.get(row.appId);
+  let c = cands.get(row.appId);
   if (c) {
     for (const t of todo) c.todo.add(t);
     if (!c.via.length) Object.assign(c, { row, via });
-  } else cands.set(row.appId, { row, via, todo: new Set(todo) });
+  } else cands.set(row.appId, (c = { row, via, todo: new Set(todo) }));
+  noteName(c, row, via);
   return pass;
+}
+
+// Some apps have another name in some countries (a store listing of their own there): "Deep Emotions" in the US can be "Mini
+// Drama: Big Emotions" in Mexico. c.names = the names a candidate has in the lists of other countries than the US (English
+// pages only): [[title, country], ...].
+export function noteName(c, row, via) {
+  const cc = viaCountry(via);
+  if (!cc || cc === 'us' || !row.title || (row.lang || 'en') !== 'en' || c.names?.some(([t]) => t === row.title)) return;
+  (c.names ||= []).push([row.title, cc]);
+}
+// The countries (at most 2) where the page of the candidate c is worth another look. d = its page in the country cc, which only
+// says nothing of a topic the app was found for (classify: none; not when it names something the topic leaves out); there a
+// list shows a name that does.
+export function namesElsewhere(c, id, d, cc, topics) {
+  const open = topics.filter((tp) => c?.todo?.has(tp.id) && classify({ ...d, appId: id }, tp.T).none);
+  if (!open.length) return [];
+  const names = (c.names || []).filter(([t]) => normTitle(t) !== normTitle(d.title) && open.some((tp) => prefilter(t, d.genre, tp.T, { appId: id })));
+  return [...new Set([c.cc, ...names.map((x) => x[1])])].filter((x) => x && x !== cc).slice(0, 2);
+}
+// ... -> [its page there, that country] when it fits by it, else null. An app that joins so is followed with that country's page
+// (its row's cc), so that it stays. Only for apps that are not followed yet. ask(country) reads the page, fits(page) judges it.
+export async function pageElsewhere(c, id, d, cc, { topics, ask, fits }) {
+  for (const x of namesElsewhere(c, id, d, cc, topics)) {
+    let e;
+    try {
+      e = await ask(x);
+    } catch {
+      continue;
+    }
+    if (fits(e)) return [{ ...e, released: firstDate(isoDate(e.released), isoDate(d.released)) }, x];
+  }
+  return null;
 }
 
 // Judges one app page for the given topics. Returns joins { topic: member entry } and verdicts { topic: verdict }
@@ -655,9 +706,9 @@ export function judgePage(d, id, todo, ctx, { via = [], now = ctx.now } = {}) {
 
 // data/seen.json entry: appId -> [title, released, genre, install bucket, day judged, { topic: verdict }, other titles?].
 // Topics the app joined (verdict null) are taken out (also from "left"); an entry with no verdict left is deleted.
-// row = the list row that brought the app: an English-page title different from the app page's is kept as an
-// "other title" (at most 4).
-export function seenPut(seen, id, d, verdicts, today, row = null) {
+// c = the app as the lists showed it (noteRow: row, names): English-page titles different from the app page's are kept as
+// "other titles" (at most 4).
+export function seenPut(seen, id, d, verdicts, today, c = null) {
   for (const [t, v] of Object.entries(verdicts)) if (v === null) leftDel(seen, id, t);
   const old = seen.apps[id];
   const v = { ...(old?.[5] || {}), ...verdicts };
@@ -668,7 +719,7 @@ export function seenPut(seen, id, d, verdicts, today, row = null) {
   }
   const alt = new Set(old?.[6] || []);
   if (old?.[0] && normTitle(old[0]) !== normTitle(d.title)) alt.add(old[0]);
-  if (row?.title && (row.lang || 'en') === 'en' && normTitle(row.title) !== normTitle(d.title)) alt.add(row.title);
+  for (const t of [(c?.row?.lang || 'en') === 'en' ? c?.row?.title : null, ...(c?.names || []).map((x) => x[0])]) if (t && normTitle(t) !== normTitle(d.title)) alt.add(t);
   const e = [d.title ?? null, isoDate(d.released), d.genre || null, d.installs || null, today, v];
   if (alt.size) e.push([...alt].slice(-4));
   seen.apps[id] = e;
@@ -913,14 +964,23 @@ export async function discover(o) {
   if (!listsDone) disc.cut ||= gate.stop ? null : 'lists';
 
   // Similar apps and developer page of the given apps (newly found new apps); their rows become candidates.
-  const graphDone = new Set();
+  const graphDone = new Set(); // apps, and "account|store"
   async function graph(ids) {
     const gj = [];
+    const pages = new Map(); // "account|store" -> its job: several of the apps can be one developer's
     for (const id of ids) {
       if (graphDone.has(id) || !o.apps[id]) continue;
       graphDone.add(id);
-      gj.push({ kind: 'similar', id });
-      if (o.apps[id].devId) gj.push({ kind: 'dev', id, devId: o.apps[id].devId });
+      gj.push({ kind: 'similar', ids: [id] });
+      const { devId } = o.apps[id];
+      for (const cc of devId ? devStores([id], o.apps, o.dc) : []) {
+        const key = `${devId}|${cc}`;
+        if (pages.has(key)) pages.get(key).ids.push(id);
+        if (graphDone.has(key)) continue;
+        graphDone.add(key);
+        pages.set(key, { kind: 'dev', ids: [id], devId, cc });
+        gj.push(pages.get(key));
+      }
     }
     const ok = await gate.each(
       gj,
@@ -929,16 +989,17 @@ export async function discover(o) {
         s.req++;
         let rows;
         try {
-          rows = await gate.ask(() => (j.kind === 'similar' ? client.similar(j.id) : client.developer(j.devId)));
+          rows = await gate.ask(() => (j.kind === 'similar' ? client.similar(j.ids[0]) : client.developer(j.devId, j.cc)));
         } catch {
           s.fail++;
           return;
         }
         s.ok++;
         s.rows += rows.length;
+        const own = [...new Set(j.ids.flatMap((id) => Object.keys(o.apps[id]?.topics || {})))];
         for (const r of rows) {
           rowIds.add(r.appId);
-          const pass = noteRow(cands, r, j.kind === 'similar' ? ['similar', j.id] : ['dev', client.devName ? client.devName(j.devId) : String(j.devId)], ctx, Object.keys(o.apps[j.id]?.topics || {}));
+          const pass = noteRow(cands, r, j.kind === 'similar' ? ['similar', j.ids[0]] : devVia(client.devName ? client.devName(j.devId) : String(j.devId), j.cc), ctx, own);
           if (pass.length || o.apps[r.appId]) passIds.add(r.appId);
         }
       },
@@ -960,7 +1021,7 @@ export async function discover(o) {
     const judge = (id, d) => judgePage(d, id, [...cands.get(id).todo], ctx, { via: cands.get(id).via, now: Date.now() });
     const take = (id, d, cc, { joins, verdicts }) => {
       const c = cands.get(id);
-      seenPut(o.seen, id, d, verdicts, today, c.row);
+      seenPut(o.seen, id, d, verdicts, today, c);
       const tids = Object.keys(joins);
       if (!tids.length) return;
       if (o.apps[id]) {
@@ -1003,9 +1064,15 @@ export async function discover(o) {
         }
         disc.pages++;
         if (!isoDate(d.released)) d.released = o.apps[id]?.rel || null;
-        const v = judge(id, d);
-        const fits = Object.keys(v.joins).length > 0 || Object.values(v.verdicts).includes('SMALL');
-        if (fits && !d.released && dateCcs.length && dateDue(o.apps[id], now)) undated.push([id, d, cc]);
+        let v = judge(id, d);
+        const fit = (x) => Object.keys(x.joins).length > 0 || Object.values(x.verdicts).includes('SMALL');
+        const other = o.apps[id] || fit(v) ? null : await pageElsewhere(c, id, d, cc, { topics, ask: (x) => gate.ask(() => client.app(id, x)), fits: (p) => fit(judge(id, p)) });
+        if (other) {
+          [d, cc] = other;
+          v = judge(id, d);
+          disc.elsewhere = (disc.elsewhere || 0) + 1;
+        }
+        if (fit(v) && !d.released && dateCcs.length && dateDue(o.apps[id], now)) undated.push([id, d, cc]);
         else take(id, d, cc, v);
       },
       deadline,

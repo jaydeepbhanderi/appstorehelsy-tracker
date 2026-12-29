@@ -51,7 +51,10 @@
         "lead": "\\barch(?:er|ery)|\\bbows?\\b|\\bbow(?:man|men|masters?)\\b|\\bshoot(?:er|ing)?\\b|\\benem(?:y|ies)\\b|\\bcastle\\b|\\bweapons?\\b|\\bhunt(?:er|ing)?\\b|\\barmy\\b|\\btower defen[cs]e\\b"
       }
     },
-    "allow": ["com.red.arrows.android", "com.openmygame.games.android.arrows", "com.htech.arrow.puzzle"],
+    "allow": [
+      "com.red.arrows.android", "com.openmygame.games.android.arrows", "com.htech.arrow.puzzle", "com.tap.gallery", "com.game.acm_android",
+      "com.felicitygames.arrowmaze", "com.pw.arrow.out.escape.puzzle.game", "com.tidyescape.game"
+    ],
     "block": []
   },
   "follow": {

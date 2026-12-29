@@ -250,7 +250,9 @@ export const isFirst = (T, title) => !T.first || !T.first.not.test(norm(title));
 // ctx.member: the app is already in the topic. A title without a topic word then stays up to twice the
 // softRescue.maxRank, so an app around rank 10 does not leave and come back with every small move.
 // ctx.own: the row comes from one of the topic's own lists (its searches, similar apps of its apps), for rules.about.
-// Returns { keep, why, fl, cls } (+ hard: true for a block-list drop, which removes a followed app at once).
+// Returns { keep, why, fl, cls } (+ hard: true for a block-list drop, which removes a followed app at once; + none: true when
+// the name only says nothing of the topic, and nothing that the topic leaves out: the app can have another name in another
+// country, discover.mjs namesElsewhere).
 export function classify(app, T, ctx = {}) {
   const out = (keep, cls, why, fl = [], extra) => ({ keep, cls, why, fl, ...extra });
   const id = app.appId ?? app.id;
@@ -268,9 +270,9 @@ export function classify(app, T, ctx = {}) {
   // names the topic: about.named where the topic has it)
   if (T.genres && app.genre && !T.genres.has(app.genre) && !(T.clear && find(T.clear.is, title, T) && !(T.clear.not && find(T.clear.not, title, T)))) {
     const named = T.about?.named && find(T.is, title, T);
-    return (named ? namedVerdict(app, title, T, out) : aboutVerdict(app, title, T, ctx, out)) || out(false, 'DROP-other', `genre ${app.genre}`);
+    return (named ? namedVerdict(app, title, T, out) : aboutVerdict(app, title, T, ctx, out)) || out(false, 'DROP-other', `genre ${app.genre}`, [], find(T.is, title, T) ? {} : { none: true });
   }
-  for (const a of T.all) if (!a.test(title)) return out(false, 'DROP-other', `title without "${a.source}"`);
+  for (const a of T.all) if (!a.test(title)) return out(false, 'DROP-other', `title without "${a.source}"`, [], { none: true });
   const segs = title.split(T.split).map((s) => (s || '').trim()).filter(Boolean);
   let idx = segs.findIndex((s) => find(T.is, s, T));
   if (idx > 0 && T.isName && T.isName.test(segs[0])) idx = 0;
@@ -295,15 +297,15 @@ export function classify(app, T, ctx = {}) {
     if (!hasLead) return out(true, 'KEEP', 'the app id names the topic (description not checked)', ['unchecked', 'by-id']);
     const n = count(T.is, `${stripHtml(app.summary)} ${stripHtml(app.description ?? app.desc)}`);
     if (oneSided) return out(false, `DROP-${topG}`, `no topic word; description is about ${topG} (${topS} vs ${yes})`);
-    if (n < T.byId.min) return out(false, 'DROP-other', `no topic word; only the app id names the topic (${n} in the description)`);
+    if (n < T.byId.min) return out(false, 'DROP-other', `no topic word; only the app id names the topic (${n} in the description)`, [], { none: true });
     return out(true, 'KEEP', `no topic word, but the app id and the description name the topic (${n})`, ['by-id']);
   }
   if (idx < 0) {
     const told = aboutVerdict(app, title, T, ctx, out);
     if (told) return told;
-    if (!T.isSoft || !T.isSoft.test(title)) return out(false, 'DROP-other', 'no topic word in the title');
+    if (!T.isSoft || !T.isSoft.test(title)) return out(false, 'DROP-other', 'no topic word in the title', [], { none: true });
     const r = ctx.coreRank;
-    if (r == null || r > (ctx.member ? 2 * T.softRank : T.softRank)) return out(false, 'DROP-other', `no topic word; core search rank ${r ?? '-'}`);
+    if (r == null || r > (ctx.member ? 2 * T.softRank : T.softRank)) return out(false, 'DROP-other', `no topic word; core search rank ${r ?? '-'}`, [], { none: true });
     if (hasLead && topS > yes) return out(false, `DROP-${topG}`, `no topic word; description is about ${topG} (${topS} vs ${yes})`);
     return out(true, 'KEEP', `no topic word, but core search rank ${r}`, ['by-rank']);
   }

@@ -17,7 +17,11 @@
       ["kısa dizi", "tr", "tr"], ["короткие драмы", "ru", "ru"], ["mini dramas", "fr", "fr"], ["ละครสั้น", "th", "th"], ["مسلسلات قصيرة", "eg", "ar"],
       ["शॉर्ट ड्रामा", "in", "hi"], ["drakor", "id", "id"], ["dracin", "id", "id"], ["nonton drama", "id", "id"], ["doramas", "br", "pt"],
       ["doramas", "mx", "es"], ["追劇", "tw", "zh-TW"], ["드라마", "kr", "ko"], ["дорамы", "ru", "ru"], ["séries courtes", "fr", "fr"],
-      ["indian drama", "in", "en"]
+      ["indian drama", "in", "en"], ["माइक्रो ड्रामा", "in", "hi"], ["kurzserien", "de", "de"], ["霸總短劇", "tw", "zh-TW"], ["короткие сериалы", "ru", "ru"],
+      ["вертикальные сериалы", "ru", "ru"], ["seriale scurte", "ro", "ro"], ["រឿងខ្លី", "kh", "km"], ["مسلسلات صينية", "sa", "ar"],
+      ["bite sized drama", "ph", "en"], ["ceo drama", "ph", "en"], ["ซีรีส์สั้น", "th", "th"], ["নাটক", "bd", "bn"], ["phim ngắn trung quốc", "vn", "vi"],
+      ["dikey dizi", "tr", "tr"], ["nonton dracin", "id", "id"], ["séries verticales", "fr", "fr"], ["doramas curtos", "br", "pt"],
+      ["mini dramas", "mx", "es"], ["mini drama", "it", "it"], ["숏폼 드라마", "kr", "ko"]
     ],
     "rankTerm": "short drama",
     "coreTerms": ["short drama", "drama", "shorts"],
@@ -33,7 +37,7 @@
     "apart": true,
     "like": {
       "shorts": "\\bshort[ -]?(?:form )?(?:series|episodes?|films?|movies?|tv|reels?|shows?|flix)",
-      "drama": "(?<!\\bin)drama(?!ti|tu)|\\bmini[ -]?(?:series|serials?|episodes?)|minis[eé]ri|novel(?:a|inha)s? (?:curta|corta)s?|phim ngắn|短剧|短劇|短陸劇|ショートドラマ|숏 ?(?:드라마|폼)",
+      "drama": "(?<!\\bin|\\bhy(?=dramate))drama(?!ti|tu)|\\bdoramas?|\\bdrakor|\\bdrach?in\\b|дорам|\\bmini[ -]?(?:series|serials?|episodes?)|minis[eé]ri|novel(?:a|inha)s? (?:curta|corta)s?|phim ngắn|短剧|短劇|短陸劇|ショートドラマ|숏 ?(?:드라마|폼)",
       "reels": "\\breel\\b|\\bmini[ -]?reels?"
     },
     "lead": {
@@ -43,12 +47,12 @@
     },
     "not": {
       "other": {
-        "title": "\\bmakers?\\b|\\bcreat(?:e|or|ors|ion)\\b|\\bedit(?:s|or|ors|ing)?\\b|\\bgenerat(?:e|or|ors|ion)\\b|\\btemplates?\\b|\\bdownload|\\bsav(?:e|er|ing)\\b|\\brepost|\\bblock|\\bscroll(?! (?:dramas?|tv)\\b)|\\bcount(?:er)?\\b|\\baudio|\\bbible\\b|\\bquran\\b|\\bislamic\\b|\\blearn|\\bbrowser\\b|\\bwallpapers?\\b|vpn\\b|\\bvideo studio\\b|\\bquotes?\\b|مباريات|دراما لايف|\\b(?:no|sem|sin|sans|ohne|without)[ -]dramas?\\b"
+        "title": "\\bmakers?\\b|\\bcreat(?:e|or|ors|ion)\\b|\\bedit(?:s|or|ors|ing)?\\b|\\bgenerat(?:e|or|ors|ion)\\b|\\btemplates?\\b|\\bdownload|\\bsav(?:e|er|ing)\\b|\\brepost|\\bblock|\\bscroll(?! (?:dramas?|tv)\\b)|\\bcount(?:er)?\\b|\\baudio|\\bbible\\b|\\bquran\\b|\\bislamic\\b|\\blearn|\\bbrowser\\b|\\bwallpapers?\\b|vpn\\b|\\bvideo studio\\b|\\bquotes?\\b|\\bquiz|\\btrivia\\b|مباريات|دراما لايف|\\b(?:no|sem|sin|sans|ohne|without)[ -]dramas?\\b"
       }
     },
     "clear": {
       "for": ["shorts", "drama", "reels", "daily episodes"],
-      "is": "(?<!\\bin)drama(?!ti|tu)|\\bmini[ -]?(?:series|serial|episodes?)|\\bshorts?[ -]?(?:series|episodes?)|短剧|短劇|短陸劇|ショートドラマ|숏드라마",
+      "is": "(?<!\\bin|\\bhy(?=dramate))drama(?!ti|tu)|\\bdoramasflix|\\bdoramas (?:online|love)\\b|\\bver doramas\\b|\\bnonton (?:drakor|drach?in)\\b|\\bmini[ -]?(?:series|serial|episodes?)|\\bshorts?[ -]?(?:series|episodes?)|短剧|短劇|短陸劇|ショートドラマ|숏드라마",
       "not": "\\bstudio\\b|\\bai\\b|\\bcartoon|\\bplayer\\b|\\bmusic\\b|\\bringtones?\\b|\\bstickers?\\b|\\blive\\b|دراما لايف|\\bschool\\b|\\bclub\\b|\\bnovels?\\b|\\bfm\\b|\\bradio\\b|\\bsounds?|\\bquotes?\\b|\\bchat\\b|\\bvoice\\b|\\bcalls?\\b|\\bparty\\b|\\bfriends?\\b|\\bfans?\\b|\\bfandom\\b|\\bcommunity\\b|\\bdiary\\b|\\bhelper\\b|\\bskip|\\bkids?\\b|\\bk-?pop|\\bnews\\b|\\btrailers?\\b|\\bindramayu|\\bkorean\\b|跳过|小说"
     },
     "about": {
@@ -69,7 +73,7 @@
     "allow": ["com.magicwagai.cube", "com.kumadrama.doku", "com.bubb.app.goro.gp", "com.bingel.perspicacious.video", "app.vuvie.mobile", "com.flagcat.shortcat"],
     "block": [
       "com.dinnerdrama.app", "io.fooddrama.merchant", "jp.co.a_i_d.ishindrama", "arcadia.com.greektragedy", "app.gosetify.mobile", "co.jp.dramatch.matching",
-      "com.tdcm.trueidapp"
+      "com.tdcm.trueidapp", "com.orange.tube.music.video.player"
     ]
   },
   "follow": {

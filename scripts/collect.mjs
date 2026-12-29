@@ -4,9 +4,10 @@
 //    modifier terms, Google's suggestions refreshed weekly in data/suggest.json), the titles of the topics' own apps as
 //    searches (discover.mjs titleJobs, each once in discovery.titleEveryDays), the Top free charts of the topics'
 //    categories in countries.charts (country ranks), all three charts of the other countries (discover.mjs wideCharts: only
-//    to find apps), similar apps of each topic's leaders, and the other apps of the
-//    topics' developers (each account every third day, the leaders' every day). A search gives all apps that Google Play has
-//    for it, about 250; many searches or apps go in one request (scripts/batch.mjs).
+//    to find apps), similar apps of each topic's leaders (every day) and of every other followed app (once in
+//    discovery.similarEveryDays), and the other apps of the topics' developers (each account every third day, the leaders'
+//    every day, in the US store and in the account's own country's). A search gives all apps that Google Play has for it,
+//    about 250; many searches or apps go in one request (scripts/batch.mjs).
 // 2. Judges every app page per topic (topics.mjs classify; the page never shows or saves the description). An app
 //    joins a topic on one "keep" (follow rule: new apps of any size, older apps from minInstallsOld installs) and
 //    leaves after defaults.leaveAfterDrops daily "drop" verdicts in a row (one per daily snapshot; at once after a change of
@@ -38,6 +39,8 @@ import {
   byCountry,
   dateDue,
   dayNo,
+  devStores,
+  devVia,
   discover,
   failRun,
   farIcon,
@@ -49,6 +52,7 @@ import {
   leftPrune,
   leftPut,
   noteRow,
+  pageElsewhere,
   prepTopics,
   releaseDates,
   saveIcon,
@@ -476,7 +480,7 @@ for (const { cc: c, cat } of chartJobs) {
   console.log(`Charts of the other countries: ${W.ok} of ${W.jobs} answered${wideGate.stop ? ` (stopped: ${wideGate.stop})` : ''}, ${W.rows} rows, ${cands.size - before} more candidates.`);
 }
 
-// ---- 4. "Similar apps" of each topic's leaders, and the other apps of the topics' developers (brand-new apps show up there)
+// ---- 4. "Similar apps" of the followed apps, and the other apps of the topics' developers (brand-new apps show up there)
 // An app's latest exact count of the daily snapshots.
 function lastInst(id) {
   const arr = hist.apps[id] || [];
@@ -509,10 +513,20 @@ const leadersOf = (n) => {
   }
   return [...out];
 };
-const leaders = leadersOf(cfg.similarFromTop || 60);
-const graphGate = listGate();
+// The leaders' lists every day; every other followed app's once in discovery.similarEveryDays (a hash of its id says when): 2,000
+// apps' lists showed 91 apps of the topics that no search, chart or developer account had brought (29 Dec 2026).
+const similarOf = new Set(leadersOf(cfg.similarFromTop || 60));
+const SIMILAR_DAYS = cfg.discovery?.similarEveryDays ?? 14;
+if (SIMILAR_DAYS > 0) {
+  const turn = dayNo(now) % SIMILAR_DAYS;
+  for (const [id, a] of Object.entries(apps)) {
+    if (!a.removed && a.missAt == null && inTopics(a).length && slotOf({ term: id, cc: '', lang: '' }, SIMILAR_DAYS) === turn) similarOf.add(id);
+  }
+}
+const graphGate = batchGate({ n: 2, gapMs: 700, pauses: 3, many: 300 });
 const graphUntil = Math.max(listUntil, Date.now() + 3 * 60e3);
-await graphGate.each(leaders, async (id) => {
+const candsBefore = cands.size;
+await graphGate.each([...similarOf], async (id) => {
   try {
     const rows = await graphGate.ask(() => client.similar(id));
     stats.similar++;
@@ -521,8 +535,8 @@ await graphGate.each(leaders, async (id) => {
     stats.similarFail++;
   }
 }, graphUntil);
-// Developer accounts of all followed apps, each every third day (a hash of its name says which), the leaders' every day:
-// [account, the topics of its apps]
+// Developer accounts of all followed apps, each every third day (a hash of its name says which), the leaders' every day, in the
+// US store and in their own country's (discover.mjs devStores): account -> { devId, own: the topics of its apps, ids: its apps }
 const devs = new Map();
 {
   const lead = new Set(leadersOf(cfg.developersFromTop || 80));
@@ -530,22 +544,35 @@ const devs = new Map();
     const own = inTopics(a);
     if (!a.devId || a.removed || a.missAt != null || !own.length) continue;
     const name = client.devName(a.devId);
-    const d = devs.get(name) || devs.set(name, { devId: a.devId, own: new Set(), lead: false }).get(name);
+    const d = devs.get(name) || devs.set(name, { devId: a.devId, own: new Set(), ids: [], lead: false }).get(name);
     for (const t of own) d.own.add(t);
+    d.ids.push(id);
     if (lead.has(id)) d.lead = true;
   }
   const turn = dayNo(now) % 3;
   for (const [name, d] of devs) if (!d.lead && slotOf({ term: name, cc: '', lang: '' }, 3) !== turn) devs.delete(name);
 }
-await graphGate.each([...devs].sort((x, y) => y[1].lead - x[1].lead), async ([name, d]) => {
+let DEV_CC = {};
+try {
+  DEV_CC = readJson(P('data/dev-country.json'), null)?.a || {};
+} catch (e) {
+  console.log(`::warning::data/dev-country.json cannot be read (${e.message.split('\n')[0]}): the developers' accounts are asked in the US store only.`);
+}
+// the leaders' first, then the US pages, then country by country (a request holds the accounts of one store)
+const store = (cc) => (cc === 'us' ? '' : cc);
+const devJobs = [...devs]
+  .flatMap(([name, d]) => devStores(d.ids, apps, DEV_CC).map((cc) => ({ name, d, cc })))
+  .sort((x, y) => y.d.lead - x.d.lead || (store(x.cc) < store(y.cc) ? -1 : store(x.cc) > store(y.cc) ? 1 : 0));
+await graphGate.each(devJobs, async ({ name, d, cc }) => {
   try {
-    const rows = await graphGate.ask(() => client.developer(d.devId));
+    const rows = await graphGate.ask(() => client.developer(d.devId, cc));
     stats.developers++;
-    for (const r of rows) if (noteRow(cands, r, ['dev', name], ctx, [...d.own]).length) seenToday.add(r.appId);
+    for (const r of rows) if (noteRow(cands, r, devVia(name, cc), ctx, [...d.own]).length) seenToday.add(r.appId);
   } catch {
     stats.developersFail++;
   }
 }, graphUntil);
+console.log(`Similar apps of ${stats.similar} of ${similarOf.size} apps, ${stats.developers} of ${devJobs.length} developer pages: ${cands.size - candsBefore} more candidates.`);
 stats.listStop = gate.stop || chartGate.stop || graphGate.stop;
 stats.listPauses = gate.paused + chartGate.paused + graphGate.paused;
 if (Date.now() > listUntil) stats.listCut = `time limit (${LIST_MIN} min)`;
@@ -678,8 +705,15 @@ async function checkApp(id) {
   checked.add(id);
   const a = apps[id];
   // (a new app only when it fits a topic; one without a date in any of these countries is asked for again after 14 days)
-  const fits = () => a || topics.some((tp) => classify({ ...d, appId: id }, tp.T, { coreRank: coreNow[tp.id]?.[id] }).keep);
-  if (!isoDate(d.released) && DATE_CCS.length && dateDue(a, now) && fits()) undated.push([id, d, cc, L]);
+  const fits = (x) => a || topics.some((tp) => classify({ ...x, appId: id }, tp.T, { coreRank: coreNow[tp.id]?.[id] }).keep);
+  // (or it has a name that says it in another country)
+  const other = fits(d) ? null : await pageElsewhere(cands.get(id), id, d, cc, { topics, ask: (x) => pageGate.ask(() => client.app(id, x)), fits });
+  if (other) {
+    [d, cc] = other;
+    L = d.L;
+    stats.elsewhere = (stats.elsewhere || 0) + 1;
+  }
+  if (!isoDate(d.released) && DATE_CCS.length && dateDue(a, now) && fits(d)) undated.push([id, d, cc, L]);
   else takePage(id, d, cc, L);
 }
 async function takeUndated() {
@@ -739,7 +773,7 @@ function takePage(id, d, cc, L) {
     }
     if (m) verdicts[tp.id] = null;
   }
-  seenPut(seen, id, d, verdicts, today, cands.get(id)?.row);
+  seenPut(seen, id, d, verdicts, today, cands.get(id));
   if (!Object.keys(member).some((t) => ON.has(t) || PAUSED.has(t))) {
     if (prev) {
       delete apps[id];
@@ -801,7 +835,7 @@ notVisited(ids);
 // ---- 5b. Similar apps and developer pages of the new apps that joined today (the quick pass does this for its own
 // finds), then their candidates' pages.
 if (joinedNew.length && cfg.discovery?.graphPerNewApp !== false) {
-  const g = await discover({ cfg, topics: TOPICS, apps, seen, coreRank: coreNow, base, settle, charts: false, searches: false, graphOf: joinedNew, pages: false, client, gate: batchGate({ n: 1, gapMs: 700, pauses: 1 }), deadline: Math.min(Date.now() + 4 * 60e3, pagesUntil), now, mode: 'daily', log });
+  const g = await discover({ cfg, topics: TOPICS, apps, seen, coreRank: coreNow, base, settle, charts: false, searches: false, graphOf: joinedNew, dc: DEV_CC, pages: false, client, gate: batchGate({ n: 1, gapMs: 700, pauses: 1 }), deadline: Math.min(Date.now() + 4 * 60e3, pagesUntil), now, mode: 'daily', log });
   const more = [...g.cands.keys()].filter((id) => !planned.has(id));
   for (const id of more) {
     if (!cands.has(id)) cands.set(id, g.cands.get(id));

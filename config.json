@@ -197,7 +197,8 @@
     "titlesDaily": 5000,
     "titlesQuick": 8000,
     "titleEveryDays": 30,
-    "titleMaxMinutes": 15
+    "titleMaxMinutes": 15,
+    "similarEveryDays": 14
   },
   "defaults": {
     "newDays": 30,

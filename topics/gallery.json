@@ -75,7 +75,7 @@
       "vetoMin": 4,
       "vetoRatio": 2
     },
-    "allow": [],
+    "allow": ["com.snapwood.gfolio"],
     "block": ["com.alboompro.gallery", "com.hofmann.hofmann"],
     "clear": {
       "is": "\\bgallery\\b.*\\b(?:photo|video|album|vault|pictures?|hide|private)|\\b(?:photo|video|album|vault|pictures?|simple|smart|private|hidden)\\w*\\b.*\\bgallery\\b|^gallery$|\\bphoto albums?\\b",

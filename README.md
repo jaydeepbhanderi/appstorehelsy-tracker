@@ -179,7 +179,7 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 | Topic | Shu aave chhe | Shu nathi aavtu |
 |---|---|---|
 | Gallery | Gallery ane album apps, phone company ni gallery, Google Photos jevi photo library | Vault/lock/hide apps, calculator vault, editor, cleaner, slideshow, FamilyAlbum jevi photo-sharing apps |
-| Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar | "Calendar" shabd vagar na planner/agenda/to-do, period tracker, birthday, countdown |
+| Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar **pehla**. Pachhi, ek line ni niche, naam ma "calendar" hoy evi to-do list, notes ane habit apps | "Calendar" shabd vagar na planner/agenda/to-do, period/pregnancy tracker, birthday, countdown, moon phase |
 | PDF reader | PDF reader/viewer, all-document reader (editor/scanner vala reader "+ editor" / "+ scanner" tag sathe) | Mukhya kaam editor, sign, scanner, converter hoy evi apps, office suite, ebook reader |
 | Video player | Video player apps **pehla** (naam ma "video" na hoy to pan: MX Player, VLC). Pachhi, ek line ni niche, evi apps jena naam ma video player pan hoy (video downloader, music player) | Khali music player, khali downloader, IPTV, TV channel ni apps, video editor |
 
@@ -238,8 +238,11 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   bhasha na shabd), divas ni search no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu
   page joi ne topic na niyam. Vadhu ma vadhu 24 minute.
 - **Roj ek vaar** (moto run): 22 desh na Top Free chart, **baki na 49 desh na pan aa traney chart** (khali apps shodhva mate, rank
-  nathi levata: `scripts/discover.mjs` → `wideCharts`), topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
-  apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
+  nathi levata: `scripts/discover.mjs` → `wideCharts`), topic ni aagal vadhti 200 apps ni **"similar apps"** (baki ni darek app
+  ni yadi 14 divase ek vaar: `config.json` → `discovery.similarEveryDays`), topic ni badhi apps na **developer account** (darek
+  account 3 divase, aagal vadhti apps na roj; US na store ma ane developer na potana desh na store ma: `discover.mjs` →
+  `devStores`), ane badha search shabd. 29 Dec 2026 ni tapas: 23,700 account potana desh ma puchhta 491 rahi gayeli apps mali
+  (temathi ghani tyare US ma pan nahoti puchhai; 243 account US ma khulta j nathi), ane 2,000 apps ni "similar apps" ma bija 97.
 - **Chart ni app nu naam kai na kahe to pan tenu page ek vaar vanchay chhe** (je topic ma `rules.about` chhe tena mate, category
   barabar hoy to): "HoneyTV", "PocketCapLite", "Vanta Surf" jeva naam parthi khabar nathi padti ke e short drama app chhe. 28 Dec
   2026 e 71 desh na chart (46,482 apps, 20,494 page) ma thi 124 evi apps mali je koi search ke similar apps ma nahoti aavi: 78
@@ -268,6 +271,11 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   apps (3,166) na page par tarikh nahoti, etle te New apps ma aavti nahoti; 1,312 ni tarikh aa desho ma mali, temathi 209 apps chhella 30
   divas ma release thayeli hati. Sauthi juni tarikh rakhay chhe (`scripts/discover.mjs` → `releaseDates`). Koi desh ma tarikh na hoy
   to te app na row ma `rd` (te divas) lakhay chhe ane 14 divas pachhi fari puchhay chhe.
+- **Ek app nu bija desh ma biju naam**: amuk apps America ma "Deep Emotions" jevu naam rakhe chhe ane bija desh ma "Mini Drama: Big
+  Emotions". America na page ma topic no shabd na hoy (ane topic mathi bahar kadhe tevo shabd pan na hoy), pan koi desh ni yaadi ma naam
+  topic nu hoy to te desh nu page pan vanchay chhe (vadhu ma vadhu 2 desh: `scripts/discover.mjs` → `pageElsewhere`). Te page topic nu hoy to
+  app te naam thi aave chhe, ane tyar pachhi tenu page te j desh nu vanchay chhe (row ma `cc`). 29 Dec 2026 e aavi 18 apps mali, sauthi
+  moti 5.4 crore installs vali. Khali potani bhasha na page ma topic no shabd hoy (English page ma nahi) te apps `rules.allow` ma id thi.
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
   chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi

@@ -53,7 +53,7 @@
     },
     "allow": [
       "org.videolan.vlc", "org.xbmc.kodi", "com.soludens.movieview", "com.bolero.soulmoviepro", "com.lottie.speedplayvideo", "movidex.app2",
-      "com.funplusplay.app", "com.xfplay.phone"
+      "com.funplusplay.app", "com.xfplay.phone", "com.cplayer.video"
     ],
     "block": ["radioenergy.app"],
     "about": {

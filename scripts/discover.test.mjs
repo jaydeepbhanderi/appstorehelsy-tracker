@@ -9,6 +9,8 @@ import {
   bucketNum,
   byCountry,
   dayNo,
+  devStores,
+  devVia,
   discover,
   failRun,
   farIcon,
@@ -23,6 +25,7 @@ import {
   makeGate,
   isFixedSearch,
   MODS,
+  namesElsewhere,
   newAppRow,
   noteRow,
   prepTopics,
@@ -265,14 +268,17 @@ test('seenPut: one entry per app, topics it joined are taken out, nothing of the
   assert.equal(seen.apps['g.x'], undefined);
   // a chart in Turkey shows a Turkish title even in English: kept, so the next pass does not take it for a new name
   const gk = page('Photo Vault - Gallery Lock');
-  seenPut(seen, 'g.k', gk, { gallery: 'DROP-vault' }, '2026-12-18', row('g.k', 'Galeri Kasası'));
+  seenPut(seen, 'g.k', gk, { gallery: 'DROP-vault' }, '2026-12-18', { row: row('g.k', 'Galeri Kasası') });
   assert.deepEqual(seen.apps['g.k'][6], ['Galeri Kasası']);
   const tp = prepTopics(TOPICS, cfg).find((t) => t.id === 'gallery');
   assert.equal(seenFresh(seen, row('g.k', 'Galeri Kasası'), tp, NOW), true);
   assert.equal(seenFresh(seen, row('g.k', 'Photo Vault - Gallery Lock'), tp, NOW), true);
   assert.equal(seenFresh(seen, row('g.k', 'Galeri'), tp, NOW), false);
-  seenPut(seen, 'g.k', gk, { gallery: 'DROP-vault' }, '2026-12-19', row('g.k', 'Photo Vault - Gallery Lock'));
+  seenPut(seen, 'g.k', gk, { gallery: 'DROP-vault' }, '2026-12-19', { row: row('g.k', 'Photo Vault - Gallery Lock') });
   assert.deepEqual(seen.apps['g.k'][6], ['Galeri Kasası']); // still kept
+  // the names other countries' lists show (noteName), but none of a list in another language
+  seenPut(seen, 'g.k', gk, { gallery: 'DROP-vault' }, '2026-12-20', { row: row('g.k', 'Kasa', null, null, 'tr'), names: [['Galeri Kasası', 'tr'], ['Cofre da Galeria', 'br'], ['Photo Vault - Gallery Lock', 'in']] });
+  assert.deepEqual(seen.apps['g.k'][6], ['Galeri Kasası', 'Cofre da Galeria']);
 });
 
 test('daily searches: seeds in every search country, rank term in every chart country, local, modifiers, suggestions', () => {
@@ -406,7 +412,7 @@ test('names as searches: after the first search each name in the further countri
   titleAsked(apps, { of: 'gone' }, NOW); // an app that left meanwhile
   // how it found an app: the further country goes with it, its app page may stand only there
   assert.deepEqual([titleVia(jobs[0]), titleVia(jobs[2])], [['similar', 'never'], ['similar', 'big', 'br']]);
-  assert.deepEqual([viaCountry(titleVia(jobs[0])), viaCountry(titleVia(jobs[2])), viaCountry(['search', 'in', 'x', 1]), viaCountry(['dev', 'X', 'in'])], [null, 'br', 'in', null]);
+  assert.deepEqual([viaCountry(titleVia(jobs[0])), viaCountry(titleVia(jobs[2])), viaCountry(['search', 'in', 'x', 1]), viaCountry(['dev', 'X', 'in']), viaCountry(['dev', 'X'])], [null, 'br', 'in', 'in', null]);
   // in the quick pass's list: the mark goes with the search, also with one that is a topic's search too
   const l = listJobs([], cfg, { extra: [{ term: 'Big Gallery', cc: 'br', lang: 'en', grp: 2, own: ['gallery'] }, jobs[2], jobs[5]] });
   assert.deepEqual(l.map((j) => [j.term, j.cc, j.grp, j.of, j.nth]), [['Big Gallery', 'br', 2, 'big', 1], ['Small Gallery', 'in', null, 'small', 0]]);
@@ -541,6 +547,17 @@ test('makeGate: two tries, 429 pauses then stops, time cap', async () => {
   assert.deepEqual(done, []);
 });
 
+test("a developer's account: the US store and its own country's; from the US, China or nowhere known: where an app of it was found", () => {
+  const app = (via, cc = 'us') => ({ cc, topics: { gallery: { via } } });
+  const apps = { a: app(['search', 'us', 'gallery', 3]), b: app(['newchart', 'br', 'TOOLS', 9]), c: app(['similar', 'x', 'id']), d: app(['base'], 'in'), e: app(['dev', 'E', 'kr']) };
+  assert.deepEqual(devStores(['a', 'b'], apps, { a: 'pk', b: 'pk' }), ['us', 'pk']);
+  assert.deepEqual(devStores(['a', 'b', 'c'], apps, { a: 'us', b: 'vn', c: 'vn' }), ['us', 'vn']); // what most of its apps say
+  assert.deepEqual(devStores(['a'], apps, { a: 'us' }), ['us']);
+  assert.deepEqual([devStores(['b'], apps, { b: 'us' }), devStores(['c'], apps, { c: 'cn' }), devStores(['d'], apps, { d: '' }), devStores(['e'], apps)], [['us', 'br'], ['us', 'id'], ['us', 'in'], ['us', 'kr']]);
+  assert.deepEqual(devStores(['gone'], apps), ['us']);
+  assert.deepEqual([devVia('Dev', 'us'), devVia('Dev', 'pk'), devVia('Dev')], [['dev', 'Dev'], ['dev', 'Dev', 'pk'], ['dev', 'Dev']]);
+});
+
 test('discover: a whole quick pass with a stub Google Play (finds, follow rule, similar apps, seen cache, health)', async () => {
   const now = Date.now();
   const c = { ...cfg, countries: { ...cfg.countries, newChart: ['in', 'vn'], movers: ['in'], quickSearch: ['us'] } };
@@ -559,6 +576,7 @@ test('discover: a whole quick pass with a stub Google Play (finds, follow rule, 
     'p.pdf': page('PDF Reader Pro', { genre: 'Productivity', genreId: 'PRODUCTIVITY', summary: 'Open and read PDF files', description: 'Fast PDF viewer to open, read and search documents.', developerId: 'PDF+Dev' }),
     'c.big': page('Business Calendar 2', { genre: 'Productivity', genreId: 'PRODUCTIVITY', summary: 'Calendar and agenda', description: 'Calendar with events, widgets and appointments.', released: 'Mar 3, 2015', maxInstalls: 5200000 }),
     'g.sim': page('Sim Gallery', { maxInstalls: 40 }),
+    'g.home': page('Home Gallery', { maxInstalls: 7 }),
   };
   const asked = [];
   const client = {
@@ -570,13 +588,14 @@ test('discover: a whole quick pass with a stub Google Play (finds, follow rule, 
       return pages[id];
     },
     similar: async (id) => (asked.push(`similar|${id}`), id === 'g.lumi' ? [row('g.sim', 'Sim Gallery', null)] : []),
-    developer: async (devId) => (asked.push(`dev|${devId}`), []),
+    // this developer's page shows one app more in India, where the new-apps chart had one of its apps
+    developer: async (devId, cc) => (asked.push(`dev|${devId}|${cc}`), devId === 'Lumi+Apps' && cc === 'in' ? [row('g.home', 'Home Gallery', null)] : []),
     devName: (s) => String(s).replace(/\+/g, ' '),
   };
   // calendar settles (its rules changed lately): an older calendar app that joins now is baseline, a new one is a find
   const r = await discover({ cfg: c, topics: TOPICS, apps, seen, coreRank: {}, settle: new Set(['calendar']), client, gate: makeGate({ gapMs: 0 }), now });
   // found and added at once, with their first count
-  assert.deepEqual(Object.keys(apps).sort(), ['c.big', 'c.lich', 'g.lumi', 'g.sim', 'old.gallery', 'p.pdf']);
+  assert.deepEqual(Object.keys(apps).sort(), ['c.big', 'c.lich', 'g.home', 'g.lumi', 'g.sim', 'old.gallery', 'p.pdf']);
   const L = apps['g.lumi'];
   assert.equal(L.inst0, 1234);
   assert.equal(L.stale, false);
@@ -590,17 +609,19 @@ test('discover: a whole quick pass with a stub Google Play (finds, follow rule, 
   assert.equal(apps['c.big'].topics.calendar.base, true);
   assert.equal(apps['c.lich'].topics.calendar.base, false);
   assert.deepEqual(apps['g.sim'].topics.gallery.via, ['similar', 'g.lumi']); // similar apps of a newly found new app
+  assert.deepEqual(apps['g.home'].topics.gallery.via, ['dev', 'Lumi Apps', 'in']); // its developer's page in that country's store
   // no description text is kept anywhere
   assert.ok(!JSON.stringify({ apps, seen }).includes('Fast PDF viewer'));
   // vault apps never got their page asked for; the seen app neither; the followed app is not judged again
   for (const id of ['v.calc', 'g.vault', 'g.seen', 'old.gallery']) assert.ok(!asked.includes(`app|${id}`), id);
   // similar + developer pages only for new apps found now (not for c.big, released 2015)
-  assert.ok(asked.includes('similar|g.lumi') && asked.includes('dev|Lumi+Apps') && !asked.includes('similar|c.big'));
-  assert.deepEqual(r.obs.map((x) => x[0]).sort(), ['c.big', 'c.lich', 'g.lumi', 'g.sim', 'p.pdf']);
-  assert.deepEqual(r.disc.added, { gallery: 2, calendar: 2, 'pdf-reader': 1 });
+  assert.ok(asked.includes('similar|g.lumi') && !asked.includes('similar|c.big'));
+  assert.deepEqual(asked.filter((x) => x.startsWith('dev|Lumi')), ['dev|Lumi+Apps|us', 'dev|Lumi+Apps|in', 'dev|Lumi+Apps|vn']);
+  assert.deepEqual(r.obs.map((x) => x[0]).sort(), ['c.big', 'c.lich', 'g.home', 'g.lumi', 'g.sim', 'p.pdf']);
+  assert.deepEqual(r.disc.added, { gallery: 3, calendar: 2, 'pdf-reader': 1 });
   assert.equal(r.disc.lists.newchart.ok, (topicCats(TOPICS).length + 1) * 2);
   assert.equal(r.disc.warn, undefined);
-  assert.ok(r.disc.found.length === 5 && r.disc.stop === null);
+  assert.ok(r.disc.found.length === 6 && r.disc.stop === null);
 
   // the same pass again: everything is known, nothing is asked for twice
   asked.length = 0;
@@ -663,6 +684,67 @@ test('discover: apps handed over by their ids are judged from their pages, whate
   const r2 = await discover({ ...o, apps: mine(), seen: { v: 1, apps: {} }, client: slow, gate: makeGate({ n: 1, gapMs: 0 }) });
   assert.equal(r2.disc.stop, 'HTTP 429');
   assert.ok(r2.asked.has('a.in') && r2.asked.size < 5, [...r2.asked].join());
+});
+
+test('namesElsewhere: the countries whose lists name the topic when the page read says nothing of it', () => {
+  const ctx = ctxOf();
+  const cands = new Map();
+  noteRow(cands, row('e.1', 'Gallery: Big Moments'), ['newchart', 'br', 'PHOTOGRAPHY', 7], ctx);
+  noteRow(cands, row('e.1', 'Gallery: Big Moments'), ['search', 'mx', 'gallery', 3], ctx); // a name once
+  noteRow(cands, row('e.1', 'Moments Gallery'), ['search', 'us', 'gallery', 3], ctx); // the US page is read anyway
+  noteRow(cands, row('e.1', 'Galeria: Momentos', null, null, 'pt'), ['search', 'pt', 'galeria', 3], ctx); // pages are read in English
+  noteRow(cands, row('e.1', 'Album of Moments'), ['similar', 'x.y', 'in'], ctx);
+  noteRow(cands, row('e.1', 'Photo Gallery'), ['dev', 'Dev', 'vn'], ctx);
+  const c = cands.get('e.1');
+  assert.deepEqual(c.names, [['Gallery: Big Moments', 'br'], ['Album of Moments', 'in'], ['Photo Gallery', 'vn']]);
+  const at = (title, over = {}, cc = 'us') => namesElsewhere({ ...c, ...over }, 'e.1', page(title, { summary: 'Moments that stay', description: 'Moments that stay with you.' }), cc, ctx.topics);
+  assert.deepEqual(at('Big Emotions'), ['br', 'in']);
+  assert.deepEqual(at('Big Emotions', { cc: 'kr' }), ['kr', 'br']); // handed over with its country
+  assert.deepEqual(at('Big Emotions', {}, 'br'), ['in', 'vn']); // read there already
+  assert.deepEqual(at('Big Emotions', { names: [['Sofa', 'br']] }), []);
+  assert.deepEqual(at('Gallery Vault: Hide Photos'), []); // names what the topic leaves out
+  assert.deepEqual(at('Big Emotions', { todo: new Set(['calendar']) }), []); // not one of the topics it was found for
+  assert.deepEqual(namesElsewhere(undefined, 'e.1', page('Big Emotions'), 'us', ctx.topics), []);
+});
+
+test("discover: an app whose name says it only in another country joins with that country's page", async () => {
+  const c = { ...cfg, countries: { ...cfg.countries, newChart: ['br'], movers: [], quickSearch: [], dates: [] } };
+  const plain = { summary: 'Moments that stay', description: 'Moments that stay with you.' };
+  const pages = {
+    'e.deep|us': page('Deep Emotions', { ...plain, released: null }),
+    'e.deep|br': page('Gallery: Big Emotions'),
+    'e.not|us': page('Quiet Emotions', plain),
+    'e.not|br': page('Album Vault', { summary: 'Hide photos in a secret vault' }),
+    'e.lock|us': page('Gallery Vault'),
+    'e.lock|br': page('Gallery'),
+    'e.mine|us': page('Mine', plain),
+    'e.mine|br': page('Mine Gallery'),
+  };
+  const list = [row('e.deep', 'Gallery: Big Emotions'), row('e.not', 'Album'), row('e.lock', 'Gallery'), row('e.mine', 'Mine Gallery')];
+  const asked = [];
+  const client = {
+    chart: async (coll, cat) => (cat === 'PHOTOGRAPHY' ? list : []),
+    search: async () => [],
+    app: async (id, cc) => (asked.push(`${id}|${cc}`), { ...pages[`${id}|${cc}`] }),
+    similar: async () => [],
+    developer: async () => [],
+  };
+  const apps = { 'e.mine': { t: 'Mine', cc: 'us', topics: { calendar: { why: 'x', fl: [], fd: 1, via: ['base'], base: true, drops: 0 } } } };
+  const seen = { v: 1, apps: {} };
+  const o = { cfg: c, topics: TOPICS, apps, seen, coreRank: {}, client, now: Date.now() };
+  const r = await discover({ ...o, gate: makeGate({ gapMs: 0 }) });
+  // its page there from now on: the name, the country, the release date
+  assert.deepEqual([apps['e.deep'].t, apps['e.deep'].cc, apps['e.deep'].topics.gallery.via], ['Gallery: Big Emotions', 'br', ['newchart', 'br', 'PHOTOGRAPHY', 1]]);
+  assert.equal(apps['e.deep'].rel, isoDay(pages['e.deep|br'].released));
+  assert.equal(r.disc.elsewhere, 1);
+  // its page there names what the topic leaves out; it does so on its US page; it is followed already (with its US page)
+  assert.deepEqual([apps['e.not'], apps['e.lock'], apps['e.mine'].topics.gallery], [undefined, undefined, undefined]);
+  assert.deepEqual([...asked].sort(), ['e.deep|br', 'e.deep|us', 'e.lock|us', 'e.mine|us', 'e.not|br', 'e.not|us']);
+  // the name is known now: not looked at again
+  assert.deepEqual(seen.apps['e.not'][6], ['Album']);
+  asked.length = 0;
+  await discover({ ...o, gate: makeGate({ gapMs: 0 }) });
+  assert.deepEqual(asked, []);
 });
 
 test('releaseDates: the earliest date an app shows in the given countries', async () => {

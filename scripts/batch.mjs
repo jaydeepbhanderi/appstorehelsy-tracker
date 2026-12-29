@@ -157,17 +157,17 @@ export function batchClient({ timeoutMs = 60000, fetch: http, waitMs = 30, simil
       if (!d) throw new Error('app page not readable');
       return d;
     },
-    async similar(id) {
-      return similarIn(await put(now, 'similar', 'us', 'en', similarCall(id, similar)));
+    async similar(id, cc = 'us') {
+      return similarIn(await put(now, 'similar', cc, 'en', similarCall(id, similar)));
     },
-    // all its apps (50 in the first piece)
-    async developer(devId) {
+    // all its apps in a country's store (50 in the first piece); an account without an app there is "not found"
+    async developer(devId, cc = 'us') {
       const g = now;
       const name = devName(devId);
       const byId = /^\d+$/.test(name);
-      let { rows, token } = firstPiece(await put(g, byId ? 'account' : 'name', 'us', 'en', (byId ? accountCall : nameCall)(name)[2]), 'en');
+      let { rows, token } = firstPiece(await put(g, byId ? 'account' : 'name', cc, 'en', (byId ? accountCall : nameCall)(name)[2]), 'en');
       for (let i = 0; i < PIECES && token && !g.over(); i++) {
-        const p = await put(g, 'more', 'us', 'en', nextCall(token)[2]).then((d) => nextPiece(d, 'en'), () => null);
+        const p = await put(g, 'more', cc, 'en', nextCall(token)[2]).then((d) => nextPiece(d, 'en'), () => null);
         if (!p?.rows.length) break;
         rows = rows.concat(p.rows);
         token = p.token;

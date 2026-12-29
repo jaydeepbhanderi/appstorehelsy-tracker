@@ -12,7 +12,7 @@
 // Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
 // that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
 import { batchClient } from './batch.mjs';
-import { bucketNum, busy, byCountry, failRun, farIcon, firstDate, isNotFound, isoDate, listJobs, makeGate, prepTopics, releaseDates, searchJobs, searchYear, statusOf, titleAsked, titleJobs, titleVia, topCharts, viaCountry } from './discover.mjs';
+import { bucketNum, busy, byCountry, failRun, farIcon, firstDate, isNotFound, isoDate, listJobs, makeGate, noteName, pageElsewhere, prepTopics, releaseDates, searchJobs, searchYear, statusOf, titleAsked, titleJobs, titleVia, topCharts, viaCountry } from './discover.mjs';
 import { tooManyMissing } from './gone.mjs';
 import { mergeLook } from './once.mjs';
 import { classify, followOk, isDaily, prefilter } from './topics.mjs';
@@ -119,13 +119,14 @@ export async function runLook(o) {
   log(`Charts: ${cJobs.length} asked, ${['top', 'newchart', 'movers'].map((k) => `${k} ${stat.lists[k]?.ok ?? 0}/${stat.lists[k]?.req ?? 0}`).join(', ')}${cGate.stop ? ` (stopped: ${cGate.stop})` : ''}.`);
 
   // ---- 3. Candidates (title check), then app pages
-  const cands = new Map(); // appId -> { row, via, nc: seen in a new-apps chart }
+  const cands = new Map(); // appId -> { row, via, nc: seen in a new-apps chart, names: discover.mjs noteName }
   const passes = new Map(); // app, category, title -> does its title pass
   const note = (r, via, own) => {
     if (!r?.appId) return;
     const c = cands.get(r.appId);
     if (c) {
       if (via[0] === 'newchart') c.nc = true;
+      noteName(c, r, via);
       return;
     }
     // genre names of a non-English page are translated: the app page (English) checks the genre. The topic's own searches: also
@@ -134,7 +135,9 @@ export async function runLook(o) {
     const mine = Boolean(own && r.genre);
     const key = `${r.appId}|${genre || ''}|${mine}|${r.title}`;
     if (!passes.has(key)) passes.set(key, prefilter(r.title, genre, tp.T, { appId: r.appId, coreRank: coreRank[r.appId], own: mine }));
-    if (passes.get(key)) cands.set(r.appId, { row: r, via, nc: via[0] === 'newchart' });
+    if (!passes.get(key)) return;
+    cands.set(r.appId, { row: r, via, nc: via[0] === 'newchart', todo: new Set([tp.id]) });
+    noteName(cands.get(r.appId), r, via);
   };
   for (const [r, via, own] of rowsAll) note(r, via, own);
   rowsAll.length = 0;
@@ -226,8 +229,10 @@ export async function runLook(o) {
         }
         pageRun.ok();
         stat.pages++;
-        const fits = () => classify({ ...d, appId: id }, tp.T, { coreRank: coreRank[id], member: Boolean(was) }).keep;
-        if (!isoDate(d.released) && !was?.rel && dateCcs.length && fits()) undated.push([id, d, cc]);
+        const fits = (x) => classify({ ...x, appId: id }, tp.T, { coreRank: coreRank[id], member: Boolean(was) }).keep;
+        const other = was || fits(d) ? null : await pageElsewhere(c, id, d, cc, { topics: [tp], ask: (x) => pGate.ask(() => client.app(id, x)), fits });
+        if (other) [d, cc] = other;
+        if (!isoDate(d.released) && !was?.rel && dateCcs.length && fits(d)) undated.push([id, d, cc]);
         else takePage(id, d, cc);
       },
       pagesUntil,

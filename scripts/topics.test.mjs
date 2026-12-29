@@ -444,8 +444,15 @@ test('topics/*.json: an app that says the topic\'s job comes in, whatever its na
         ['Health & Fitness', 'Zen Timer', 'Timer, stopwatch and alarm clock in one.'],
         ['Tools', '時計', 'シンプルなアラームとタイマー。毎朝使えます。よく聞こえる音です。'],
         ['Productivity', 'Fajr WakeUp Alarm', 'A loud alarm clock for heavy sleepers who get up early.'],
+        ['Lifestyle', 'Nap Alarm', 'A quiet alarm that wakes you through your earphones.'],
+        ['Tools', 'Alarm & Reminder', 'Wake up at once: loud alarms with a short quiz.'],
+        ['Health & Fitness', 'Sleep Sounds & Alarm', 'White noise, and a soft alarm to wake you.'],
+        ['Tools', 'Cronómetro', 'A simple stopwatch.'],
       ],
       out: [
+        ['Productivity', 'Reminder with Alarm', 'An alarm clock for your tasks.'],
+        ['Tools', 'Work Clock', 'Clock in and out; an alarm rings when the shift ends.'],
+        ['Tools', 'Boat Alarm', 'An alarm that rings when the boat moves.'],
         ['Tools', 'Clock Wallpapers', 'A clock on your screen, with an alarm clock.'],
         ['Tools', 'Battery Full Alarm', 'An alarm clock for your battery.'],
         ['Tools', 'Motion Alarm', 'An alarm app against intruders.'],
@@ -465,9 +472,13 @@ test('topics/*.json: an app that says the topic\'s job comes in, whatever its na
         ['Communication', 'Contacts', 'Your contacts and a phone dialer in one app.'],
         ['Tools', 'Should I Answer?', 'Blocks unwanted calls and tells you who is calling.'],
         ['Tools', 'Number Locator - Caller Search', 'Caller ID: find out who called you.'],
+        ['Tools', 'كاشف الارقام', 'The number detector shows the names saved for a number.'],
+        ['Communication', 'دليل الجوال', 'تطبيق لمعرفة هوية المتصل بسرعة'],
+        ['Tools', 'شماره یاب', 'مزاحم یاب آنلاین با اسم'],
       ],
       out: [
         ['Communication', 'Contacts Backup', 'Dialer and caller ID with a copy of your contacts.'],
+        ['Tools', 'دليل المدينة', 'A city guide with shops and cafes.'],
         ['Communication', 'Zip Phone', 'A VoIP dialer for every network.'],
         ['Communication', 'Second Phone Number', 'A second line with caller ID.'],
         ['Business', 'Phone Desk', 'Caller ID and call recording for your office phone.'],
@@ -562,7 +573,10 @@ test('topics/short-drama.json, gallery.json: names that only borrow the word sta
   const is = (T, genre, l) => l.map((t) => classify({ appId: 'a.b', title: t, genre, summary: 'An app of its kind.', description: 'Text that says nothing about it.' }, T, {}).keep);
   const D = live('short-drama', ['shorts', 'drama', 'reels', 'daily episodes']);
   if (D) {
-    assert.deepEqual(is(D, 'Entertainment', ['NoDramaVPN', 'DRAMA LIVE | دراما لايف', 'Mobile Pemkab Indrama', 'Indramayu TV', 'ReelMotion Video Studio', 'KDrama Quotes']), Array(6).fill(false));
+    assert.deepEqual(is(D, 'Entertainment', ['NoDramaVPN', 'DRAMA LIVE | دراما لايف', 'Mobile Pemkab Indrama', 'Indramayu TV', 'ReelMotion Video Studio', 'KDrama Quotes', 'K-drama Quiz', 'HydraMate: Smart Video Loader']), Array(8).fill(false));
+    // other languages' words for a drama series, in the names of apps; elsewhere they are names of places and events
+    assert.deepEqual(is(D, 'Entertainment', ['Meu Dorama', 'Nonton Drakor Sub ID', 'Drachin Baru', 'Дорамы онлайн']), Array(4).fill(true));
+    assert.deepEqual(is(D, 'Lifestyle', ['Dorama Club', 'Doramas Familias', 'Drakor (Automation)']), Array(3).fill(false));
     assert.deepEqual(is(D, 'Entertainment', ['InDrama - Short Drama', 'MelodramaTV', 'DramaStudio: Reel Short Drama', 'Asian Drama & Football', 'Drama Live: Short Series']), Array(5).fill(true));
   }
   const G = live('gallery', []);
@@ -570,6 +584,32 @@ test('topics/short-drama.json, gallery.json: names that only borrow the word sta
     assert.deepEqual(is(G, 'Photography', ['Figurinhas - Álbum da Copa', 'Album Mundial 2026', 'Album Tracker: Sticker & Card', 'AI Album Cover Generator']), Array(4).fill(false));
     assert.deepEqual(is(G, 'Photography', ['Album - Images & Videos', 'Gallery: Photo Album', 'Gallery']), Array(3).fill(true));
   }
+});
+
+test('classify: "none" marks a name that says nothing of the topic, never one that names what the topic leaves out', () => {
+  const T = Object.fromEntries(loadTopics(ROOT).map((t) => [t.id, compile(t)]));
+  const none = (t, title, genre, over = {}) => classify({ appId: 'x.y', title, genre, summary: 'Moments that stay', description: 'Moments that stay with you.', ...over }, T[t]).none === true;
+  // no topic word in the title (also in a category the topic does not take, or when only the app's id names the topic)
+  assert.ok(none('short-drama', 'StoryBox - Deep Emotions', 'Entertainment'));
+  assert.ok(none('phone-call-and-caller-id', 'Omena - Live video chat', 'Social'));
+  assert.ok(none('gallery', 'Moments', 'Tools'));
+  assert.ok(none('gallery', 'Moments', 'Photography', { appId: 'x.gallery' }));
+  assert.ok(none('arrow', 'Amazing Out', 'Puzzle'));
+  // the title names the topic together with something else, a kept app, a blocked id
+  assert.ok(!none('gallery', 'Gallery Vault: Hide Photos', 'Photography'));
+  assert.ok(!none('short-drama', 'Short Drama Maker', 'Entertainment'));
+  assert.ok(!none('calendar', 'Birthday Calendar', 'Productivity'));
+  assert.ok(!none('gallery', 'Gallery', 'Photography'));
+  assert.ok(!none('short-drama', 'NoDramaVPN', 'Tools', { appId: 'com.nodramavpn.android' }));
+});
+
+test('topics/calendar.json: to-do lists, notes and habits with a calendar in the name come in, after the calendars', () => {
+  const C = live('calendar', []);
+  if (!C) return;
+  const is = (l) => l.map((t) => classify({ appId: 'a.b', title: t, genre: 'Productivity', summary: 'Tasks, notes, habits and routines, all in one to-do list.', description: 'Tasks and notes.' }, C, {}).keep);
+  assert.deepEqual(is(['Plan It: To Do List & Calendar', 'Calendar Notes', 'Habit Calendar', 'Lockscreen Calendar', 'SHIFTAR: Shift Calendar']), Array(5).fill(true));
+  assert.deepEqual(is(['Plan It: To Do List', 'Habit Tracker', 'Iftar Calendar', 'Period Calendar & Notes', 'Kalender Kehamilan', 'Birthday Calendar']), Array(6).fill(false));
+  assert.deepEqual(['Plan It: To Do List & Calendar', 'Habit Calendar', 'Notes Calendar', 'Calendar Notes', 'Calendar: Tasks & Events', 'Ortodox Calendar'].map((t) => isFirst(C, t)), [false, false, false, true, true, true]);
 });
 
 test('stays: an app judged again without its page, after the topic was changed', () => {
