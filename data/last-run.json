@@ -163,236 +163,236 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798503513705,
+    "at": 1798504909125,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41873
+        "rows": 41237
       },
       "movers": {
         "req": 264,
         "ok": 264,
         "fail": 0,
-        "rows": 43118
+        "rows": 43063
       },
       "search": {
-        "req": 3314,
-        "ok": 3314,
+        "req": 279,
+        "ok": 279,
         "fail": 0,
-        "rows": 825158
+        "rows": 69512
       },
       "title": {
-        "req": 1042,
-        "ok": 1042,
+        "req": 350,
+        "ok": 350,
         "fail": 0,
-        "rows": 253047
+        "rows": 81243
       },
       "title2": {
-        "req": 1888,
-        "ok": 1888,
+        "req": 7650,
+        "ok": 7650,
         "fail": 0,
-        "rows": 440223
+        "rows": 1866874
       },
       "similar": {
-        "req": 72,
-        "ok": 72,
+        "req": 28,
+        "ok": 28,
         "fail": 0,
-        "rows": 1059
+        "rows": 243
       },
       "dev": {
-        "req": 72,
-        "ok": 68,
-        "fail": 4,
-        "rows": 614
+        "req": 28,
+        "ok": 26,
+        "fail": 2,
+        "rows": 233
       }
     },
-    "rows": 133634,
-    "cands": 16416,
-    "pages": 16416,
+    "rows": 173482,
+    "cands": 3476,
+    "pages": 3476,
     "pageFail": 0,
     "added": {
-      "short-drama": 100,
-      "phone-call-and-caller-id": 67,
-      "arrow": 8,
-      "alarm": 126,
-      "calendar": 49,
-      "video-player": 28,
-      "message": 10,
-      "gallery": 1
+      "calendar": 35,
+      "short-drama": 20,
+      "alarm": 51,
+      "message": 13,
+      "video-player": 20,
+      "arrow": 7,
+      "phone-call-and-caller-id": 36,
+      "gallery": 2
     },
     "found": [
       [
-        "ai.hovix.app",
+        "com.ihyatakvimi.app",
+        "calendar"
+      ],
+      [
+        "com.reels.shortdrama.dramaseries.dramota",
         "short-drama"
       ],
       [
-        "co.goldenads.phonel.receiver",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "co.owlcaller.owlcaller",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.app.flickshow.drama",
+        "com.cinema.harbor",
         "short-drama"
       ],
       [
-        "com.appdrama.scenebreak",
+        "com.mongsil.alarm",
+        "alarm"
+      ],
+      [
+        "com.pastoralcaremessaging",
+        "message"
+      ],
+      [
+        "it.itercaltagirone.app",
+        "calendar"
+      ],
+      [
+        "com.soulplayer",
+        "video-player"
+      ],
+      [
+        "com.rovixa.sodsl32.app",
         "short-drama"
       ],
       [
-        "com.appscode.minireel",
-        "short-drama"
-      ],
-      [
-        "com.arrowspuzzle.horizon",
+        "com.dalongjia.jtbx",
         "arrow"
       ],
       [
-        "com.att.mobilesecurity",
+        "com.viktor.leongard.proshift",
+        "calendar"
+      ],
+      [
+        "com.dimitrioszarkadas.orthodoxprayers",
+        "calendar"
+      ],
+      [
+        "com.lr.alarmclock",
+        "alarm"
+      ],
+      [
+        "hr.myapp.wakemeapp",
+        "alarm"
+      ],
+      [
+        "com.ivertical.ott",
+        "short-drama"
+      ],
+      [
+        "dev.vietnq.vpet",
+        "alarm"
+      ],
+      [
+        "sk.drozdstudios.meninko",
+        "calendar"
+      ],
+      [
+        "com.reliablecalculator.holimax",
+        "calendar"
+      ],
+      [
+        "com.mcore.scam",
         "phone-call-and-caller-id"
       ],
       [
-        "com.b.fableshort.drama",
-        "short-drama"
+        "com.sfrsminfotech.speeddial",
+        "phone-call-and-caller-id"
       ],
       [
-        "com.bd6000.gisanglog",
-        "alarm"
-      ],
-      [
-        "com.beike.sortdrama",
-        "short-drama"
-      ],
-      [
-        "com.bingebucks.app",
-        "short-drama"
-      ],
-      [
-        "com.brandoapp.shorts.drama.reels",
-        "short-drama"
-      ],
-      [
-        "com.brandoapplication1.movibyte",
-        "short-drama"
-      ],
-      [
-        "com.brisora.romance.app",
-        "short-drama"
-      ],
-      [
-        "com.brow.peak_browser",
-        "short-drama"
-      ],
-      [
-        "com.cerealslab.dreamingprincess",
-        "alarm"
-      ],
-      [
-        "com.christools.shift",
+        "com.tiptinker.rotanest",
         "calendar"
       ],
       [
-        "com.cinemawalk.app.android",
-        "short-drama"
-      ],
-      [
-        "com.cizdizi.android",
-        "short-drama"
-      ],
-      [
-        "com.cobaltpine.media",
-        "short-drama"
-      ],
-      [
-        "com.copperlane.client",
-        "short-drama"
-      ],
-      [
-        "com.copperlane.watchnest",
-        "short-drama"
-      ],
-      [
-        "com.corabel.dailystory.app",
-        "short-drama"
-      ],
-      [
-        "com.crystalraymaze",
-        "short-drama"
-      ],
-      [
-        "com.drama.shortplay",
-        "short-drama"
-      ],
-      [
-        "com.emergent.rotamanager.hu9bb3",
+        "com.beemal.shiftlyxAI",
         "calendar"
       ],
       [
-        "com.en.bingebee.app",
-        "short-drama"
+        "com.sk_dev_7.sk_player",
+        "video-player"
       ],
       [
-        "com.en.bingejoy.app",
-        "short-drama"
-      ],
-      [
-        "com.en.bravipn.app",
-        "short-drama"
-      ],
-      [
-        "com.en.dravix.app",
-        "short-drama"
-      ],
-      [
-        "com.en.kipzo.app",
-        "short-drama"
-      ],
-      [
-        "com.en.popmio.app",
-        "short-drama"
-      ],
-      [
-        "com.en.roguereel.app",
-        "short-drama"
-      ],
-      [
-        "com.en.sinvora.app",
-        "short-drama"
-      ],
-      [
-        "com.en.yovio.app",
-        "short-drama"
-      ],
-      [
-        "com.episa.watch.app",
-        "short-drama"
-      ],
-      [
-        "com.episodebites.app.android",
-        "short-drama"
-      ],
-      [
-        "com.galarmapp",
+        "com.anujtech.smartmathalarm",
         "alarm"
       ],
       [
-        "com.galaxysteed.shortdrama",
+        "com.darwaza.app",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.lumeplayer.app",
+        "video-player"
+      ],
+      [
+        "com.vispeeddial.app",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.smartnurse.myroster",
+        "calendar"
+      ],
+      [
+        "ro.omsinatura.morningpatch",
+        "alarm"
+      ],
+      [
+        "com.thisprop.dontblate",
+        "alarm"
+      ],
+      [
+        "com.cankomsuoglu.alarra",
+        "alarm"
+      ],
+      [
+        "com.wakeburst.app",
+        "alarm"
+      ],
+      [
+        "com.sciondevelopment.celreel",
         "short-drama"
+      ],
+      [
+        "com.wiserdusk.yearty",
+        "calendar"
+      ],
+      [
+        "com.vwake.vwake",
+        "alarm"
+      ],
+      [
+        "com.timer.stopwatchpro",
+        "alarm"
+      ],
+      [
+        "com.gw.novel.oversea",
+        "short-drama"
+      ],
+      [
+        "com.raseldev.smart_notifiy",
+        "alarm"
+      ],
+      [
+        "com.alertwatch.monitor",
+        "alarm"
+      ],
+      [
+        "com.notification.to.alarm.urgent.alert.monitor",
+        "alarm"
+      ],
+      [
+        "com.mustafacaliskanozturk.modern_alarm_app",
+        "alarm"
       ]
     ],
     "stop": null,
-    "cut": "lists",
+    "cut": null,
     "dates": {
-      "asked": 47,
-      "found": 29
+      "asked": 52,
+      "found": 44
     },
-    "ms": 964991,
-    "req": 1660,
+    "ms": 910548,
+    "req": 1534,
     "slots": {
       "groups": [],
       "done": [],
@@ -458,16 +458,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798503513279,
-    "apps": 30764,
-    "due": 6829,
-    "later": 23935,
-    "ok": 6193,
-    "none": 631,
+    "at": 1798504908799,
+    "apps": 30946,
+    "due": 4852,
+    "later": 26094,
+    "ok": 4205,
+    "none": 642,
     "fail": 5,
     "stop": null,
     "missing": 5,
     "pauses": 0,
-    "series": 23
+    "series": 0
   }
 }
