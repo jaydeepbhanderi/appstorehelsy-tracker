@@ -11,143 +11,143 @@
     "arrow": "arrow game",
     "phone-call-and-caller-id": "phone call"
   },
-  "date": "2026-12-28",
-  "at": 1798464684835,
-  "terms": 995,
-  "search": 2097,
+  "date": "2026-12-29",
+  "at": 1798511116036,
+  "terms": 992,
+  "search": 3467,
   "searchFail": 0,
-  "searchHits": 520829,
+  "searchHits": 864480,
   "chart": 264,
   "chartFail": 0,
-  "chartHits": 52798,
-  "similar": 193,
-  "similarFail": 3,
-  "developers": 753,
-  "developersFail": 8,
-  "details": 19916,
-  "detailsFail": 17,
+  "chartHits": 52796,
+  "similar": 2444,
+  "similarFail": 4,
+  "developers": 8033,
+  "developersFail": 285,
+  "details": 48007,
+  "detailsFail": 29,
   "removed": 0,
-  "newApps": 13302,
-  "newIcons": 0,
+  "newApps": 193,
+  "newIcons": 11,
   "topics": {
     "gallery": {
-      "search": 231,
+      "search": 461,
       "searchFail": 0,
-      "searchHits": 57491,
-      "members": 820,
-      "joined": 485,
-      "found": 26,
-      "left": 0,
-      "jobs": 231,
-      "terms": 128
-    },
-    "calendar": {
-      "search": 248,
-      "searchFail": 0,
-      "searchHits": 61702,
-      "members": 4132,
-      "joined": 3554,
-      "found": 303,
-      "left": 0,
-      "jobs": 248,
-      "terms": 126
-    },
-    "message": {
-      "search": 260,
-      "searchFail": 0,
-      "searchHits": 64418,
+      "searchHits": 115166,
       "members": 1276,
-      "joined": 1063,
-      "found": 49,
-      "left": 0,
-      "jobs": 260,
-      "terms": 121
-    },
-    "short-drama": {
-      "search": 335,
-      "searchFail": 0,
-      "searchHits": 83362,
-      "members": 1966,
-      "joined": 1475,
-      "found": 99,
-      "left": 0,
-      "jobs": 335,
-      "terms": 134
-    },
-    "alarm": {
-      "search": 231,
-      "searchFail": 0,
-      "searchHits": 57638,
-      "members": 990,
-      "joined": 878,
-      "found": 76,
-      "left": 0,
-      "jobs": 231,
+      "joined": 7,
+      "found": 4,
+      "left": 9,
+      "jobs": 461,
       "terms": 117
     },
-    "video-player": {
-      "search": 256,
+    "calendar": {
+      "search": 546,
       "searchFail": 0,
-      "searchHits": 63416,
-      "members": 1479,
-      "joined": 1273,
-      "found": 54,
+      "searchHits": 135938,
+      "members": 8196,
+      "joined": 60,
+      "found": 18,
+      "left": 3,
+      "jobs": 546,
+      "terms": 170
+    },
+    "message": {
+      "search": 426,
+      "searchFail": 0,
+      "searchHits": 106024,
+      "members": 2830,
+      "joined": 13,
+      "found": 0,
       "left": 0,
-      "jobs": 256,
-      "terms": 123
+      "jobs": 426,
+      "terms": 115
+    },
+    "short-drama": {
+      "search": 553,
+      "searchFail": 0,
+      "searchHits": 137880,
+      "members": 3776,
+      "joined": 14,
+      "found": 1,
+      "left": 41,
+      "jobs": 553,
+      "terms": 147
+    },
+    "alarm": {
+      "search": 336,
+      "searchFail": 0,
+      "searchHits": 83902,
+      "members": 2400,
+      "joined": 61,
+      "found": 11,
+      "left": 0,
+      "jobs": 336,
+      "terms": 120
+    },
+    "video-player": {
+      "search": 353,
+      "searchFail": 0,
+      "searchHits": 88105,
+      "members": 2600,
+      "joined": 13,
+      "found": 1,
+      "left": 2,
+      "jobs": 353,
+      "terms": 94
     },
     "arrow": {
-      "search": 259,
+      "search": 347,
       "searchFail": 0,
-      "searchHits": 64010,
-      "members": 3426,
-      "joined": 2995,
-      "found": 316,
-      "left": 0,
-      "jobs": 259,
-      "terms": 122
+      "searchHits": 86454,
+      "members": 6437,
+      "joined": 15,
+      "found": 2,
+      "left": 1,
+      "jobs": 347,
+      "terms": 95
     },
     "phone-call-and-caller-id": {
-      "search": 277,
+      "search": 445,
       "searchFail": 0,
-      "searchHits": 68792,
-      "members": 2011,
-      "joined": 1695,
-      "found": 107,
+      "searchHits": 111011,
+      "members": 5028,
+      "joined": 21,
+      "found": 1,
       "left": 0,
-      "jobs": 277,
-      "terms": 124
+      "jobs": 445,
+      "terms": 134
     }
   },
   "ci": true,
-  "event": "push",
+  "event": "workflow_dispatch",
   "listing": {
-    "snaps": 4759,
+    "snaps": 6036,
     "miss": 0,
-    "changed": 3,
+    "changed": 30,
     "sweep": {
-      "due": 3925,
-      "apps": 1501,
+      "due": 3880,
+      "apps": 1498,
       "req": 20000,
-      "ok": 19936,
+      "ok": 19976,
       "fail": 0,
-      "na": 64,
+      "na": 24,
       "dropped": 0,
-      "changed": 1,
+      "changed": 7,
       "stop": "request limit (20000)",
-      "zz": 2231,
-      "zzMain": 2076,
+      "zz": 2410,
+      "zzMain": 2293,
       "late": 0,
-      "min": 7.1
+      "min": 6.5
     },
     "icons": {
       "pairs": 30,
-      "same": 3,
-      "diff": 27,
+      "same": 5,
+      "diff": 25,
       "fail": 0
     },
-    "dropped": 589,
-    "apps": 4776,
+    "dropped": 25,
+    "apps": 6053,
     "wrote": true
   },
   "base": [],
@@ -163,315 +163,94 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798509817573,
-    "mode": "quick",
+    "at": 1798511116155,
+    "mode": "daily",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41481
+        "rows": 41921
       },
       "movers": {
         "req": 264,
         "ok": 264,
         "fail": 0,
-        "rows": 42901
-      },
-      "search": {
-        "req": 3892,
-        "ok": 3892,
-        "fail": 0,
-        "rows": 955051
-      },
-      "title2": {
-        "req": 61,
-        "ok": 61,
-        "fail": 0,
-        "rows": 14668
-      },
-      "rot": {
-        "req": 31,
-        "ok": 31,
-        "fail": 0,
-        "rows": 1550
-      },
-      "similar": {
-        "req": 32,
-        "ok": 32,
-        "fail": 0,
-        "rows": 516
-      },
-      "dev": {
-        "req": 44,
-        "ok": 42,
-        "fail": 2,
-        "rows": 383
+        "rows": 42923
       }
     },
-    "rows": 63531,
-    "cands": 13312,
-    "pages": 13311,
-    "pageFail": 1,
-    "added": {
-      "arrow": 23,
-      "calendar": 112,
-      "video-player": 21,
-      "phone-call-and-caller-id": 90,
-      "short-drama": 88,
-      "alarm": 199,
-      "message": 36,
-      "gallery": 8
-    },
-    "found": [
-      [
-        "com.cs.arrow.escape.puzzle.game",
-        "arrow"
-      ],
-      [
-        "com.dinar.project.calendardailyplanner",
-        "calendar"
-      ],
-      [
-        "com.avelisdeo.xxvideoplayer.avelisooplayer",
-        "video-player"
-      ],
-      [
-        "com.sonicplayer.playmuzo.xxzovideos",
-        "video-player"
-      ],
-      [
-        "com.mrrokesh.phone",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.fandorix.qelvani.app",
-        "short-drama"
-      ],
-      [
-        "com.goolny.arrows.color.target",
-        "arrow"
-      ],
-      [
-        "com.beam.arrow.bounce.k2n8.x5r4",
-        "arrow"
-      ],
-      [
-        "com.conic.gp.stack.y5u1.i9o3",
-        "arrow"
-      ],
-      [
-        "com.yx.arrow.top.match",
-        "arrow"
-      ],
-      [
-        "com.kinderia.dutyPocket",
-        "calendar"
-      ],
-      [
-        "com.game.puzzle.level.arrow.shuttle.out",
-        "arrow"
-      ],
-      [
-        "arrow.escape2",
-        "arrow"
-      ],
-      [
-        "com.apex.virelshort",
-        "short-drama"
-      ],
-      [
-        "com.withfamily.familycalendar",
-        "calendar"
-      ],
-      [
-        "com.limonitlab.velkoplayer",
-        "video-player"
-      ],
-      [
-        "com.languageconservancy.cowlitzmp",
-        "video-player"
-      ],
-      [
-        "com.cb.xstream.player",
-        "video-player"
-      ],
-      [
-        "com.cb.stream.iptv.player",
-        "video-player"
-      ],
-      [
-        "com.fgcai.cronometro_v_pro",
-        "alarm"
-      ],
-      [
-        "com.fgcai.cronometro_pro",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretrouzbe1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretroucra1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretroturq1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretrosuec1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretroserb1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretrosmar1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretrorusi1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretroruma1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretropolo1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretronoru1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretromonac1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretromold1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretromalt1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretromace1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretroluxe1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretrolitu1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretroliec1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretroleto1full",
-        "alarm"
-      ],
-      [
-        "io.kodular.independienteitaliaargentina.cronometroretrokoso1full",
-        "alarm"
-      ]
-    ],
+    "rows": 25090,
+    "cands": 71,
+    "pages": 0,
+    "pageFail": 0,
+    "added": {},
+    "found": [],
     "stop": null,
-    "cut": "lists",
-    "elsewhere": 22,
-    "dates": {
-      "asked": 97,
-      "found": 50
-    },
-    "ms": 1084314,
-    "req": 1518,
-    "slots": {
-      "groups": [
-        0,
-        5
-      ],
-      "done": [],
-      "searches": 979,
-      "asked": 899
-    }
+    "cut": null,
+    "ms": 85299,
+    "req": 66
   },
-  "suggest": 238,
+  "suggest": 370,
   "titles": {
-    "jobs": 1200,
-    "ok": 1200,
+    "jobs": 5000,
+    "ok": 3745,
     "fail": 0,
-    "cands": 4799
+    "cands": 4244
+  },
+  "wide": {
+    "jobs": 1862,
+    "ok": 1862,
+    "fail": 0,
+    "rows": 282273
   },
   "listStop": null,
   "listPauses": 0,
-  "listMin": 19.5,
-  "candidates": 16938,
+  "listCut": "time limit (40 min)",
+  "listMin": 40.2,
+  "candidates": 16161,
+  "droppedNotInTopic": 56,
+  "elsewhere": 2,
+  "dates": {
+    "asked": 3442,
+    "found": 1569,
+    "ms": 124463
+  },
   "graphNew": {
-    "apps": 942,
-    "req": 124,
-    "cands": 352,
+    "apps": 34,
+    "req": 11,
+    "cands": 7,
     "stop": null
   },
   "pageStop": null,
   "pagePauses": 0,
-  "pageMin": 22.9,
-  "missing": 17,
-  "seen": 19535,
-  "followed": 15951,
+  "pageMin": 46.8,
+  "missing": 28,
+  "seen": 54029,
+  "followed": 32312,
   "reviews": {
-    "apps": 128,
-    "req": 1792,
+    "apps": 138,
+    "req": 1932,
     "fail": 0,
     "stop": null
   },
   "slots": {
     "groups": [
-      2,
-      3,
-      4,
-      5,
-      7,
       0,
-      1
+      5,
+      7
     ],
     "done": [
-      2,
-      3,
-      4,
-      5,
-      7,
       0,
-      1
+      5,
+      7
     ],
-    "searches": 1420,
-    "asked": 1420
+    "searches": 617,
+    "asked": 617
   },
   "series": {
-    "added": 590,
+    "added": 120,
     "dropped": 0,
-    "restarted": 86,
-    "known": 2612
-  },
-  "quick": {
-    "at": 1798509816942,
-    "apps": 32175,
-    "due": 5749,
-    "later": 26426,
-    "ok": 4973,
-    "none": 771,
-    "fail": 5,
-    "stop": null,
-    "missing": 5,
-    "pauses": 0,
-    "series": 10
+    "restarted": 3,
+    "known": 6934
   }
 }
