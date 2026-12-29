@@ -22,7 +22,8 @@
 // names nothing of soft.not (IPTV, music, ...) and its description names the topic (soft.yes) at least soft.min times
 // and more often than other things (soft.other); a chart or search row (no description yet) is kept, so its app page
 // is fetched and judged. A topic file's "first" (not a rule: changing it judges nothing again) sets the order in the
-// topic's list: apps whose title names nothing of first.not come first, the others after them (isFirst).
+// topic's list (isFirst): first the apps whose title names nothing of first.not and whose category is one of first.genres
+// (none: any), and every app whose title names first.is ("caller id"); the others come after them.
 // rules.apart (short-drama, requested topics): a title is also read with the words of a joined name apart ("FreeDrama" =
 // "Free Drama", "DashReels"). Not for gallery and calendar: "MyAlbum" is a photo sharing app, no "My Album".
 // Other categories (rules.genres): an app of a category that is not in the list is dropped, unless its title is clear:
@@ -213,7 +214,7 @@ export function compile(topic) {
       : null,
     // about.word: only while the admin's title words have it
     about: r.about?.yes && (!r.about.word || lower.includes(r.about.word)) ? aboutOf(r.about) : null,
-    first: topic.first?.not ? { not: RX(topic.first.not) } : null,
+    first: topic.first ? { is: RX(topic.first.is), not: RX(topic.first.not), genres: topic.first.genres ? new Set(topic.first.genres) : null } : null,
   };
 }
 
@@ -243,7 +244,11 @@ export const isGame = (app) => (app?.genreId ? String(app.genreId).startsWith('G
 
 // Order in the topic's list (topic file "first", see the top): true = one of the topic's main apps (always, for a topic
 // without "first"), false = an app that only has the topic as an extra ("Video Downloader & Player").
-export const isFirst = (T, title) => !T.first || !T.first.not.test(norm(title));
+export function isFirst(T, title, genre = null) {
+  const F = T.first;
+  const t = norm(title);
+  return !F || !!F.is?.test(t) || (!F.not?.test(t) && (!F.genres || !genre || F.genres.has(genre)));
+}
 
 // app: { appId, title, genre, genreId, summary, description } (Play app page), or an apps.json row ({ t, genre }).
 // ctx.coreRank: best position of the app in the topic's core searches (any country), or null.

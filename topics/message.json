@@ -68,5 +68,11 @@
     "search": ["messages", "message", "sms"],
     "must": ["messages", "message", "sms"],
     "exclude": []
+  },
+  "first": {
+    "label": "Also with SMS or message in the name: themes, keyboards, greetings, school apps and more",
+    "is": "^(?:color )?messages?(?: ?[:–—+|&-]| (?:sms|app|text)|$)|\\bsms (?:messenger|organi[sz]er|texting|messages?:)|\\b(?:sms|text(?:ing)?|messaging) app\\b|\\brecover|\\bdeleted messages?\\b",
+    "not": "\\bthemes?\\b|\\bskins?\\b|\\bkeyboards?\\b|\\bwallpapers?\\b|\\bringtones?\\b|\\btones?\\b|\\bsounds?\\b|\\bstickers?\\b|\\bgifs?\\b|\\bpo[eè]m|\\bpoetry\\b|\\bshayari|\\bquotes?\\b|\\bjokes?\\b|\\bwish(?:es)?\\b|\\bgreeting|\\bbirthday|\\banniversa|\\blove\\b|\\bamou?r\\b|\\bromanti|\\bromántic|\\bmapenzi\\b|\\bstatus\\b|\\bcondol[eé]|\\bnouvel|\\bbonne|\\bchristmas|\\bnew year|\\bvalentin|\\bmorning\\b|\\bnight\\b|\\bafternoon\\b|\\bevening\\b|\\bangels?\\b|\\bspirit|\\bschools?\\b|\\bacademy\\b|\\binstitute|\\bcollege\\b|\\bstudents?\\b|\\bparents?\\b|\\bteachers?\\b|\\bparking\\b|\\btickets?\\b|\\birrigat|\\bislam|\\bbible|\\bchrist|\\bgod\\b|\\bdaily messages?\\b|\\bday (?:sms|messages?)\\b|\\bcollections?\\b|\\bbangla (?!sms -)|\\bfriendship\\b|\\bwedding\\b|\\bmarriage\\b|\\bcongratulat|\\bsorry\\b|\\bsad\\b|\\bmiss you\\b|\\beid\\b|\\bholi\\b|\\blebaran\\b|\\bsms 20\\d\\d$|^(?!messag|messeng|text|sms|smart|color|phone|simple|quick|secure|my\\b)[\\w' ]+ sms (?:text )?messages?$",
+    "genres": ["Communication", "Tools", "Social", "Productivity", "Business", "Personalization"]
   }
 }

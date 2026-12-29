@@ -223,13 +223,13 @@ test('build: a topic file with "first": the extras are marked (x: 1) for the pag
     edit('topics/gallery.json', (t) => { t.first = { label: 'Also a gallery', not: 'galleryvault' }; });
     fs.writeFileSync(path.join(dir, 'topics/players.json'), JSON.stringify({
       id: 'players', on: true, track: 'once', label: 'Players', order: 9,
-      rules: { is: 'video', all: ['player'] }, first: { label: 'Also a video player', not: 'download' }, find: { coreTerms: ['video player'], chartCategories: [] },
+      rules: { is: 'video', all: ['player'] }, first: { label: 'Also a video player', not: 'download', genres: ['Tools'] }, find: { coreTerms: ['video player'], chartCategories: [] },
     }));
     fs.mkdirSync(path.join(dir, 'data/once'), { recursive: true });
     const app = (t) => ({ t, dev: 'D', genre: 'Tools', rel: '2024-01-01', upd: SNAP, ratings: 0, fd: SNAP, via: [], base: true, fl: [], ranks: {}, pr: {}, sr: {}, c: [[SNAP, 1000]], sp: [], spAt: null });
     fs.writeFileSync(path.join(dir, 'data/once/players.json'), JSON.stringify({
       v: 1, id: 'players', looks: 1, lookAt: SNAP, prevLookAt: null, first: SNAP, from: 'look', stat: {},
-      apps: { 'p.one': app('HD Video Player'), 'p.two': app('Video Downloader & Player'), 'p.three': app('Music Player') },
+      apps: { 'p.one': app('HD Video Player'), 'p.two': app('Video Downloader & Player'), 'p.three': app('Music Player'), 'p.four': { ...app('Video Player Box'), genre: 'Shopping' } },
     }));
     const { topics } = build(dir);
     const gal = readJ(dir, 'site/t/gallery.json');
@@ -238,8 +238,8 @@ test('build: a topic file with "first": the extras are marked (x: 1) for the pag
     const pl = readJ(dir, 'site/t/players.json');
     assert.equal(pl.topic.also, 'Also a video player');
     // (the music player was found under older rules: the page leaves it out)
-    assert.deepEqual(pl.apps.map((a) => [a.id, a.x]).sort(), [['p.one', undefined], ['p.two', 1]]);
-    assert.equal(topics.topics.find((t) => t.id === 'players').n, 2);
+    assert.deepEqual(pl.apps.map((a) => [a.id, a.x]).sort(), [['p.four', 1], ['p.one', undefined], ['p.two', 1]]);
+    assert.equal(topics.topics.find((t) => t.id === 'players').n, 3);
     // a topic without "first" has neither
     const cal = readJ(dir, 'site/t/calendar.json');
     assert.equal('also' in cal.topic, false);

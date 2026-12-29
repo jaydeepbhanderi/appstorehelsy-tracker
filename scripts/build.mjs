@@ -515,7 +515,7 @@ for (const T of allTopics) {
   // Topic file "first" (video-player: video players first, apps that only also play video after them): the extras get
   // x: 1, and the page lists them after the main apps, under the topic file's first.label (topic.also).
   const markExtras = (rows) => {
-    if (C.first) for (const x of rows) if (!isFirst(C, x.t)) x.x = 1;
+    if (C.first) for (const x of rows) if (!isFirst(C, x.t, x.genre)) x.x = 1;
   };
   const rules = {
     newDays: F.newDays,

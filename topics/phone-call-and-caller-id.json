@@ -40,7 +40,11 @@
       "vetoMin": 4,
       "vetoRatio": 2
     },
-    "not": {},
+    "not": {
+      "other": {
+        "title": "bingo|\\btambola|\\btumbla|\\bhousie|\\bdarts?\\b|\\bpitch|\\btaxi|\\bwaiter|\\bnurses?\\b|\\bsiscall|\\bjesus\\b|\\bgod'?s\\b|\\bdevotion|\\bbishop|\\bquail\\b|\\bmoose\\b|\\bpigeon\\b|\\bcats?\\b|\\bkitty|\\bdogs?\\b|\\bcapybara|\\banimals?\\b|\\bhowl|\\bastro|\\bauction\\b|\\bdaily caller\\b|\\bmuay\\b|\\bbook a ride\\b|\\bdrive & earn\\b|\\bplaycaller|\\bclasscaller|\\bcoffee\\b|\\btable calling\\b|\\bfamily photos?\\b|\\bstarseed|\\bpurpose\\b|\\bdesign calling\\b|\\bold time radio\\b|\\brickroll|\\bbaby\\b|\\bcaptain\\b|\\byour team\\b|\\broll ?call|\\bcasting|^last call\\b|\\bcalled to serve\\b|\\bcalling stuff\\b|\\be-caller\\b"
+      }
+    },
     "clear": {
       "for": ["call"],
       "is": "\\bcaller ?-?id\\b|\\bcaller\\b|\\bphone calls?\\b|\\bcall phone\\b|\\bcall(?:er)? (?:block|dialer|screen|recorder|app|history|log|manager|filter|lock)|\\bcall(?:ing)? app\\b|\\bcall (?:&|and) |\\bdial(?:er|ler)\\b|\\bcalls?\\b.*\\b(?:contacts?|dial|blocker|recorder)|\\b(?:contacts?|dialer|recorder|phone)\\b.*\\bcalls?\\b|\\bicall\\b|\\bcall ?recorder|\\bcalling\\b",
@@ -76,5 +80,11 @@
     "search": ["phone call", "caller id", "call blocker", "callerid"],
     "must": ["call"],
     "exclude": []
+  },
+  "first": {
+    "label": "Also with calls in the name: video chats, messengers, prank calls, office and service apps",
+    "is": "^(?!.*(?:\\bfake\\b|\\bprank|\\bpretend\\b|\\bsanta\\b|\\bvideo ?(?:chat|call(?!er)))).*(?:\\bcaller\\b|caller ?id\\b|dial(?:er|ler|ing)?s?\\b|\\bspam\\b|\\bblock(?:er|ing|s)?\\b|\\brecord(?:er|ing)?\\b|\\bcontacts?\\b|\\bcall(?:ing)? ?(?:log|history|filter|block|record|screen|manager)|\\bvoicemail|\\bcall captions?\\b|كاشف|نمبر|الارقام|الأرقام|المتصل|ارقام|شماره|تماس|電話|전화|발신자|звон|номер|cuộc gọi|chamadas|appels|llamadas|n[uú]mero)|^(?!.*(?:\\bfake\\b|\\bprank|\\bpretend\\b|\\bsanta\\b|\\bvideo ?(?:chat|call(?!er))|\\bvideo\\b|chats?\\b)).*(?:\\bphones?\\b|\\bnumbers?\\b|\\btext(?:s|ing)?\\b|\\bvoip\\b|\\bwi-?fi\\b|\\be?sim\\b|\\binternational call|통화)",
+    "not": "\\bvideo\\b|video ?calls?\\b|chats?\\b|\\blive(?:ly)?\\b|\\brandom\\b|\\bmeet(?:ing|ings|up)?\\b|\\bdat(?:e|ing)\\b|\\bfriends?\\b|\\bmatch\\b|\\bparty\\b|girls?\\b|\\bstrangers?\\b|\\bmessenger\\b|\\bfake\\b|\\bprank|\\bpretend\\b|\\bsanta\\b|\\bspooky\\b|\\btooth fairy\\b|\\beaster\\b|\\bidol\\b|\\bmock ?call|\\bcrm\\b",
+    "genres": ["Communication", "Tools", "Productivity", "Personalization"]
   }
 }

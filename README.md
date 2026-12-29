@@ -181,6 +181,8 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 | Gallery | Gallery ane album apps, phone company ni gallery, Google Photos jevi photo library | Vault/lock/hide apps, calculator vault, editor, cleaner, slideshow, FamilyAlbum jevi photo-sharing apps |
 | Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar **pehla**. Pachhi, ek line ni niche, naam ma "calendar" hoy evi to-do list, notes ane habit apps | "Calendar" shabd vagar na planner/agenda/to-do, period/pregnancy tracker, birthday, countdown, moon phase |
 | PDF reader | PDF reader/viewer, all-document reader (editor/scanner vala reader "+ editor" / "+ scanner" tag sathe) | Mukhya kaam editor, sign, scanner, converter hoy evi apps, office suite, ebook reader |
+| Phone call & caller id | Dialer, caller ID, call blocker, call recorder jevi apps **pehla**. Pachhi, ek line ni niche, naam ma "call" hoy evi video chat, messenger, prank call, office ni apps | "Caller" ke "calling" no bijo arth hoy evi apps (bingo caller, darts caller, taxi, roll call) |
+| Message | SMS ane message ni apps **pehla**. Pachhi, ek line ni niche, naam ma "SMS" ke "message" hoy evi theme, keyboard, shubhechha ane school ni apps | - |
 | Video player | Video player apps **pehla** (naam ma "video" na hoy to pan: MX Player, VLC). Pachhi, ek line ni niche, evi apps jena naam ma video player pan hoy (video downloader, music player) | Khali music player, khali downloader, IPTV, TV channel ni apps, video editor |
 
 - **"Pachhi" vali apps** (topic file ma `first`) hajaro mukhya apps ni pachhal hoy chhe. List ni upar teni ginti chhe ("then 41 that
@@ -210,8 +212,9 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - Darek niyam badli shakay chhe (Claude ne kaho, te file badlashe):
   - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe; 18 Dec 2026 e tame "rakhvi" pasand karyu) ke `"drop"` (kadhi nakho).
   - Family/event album apps (FamilyAlbum, PhotoCircle, MyAlbum): atyare **bahar** (`rules.not.sharing`).
-  - Video player ma kai apps pehla aave ane kai line ni niche: `topics/video-player.json` → `"first"` (`not` = aa shabd
-    naam ma hoy to app line ni niche jaay). Biji koi topic ma pan aa j rite umeri shakay.
+  - Kai apps pehla aave ane kai line ni niche: topic file ma `"first"` (video player, short drama, calendar, phone call, message):
+    `not` = aa shabd naam ma hoy to app line ni niche jaay; `genres` = khali aa category ni apps upar, baki niche; `is` = aa shabd
+    naam ma hoy to hamesha upar ("caller id"). Biji koi topic ma pan aa j rite umeri shakay. Aa badalva thi koi app kadhati nathi.
   - PDF reader jema editor/scanner pan hoy ("PDF Reader - PDF Editor"): atyare "+ editor" / "+ scanner" tag sathe.
     Kadhi nakhva: `topics/pdf-reader.json` → `"hybrids": "drop"` (naam ma khali editor/scanner hoy evi apps to atyare pan bahar chhe).
   - Juni apps ni size: `follow.minInstallsOld` (0 = badhi size; page par Manage → Edit thi pan).

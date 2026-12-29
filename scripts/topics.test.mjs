@@ -250,6 +250,10 @@ test('rules.all, rules.soft and "first": video players, also without "video" in 
   // the order in the list
   for (const t of ['MX Player', 'HD Video Player All Format', 'VLC for Android']) assert.equal(isFirst(V, t), true, t);
   for (const t of ['Video Downloader & Player', 'Music Player - Video Player', 'V Player: IPTV & 4K Video']) assert.equal(isFirst(V, t), false, t);
+  // first.genres: the main apps' categories (one without a category counts as main); first.is: title words of a main app always
+  const W = compile({ ...topic, first: { is: '\\bplayer pro\\b', not: extra, genres: [VPE] } });
+  for (const [t, g] of [['MX Player', VPE], ['MX Player', ''], ['MX Player'], ['MX Player Pro', 'Tools'], ['Video Downloader & Player Pro', VPE]]) assert.equal(isFirst(W, t, g), true, `${t} ${g}`);
+  for (const [t, g] of [['MX Player', 'Tools'], ['Video Downloader & Player', VPE]]) assert.equal(isFirst(W, t, g), false, `${t} ${g}`);
   // a topic without "first" has no extras, and "first" is not part of the rules' fingerprint (nothing is judged again)
   assert.equal(isFirst(T.gallery, 'Video Downloader & Player'), true);
   const { first, ...plain } = topic;
@@ -610,6 +614,26 @@ test('topics/calendar.json: to-do lists, notes and habits with a calendar in the
   assert.deepEqual(is(['Plan It: To Do List & Calendar', 'Calendar Notes', 'Habit Calendar', 'Lockscreen Calendar', 'SHIFTAR: Shift Calendar']), Array(5).fill(true));
   assert.deepEqual(is(['Plan It: To Do List', 'Habit Tracker', 'Iftar Calendar', 'Period Calendar & Notes', 'Kalender Kehamilan', 'Birthday Calendar']), Array(6).fill(false));
   assert.deepEqual(['Plan It: To Do List & Calendar', 'Habit Calendar', 'Notes Calendar', 'Calendar Notes', 'Calendar: Tasks & Events', 'Ortodox Calendar'].map((t) => isFirst(C, t)), [false, false, false, true, true, true]);
+});
+
+test('topics/phone-call-and-caller-id.json, topics/message.json: apps that only borrow the word come after the others or stay out', () => {
+  const P = live('phone-call-and-caller-id', ['call']);
+  const M = live('message', ['messages', 'message', 'sms']);
+  const first = (T, l) => l.map(([t, g = 'Communication']) => isFirst(T, t, g));
+  if (P) {
+    const main = [['Phone Dialer'], ['Caller ID & Spam Blocker', 'Entertainment'], ['Call Recorder', 'Lifestyle'], ['Call Blocker', 'Business'], ['Full Screen Video Caller ID'], ['Call + Text Unlimited', 'Social'], ['WiFi Calling'], ['Best Caller: Caller ID & Chat']];
+    const extra = [['Omena - Live Video Call', 'Social'], ['Omena: Video Calls & Chat'], ['Fake Video Call Prank'], ['Santa Claus Call'], ['Fake Caller ID'], ['ZenDesk Call', 'Business'], ['Conference Call CRM']];
+    assert.deepEqual([first(P, main), first(P, extra)], [main.map(() => true), extra.map(() => false)]);
+    // other meanings of "caller" and "calling", in every category
+    const keep = (t, genre) => classify({ appId: 'a.b', title: t, genre, summary: 'A caller for every game.', description: '' }, P, {}).keep;
+    for (const [t, g] of [['Bingo Caller: 75 & 90 Ball', 'Entertainment'], ['Bingo Caller', 'Communication'], ['Darts Scorer & Caller', 'Sports'], ['Jesus Calling Devotional', 'Books & Reference'], ['TaxiCaller Driver', 'Maps & Navigation'], ['Roll Call', 'Business']]) assert.equal(keep(t, g), false, t);
+    for (const [t, g] of [['Caller ID & Block', 'Entertainment'], ['Phone Dialer: Contacts & Calls', 'Communication']]) assert.equal(keep(t, g), true, t);
+  }
+  if (M) {
+    const main = [['Messages'], ['Messages: SMS Texting App', 'Finance'], ['SMS Messenger'], ['Recover Deleted Messages', 'Tools'], ['Color SMS: Custom Messenger', 'Productivity'], ['Secure SMS Messages']];
+    const extra = [['Pink SMS Theme', 'Personalization'], ['SMS Keyboard Background', 'Tools'], ['Good Morning Messages & Wishes'], ['Friendship SMS Text Message'], ['School SMS', 'Education'], ['Message Library', 'Books & Reference']];
+    assert.deepEqual([first(M, main), first(M, extra)], [main.map(() => true), extra.map(() => false)]);
+  }
 });
 
 test('stays: an app judged again without its page, after the topic was changed', () => {
