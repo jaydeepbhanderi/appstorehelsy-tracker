@@ -22,17 +22,28 @@
 // names nothing of soft.not (IPTV, music, ...) and its description names the topic (soft.yes) at least soft.min times
 // and more often than other things (soft.other); a chart or search row (no description yet) is kept, so its app page
 // is fetched and judged. A topic file's "first" (not a rule: changing it judges nothing again) sets the order in the
-// topic's list: apps whose title names nothing of first.not come first, the others after them (isFirst).
+// topic's list (isFirst): first the apps whose title names nothing of first.not and whose category is one of first.genres
+// (none: any), and every app whose title names first.is ("caller id"); the others come after them.
 // rules.apart (short-drama, requested topics): a title is also read with the words of a joined name apart ("FreeDrama" =
 // "Free Drama", "DashReels"). Not for gallery and calendar: "MyAlbum" is a photo sharing app, no "My Album".
 // Other categories (rules.genres): an app of a category that is not in the list is dropped, unless its title is clear:
 // rules.clear = { is, for, not }: title words that are enough in every category (none: the topic's own title words; for: the
 // typed words that `is` was made for, any other typed word is enough too) and title words that keep such an app out
 // ("drama" yes, "drama maker" no).
-// rules.about (short-drama) = { yes, not, genres, chars }: a title without a topic word ("GoodTV") is kept when the short
-// description or the first `chars` (200) characters of the description say what the topic is (yes), its title names nothing
-// of about.not and its category is one of about.genres (none: any); about.word: only while that word is a typed one. A chart or search row (no description yet) passes when
-// it comes from one of the topic's own lists (ctx.own), so its page is read and judged.
+// rules.about = what an app says about itself: { yes, chars, far, title, not, veto, first, genres, word, named }. An app
+// without a topic word in its title ("GoodTV", "Getcontact"), or of a category where its title is not clear, is kept when its
+// short description or the first `chars` (200) characters of its description say what the topic is (yes; far: as many
+// characters for an app of the topic's own categories). Then too its title needs one of about.title (none: any title) and
+// names nothing of about.not, its category is one of about.genres (none: any), and neither text has a word of about.veto.
+//   about.first: words of a wider kind of app ("movies", "live TV"): where every text that names either names them before the
+//   topic ("Discover movies, series, and short dramas"), the topic is one thing among many there and the app stays out;
+//   about.word: all of this only while that word is a typed one;
+//   about.named = { not, chars, games }: an app of another category whose title names the topic and something else, so that it
+//   is not clear ("Short Drama & Video Player", a tool), is kept when its title names nothing of named.not and the short
+//   description or the first `chars` (600) characters say what the topic is; games: also one of a game category, in a topic
+//   without games, by its short description only.
+// A chart or search row (no description yet) passes when its title does, without a topic word only when it comes from one of
+// the topic's own lists (ctx.own): then its page is read and judged.
 // words = { must, exclude }: the title words that the admin typed (a topic request, or "Edit topic" in the panel; kept apart
 // from the hand-made rules, so a typed word can be taken out again): a title with one of `must` has a topic word, like one
 // of rules.is; a title with one of `exclude` is dropped, also an app whose description is mostly about them. A topic needs
@@ -55,7 +66,8 @@ import { SPLIT, clean, nameSplitFor, wordsRx } from './words.mjs';
 
 export { SPLIT, SPLIT_PARTS } from './words.mjs';
 const RX = (s, f = 'i') => (s ? new RegExp(s, f) : null);
-const norm = (s) => String(s ?? '').normalize('NFC');
+// (every hyphen as "-", also the one that keeps "mini-dramas" on one line)
+const norm = (s) => String(s ?? '').normalize('NFC').replace(/[\u2010\u2011]/g, '-');
 export const stripHtml = (s) =>
   norm(s)
     .replace(/<br\s*\/?>/gi, '\n')
@@ -142,6 +154,19 @@ function topicWords(topic) {
   return { must, exclude, like: must.map((w) => like[w.toLowerCase()]).filter(Boolean) };
 }
 
+// rules.about, compiled (see the top)
+const aboutOf = (a) => ({
+  yes: RX(a.yes),
+  not: RX(a.not),
+  first: RX(a.first),
+  title: RX(a.title),
+  veto: RX(a.veto),
+  genres: a.genres ? new Set(a.genres) : null,
+  chars: a.chars ?? 200,
+  far: a.far ?? a.chars ?? 200,
+  named: a.named ? { not: RX(a.named.not), chars: a.named.chars ?? 600, games: a.named.games === true } : null,
+});
+
 export function compile(topic) {
   const r = topic.rules;
   const hybrids = r.hybrids === 'drop' ? 'drop' : 'keep';
@@ -188,8 +213,8 @@ export function compile(topic) {
         }
       : null,
     // about.word: only while the admin's title words have it
-    about: r.about?.yes && (!r.about.word || lower.includes(r.about.word)) ? { yes: RX(r.about.yes), not: RX(r.about.not), genres: r.about.genres ? new Set(r.about.genres) : null, chars: r.about.chars ?? 200 } : null,
-    first: topic.first?.not ? { not: RX(topic.first.not) } : null,
+    about: r.about?.yes && (!r.about.word || lower.includes(r.about.word)) ? aboutOf(r.about) : null,
+    first: topic.first ? { is: RX(topic.first.is), not: RX(topic.first.not), genres: topic.first.genres ? new Set(topic.first.genres) : null } : null,
   };
 }
 
@@ -219,14 +244,20 @@ export const isGame = (app) => (app?.genreId ? String(app.genreId).startsWith('G
 
 // Order in the topic's list (topic file "first", see the top): true = one of the topic's main apps (always, for a topic
 // without "first"), false = an app that only has the topic as an extra ("Video Downloader & Player").
-export const isFirst = (T, title) => !T.first || !T.first.not.test(norm(title));
+export function isFirst(T, title, genre = null) {
+  const F = T.first;
+  const t = norm(title);
+  return !F || !!F.is?.test(t) || (!F.not?.test(t) && (!F.genres || !genre || F.genres.has(genre)));
+}
 
 // app: { appId, title, genre, genreId, summary, description } (Play app page), or an apps.json row ({ t, genre }).
 // ctx.coreRank: best position of the app in the topic's core searches (any country), or null.
 // ctx.member: the app is already in the topic. A title without a topic word then stays up to twice the
 // softRescue.maxRank, so an app around rank 10 does not leave and come back with every small move.
 // ctx.own: the row comes from one of the topic's own lists (its searches, similar apps of its apps), for rules.about.
-// Returns { keep, why, fl, cls } (+ hard: true for a block-list drop, which removes a followed app at once).
+// Returns { keep, why, fl, cls } (+ hard: true for a block-list drop, which removes a followed app at once; + none: true when
+// the name only says nothing of the topic, and nothing that the topic leaves out: the app can have another name in another
+// country, discover.mjs namesElsewhere).
 export function classify(app, T, ctx = {}) {
   const out = (keep, cls, why, fl = [], extra) => ({ keep, cls, why, fl, ...extra });
   const id = app.appId ?? app.id;
@@ -234,15 +265,19 @@ export function classify(app, T, ctx = {}) {
   if (T.allow.has(id)) return out(true, 'KEEP', 'allowed by id');
   // (a row names only the category: "Sports" can be an app too)
   const game = isGame(app);
-  if (T.games ? game === false : T.games === false && game && (app.genreId || app.genre !== 'Sports')) return out(false, 'DROP-other', T.games ? 'not a game' : 'game');
   const title = norm(app.title ?? app.t).trim();
+  if (T.games ? game === false : T.games === false && game && (app.genreId || app.genre !== 'Sports')) {
+    return (T.games === false && namedVerdict(app, title, T, out)) || out(false, 'DROP-other', T.games ? 'not a game' : 'game');
+  }
   // 1. hard words anywhere in the title (calculator vault, app lock, wallpaper, period tracker, ...)
   for (const n of T.not) if (n.title && find(n.title, title, T)) return out(false, `DROP-${n.g}`, `title: "${find(n.title, title, T)[0]}"`);
-  // another category: only a clear title, or a description that says it (rules.clear, rules.about)
+  // another category: only a clear title, or an app that says it in its description (rules.clear, rules.about; a title that
+  // names the topic: about.named where the topic has it)
   if (T.genres && app.genre && !T.genres.has(app.genre) && !(T.clear && find(T.clear.is, title, T) && !(T.clear.not && find(T.clear.not, title, T)))) {
-    return aboutVerdict(app, title, T, ctx, out) || out(false, 'DROP-other', `genre ${app.genre}`);
+    const named = T.about?.named && find(T.is, title, T);
+    return (named ? namedVerdict(app, title, T, out) : aboutVerdict(app, title, T, ctx, out)) || out(false, 'DROP-other', `genre ${app.genre}`, [], find(T.is, title, T) ? {} : { none: true });
   }
-  for (const a of T.all) if (!a.test(title)) return out(false, 'DROP-other', `title without "${a.source}"`);
+  for (const a of T.all) if (!a.test(title)) return out(false, 'DROP-other', `title without "${a.source}"`, [], { none: true });
   const segs = title.split(T.split).map((s) => (s || '').trim()).filter(Boolean);
   let idx = segs.findIndex((s) => find(T.is, s, T));
   if (idx > 0 && T.isName && T.isName.test(segs[0])) idx = 0;
@@ -267,15 +302,15 @@ export function classify(app, T, ctx = {}) {
     if (!hasLead) return out(true, 'KEEP', 'the app id names the topic (description not checked)', ['unchecked', 'by-id']);
     const n = count(T.is, `${stripHtml(app.summary)} ${stripHtml(app.description ?? app.desc)}`);
     if (oneSided) return out(false, `DROP-${topG}`, `no topic word; description is about ${topG} (${topS} vs ${yes})`);
-    if (n < T.byId.min) return out(false, 'DROP-other', `no topic word; only the app id names the topic (${n} in the description)`);
+    if (n < T.byId.min) return out(false, 'DROP-other', `no topic word; only the app id names the topic (${n} in the description)`, [], { none: true });
     return out(true, 'KEEP', `no topic word, but the app id and the description name the topic (${n})`, ['by-id']);
   }
   if (idx < 0) {
     const told = aboutVerdict(app, title, T, ctx, out);
     if (told) return told;
-    if (!T.isSoft || !T.isSoft.test(title)) return out(false, 'DROP-other', 'no topic word in the title');
+    if (!T.isSoft || !T.isSoft.test(title)) return out(false, 'DROP-other', 'no topic word in the title', [], { none: true });
     const r = ctx.coreRank;
-    if (r == null || r > (ctx.member ? 2 * T.softRank : T.softRank)) return out(false, 'DROP-other', `no topic word; core search rank ${r ?? '-'}`);
+    if (r == null || r > (ctx.member ? 2 * T.softRank : T.softRank)) return out(false, 'DROP-other', `no topic word; core search rank ${r ?? '-'}`, [], { none: true });
     if (hasLead && topS > yes) return out(false, `DROP-${topG}`, `no topic word; description is about ${topG} (${topS} vs ${yes})`);
     return out(true, 'KEEP', `no topic word, but core search rank ${r}`, ['by-rank']);
   }
@@ -300,13 +335,38 @@ export function classify(app, T, ctx = {}) {
   return out(false, `DROP-${g}`, `tagline mentions ${tagHits}; description leads with ${g} (${Math.max(s, topS)} vs ${yes})`);
 }
 
-// rules.about (see the top): what the app says about itself -> a "keep" verdict, else null.
+// What the app says about itself first: [short description, the first `chars` characters of the description]; null for a row
+// whose page is not there.
+function opening(app, chars) {
+  const texts = [stripHtml(app.summary), stripHtml(app.description ?? app.desc)];
+  return texts.join('\n').trim().length > 20 ? [texts[0], texts[1].slice(0, chars)] : null;
+}
+
+// rules.about (see the top): -> a "keep" verdict (a "drop" one by about.first), else null.
 function aboutVerdict(app, title, T, ctx, out) {
   const A = T.about;
-  if (!A || (A.genres && app.genre && !A.genres.has(app.genre)) || (A.not && find(A.not, title, T))) return null;
-  const text = `${stripHtml(app.summary)}\n${stripHtml(app.description ?? app.desc).slice(0, A.chars)}`;
-  if (text.trim().length <= 20) return ctx.own ? out(true, 'KEEP', 'no topic word (description not checked)', ['unchecked', 'by-text']) : null;
-  return A.yes.test(text) ? out(true, 'KEEP', 'no topic word, but the first lines of the description name the topic', ['by-text']) : null;
+  if (!A || (A.genres && app.genre && !A.genres.has(app.genre)) || (A.title && !find(A.title, title, T)) || (A.not && find(A.not, title, T))) return null;
+  const texts = opening(app, T.genres?.has(app.genre) ? A.far : A.chars);
+  if (!texts) return ctx.own ? out(true, 'KEEP', 'no topic word (description not checked)', ['unchecked', 'by-text']) : null;
+  if (!texts.some((s) => A.yes.test(s)) || (A.veto && texts.some((s) => A.veto.test(s)))) return null;
+  const at = (rx, s) => s.match(rx)?.index ?? Infinity;
+  const other = A.first && texts.every((s) => (!A.yes.test(s) && !A.first.test(s)) || at(A.first, s) < at(A.yes, s));
+  if (other) return out(false, 'DROP-other', 'no topic word; the first lines of the description name other things before the topic');
+  if (find(T.is, title, T)) return out(true, 'KEEP', NAMED, ['by-text', 'named']);
+  return out(true, 'KEEP', 'no topic word, but the first lines of the description name the topic', ['by-text']);
+}
+
+// rules.about.named (see the top): -> a "keep" verdict, else null.
+const NAMED = 'the title names the topic and something else; the first lines of the description name the topic too';
+function namedVerdict(app, title, T, out) {
+  const N = T.about?.named;
+  const game = isGame(app) === true;
+  if (!N || !find(T.is, title, T) || (N.not && find(N.not, title, T))) return null;
+  if (game && (!N.games || T.not.some((n) => n.title && find(n.title, title, T)))) return null;
+  const texts = opening(app, game ? 0 : N.chars);
+  if (!texts) return out(true, 'KEEP', 'the title names the topic and something else (description not checked)', ['unchecked', 'by-text', 'named']);
+  if (!texts.some((s) => T.about.yes.test(s)) || (T.about.veto && texts.some((s) => T.about.veto.test(s)))) return null;
+  return out(true, 'KEEP', NAMED, ['by-text', 'named']);
 }
 
 // rules.soft (see the top): a title with a soft word only.
@@ -340,7 +400,7 @@ export function prefilter(title, genre, T, ctx = {}) {
 }
 
 // Sticky membership, one step per DAILY verdict (quick passes only add apps, they never count drops; a daily re-run
-// within 12 hours counts no drop either):
+// within 12 hours counts no drop either, unless the topic's rules changed: dailyStep):
 //   prev = the app's current topics[id] entry (or undefined), v = classify() result.
 // An app joins on one "keep"; it leaves only after `leaveAfterDrops` drop verdicts in a row (a block-list entry
 // removes it at once). Returns the new entry, or null when the app is not (or no longer) in the topic.
@@ -352,6 +412,13 @@ export function memberStep(prev, v, { leaveAfterDrops = 3, now = Date.now(), add
   if (!prev || v.hard) return null;
   const drops = (prev.drops || 0) + 1;
   return drops >= leaveAfterDrops ? null : { ...prev, drops };
+}
+
+// The step of one daily run (scripts/collect.mjs). rerun: it replaces the data of the same day and counts no drop.
+// changed: the topic's rules changed after the latest daily data, so an app that they leave out goes at once, also in a rerun.
+export function dailyStep(prev, v, { rerun = false, changed = false, leaveAfterDrops = 3, ...o } = {}) {
+  if (rerun && !changed && prev && !v.keep && !v.hard) return prev;
+  return memberStep(prev, v, { ...o, leaveAfterDrops: changed ? 1 : leaveAfterDrops });
 }
 
 // Released within the topic's newDays (rel = YYYY-MM-DD or ms). Apps without a release date count as old.

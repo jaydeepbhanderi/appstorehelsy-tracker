@@ -4,7 +4,7 @@
   "on": true,
   "track": "daily",
   "order": 2,
-  "about": "Calendar apps, including Hijri, Panchang, Vietnamese lunar and shift-work calendars. Not included: planners, agendas and to-do apps without a calendar in their name, period trackers, birthday, countdown and Ramadan timetable apps, calendar makers.",
+  "about": "Calendar apps, including Hijri, Panchang, Vietnamese lunar and shift-work calendars, and shift planners and holiday lists that call themselves a calendar in the first lines of their description; after them to-do lists, notes and habit trackers with a calendar in their name. Not included: planners, agendas and to-do apps without a calendar in their name, period and pregnancy trackers, birthday, countdown, moon phase and Ramadan timetable apps, calendar makers.",
   "find": {
     "seedTerms": ["calendar", "calendar app", "calendar 2027", "calendar widget", "shared calendar", "calendar planner", "lunar calendar", "hijri calendar", "panchang", "shift calendar"],
     "suggestFrom": ["calendar", "calendar app"],
@@ -23,7 +23,11 @@
       ["sinhala calendar", "lk", "en"], ["nepali patro", "np", "en"], ["schichtkalender", "de", "de"], ["производственный календарь", "ru", "ru"],
       ["calendario laboral", "es", "es"], ["calendario chile", "cl", "es"], ["calendario turni", "it", "it"], ["kalendarz świąt", "pl", "pl"],
       ["黃曆", "tw", "zh-TW"], ["予定表", "jp", "ja"], ["シフト カレンダー", "jp", "ja"], ["kalender indonesia", "id", "id"], ["lịch việt", "vn", "vi"],
-      ["kalender", "se", "sv"], ["kalendar", "uz", "uz"]
+      ["kalender", "se", "sv"], ["kalendar", "uz", "uz"], ["almanacka", "se", "sv"], ["kalenteri", "fi", "fi"], ["εορτολόγιο", "gr", "el"],
+      ["ημερολόγιο", "gr", "el"], ["календар", "bg", "bg"], ["לוח שנה", "il", "he"], ["ቀን መቁጠሪያ", "et", "am"], ["ලිත", "lk", "si"], ["naptár", "hu", "hu"],
+      ["تقویم فارسی", "ae", "fa"], ["calendar with notes", "us", "en"], ["calendar with notes", "in", "en"], ["to do list calendar", "us", "en"],
+      ["to do list calendar", "in", "en"], ["work shift calendar", "us", "en"], ["work shift calendar", "in", "en"], ["lock screen calendar", "us", "en"],
+      ["lock screen calendar", "in", "en"]
     ],
     "rankTerm": "calendar",
     "coreTerms": ["calendar", "calendar app", "calendar 2027"],
@@ -36,9 +40,9 @@
   },
   "rules": {
     "genres": ["Productivity", "Tools", "Business", "Lifestyle", "Personalization", "Social", "Books & Reference", "Parenting", "Events"],
-    "is": "calend|kalend|calendr|calendario|календар|カレンダー|캘린더|달력|日历|日曆|月历|农历|農曆|黄历|黃曆|万年历|萬年曆|(?<!du )\\blịch\\b(?! (sử|trình|học))|\\blich ?(van ?nien|am|viet|ta)\\b|takvim|takwim|تقويم|تقویم|کیلنڈر|جنتری|panchang|पंचांग|पञ्चाङ्ग|कैलेंडर|दिनदर्शिका|पात्रो|\\bpatro\\b|jantri|ক্যালেন্ডার|পঞ্জিকা|panjika|క్యాలెండర్|పంచాంగం|ಕ್ಯಾಲೆಂಡರ್|ಪಂಚಾಂಗ|காலண்டர்|நாட்காட்டி|பஞ்சாங்கம்|കലണ്ടർ|പഞ്ചാംഗം|કેલેન્ડર|પંચાંગ|ਕੈਲੰਡਰ|ਜੰਤਰੀ|ปฏิทิน|ប្រតិទិន|ပြက္ခဒိန်|לוח שנה",
+    "is": "calend|kalend|calendr|calendario|календар|カレンダー|캘린더|달력|日历|日曆|月历|农历|農曆|黄历|黃曆|万年历|萬年曆|(?<!du )\\blịch\\b(?! (sử|trình|học))|\\blich ?(van ?nien|am|viet|ta)\\b|takvim|takwim|تقويم|تقویم|کیلنڈر|جنتری|panchang|पंचांग|पञ्चाङ्ग|कैलेंडर|दिनदर्शिका|पात्रो|\\bpatro\\b|jantri|ক্যালেন্ডার|পঞ্জিকা|panjika|క్యాలెండర్|పంచాంగం|ಕ್ಯಾಲೆಂಡರ್|ಪಂಚಾಂಗ|காலண்டர்|நாட்காட்டி|பஞ்சாங்கம்|കലണ്ടർ|പഞ്ചാംഗം|કેલેન્ડર|પંચાંગ|ਕੈਲੰਡਰ|ਜੰਤਰੀ|ปฏิทิน|ប្រតិទិន|ပြက္ခဒိန်|לוח שנה|din(?:a)?dar?shi(?:ka|ke|k)\\b|\\bkal ?nirnay\\b(?! (?:rashi|ganesh|puja))|कालनिर्णय|\\bram ?swa?roop\\b|t[əe]qvim|ημερολ[οό]γιο|\\bkalenteri\\b",
     "isName": "planner|agenda",
-    "isSoft": "\\b20[2-3]\\d\\b|kalnirnay|almanac|hijri",
+    "isSoft": "\\b20[2-3]\\d\\b|almanac|hijri",
     "softRescue": {
       "maxRank": 10
     },
@@ -49,19 +53,15 @@
         "lead": "vault|\\bhid(e|den|ing)\\b|secret|disguis|calculator"
       },
       "health": {
-        "title": "period|ovulat|pregnan|fertil|menstru|\\bcycle\\b|\\bpill\\b|baby|due date|diet|workout|fitness|calorie|\\bmood",
+        "title": "period|ovulat|pregnan|fertil|menstru|\\bcycle\\b|\\bpill\\b|baby|due date|diet|workout|fitness|calorie|\\bmood|kehamilan|\\bhamil\\b|masa subur|mestrua|\\bhaid\\b|생리|배란|임신|妊娠|生理|排卵",
         "lead": "period|ovulat|pregnan|fertil|menstru|symptom"
-      },
-      "todo": {
-        "name": "\\bto ?-?dos?\\b|\\btasks?\\b|habit|\\bnotes?\\b|notepad|journal|diary|checklist|routine|adhd|\\blists?\\b|organi[sz]er",
-        "lead": "\\bto ?-?dos?\\b|\\btasks?\\b|habit|\\bnotes?\\b|journal|checklist|routine"
       },
       "school": {
         "name": "school|student|\\bexams?\\b|timetable|homework|\\bgrades?\\b|\\bclass(es)?\\b|\\bkids?\\b|children|lịch học|thời khóa biểu",
         "lead": "school|student|homework|\\bgrades?\\b|timetable|teacher"
       },
       "other": {
-        "title": "wallpaper|(?<!calendar )launcher|keyboard|\\btheme|icon pack|birthday|countdown|anniversary|advent|\\bmoon|lunar phase|fishing|garden|\\btides?\\b|horoscope|zodiac|astrolog|kundli|kundali|booking|\\bcrm\\b|maker|printable|photo calendar|lock ?screen|home design|pagan|spiritual|ramadan|iftar|sehri|suhoor|e-?mail\\b|\\bmail\\b|\\bhotel|\\bpms\\b|\\bfgts\\b|\\bsaque\\b",
+        "title": "wallpaper|(?<!calendar )launcher|keyboard|\\btheme|icon pack|birthday|countdown|anniversary|advent|\\bmoon|lunar phase|fishing|garden|\\btides?\\b|horoscope|zodiac|astrolog|kundli|kundali|booking|\\bcrm\\b|maker|printable|photo calendar|home design|pagan|spiritual|ramadan|\\biftar|sehri|suhoor|e-?mail\\b|\\bmail\\b|\\bhotel|\\bpms\\b|\\bfgts\\b|\\bsaque\\b",
         "lead": "booking|clients?\\b|invoice|wallpaper"
       }
     },
@@ -71,11 +71,23 @@
       "vetoMin": 4,
       "vetoRatio": 2
     },
-    "allow": [],
+    "allow": [
+      "com.candl.chronos", "com.alexsoftware.chinesecalendar", "com.numeiang.numeiang", "info.alqiblah.taqwim", "com.jorte.agenda", "pl.flamis.calendar",
+      "amlich.lichvansu.vannien", "com.vnappmob.vlunar", "vn.digitalkingdom.phucnien", "in.dharmayana.android", "com.kskys.LeaderBike",
+      "id.kalender.jawa.nasional.saatalkawakib.weton.pasaran.yinlin"
+    ],
     "block": [],
     "clear": {
-      "is": "\\b(?:hindu|gujarati|marathi|hindi|kannada|bengali|bangla|odia|tamil|telugu|malayalam|punjabi|nepali|assamese|urdu|islamic|muslim|hijri|christian|catholic|orthodox|ortodox|jewish|hebrew|ethiopian|persian|chinese|lunar|javanese|jawa|bali|thakur prasad|kohinoor|wall|monthly|yearly|annual|daily|public holidays?|holidays?)\\b.*\\bcalend|\\bcalend[a-z]*.*\\b(?:20[2-3]\\d|hindu|gujarati|marathi|hindi|kannada|bengali|bangla|odia|tamil|telugu|malayalam|islamic|hijri|panchang|ortodox|holidays?)\\b|\\b20[2-3]\\d calend|panchang|পঞ্জিকা|ক্যালেন্ডার|পঞ্জি|पंचांग|कैलेंडर|પંચાંગ|\\blịch (?:vạn niên|âm|việt)|\\bvạn sự|\\bkalender (?:bali|jawa|hijriyah|indonesia)|カレンダー20|\\bhijri\\b",
+      "is": "\\b(?:hindu|gujarati|marathi|hindi|kannada|bengali|bangla|odia|tamil|telugu|malayalam|punjabi|nepali|assamese|urdu|islamic|muslim|hijri|christian|catholic|orthodox|ortodox|jewish|hebrew|ethiopian|persian|chinese|lunar|javanese|jawa|bali|thakur prasad|kohinoor|wall|monthly|yearly|annual|daily|public holidays?|holidays?)\\b.*\\bcalend|\\bcalend[a-z]*.*\\b(?:20[2-3]\\d|hindu|gujarati|marathi|hindi|kannada|bengali|bangla|odia|tamil|telugu|malayalam|islamic|hijri|panchang|ortodox|holidays?)\\b|\\b20[2-3]\\d calend|panchang|পঞ্জিকা|ক্যালেন্ডার|পঞ্জি|पंचांग|कैलेंडर|પંચાંગ|\\blịch (?:vạn niên|âm|việt)|\\bvạn sự|\\bkalender (?:bali|jawa|hijriyah|indonesia)|カレンダー20|\\bhijri\\b|din(?:a)?dar?shi(?:ka|ke|k)\\b|\\bkal ?nirnay\\b(?! (?:rashi|ganesh|puja))|कालनिर्णय|\\bkalend[ae]r (?:kuda|islam|hijriah?|malaysia|indonesia)\\b|\\bkalend[ae]r 20[2-3]\\d\\b",
       "not": "\\bforex\\b|\\beconomic|\\bfinanc|\\bearnings?\\b|\\bbudget|\\bmoney\\b|\\bexpense|\\bpayment|\\bsavings?\\b|\\bshift\\b|\\bpay\\b|\\bracing\\b|\\brace\\b|\\bformula\\b|\\bf1\\b|\\bmoto|\\bfootball|\\bcricket|\\bsports?\\b|\\bphoto|\\bframes?\\b|\\bweight|\\bperiod|\\bovulat|\\bpregnan|\\bmenstru|\\bhaid\\b|\\bregl\\b|\\badet\\b|\\bsex\\b|\\bpoop|\\bmedic|\\bhunting|\\bfishing|\\badmission|\\bquiz|\\bhistor|\\bon this day|\\bstickers?\\b|\\bwallpaper|\\badvent\\b|\\btide|thủy triều"
+    },
+    "about": {
+      "title": "shift|\\broster|\\bduty\\b|(?<!\\blo)(?<!medi)(?<!ti)(?<!gi)(?<!si)cal\\b|\\bnirnay\\b|\\bmuhu?rat|मुहूर्त|ty[oa]ha?a?r|त्यौहार|त्योहार|व्रत|\\btithi\\b|\\bpanji(?:ka)?\\b|\\bholidays?\\b|\\bfeiertag|\\bfestivos\\b|\\bferiados?\\b|假期|放假|休假|\\bhijri|التاريخ|تاريخ|তারিখ|\\btarikh\\b|ছুটি|\\bnepali? (?:date|miti)|음력|양력|근무|교대|予定|シフト|勤務|\\bturnos?\\b|\\bschicht|\\bdienstplan|\\blich\\b|lịch|εορτολ[οό]γιο|eortologio|\\bluach\\b|\\balmanac\\b",
+      "not": "\\bfamil(?:y|ies)\\b|\\borgani[sz]er\\b|\\bpay(?:roll)?\\b|\\bsalary\\b|\\bhours? tracker\\b|\\btime ?(?:sheet|clock|card)|\\battendance\\b|\\bwidgets?\\b|\\bwatch ?faces?\\b|\\bconver(?:t|sion)|\\bcalculat|\\bcalorie|\\bpray|\\bsalah\\b|\\bquran\\b|\\bazan\\b|\\bramadan|\\bfast(?:ing|s)?\\b|\\bastrolog|\\bhoroscope|\\bkundli|\\bwallpaper|\\bdriving\\b|\\bgear|\\bphoto|\\blights?\\b|\\bteams?\\b|\\bemployee|\\bstaff\\b|\\bnurse training|\\bimport\\b|\\bmusic|\\bkeyboard|\\btravel|\\bhotels?\\b|\\bpackages?\\b|\\brentals?\\b|\\bbooking|\\bdeals\\b|\\bgames?\\b|\\bmedic|\\bperiod|\\bcountdown|\\bbirthday|\\bvolleyball|\\btake\\b|\\btv\\b|\\bshifter\\b|\\bqibla|\\bgarden|\\bkatha\\b|\\bfortune|\\bpuja\\b|\\bnail\\b",
+      "yes": "\\bcalend[ae]rs?\\b|\\bkalend[ae]r|\\bcalendario|\\bcalendrier|\\bcalendário|日历|日曆|カレンダー|캘린더|달력|календар|ক্যালেন্ডার|कैलेंडर|ημερολ[οό]γιο",
+      "veto": "\\bpayslips?\\b|\\bpharmac(?:y|ies)\\b|\\bhotels?\\b|\\btax(?:es)?\\b|\\bemployees?\\b|\\btimesheets?\\b|\\bprayer times?\\b|\\bhoroscopes?\\b|\\bfortune\\b|\\bto your (?:system |phone )?calendar\\b|\\b(?:sync|syncs|synced|syncing|export|exports|add|adds)\\b[^.!?\\n]{0,25}\\bcalendars?\\b",
+      "chars": 120,
+      "genres": ["Productivity", "Tools", "Business", "Lifestyle", "Personalization", "Social", "Books & Reference", "Parenting", "Events"]
     }
   },
   "follow": {
@@ -83,5 +95,9 @@
     "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
-  "preinstalled": ["com.google.android.calendar", "com.samsung.android.calendar", "com.oplus.calendar"]
+  "preinstalled": ["com.google.android.calendar", "com.samsung.android.calendar", "com.oplus.calendar"],
+  "first": {
+    "label": "Also with a calendar in the name: to-do lists, notes, habit trackers and more",
+    "not": "\\b(?:to ?-?dos?|tasks?|habits?|notes?|notepad|notebook|diary|journal|checklists?|memos?|goals?)\\b.*(?:calend|kalend|カレンダー|캘린더|달력|日历|日曆|календар)"
+  }
 }

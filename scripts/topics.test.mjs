@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { apart, classify, compile, followOf, followOk, isFirst, isGame, isMain, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, stays, topicKeys } from './topics.mjs';
+import { apart, classify, compile, dailyStep, followOf, followOk, isFirst, isGame, isMain, isNewRel, loadTopics, memberStep, oldData, prefilter, preinstalledTest, stays, topicKeys } from './topics.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The tests use fixed copies of the first 3 topics (scripts/fixtures/topics/): the live topics/ change from the page.
@@ -250,6 +250,10 @@ test('rules.all, rules.soft and "first": video players, also without "video" in 
   // the order in the list
   for (const t of ['MX Player', 'HD Video Player All Format', 'VLC for Android']) assert.equal(isFirst(V, t), true, t);
   for (const t of ['Video Downloader & Player', 'Music Player - Video Player', 'V Player: IPTV & 4K Video']) assert.equal(isFirst(V, t), false, t);
+  // first.genres: the main apps' categories (one without a category counts as main); first.is: title words of a main app always
+  const W = compile({ ...topic, first: { is: '\\bplayer pro\\b', not: extra, genres: [VPE] } });
+  for (const [t, g] of [['MX Player', VPE], ['MX Player', ''], ['MX Player'], ['MX Player Pro', 'Tools'], ['Video Downloader & Player Pro', VPE]]) assert.equal(isFirst(W, t, g), true, `${t} ${g}`);
+  for (const [t, g] of [['MX Player', 'Tools'], ['Video Downloader & Player', VPE]]) assert.equal(isFirst(W, t, g), false, `${t} ${g}`);
   // a topic without "first" has no extras, and "first" is not part of the rules' fingerprint (nothing is judged again)
   assert.equal(isFirst(T.gallery, 'Video Downloader & Player'), true);
   const { first, ...plain } = topic;
@@ -307,6 +311,17 @@ test('memberStep: joins on one keep, leaves after 3 drops in a row, at once when
   assert.equal(back.fd, now); // found time and "via" stay
   assert.deepEqual(back.via, m1.via);
   assert.equal(memberStep(m1, { ...drop, hard: true }), null);
+});
+
+test('dailyStep: a run that replaces the same day counts no drop; after a change of the rules an app goes at once in any run', () => {
+  const m = { why: 'identity "Gallery"', fl: [], fd: 1797600000000, via: [], base: false, drops: 0 };
+  const [keep, drop, blocked] = [{ keep: true, why: 'identity "Gallery"', fl: [] }, { keep: false, why: 'title: "VPN"' }, { keep: false, hard: true, why: 'block' }];
+  const step = (prev, v, o) => dailyStep(prev, v, { leaveAfterDrops: 3, now: m.fd + 864e5, ...o });
+  assert.deepEqual([step(m, drop)?.drops, step(m, drop, { rerun: true })?.drops, step({ ...m, drops: 2 }, drop)], [1, 0, null]);
+  assert.deepEqual([step(m, drop, { changed: true }), step(m, drop, { rerun: true, changed: true })], [null, null]);
+  // a blocked app goes in any run; an app that fits stays; one that joins joins
+  assert.deepEqual([step(m, blocked, { rerun: true }), step({ ...m, drops: 2 }, keep, { rerun: true }).drops, step(m, keep, { rerun: true, changed: true }).fd], [null, 0, m.fd]);
+  assert.deepEqual([step(undefined, drop, { rerun: true }), step(undefined, keep, { rerun: true }).drops], [null, 0]);
 });
 
 test('followOk: new apps of any size, older apps from minInstallsOld', () => {
@@ -376,6 +391,249 @@ test('rules.about: an app without a topic word, by the first lines of its descri
   // about.word: only while that word is a typed one
   const W = (must) => typed({ must }, { about: { ...about, word: 'drama' } });
   assert.deepEqual([W(['drama']), W(['reels'])].map((T2) => title(T2, 'GoodTV', 'Entertainment', { description: text })), [true, false]);
+  // about.first: a film service that has them too stays out; one that names the topic first in one of the two texts does not
+  const T3 = typed({ must: ['drama'] }, { about: { ...about, chars: 200, first: '\\bmovies?\\b' } });
+  const film = (summary, description) => title(T3, 'GoodTV', 'Entertainment', { summary, description });
+  assert.deepEqual([film('Watch movies & short dramas', ''), film('All movies', 'Movies, series and short dramas.'), film('All movies', 'Good movies.')], [false, false, false]);
+  assert.deepEqual([film('Short dramas and movies', 'Movies and short dramas.'), film('Shows & movies', text), film('', text), film('Fun', text)], [true, true, true, true]);
+});
+
+test('rules.about: title, not, veto, far: a weaker title word is needed, and words that keep an app out', () => {
+  const about = { yes: '\\bcaller id\\b', title: 'phone|contact', not: '\\bbackup', veto: '\\boffice phone', genres: ['Social', 'Tools'], chars: 40, far: 80 };
+  const T1 = compile({ id: 'x', words: { must: ['call'] }, rules: { genres: ['Social'], about } });
+  const is = (l, genre = 'Tools') => l.map(([t, description]) => title(T1, t, genre, { description }));
+  const text = 'A dialer with caller id for everybody.';
+  assert.deepEqual(is([['My Contacts', text], ['My Friends', text], ['Contacts Backup', text], ['Phone Plus', 'Caller id for your office phone.'], ['Phone Plus', 'A dialer for everybody.']]), [true, false, false, false, false]);
+  // far: as many characters in the topic's own categories
+  const late = `${'Fast and simple. '.repeat(3)}${text}`;
+  assert.deepEqual([is([['My Contacts', late]]), is([['My Contacts', late]], 'Social')], [[false], [true]]);
+  // a row whose page is not there: only from the topic's own lists, and only with such a title
+  const row = (t) => classify({ appId: 'a.b', title: t, genre: 'Tools' }, T1, { own: true });
+  assert.deepEqual(['My Contacts', 'My Friends', 'Contacts Backup'].map((t) => row(t).keep), [true, false, false]);
+  // the flags tell a title without a topic word from one with it (the page says why the app is there)
+  assert.deepEqual(['My Contacts', 'Phone Call'].map((t) => classify({ appId: 'a.b', title: t, genre: 'Tools', description: text }, T1, {}).fl), [['by-text'], ['by-text', 'named']]);
+});
+
+test('rules.about.named: a title with the topic and something else, in another category, needs a description that names the topic', () => {
+  const rules = { genres: ['Entertainment'], clear: { is: '\\bshort drama', not: '\\bplayer' }, about: { yes: '\\bshort dramas?', not: '\\bplayer', veto: '\\bno dramas', named: { not: '\\bmusic', chars: 60, games: true } }, not: { other: { title: '\\bmaker' } } };
+  const at = (Tx, t, genre, o = {}) => classify({ appId: 'a.b', title: t, genre, ...o }, Tx, {});
+  const T1 = compile({ id: 'x', words: { must: ['drama'] }, rules });
+  const d = { description: 'Short dramas and a player for your videos.' };
+  const v = at(T1, 'Short Drama & Player', 'Tools', d);
+  assert.deepEqual([v.keep, v.fl], [true, ['by-text', 'named']]);
+  assert.deepEqual(at(T1, 'Short Drama & Player', 'Tools').fl, ['unchecked', 'by-text', 'named']); // (a row: its page is read)
+  const no = [['Short Drama & Player', { description: 'A player for your videos.' }], ['Short Drama Music Player', d], ['Short Drama Maker & Player', d], ['Sofa Player', d], ['Short Drama & Player', { description: `${'A player for videos. '.repeat(4)}Short dramas too.` }], ['Short Drama & Player', { description: 'Short dramas? No dramas here.' }]];
+  assert.deepEqual(no.map(([t, o]) => at(T1, t, 'Tools', o).keep), Array(6).fill(false));
+  // a game category: by the short description only, and only where the topic wants it
+  const g = (Tx, summary) => at(Tx, 'Drama Night', 'Puzzle', { genreId: 'GAME_PUZZLE', summary, ...d }).keep;
+  const T2 = compile({ id: 'x', words: { must: ['drama'] }, rules: { ...rules, about: { ...rules.about, named: { chars: 60 } } } });
+  assert.deepEqual([g(T1, 'Watch short dramas'), g(T1, 'A puzzle a day'), g(T2, 'Watch short dramas')], [true, false, false]);
+});
+
+// A live topic file with the title words that were typed for it (the admin can change them in the panel); null: it is gone.
+const live = (id, must) => {
+  const f = path.join(ROOT, `topics/${id}.json`);
+  return fs.existsSync(f) ? compile({ ...JSON.parse(fs.readFileSync(f, 'utf8')), words: { must } }) : null;
+};
+
+test('topics/*.json: an app that says the topic\'s job comes in, whatever its name; its neighbours stay out', () => {
+  // [category, title, what it says about itself]
+  const CASES = {
+    alarm: {
+      must: ['alarm clock', 'stopwatch'],
+      in: [
+        ['Tools', 'Clock', 'The Clock app has alarms, world clock, stopwatch and timer.'],
+        ['Lifestyle', 'Sleep Well: Smart alarm', 'A sleep tracker with a smart alarm.'],
+        ['Productivity', 'WakeBox', 'The alarm clock for heavy sleepers.'],
+        ['Health & Fitness', 'Zen Timer', 'Timer, stopwatch and alarm clock in one.'],
+        ['Tools', '時計', 'シンプルなアラームとタイマー。毎朝使えます。よく聞こえる音です。'],
+        ['Productivity', 'Fajr WakeUp Alarm', 'A loud alarm clock for heavy sleepers who get up early.'],
+        ['Lifestyle', 'Nap Alarm', 'A quiet alarm that wakes you through your earphones.'],
+        ['Tools', 'Alarm & Reminder', 'Wake up at once: loud alarms with a short quiz.'],
+        ['Health & Fitness', 'Sleep Sounds & Alarm', 'White noise, and a soft alarm to wake you.'],
+        ['Tools', 'Cronómetro', 'A simple stopwatch.'],
+      ],
+      out: [
+        ['Productivity', 'Reminder with Alarm', 'An alarm clock for your tasks.'],
+        ['Tools', 'Work Clock', 'Clock in and out; an alarm rings when the shift ends.'],
+        ['Tools', 'Boat Alarm', 'An alarm that rings when the boat moves.'],
+        ['Tools', 'Clock Wallpapers', 'A clock on your screen, with an alarm clock.'],
+        ['Tools', 'Battery Full Alarm', 'An alarm clock for your battery.'],
+        ['Tools', 'Motion Alarm', 'An alarm app against intruders.'],
+        ['Productivity', 'Shift Clock', 'Clock in and out. Employees also get an alarm clock.'],
+        ['Tools', 'Boxing Timer', 'Rounds, stopwatch and pauses.'],
+        ['Business', 'Clock', 'An alarm clock for your team.'],
+        ['Tools', 'Sofa', 'An alarm clock with a sofa.'],
+        ['Lifestyle', 'Casa Alarmas', 'Your home or business alarm: the Casa Alarms app turns it on and off.'],
+        ['Lifestyle', 'Namaz Alarm Times', 'Prayer times with a real alarm clock.'],
+      ],
+    },
+    'phone-call-and-caller-id': {
+      must: ['call'],
+      in: [
+        ['Communication', 'Getcontact', 'Caller ID, spam call and SMS blocker.'],
+        ['Tools', 'Phone by Google', 'Phone calls with spam protection, caller ID and more.'],
+        ['Communication', 'Contacts', 'Your contacts and a phone dialer in one app.'],
+        ['Tools', 'Should I Answer?', 'Blocks unwanted calls and tells you who is calling.'],
+        ['Tools', 'Number Locator - Caller Search', 'Caller ID: find out who called you.'],
+        ['Tools', 'كاشف الارقام', 'The number detector shows the names saved for a number.'],
+        ['Communication', 'دليل الجوال', 'تطبيق لمعرفة هوية المتصل بسرعة'],
+        ['Tools', 'شماره یاب', 'مزاحم یاب آنلاین با اسم'],
+      ],
+      out: [
+        ['Communication', 'Contacts Backup', 'Dialer and caller ID with a copy of your contacts.'],
+        ['Tools', 'دليل المدينة', 'A city guide with shops and cafes.'],
+        ['Communication', 'Zip Phone', 'A VoIP dialer for every network.'],
+        ['Communication', 'Second Phone Number', 'A second line with caller ID.'],
+        ['Business', 'Phone Desk', 'Caller ID and call recording for your office phone.'],
+        ['Tools', 'SMS Blocker', 'Blocks spam calls and messages.'],
+        ['Tools', 'Find my phone by clap', 'Finds your phone. With caller ID.'],
+        ['Tools', 'Phone Cleaner', 'Cleans your phone, with a call recorder.'],
+        ['Tools', 'Contacts', 'All your contacts, sorted.'],
+        ['Tools', 'Clone My Phone', 'Moves your data to a new phone. Caller ID.'],
+        ['Tools', 'أكواد الهاتف', 'Copy a code of your network or open it in the dialer.'],
+      ],
+    },
+    message: {
+      must: ['messages', 'message', 'sms'],
+      in: [
+        ['Communication', 'QKSMS', 'A beautiful text messaging app.'],
+        ['Communication', '＋メッセージ（プラスメッセージ）', 'Send photos with just a phone number.'],
+      ],
+      out: [
+        ['Communication', 'BulkSMS', 'The SMS app for thousands of people.'],
+        ['Communication', 'VerifySMS', 'An SMS app for verification codes.'],
+        ['Communication', 'TempSMS', 'An SMS app with temporary numbers.'],
+        ['Communication', 'メッセージカード', 'Cards for birthdays and weddings.'],
+      ],
+    },
+    calendar: {
+      must: [],
+      in: [
+        ['Lifestyle', 'Mahalaxmi Dindarshika 2026', 'The Marathi almanac.'],
+        ['Books & Reference', 'KALNIRNAY 2026', 'Festivals, tithi and muhurat for the whole year.'],
+        ['Productivity', 'Shift Planner', 'A shift calendar for nurses and night workers.'],
+        ['Tools', 'Holidays 2027', 'A calendar with the public holidays of every country.'],
+        ['Education', 'Kalender Bali 2027', 'All holy days of the year.'],
+      ],
+      out: [
+        ['Lifestyle', 'Kalnirnay Rashi Bhavishya', 'Your horoscope for every day.'],
+        ['Productivity', 'Family Organizer', 'A shared calendar and lists for the whole family.'],
+        ['Business', 'Shift Pay', 'A shift calendar that counts your pay.'],
+        ['Productivity', 'Shift Plus', 'A shift calendar and timesheets.'],
+        ['Productivity', 'Duty List', 'A list of duties, synced with your calendar.'],
+        ['Tools', 'Local News', 'A calendar of your town.'],
+      ],
+    },
+    'short-drama': {
+      must: ['shorts', 'drama', 'reels', 'daily episodes'],
+      in: [
+        ['Tools', 'Short Drama & Video Player', 'Watch short dramas and play your own videos.'],
+        ['Books & Reference', 'ReelStory: Short Drama & Novel', 'Short dramas and stories, new every day.'],
+        ['Entertainment', 'HappyShort', 'Watch short dramas, one minute an episode.'],
+        ['Video Players & Editors', 'TopShows', 'Original vertical series for your phone.'],
+        ['Entertainment', 'Scroll Dramas', 'Dramas that you scroll through.'],
+        ['Entertainment', 'HoneyShow', 'Bite-sized dramas, big emotions.'],
+      ],
+      out: [
+        ['Video Players & Editors', 'AI Short Drama Maker', 'Makes short dramas out of your text.'],
+        ['Tools', 'AdSkip', 'Skips the ads of short drama apps.'],
+        ['Entertainment', 'MovieHub', 'Movies, web series and short dramas.'],
+        ['Entertainment', 'ToonBox: Webtoons', 'Comics and short dramas.'],
+        ['Music & Audio', 'Drama Ringtones', 'The songs of your short dramas.'],
+        ['Casino', 'Reel Slots', 'Spin the reels.'],
+        ['Lifestyle', 'Sofa Home', 'Works with the 100, the 200 and the Mini series robots.'],
+        ['Productivity', 'QR Booster', 'A QR code scanner and a short drama hub.'],
+        ['Entertainment', 'ShowInfo', 'Information and helpful guides related to short dramas.'],
+        ['Entertainment', 'Storia', 'AI chat with your heroes: every scene is like a short drama.'],
+      ],
+    },
+    'video-player': {
+      must: ['player'],
+      in: [
+        ['Tools', 'DG Player Plus', 'A video player for all formats.'],
+        ['Entertainment', 'Rich Format Player', 'Plays all your videos in HD, without a connection.'],
+        ['Video Players & Editors', 'Reproductor de Video', 'Todos los formatos, sin conexión.'],
+      ],
+      out: [
+        ['Tools', 'Smart Player', 'A video player for your M3U playlists.'],
+        ['Entertainment', 'IPTV Player', 'A video player for TV channels.'],
+        ['Tools', 'MP3 Player', 'A player for music and videos: also a video player.'],
+        ['Tools', 'Star Player', 'A video player for e-learning.'],
+        ['Tools', 'Slideshow Player', 'Your photos as a video, with a video player.'],
+        ['Tools', 'Swift Player', 'Songs and videos: a music and video player.'],
+      ],
+    },
+  };
+  for (const [id, c] of Object.entries(CASES)) {
+    const Tx = live(id, c.must);
+    if (!Tx) continue;
+    const wrong = (l, keep) => l.map(([genre, t, summary]) => [t, classify({ appId: 'a.b', title: t, genre, summary, description: 'The rest of the text says nothing about it.', ...(genre === 'Casino' ? { genreId: 'GAME_CASINO' } : {}) }, Tx, {})]).filter(([, v]) => v.keep !== keep).map(([t, v]) => `${t}: ${v.why}`);
+    assert.deepEqual({ in: wrong(c.in, true), out: wrong(c.out, false) }, { in: [], out: [] }, id);
+  }
+});
+
+test('topics/short-drama.json, gallery.json: names that only borrow the word stay out', () => {
+  const is = (T, genre, l) => l.map((t) => classify({ appId: 'a.b', title: t, genre, summary: 'An app of its kind.', description: 'Text that says nothing about it.' }, T, {}).keep);
+  const D = live('short-drama', ['shorts', 'drama', 'reels', 'daily episodes']);
+  if (D) {
+    assert.deepEqual(is(D, 'Entertainment', ['NoDramaVPN', 'DRAMA LIVE | دراما لايف', 'Mobile Pemkab Indrama', 'Indramayu TV', 'ReelMotion Video Studio', 'KDrama Quotes', 'K-drama Quiz', 'HydraMate: Smart Video Loader']), Array(8).fill(false));
+    // other languages' words for a drama series, in the names of apps; elsewhere they are names of places and events
+    assert.deepEqual(is(D, 'Entertainment', ['Meu Dorama', 'Nonton Drakor Sub ID', 'Drachin Baru', 'Дорамы онлайн']), Array(4).fill(true));
+    assert.deepEqual(is(D, 'Lifestyle', ['Dorama Club', 'Doramas Familias', 'Drakor (Automation)']), Array(3).fill(false));
+    assert.deepEqual(is(D, 'Entertainment', ['InDrama - Short Drama', 'MelodramaTV', 'DramaStudio: Reel Short Drama', 'Asian Drama & Football', 'Drama Live: Short Series']), Array(5).fill(true));
+  }
+  const G = live('gallery', []);
+  if (G) {
+    assert.deepEqual(is(G, 'Photography', ['Figurinhas - Álbum da Copa', 'Album Mundial 2026', 'Album Tracker: Sticker & Card', 'AI Album Cover Generator']), Array(4).fill(false));
+    assert.deepEqual(is(G, 'Photography', ['Album - Images & Videos', 'Gallery: Photo Album', 'Gallery']), Array(3).fill(true));
+  }
+});
+
+test('classify: "none" marks a name that says nothing of the topic, never one that names what the topic leaves out', () => {
+  const T = Object.fromEntries(loadTopics(ROOT).map((t) => [t.id, compile(t)]));
+  const none = (t, title, genre, over = {}) => classify({ appId: 'x.y', title, genre, summary: 'Moments that stay', description: 'Moments that stay with you.', ...over }, T[t]).none === true;
+  // no topic word in the title (also in a category the topic does not take, or when only the app's id names the topic)
+  assert.ok(none('short-drama', 'StoryBox - Deep Emotions', 'Entertainment'));
+  assert.ok(none('phone-call-and-caller-id', 'Omena - Live video chat', 'Social'));
+  assert.ok(none('gallery', 'Moments', 'Tools'));
+  assert.ok(none('gallery', 'Moments', 'Photography', { appId: 'x.gallery' }));
+  assert.ok(none('arrow', 'Amazing Out', 'Puzzle'));
+  // the title names the topic together with something else, a kept app, a blocked id
+  assert.ok(!none('gallery', 'Gallery Vault: Hide Photos', 'Photography'));
+  assert.ok(!none('short-drama', 'Short Drama Maker', 'Entertainment'));
+  assert.ok(!none('calendar', 'Birthday Calendar', 'Productivity'));
+  assert.ok(!none('gallery', 'Gallery', 'Photography'));
+  assert.ok(!none('short-drama', 'NoDramaVPN', 'Tools', { appId: 'com.nodramavpn.android' }));
+});
+
+test('topics/calendar.json: to-do lists, notes and habits with a calendar in the name come in, after the calendars', () => {
+  const C = live('calendar', []);
+  if (!C) return;
+  const is = (l) => l.map((t) => classify({ appId: 'a.b', title: t, genre: 'Productivity', summary: 'Tasks, notes, habits and routines, all in one to-do list.', description: 'Tasks and notes.' }, C, {}).keep);
+  assert.deepEqual(is(['Plan It: To Do List & Calendar', 'Calendar Notes', 'Habit Calendar', 'Lockscreen Calendar', 'SHIFTAR: Shift Calendar']), Array(5).fill(true));
+  assert.deepEqual(is(['Plan It: To Do List', 'Habit Tracker', 'Iftar Calendar', 'Period Calendar & Notes', 'Kalender Kehamilan', 'Birthday Calendar']), Array(6).fill(false));
+  assert.deepEqual(['Plan It: To Do List & Calendar', 'Habit Calendar', 'Notes Calendar', 'Calendar Notes', 'Calendar: Tasks & Events', 'Ortodox Calendar'].map((t) => isFirst(C, t)), [false, false, false, true, true, true]);
+});
+
+test('topics/phone-call-and-caller-id.json, topics/message.json: apps that only borrow the word come after the others or stay out', () => {
+  const P = live('phone-call-and-caller-id', ['call']);
+  const M = live('message', ['messages', 'message', 'sms']);
+  const first = (T, l) => l.map(([t, g = 'Communication']) => isFirst(T, t, g));
+  if (P) {
+    const main = [['Phone Dialer'], ['Caller ID & Spam Blocker', 'Entertainment'], ['Call Recorder', 'Lifestyle'], ['Call Blocker', 'Business'], ['Full Screen Video Caller ID'], ['Call + Text Unlimited', 'Social'], ['WiFi Calling'], ['Best Caller: Caller ID & Chat']];
+    const extra = [['Omena - Live Video Call', 'Social'], ['Omena: Video Calls & Chat'], ['Fake Video Call Prank'], ['Santa Claus Call'], ['Fake Caller ID'], ['ZenDesk Call', 'Business'], ['Conference Call CRM']];
+    assert.deepEqual([first(P, main), first(P, extra)], [main.map(() => true), extra.map(() => false)]);
+    // other meanings of "caller" and "calling", in every category
+    const keep = (t, genre) => classify({ appId: 'a.b', title: t, genre, summary: 'A caller for every game.', description: '' }, P, {}).keep;
+    for (const [t, g] of [['Bingo Caller: 75 & 90 Ball', 'Entertainment'], ['Bingo Caller', 'Communication'], ['Darts Scorer & Caller', 'Sports'], ['Jesus Calling Devotional', 'Books & Reference'], ['TaxiCaller Driver', 'Maps & Navigation'], ['Roll Call', 'Business']]) assert.equal(keep(t, g), false, t);
+    for (const [t, g] of [['Caller ID & Block', 'Entertainment'], ['Phone Dialer: Contacts & Calls', 'Communication']]) assert.equal(keep(t, g), true, t);
+  }
+  if (M) {
+    const main = [['Messages'], ['Messages: SMS Texting App', 'Finance'], ['SMS Messenger'], ['Recover Deleted Messages', 'Tools'], ['Color SMS: Custom Messenger', 'Productivity'], ['Secure SMS Messages']];
+    const extra = [['Pink SMS Theme', 'Personalization'], ['SMS Keyboard Background', 'Tools'], ['Good Morning Messages & Wishes'], ['Friendship SMS Text Message'], ['School SMS', 'Education'], ['Message Library', 'Books & Reference']];
+    assert.deepEqual([first(M, main), first(M, extra)], [main.map(() => true), extra.map(() => false)]);
+  }
 });
 
 test('stays: an app judged again without its page, after the topic was changed', () => {

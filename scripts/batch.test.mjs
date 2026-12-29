@@ -170,4 +170,8 @@ test("a developer's account, by number and by name, and suggestions", async () =
   assert.deepEqual([a.map((r) => r.appId), b.map((r) => r.appId), s], [['d.one', 'd.two'], ['d.one', 'd.two'], ['call blocker', 'call recorder']]);
   assert.deepEqual(w.asked.map((x) => x.rpc).sort(), ['IJ4APc', 'IRWBmd', 'MRTdke', 'qnKhOb'].sort());
   assert.deepEqual([devName('My+Studio%21'), devName('%E0%A4%A'), devName('12')], ['My Studio!', '%E0%A4%A', '12']);
+  // in another country's store, with its further pieces
+  w.asked.length = 0;
+  await g.ask(() => client.developer('6512345', 'in'));
+  assert.deepEqual(w.asked.map((x) => [x.rpc, x.cc]), [['MRTdke', 'in'], ['qnKhOb', 'in']]);
 });

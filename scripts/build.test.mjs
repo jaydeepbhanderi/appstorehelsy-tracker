@@ -127,6 +127,36 @@ test('build: small apps (data/apps-small.json) are shown like the others, with t
   }
 });
 
+test('build: an app that nobody has installed yet (Google Play shows "0+", so no count) is shown with 0 once its release date is known', () => {
+  const dir = mkRoot();
+  try {
+    const before = build(dir);
+    const apps = readJ(dir, 'data/apps.json');
+    const m = { gallery: { fd: U(19, 9), via: ['newchart', 'us', 'PHOTOGRAPHY', 7], base: false } };
+    const row = (o) => ({ t: 'New Gallery', dev: 'D', inst0: null, inst0At: U(19, 9), topics: m, ranks: {}, sr: {}, s: 1, ...o });
+    fs.writeFileSync(path.join(dir, 'data/apps-small.json'), JSON.stringify({ 'z.new': row({ rel: '2026-12-17' }), 'z.old': row({ rel: '2026-01-10' }), 'z.doubt': row({ rel: '2026-12-17', upd: U(1, 0) }), 'z.nodate': row({ rel: null }), 'z.gone': row({ rel: '2026-12-17', missAt: U(19, 8) }) }));
+    const { card, topics } = build(dir);
+    const of = (id) => (({ inst, d1, est, age, relOk, da, h, spark, s }) => ({ inst, d1, est, age, relOk, da, h, spark, s }))(card(id));
+    assert.deepEqual(of('z.new'), { inst: 0, d1: null, est: 0, age: 2, relOk: true, da: null, h: 0, spark: [], s: 1 });
+    assert.deepEqual([of('z.old').inst, of('z.old').est, of('z.old').relOk], [0, 0, true]);
+    assert.deepEqual([of('z.doubt').inst, of('z.doubt').est, of('z.doubt').relOk], [0, null, false]);
+    // no release date: not out yet (or not known); not found on Google Play: nothing to show
+    assert.deepEqual([card('z.nodate'), card('z.gone')], [undefined, undefined]);
+    const [was, now] = [before, { topics }].map((x) => x.topics.topics.find((t) => t.id === 'gallery'));
+    assert.deepEqual([now.n - was.n, now.new30 - was.new30, now.today - was.today], [3, 1, 3]);
+    // its first count: as every other app
+    const ticks = readJ(dir, 'data/ticks.json');
+    ticks.apps['z.new'] = [[NOW - 60e3, 12, NOW]];
+    fs.writeFileSync(path.join(dir, 'data/ticks.json'), JSON.stringify(ticks));
+    const small = readJ(dir, 'data/apps-small.json');
+    small['z.new'].inst0 = 12;
+    fs.writeFileSync(path.join(dir, 'data/apps-small.json'), JSON.stringify(small));
+    assert.deepEqual([build(dir).card('z.new')].map((a) => [a.inst, a.d1, a.est]), [[12, null, 6]]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('build: topics.json has the details of every topic for "Edit topic"; a topic changed since the last daily run is judged again at once', () => {
   const dir = mkRoot();
   try {
@@ -193,13 +223,13 @@ test('build: a topic file with "first": the extras are marked (x: 1) for the pag
     edit('topics/gallery.json', (t) => { t.first = { label: 'Also a gallery', not: 'galleryvault' }; });
     fs.writeFileSync(path.join(dir, 'topics/players.json'), JSON.stringify({
       id: 'players', on: true, track: 'once', label: 'Players', order: 9,
-      rules: { is: 'video', all: ['player'] }, first: { label: 'Also a video player', not: 'download' }, find: { coreTerms: ['video player'], chartCategories: [] },
+      rules: { is: 'video', all: ['player'] }, first: { label: 'Also a video player', not: 'download', genres: ['Tools'] }, find: { coreTerms: ['video player'], chartCategories: [] },
     }));
     fs.mkdirSync(path.join(dir, 'data/once'), { recursive: true });
     const app = (t) => ({ t, dev: 'D', genre: 'Tools', rel: '2024-01-01', upd: SNAP, ratings: 0, fd: SNAP, via: [], base: true, fl: [], ranks: {}, pr: {}, sr: {}, c: [[SNAP, 1000]], sp: [], spAt: null });
     fs.writeFileSync(path.join(dir, 'data/once/players.json'), JSON.stringify({
       v: 1, id: 'players', looks: 1, lookAt: SNAP, prevLookAt: null, first: SNAP, from: 'look', stat: {},
-      apps: { 'p.one': app('HD Video Player'), 'p.two': app('Video Downloader & Player'), 'p.three': app('Music Player') },
+      apps: { 'p.one': app('HD Video Player'), 'p.two': app('Video Downloader & Player'), 'p.three': app('Music Player'), 'p.four': { ...app('Video Player Box'), genre: 'Shopping' } },
     }));
     const { topics } = build(dir);
     const gal = readJ(dir, 'site/t/gallery.json');
@@ -208,8 +238,8 @@ test('build: a topic file with "first": the extras are marked (x: 1) for the pag
     const pl = readJ(dir, 'site/t/players.json');
     assert.equal(pl.topic.also, 'Also a video player');
     // (the music player was found under older rules: the page leaves it out)
-    assert.deepEqual(pl.apps.map((a) => [a.id, a.x]).sort(), [['p.one', undefined], ['p.two', 1]]);
-    assert.equal(topics.topics.find((t) => t.id === 'players').n, 2);
+    assert.deepEqual(pl.apps.map((a) => [a.id, a.x]).sort(), [['p.four', 1], ['p.one', undefined], ['p.two', 1]]);
+    assert.equal(topics.topics.find((t) => t.id === 'players').n, 3);
     // a topic without "first" has neither
     const cal = readJ(dir, 'site/t/calendar.json');
     assert.equal('also' in cal.topic, false);

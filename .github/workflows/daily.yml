@@ -16,7 +16,14 @@ on:
     # of the rotating searches (scripts/discover.mjs, scripts/slots.mjs: every search term once a day, spread over the
     # day's 8 runs), then the exact install counts. Google updates each app's count about once a day, each app at its
     # own time; these checks see when, so daily installs come from Google's real updates.
-    - cron: '17 1,7,10,13,16,19 * * *'
+    # Every time has its own line: GitHub starts these runs 3 to 9 hours late, and it looks for a line's next time only
+    # when the late one has started, so one line with all six times gave 2 or 3 runs a day (until 29 Dec 2026).
+    - cron: '17 1 * * *'
+    - cron: '17 7 * * *'
+    - cron: '17 10 * * *'
+    - cron: '17 13 * * *'
+    - cron: '17 16 * * *'
+    - cron: '17 19 * * *'
   # By hand, or by a topic request that changed a daily topic's details (topic.yml: pass quick, which looks for its apps now).
   workflow_dispatch:
     inputs:
@@ -51,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     # the full run stops its lists after 40 minutes and its app pages after 56 (config.json discovery), reviews take
     # 4 more; then the page build and upload. After a collect that failed late, a whole quick pass still runs.
-    timeout-minutes: 120
+    timeout-minutes: 130
     steps:
       # Latest main (not the commit that started the run): a run that waited in the queue behind another run must
       # see the data that run saved.
@@ -74,7 +81,7 @@ jobs:
       # collected, after 20:17, and never while a topic waits for its first daily run (FULL_RUN); one within 12 hours of
       # the latest daily data replaces it. The quick passes: 12 for 04:17, the backup of the 22:17 run, and 24 for the
       # others, so they take over when GitHub skipped or held back the full run (GitHub has started scheduled runs 3 to
-      # 6 hours late and skipped some). A code push collects by its own rule; a run by hand always, unless it asks for a
+      # 9 hours late and skipped some). A code push collects by its own rule; a run by hand always, unless it asks for a
       # quick pass (inputs.pass), which follows the rule of the other quick passes.
       # A collect that fails (Google stopped it) saves nothing, and the run goes on without it: its files are put back
       # (next step), the quick pass, build and upload run as usual, and the last step marks the run failed (a quick pass
@@ -102,9 +109,9 @@ jobs:
       - name: Quick pass (new apps, install counts)
         id: quick
         if: always() && steps.collect.conclusion == 'success' && steps.drop.outcome != 'failure'
-        # discovery stops after 16 minutes (discovery.quickMaxMinutes), the counts get 8 more. A pass asked for by hand or by a
+        # discovery stops after 24 minutes (discovery.quickMaxMinutes), the counts get 8 more. A pass asked for by hand or by a
         # changed topic (pass=quick) looks for new apps even right after another pass.
-        timeout-minutes: 35
+        timeout-minutes: 45
         env:
           QUICK_FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.pass == 'quick' && '1' || '' }}
           QUICK_SKIP: ${{ github.event_name == 'push' && steps.collect.outputs.collected != 'true' }}

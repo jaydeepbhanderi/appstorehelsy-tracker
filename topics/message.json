@@ -29,7 +29,8 @@
     "genres": ["Communication"],
     "apart": true,
     "like": {
-      "sms": "\\btext(?:ing)? messag|\\btext(?:ing)? app\\b|\\bmessaging\\b"
+      "sms": "\\btext(?:ing)? messag|\\btext(?:ing)? app\\b|\\bmessaging\\b",
+      "message": "メッセージ(?!カード)"
     },
     "lead": {
       "chars": 400,
@@ -43,14 +44,23 @@
       "not": "\\brecover|\\brestor|\\bdelet|\\bundel|\\bunseen\\b|\\bunsend|\\bview\\b|\\bback ?up|\\bfake\\b|\\bprank|\\bflash|\\balerts?\\b|\\bannouncer?\\b|\\bringtones?\\b|\\btones?\\b|\\bsounds?\\b|\\bvoice\\b|\\btyping\\b|\\bspe(?:ech|ak)|\\bread(?:er|s)?\\b|\\bread aloud|\\bforward|\\btrack|\\breceive|\\btemp|\\bvirtual\\b|\\bsecond (?:phone )?number|\\blove\\b|\\bromantic\\b|\\bflirt|\\bwish|\\bquotes?\\b|\\bstatus\\b|\\bpick ?up lines|\\bgreeting|\\bbirthday|\\bsanta\\b|\\bvideo messages|\\bdirect ?(?:message|m\\b|chat)|\\banonymous|\\bbottle|\\bpeeping|\\bprint|\\bexport|\\bimport|\\btransfer|\\bdroid\\b|\\bhotels?\\b|\\bmarketing\\b|\\bbusiness\\b|\\bbulk\\b|\\bschedul|\\bauto\\b|\\btablet\\b|\\b(?:on|to|from|for) pc\\b|\\bnotif|\\brepl(?:y|ies)|\\btemplates?|\\bemoji|\\bstickers?\\b|\\bcodes?\\b|\\bsecret\\b|\\bhidden|\\bhide\\b|\\bchatsave|\\bgirlfriend|\\bboyfriend|\\bhusband|\\bwife|\\bmorning\\b|\\bnight\\b|\\bfunny\\b|\\bhindi\\b|\\bshayari|\\bgps\\b|\\blocat|\\bbank|\\bparser?\\b|\\bblock(?:er|ing)?\\b|\\bspam\\b|\\bstatistics|\\bbomber|\\bgenerator|\\bwhats|\\btelegram|\\bdivorce|এসএমএস|আসার|\\bradar\\b|\\bd'amour|\\bamour\\b|\\bthank|\\bsorry\\b|\\bcards?\\b|\\bfondos\\b|\\bwallpaper|\\bunsaved\\b|\\bwithout sav|\\bunsent\\b|\\bnever sent\\b|\\bundo\\b|\\beditor\\b|\\bsaver\\b|\\brescue\\b|\\bdeath\\b|\\bwilliam\\b|\\bconvert|\\bpdf\\b|\\bexhibit|\\bsweet\\b|\\bgateway\\b|\\broyal\\b|\\bmagic\\b|\\bencrypt|\\bcipher|\\bmaker\\b|\\bprayers?\\b|\\bbible\\b|\\bjesus\\b|\\bgod\\b|\\beid\\b|\\bchristmas\\b|\\bnew year|মন"
     },
     "allow": [],
-    "block": []
+    "block": [],
+    "about": {
+      "word": "sms",
+      "title": "sms\\b",
+      "not": "\\bbulk|\\bbusiness|\\bverif|\\bvirtual\\b|\\btemp|\\bcodes?\\b|\\botp\\b|\\bskins?\\b|\\bnumbers?\\b|\\bauto|\\bcontroller?\\b|\\bcampus|\\bstudents?\\b|\\bparents?\\b|\\bagent\\b|\\bschool\\b|\\bmobile\\b|\\breporting\\b",
+      "yes": "\\b(?:sms|text(?:ing)?|text messag(?:es?|ing)|messag(?:es?|ing)|sms ?(?:&|and|/) ?(?:mms|texts?|text messaging)) app\\b|\\bsms (?:messaging|organi[sz]er|messenger|inbox)\\b|\\borgani[sz]e (?:texts|messages|sms)\\b",
+      "veto": "\\bvirtual (?:phone )?numbers?\\b|\\btemporary\\b|\\bbulk\\b|\\bverification codes?\\b|\\bschool\\b|\\bgateway\\b|\\bemergency\\b|\\b911\\b|\\bskin\\b",
+      "chars": 300,
+      "genres": ["Communication"]
+    }
   },
   "follow": {
     "newDays": 30,
     "minInstallsOld": 0,
     "risingMinDaily": 2000
   },
-  "preinstalled": ["com.google.android.apps.messaging"],
+  "preinstalled": ["com.google.android.apps.messaging", "com.nttdocomo.android.msg", "com.kddi.android.cmail", "jp.softbank.mb.plusmessage"],
   "made": {
     "by": "request",
     "issue": 5,
@@ -58,5 +68,11 @@
     "search": ["messages", "message", "sms"],
     "must": ["messages", "message", "sms"],
     "exclude": []
+  },
+  "first": {
+    "label": "Also with SMS or message in the name: themes, keyboards, greetings, school apps and more",
+    "is": "^(?:color )?messages?(?: ?[:–—+|&-]| (?:sms|app|text)|$)|\\bsms (?:messenger|organi[sz]er|texting|messages?:)|\\b(?:sms|text(?:ing)?|messaging) app\\b|\\brecover|\\bdeleted messages?\\b",
+    "not": "\\bthemes?\\b|\\bskins?\\b|\\bkeyboards?\\b|\\bwallpapers?\\b|\\bringtones?\\b|\\btones?\\b|\\bsounds?\\b|\\bstickers?\\b|\\bgifs?\\b|\\bpo[eè]m|\\bpoetry\\b|\\bshayari|\\bquotes?\\b|\\bjokes?\\b|\\bwish(?:es)?\\b|\\bgreeting|\\bbirthday|\\banniversa|\\blove\\b|\\bamou?r\\b|\\bromanti|\\bromántic|\\bmapenzi\\b|\\bstatus\\b|\\bcondol[eé]|\\bnouvel|\\bbonne|\\bchristmas|\\bnew year|\\bvalentin|\\bmorning\\b|\\bnight\\b|\\bafternoon\\b|\\bevening\\b|\\bangels?\\b|\\bspirit|\\bschools?\\b|\\bacademy\\b|\\binstitute|\\bcollege\\b|\\bstudents?\\b|\\bparents?\\b|\\bteachers?\\b|\\bparking\\b|\\btickets?\\b|\\birrigat|\\bislam|\\bbible|\\bchrist|\\bgod\\b|\\bdaily messages?\\b|\\bday (?:sms|messages?)\\b|\\bcollections?\\b|\\bbangla (?!sms -)|\\bfriendship\\b|\\bwedding\\b|\\bmarriage\\b|\\bcongratulat|\\bsorry\\b|\\bsad\\b|\\bmiss you\\b|\\beid\\b|\\bholi\\b|\\blebaran\\b|\\bsms 20\\d\\d$|^(?!messag|messeng|text|sms|smart|color|phone|simple|quick|secure|my\\b)[\\w' ]+ sms (?:text )?messages?$",
+    "genres": ["Communication", "Tools", "Social", "Productivity", "Business", "Personalization"]
   }
 }

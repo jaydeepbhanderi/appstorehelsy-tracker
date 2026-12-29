@@ -17,7 +17,8 @@
     "local": [
       ["jogo de setas", "br", "pt"], ["quebra cabeça setas", "br", "pt"], ["juego de flechas", "mx", "es"], ["rompecabezas de flechas", "es", "es"],
       ["стрелки головоломка", "ru", "ru"], ["矢印 パズル", "jp", "ja"], ["화살표 퍼즐", "kr", "ko"], ["ok bulmaca", "tr", "tr"], ["game mũi tên", "vn", "vi"],
-      ["لعبة الاسهم", "eg", "ar"]
+      ["لعبة الاسهم", "eg", "ar"], ["setas", "br", "pt"], ["flechas", "mx", "es"], ["pfeil spiel", "de", "de"], ["jeu de flèches", "fr", "fr"],
+      ["frecce", "it", "it"], ["gra strzałki", "pl", "pl"], ["箭頭", "tw", "zh-TW"], ["เกมลูกศร", "th", "th"], ["panah", "id", "id"], ["তীর", "bd", "bn"]
     ],
     "rankTerm": "arrow game",
     "coreTerms": ["arrow game", "arrow puzzle"],
@@ -51,7 +52,10 @@
         "lead": "\\barch(?:er|ery)|\\bbows?\\b|\\bbow(?:man|men|masters?)\\b|\\bshoot(?:er|ing)?\\b|\\benem(?:y|ies)\\b|\\bcastle\\b|\\bweapons?\\b|\\bhunt(?:er|ing)?\\b|\\barmy\\b|\\btower defen[cs]e\\b"
       }
     },
-    "allow": ["com.red.arrows.android", "com.openmygame.games.android.arrows", "com.htech.arrow.puzzle"],
+    "allow": [
+      "com.red.arrows.android", "com.openmygame.games.android.arrows", "com.htech.arrow.puzzle", "com.tap.gallery", "com.game.acm_android",
+      "com.felicitygames.arrowmaze", "com.pw.arrow.out.escape.puzzle.game", "com.tidyescape.game"
+    ],
     "block": []
   },
   "follow": {

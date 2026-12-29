@@ -3,9 +3,11 @@
 //    in countries.search, its rank term in every chart country, local-language terms, "new / 2027 / lite ..."
 //    modifier terms, Google's suggestions refreshed weekly in data/suggest.json), the titles of the topics' own apps as
 //    searches (discover.mjs titleJobs, each once in discovery.titleEveryDays), the Top free charts of the topics'
-//    categories in countries.charts (country ranks), similar apps of each topic's leaders, and the other apps of the
-//    topics' developers (each account every third day, the leaders' every day). A search gives all apps that Google Play has
-//    for it, about 250; many searches or apps go in one request (scripts/batch.mjs).
+//    categories in countries.charts (country ranks), all three charts of the other countries (discover.mjs wideCharts: only
+//    to find apps), similar apps of each topic's leaders (every day) and of every other followed app (once in
+//    discovery.similarEveryDays), and the other apps of the topics' developers (each account every third day, the leaders'
+//    every day, in the US store and in the account's own country's). A search gives all apps that Google Play has for it,
+//    about 250; many searches or apps go in one request (scripts/batch.mjs).
 // 2. Judges every app page per topic (topics.mjs classify; the page never shows or saves the description). An app
 //    joins a topic on one "keep" (follow rule: new apps of any size, older apps from minInstallsOld installs) and
 //    leaves after defaults.leaveAfterDrops daily "drop" verdicts in a row (one per daily snapshot; at once after a change of
@@ -35,10 +37,14 @@ import { batchClient } from './batch.mjs';
 import {
   busy,
   byCountry,
+  dateDue,
   dayNo,
+  devStores,
+  devVia,
   discover,
   failRun,
   farIcon,
+  firstDate,
   isNewIn,
   isoDate,
   joinFields,
@@ -46,7 +52,9 @@ import {
   leftPrune,
   leftPut,
   noteRow,
+  pageElsewhere,
   prepTopics,
+  releaseDates,
   saveIcon,
   searchJobs,
   searchYear,
@@ -57,10 +65,13 @@ import {
   suggestJobs,
   suggestPick,
   syncTopics,
+  titleAsked,
   titleJobs,
-  topicCats,
+  titleVia,
+  topCharts,
   topicStarts,
   viaCountry,
+  wideCharts,
 } from './discover.mjs';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 import { backupSkip, isRerun, searchSlots, slotLooks } from './slots.mjs';
@@ -68,7 +79,7 @@ import { addCheck, newTicks, observe, prune, seedLook } from './ticks.mjs';
 import { iconIdsOf } from './once.mjs';
 import { awayMap, updateSeriesFile } from './series.mjs';
 import { foundStep, missStep, removedDue, removedForget, tooManyMissing } from './gone.mjs';
-import { classify, followOk, isDaily, isMain, loadTopics, memberStep, oldData, prefilter, topicKeys } from './topics.mjs';
+import { classify, dailyStep, followOk, isDaily, isMain, loadTopics, oldData, prefilter, topicKeys } from './topics.mjs';
 import { iconCheck, listingCfg, pruneListings, readListings, recordSnap, serializeListings, sweep, writeListings } from './listing.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -249,9 +260,9 @@ const { client, gate: batchGate } = batchClient();
 // in one request (scripts/batch.mjs), and the list requests go one at a time, 0.7 s apart, like the Market's daily check
 // (about 900 requests without trouble). A 429 pauses them (1, 2, 3, 4 minutes) and slows them down; after 4 pauses they stop.
 // Time limits (minutes from the start), so the job (60+ minutes at most) always ends in time and saves what it has:
-// no search starts after LIST_MIN - 8 (the Top free charts keep 8 minutes; the apps' titles as searches at most
-// discovery.titleMaxMinutes of the time before), no list request after LIST_MIN (charts get at least 8 minutes,
-// similar/developer pages 3), no app page after PAGE_MIN; reviews then take 4 at most.
+// no search starts after LIST_MIN - 8 (the charts, similar and developer pages keep 8 minutes), no list request after LIST_MIN
+// (charts get at least 8 minutes, similar/developer pages 3; the apps' titles as searches come last, in the time left, at
+// most discovery.titleMaxMinutes), no app page after PAGE_MIN; reviews then take 4 at most.
 const LIST_MIN = cfg.discovery?.listMaxMinutes ?? 30;
 const PAGE_MIN = cfg.discovery?.pageMaxMinutes ?? 44;
 const listUntil = now + LIST_MIN * 60e3;
@@ -372,39 +383,14 @@ console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${g
     stats.searchCut = cut.map(([id]) => id);
   }
 }
-// The titles of the topics' own apps as searches: each brings the apps most like it (their candidates are judged below).
-{
-  const titleGate = listGate();
-  const T = (stats.titles = { jobs: 0, ok: 0, fail: 0 });
-  const before = cands.size;
-  const jobs = titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst });
-  T.jobs = jobs.length;
-  await titleGate.each(jobs, async (j) => {
-    let rows;
-    try {
-      rows = await titleGate.ask(() => client.search(j.term, j.cc, j.lang));
-    } catch {
-      T.fail++;
-      return;
-    }
-    T.ok++;
-    if (apps[j.of]) apps[j.of].ts = dayNo(now);
-    for (const r of rows) if (noteRow(cands, r, ['similar', j.of], ctx, j.own).length || apps[r.appId]) seenToday.add(r.appId);
-  }, Math.min(searchUntil, Date.now() + (cfg.discovery?.titleMaxMinutes ?? 12) * 60e3));
-  T.cands = cands.size - before;
-  if (titleGate.stop) T.stop = titleGate.stop;
-  console.log(`Titles as searches: ${T.ok} of ${T.jobs} answered, ${T.cands} more candidates${T.stop ? ` (stopped: ${T.stop})` : ''}.`);
-}
-
 // ---- 3. Top free charts per country (country ranks; finds apps that search misses)
 // Failed charts are remembered per snapshot, so a failed request is not read as "dropped out of the top 200".
 const chartFailNow = [];
-const cats = topicCats(TOPICS);
-const chartJobs = (cfg.countries?.charts || []).flatMap((c) => cats.map((cat) => ({ c, cat })));
+const chartJobs = topCharts(TOPICS, cfg);
 // Own gate: when the searches were stopped by "too many requests", the charts still get their own try.
 const chartGate = listGate();
 const chartTried = new Set();
-await chartGate.each(chartJobs, async ({ c, cat }) => {
+await chartGate.each(chartJobs, async ({ cc: c, cat, own }) => {
   chartTried.add(`${c}|${cat}`);
   let list;
   try {
@@ -417,7 +403,7 @@ await chartGate.each(chartJobs, async ({ c, cat }) => {
   stats.chart++;
   stats.chartHits += list.length;
   list.forEach((x, i) => {
-    const pass = noteRow(cands, x, ['top', c, cat, i + 1], ctx);
+    const pass = noteRow(cands, x, ['top', c, cat, i + 1], ctx, own);
     if (!(pass.length || apps[x.appId])) return;
     seenToday.add(x.appId);
     const cr = (chartRank[x.appId] ||= {});
@@ -426,7 +412,7 @@ await chartGate.each(chartJobs, async ({ c, cat }) => {
 }, Math.max(listUntil, Date.now() + 8 * 60e3));
 // charts never asked (time limit, or the chart gate stopped): remembered like failed ones, so their apps do not look
 // like they dropped out of the chart
-for (const { c, cat } of chartJobs) {
+for (const { cc: c, cat } of chartJobs) {
   if (chartTried.has(`${c}|${cat}`)) continue;
   chartFailNow.push(`${c}|${cat}`);
   stats.chartCut = (stats.chartCut || 0) + 1;
@@ -446,7 +432,31 @@ for (const { c, cat } of chartJobs) {
   }
 }
 
-// ---- 4. "Similar apps" of each topic's leaders, and the other apps of the topics' developers (brand-new apps show up there)
+// ---- 3b. The same charts of all the other countries, only to find apps (discover.mjs wideCharts): no chart ranks, and one
+// that does not answer is not remembered.
+{
+  const jobs = wideCharts(TOPICS, cfg);
+  const wideGate = batchGate({ n: 2, gapMs: 700, pauses: 1 });
+  const W = (stats.wide = { jobs: jobs.length, ok: 0, fail: 0, rows: 0 });
+  const before = cands.size;
+  await wideGate.each(jobs, async (j) => {
+    let list;
+    try {
+      list = await wideGate.ask(() => client.chart(j.coll, j.cat, j.cc, cfg.chartNum || 200));
+    } catch {
+      W.fail++;
+      return;
+    }
+    W.ok++;
+    W.rows += list.length;
+    list.forEach((x, i) => {
+      if (noteRow(cands, x, [j.kind, j.cc, j.cat, i + 1], ctx, j.own).length || apps[x.appId]) seenToday.add(x.appId);
+    });
+  }, Math.max(listUntil, Date.now() + 5 * 60e3));
+  console.log(`Charts of the other countries: ${W.ok} of ${W.jobs} answered${wideGate.stop ? ` (stopped: ${wideGate.stop})` : ''}, ${W.rows} rows, ${cands.size - before} more candidates.`);
+}
+
+// ---- 4. "Similar apps" of the followed apps, and the other apps of the topics' developers (brand-new apps show up there)
 // An app's latest exact count of the daily snapshots.
 function lastInst(id) {
   const arr = hist.apps[id] || [];
@@ -479,10 +489,20 @@ const leadersOf = (n) => {
   }
   return [...out];
 };
-const leaders = leadersOf(cfg.similarFromTop || 60);
-const graphGate = listGate();
+// The leaders' lists every day; every other followed app's once in discovery.similarEveryDays (a hash of its id says when): 2,000
+// apps' lists showed 91 apps of the topics that no search, chart or developer account had brought (29 Dec 2026).
+const similarOf = new Set(leadersOf(cfg.similarFromTop || 60));
+const SIMILAR_DAYS = cfg.discovery?.similarEveryDays ?? 14;
+if (SIMILAR_DAYS > 0) {
+  const turn = dayNo(now) % SIMILAR_DAYS;
+  for (const [id, a] of Object.entries(apps)) {
+    if (!a.removed && a.missAt == null && inTopics(a).length && slotOf({ term: id, cc: '', lang: '' }, SIMILAR_DAYS) === turn) similarOf.add(id);
+  }
+}
+const graphGate = batchGate({ n: 2, gapMs: 700, pauses: 3, many: 300 });
 const graphUntil = Math.max(listUntil, Date.now() + 3 * 60e3);
-await graphGate.each(leaders, async (id) => {
+const candsBefore = cands.size;
+await graphGate.each([...similarOf], async (id) => {
   try {
     const rows = await graphGate.ask(() => client.similar(id));
     stats.similar++;
@@ -491,8 +511,8 @@ await graphGate.each(leaders, async (id) => {
     stats.similarFail++;
   }
 }, graphUntil);
-// Developer accounts of all followed apps, each every third day (a hash of its name says which), the leaders' every day:
-// [account, the topics of its apps]
+// Developer accounts of all followed apps, each every third day (a hash of its name says which), the leaders' every day, in the
+// US store and in their own country's (discover.mjs devStores): account -> { devId, own: the topics of its apps, ids: its apps }
 const devs = new Map();
 {
   const lead = new Set(leadersOf(cfg.developersFromTop || 80));
@@ -500,25 +520,64 @@ const devs = new Map();
     const own = inTopics(a);
     if (!a.devId || a.removed || a.missAt != null || !own.length) continue;
     const name = client.devName(a.devId);
-    const d = devs.get(name) || devs.set(name, { devId: a.devId, own: new Set(), lead: false }).get(name);
+    const d = devs.get(name) || devs.set(name, { devId: a.devId, own: new Set(), ids: [], lead: false }).get(name);
     for (const t of own) d.own.add(t);
+    d.ids.push(id);
     if (lead.has(id)) d.lead = true;
   }
   const turn = dayNo(now) % 3;
   for (const [name, d] of devs) if (!d.lead && slotOf({ term: name, cc: '', lang: '' }, 3) !== turn) devs.delete(name);
 }
-await graphGate.each([...devs].sort((x, y) => y[1].lead - x[1].lead), async ([name, d]) => {
+let DEV_CC = {};
+try {
+  DEV_CC = readJson(P('data/dev-country.json'), null)?.a || {};
+} catch (e) {
+  console.log(`::warning::data/dev-country.json cannot be read (${e.message.split('\n')[0]}): the developers' accounts are asked in the US store only.`);
+}
+// the leaders' first, then the US pages, then country by country (a request holds the accounts of one store)
+const store = (cc) => (cc === 'us' ? '' : cc);
+const devJobs = [...devs]
+  .flatMap(([name, d]) => devStores(d.ids, apps, DEV_CC).map((cc) => ({ name, d, cc })))
+  .sort((x, y) => y.d.lead - x.d.lead || (store(x.cc) < store(y.cc) ? -1 : store(x.cc) > store(y.cc) ? 1 : 0));
+await graphGate.each(devJobs, async ({ name, d, cc }) => {
   try {
-    const rows = await graphGate.ask(() => client.developer(d.devId));
+    const rows = await graphGate.ask(() => client.developer(d.devId, cc));
     stats.developers++;
-    for (const r of rows) if (noteRow(cands, r, ['dev', name], ctx, [...d.own]).length) seenToday.add(r.appId);
+    for (const r of rows) if (noteRow(cands, r, devVia(name, cc), ctx, [...d.own]).length) seenToday.add(r.appId);
   } catch {
     stats.developersFail++;
   }
 }, graphUntil);
+console.log(`Similar apps of ${stats.similar} of ${similarOf.size} apps, ${stats.developers} of ${devJobs.length} developer pages: ${cands.size - candsBefore} more candidates.`);
 stats.listStop = gate.stop || chartGate.stop || graphGate.stop;
 stats.listPauses = gate.paused + chartGate.paused + graphGate.paused;
 if (Date.now() > listUntil) stats.listCut = `time limit (${LIST_MIN} min)`;
+
+// ---- 4b. The titles of the topics' own apps as searches: each brings the apps most like it. Last, in the time that the
+// lists above left: the quick passes search titles too, but only this run reads the other countries' charts, the similar
+// apps and the developer accounts (29 Dec 2026: with the titles before them, 7,000 of 15,000 account pages were cut).
+{
+  const titleGate = listGate();
+  const T = (stats.titles = { jobs: 0, ok: 0, fail: 0 });
+  const before = cands.size;
+  const jobs = byCountry(titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst, more: cfg.countries?.titles, pace: cfg.countries?.titlePace }));
+  T.jobs = jobs.length;
+  await titleGate.each(jobs, async (j) => {
+    let rows;
+    try {
+      rows = await titleGate.ask(() => client.search(j.term, j.cc, j.lang));
+    } catch {
+      T.fail++;
+      return;
+    }
+    T.ok++;
+    titleAsked(apps, j, now);
+    for (const r of rows) if (noteRow(cands, r, titleVia(j), ctx, j.own).length || apps[r.appId]) seenToday.add(r.appId);
+  }, Math.min(listUntil, Date.now() + (cfg.discovery?.titleMaxMinutes ?? 12) * 60e3));
+  T.cands = cands.size - before;
+  if (titleGate.stop) T.stop = titleGate.stop;
+  console.log(`Titles as searches: ${T.ok} of ${T.jobs} answered, ${T.cands} more candidates${T.stop ? ` (stopped: ${T.stop})` : ''}.`);
+}
 stats.listMin = Math.round((Date.now() - now) / 6e3) / 10;
 
 // ---- 5. App page + exact install count of every followed app and every candidate
@@ -619,6 +678,10 @@ function noteListing(id, cc, L) {
   }
 }
 let leftLog = 0;
+// Apps whose page shows no release date: [app, its page, country, store listing]. After the pages they are asked for in the
+// countries of countries.dates (discover.mjs releaseDates), all together, and then judged like the others.
+const DATE_CCS = cfg.countries?.dates || [];
+const undated = [];
 async function checkApp(id) {
   visited.add(id);
   if (pageStop) {
@@ -642,8 +705,41 @@ async function checkApp(id) {
   }
   stats.details++;
   checked.add(id);
+  const a = apps[id];
+  // (a new app only when it fits a topic; one without a date in any of these countries is asked for again after 14 days)
+  const fits = (x) => a || topics.some((tp) => classify({ ...x, appId: id }, tp.T, { coreRank: coreNow[tp.id]?.[id] }).keep);
+  // (or it has a name that says it in another country)
+  const other = fits(d) ? null : await pageElsewhere(cands.get(id), id, d, cc, { topics, ask: (x) => pageGate.ask(() => client.app(id, x)), fits });
+  if (other) {
+    [d, cc] = other;
+    L = d.L;
+    stats.elsewhere = (stats.elsewhere || 0) + 1;
+  }
+  if (!isoDate(d.released) && DATE_CCS.length && dateDue(a, now) && fits(d)) undated.push([id, d, cc, L]);
+  else takePage(id, d, cc, L);
+}
+async function takeUndated() {
+  const list = undated.splice(0);
+  if (!list.length) return;
+  const via = (id) => [cands.get(id), ...Object.values(apps[id]?.topics || {})].map((x) => viaCountry(x?.via)).find(Boolean);
+  const t0 = Date.now();
+  const dates = await releaseDates(list.map((x) => x[0]), { client, gate: pageGate, countries: DATE_CCS, also: via, until: pagesUntil });
+  const n = (stats.dates ||= { asked: 0, found: 0, ms: 0 });
+  for (const [id, d, cc, L] of list) {
+    const { rel, all } = dates.get(id);
+    n.asked++;
+    if (rel) n.found++;
+    try {
+      takePage(id, { ...d, released: rel }, cc, L);
+    } catch {} // (one odd page never stops the run: pageGate.each does the same)
+    if (!rel && all && apps[id]) apps[id].rd = dayNo(now);
+  }
+  n.ms += Date.now() - t0;
+}
+// One app's page: its topics, its row in data/apps.json, its count.
+function takePage(id, d, cc, L) {
   const prev = apps[id];
-  const rel = isoDate(d.released);
+  const rel = firstDate(isoDate(d.released), prev?.rel);
   const via = cands.get(id)?.via || ['daily'];
   const todo = cands.get(id)?.todo;
   // Each switched-on topic judges the page (topics.mjs). A followed app leaves a topic only after LEAVE_AFTER
@@ -656,10 +752,10 @@ async function checkApp(id) {
     const was = prev?.topics?.[tp.id];
     const v = classify({ ...d, appId: id }, tp.T, { coreRank: cr, member: Boolean(was) });
     const add = joinFields(tp, { rel, via, now, left: leftOf(seen, id, tp.id) || lookLeft(id, tp.id) });
-    let m = rerun && was && !v.keep && !v.hard ? was : memberStep(was, v, { leaveAfterDrops: changedNow.has(tp.id) ? 1 : LEAVE_AFTER, now, add });
+    let m = dailyStep(was, v, { rerun, changed: changedNow.has(tp.id), leaveAfterDrops: LEAVE_AFTER, now, add });
     // New apps of any size; older apps only from the topic's follow.minInstallsOld installs. Checked every day, so a
     // small new app leaves once it is older than newDays ("SMALL" lets it in again when its install bucket gets there).
-    const small = m && !followOk({ rel: rel || prev?.rel, inst: d.maxInstalls }, tp.follow, now);
+    const small = m && !followOk({ rel, inst: d.maxInstalls }, tp.follow, now);
     if (small) m = null;
     if (m) {
       member[tp.id] = m;
@@ -679,7 +775,7 @@ async function checkApp(id) {
     }
     if (m) verdicts[tp.id] = null;
   }
-  seenPut(seen, id, d, verdicts, today, cands.get(id)?.row);
+  seenPut(seen, id, d, verdicts, today, cands.get(id));
   if (!Object.keys(member).some((t) => ON.has(t) || PAUSED.has(t))) {
     if (prev) {
       delete apps[id];
@@ -694,7 +790,7 @@ async function checkApp(id) {
     dev: d.developer,
     devId: d.developerId,
     genre: d.genre,
-    rel: rel || prev?.rel || null,
+    rel,
     upd: d.updated || prev?.upd || null,
     score: d.score ? +d.score.toFixed(2) : null,
     ratings: d.ratings || 0,
@@ -709,6 +805,7 @@ async function checkApp(id) {
     delete a.s;
     noteListing(id, cc, L);
   } else a.s = 1;
+  if (a.rel) delete a.rd;
   // found again: no longer missing / removed
   if (prev?.removed) stats.back = (stats.back || 0) + 1;
   foundStep(a);
@@ -734,12 +831,13 @@ function notVisited(list) {
   else stats.detailsTimeCut = (stats.detailsTimeCut || 0) + n;
 }
 await pageGate.each(ids, checkApp, pagesUntil);
+await takeUndated();
 notVisited(ids);
 
 // ---- 5b. Similar apps and developer pages of the new apps that joined today (the quick pass does this for its own
 // finds), then their candidates' pages.
 if (joinedNew.length && cfg.discovery?.graphPerNewApp !== false) {
-  const g = await discover({ cfg, topics: TOPICS, apps, seen, coreRank: coreNow, base, settle, charts: false, searches: false, graphOf: joinedNew, pages: false, client, gate: batchGate({ n: 1, gapMs: 700, pauses: 1 }), deadline: Math.min(Date.now() + 4 * 60e3, pagesUntil), now, mode: 'daily', log });
+  const g = await discover({ cfg, topics: TOPICS, apps, seen, coreRank: coreNow, base, settle, charts: false, searches: false, graphOf: joinedNew, dc: DEV_CC, pages: false, client, gate: batchGate({ n: 1, gapMs: 700, pauses: 1 }), deadline: Math.min(Date.now() + 4 * 60e3, pagesUntil), now, mode: 'daily', log });
   const more = [...g.cands.keys()].filter((id) => !planned.has(id));
   for (const id of more) {
     if (!cands.has(id)) cands.set(id, g.cands.get(id));
@@ -747,6 +845,7 @@ if (joinedNew.length && cfg.discovery?.graphPerNewApp !== false) {
   }
   stats.graphNew = { apps: joinedNew.length, req: g.disc.req, cands: more.length, stop: g.disc.stop };
   await pageGate.each(more, checkApp, pagesUntil);
+  await takeUndated();
   notVisited(more);
 }
 

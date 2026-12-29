@@ -343,7 +343,7 @@ test('searchJobs: the older settings as before; searchGroups keeps the fixed sea
   assert.ok(rot.every((r) => r.length > 0));
   // no pick: every group; fixed: false (a quick pass) leaves the fixed ones out; pick []: only the fixed ones
   assert.equal(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8 }).length, all.length);
-  assert.ok(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8, fixed: false }).every((j) => !isFixedSearch(j) && j.grp === slotOf(j, 8)));
+  assert.ok(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8, fixed: false }).every((j) => !isFixedSearch(j) && j.grp === (j.kind === 'wide' ? cfg.countries.wide.indexOf(j.cc) % 8 : slotOf(j, 8))));
   assert.deepEqual(searchJobs(t, cfg, { sug: s, year: 2027, groups: 8, pick: [] }).map(key), fixed.map(key));
   // the plan of a run with the older settings gives exactly the older call (rotate, day); nothing is saved
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tracker-slots-'));
@@ -415,7 +415,11 @@ test('discover: the rotating searches after the other lists, judged like quick s
 
 test('quick gate: two requests at a time, 0.7 s after each, one 1-minute pause, then it stops; quick.mjs uses it', async () => {
   assert.deepEqual({ ...QUICK_GATE }, { n: 2, gapMs: 700, pauses: 1, pauseMs: 60000, many: 240 });
-  assert.equal(cfg.discovery.quickMaxMinutes, 16);
+  assert.equal(cfg.discovery.quickMaxMinutes, 24);
+  // the names as searches: every further country has its pace, the first one 1; a bit of "tc" for each country
+  const { titles, titlePace } = cfg.countries;
+  assert.deepEqual([Object.keys(titlePace).sort(), titlePace[titles[0]]], [[...titles].sort(), 1]);
+  assert.ok(titles.length <= 30 && Object.values(titlePace).every((n) => n >= 1));
   const src = fs.readFileSync(path.join(ROOT, 'scripts/quick.mjs'), 'utf8');
   assert.match(src, /gate: batchGate\(QUICK_GATE\)/);
   assert.match(src, /extra: \[\.\.\.all, \.\.\.slots\.quickJobs\(started\), \.\.\.titles\]/);
@@ -568,9 +572,12 @@ test('discover: a quick pass\'s lists use the time its candidates do not need, a
   let n = 0;
   assert.equal(await g.each([1, 2, 3, 4], async () => (++n === 2 ? (end = 0) : 0), () => end), false);
   assert.equal(n, 2);
-  // On the mock clock: the quick gate's pace with one request a search, 10 minutes, a 0.37 s answer; the fixed lists of the 3 topics, then 600
-  // rotating searches (more than fit). busyAt: list requests that answer "too many requests"; candEvery: every n-th
-  // rotating search brings a new candidate (an older app under minInstallsOld: judged, not added).
+  // On the mock clock: the quick gate with one request at a time and one search in each, 10 minutes, a 0.37 s answer; the
+  // fixed lists of the 3 topics, then 600 rotating searches (more than fit). busyAt: list requests that answer "too many
+  // requests"; candEvery: every n-th rotating search brings a new candidate (an older app under minInstallsOld: judged, not
+  // added).
+  // (charts of 12 and 6 countries: here each stands for a request, really ten of them share one)
+  const few = { ...cfg, countries: { ...cfg.countries, newChart: cfg.countries.newChart.slice(0, 12), movers: cfg.countries.movers.slice(0, 6) } };
   const pass = (busyAt = [], candEvery = 0) => {
     const asked = [];
     let k = 0;
@@ -595,9 +602,9 @@ test('discover: a quick pass\'s lists use the time its candidates do not need, a
       devName: (x) => x,
     };
     const extra = Array.from({ length: 600 }, (_, i) => ({ term: `gallery z${i}`, cc: 'us', lang: 'en', grp: i % 8 }));
-    return mockClock(t, T0, async () => ({ asked, r: await discover({ cfg, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, extra, client, gate: makeGate(QUICK_GATE), now: T0, deadline: T0 + 10 * MIN }) }));
+    return mockClock(t, T0, async () => ({ asked, r: await discover({ cfg: few, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, extra, client, gate: makeGate({ ...QUICK_GATE, n: 1 }), now: T0, deadline: T0 + 10 * MIN }) }));
   };
-  const fixed = listJobs(TOPICS, cfg).length;
+  const fixed = listJobs(TOPICS, few).length;
   assert.ok(fixed > 150 && fixed < 300, String(fixed));
   // no candidates: list requests until a minute before the deadline (60% stopped them at 6 minutes before)
   const a = await pass();
@@ -696,7 +703,10 @@ const line = (text, key) => text.match(new RegExp(`^\\s*${key}:\\s*(.+)$`, 'm'))
 
 test('daily.yml: every cron maps to the right run (full run, backup, quick pass), push and by hand collect', () => {
   const crons = [...YML.matchAll(/^\s*- cron: '([^']+)'/gm)].map((m) => m[1]);
-  assert.deepEqual(crons, ['17 22 * * *', '17 4 * * *', '17 1,7,10,13,16,19 * * *']);
+  // one time in each line: GitHub looks for a line's next time only when its late run has started, so a line with six
+  // times gave 2 or 3 runs a day
+  const QUICK = [1, 7, 10, 13, 16, 19].map((h) => `17 ${h} * * *`);
+  assert.deepEqual(crons, ['17 22 * * *', '17 4 * * *', ...QUICK]);
   const collect = step("Collect today's data from Google Play");
   // every run starts with the collect step; scripts/collect.mjs decides by BACKUP_HOURS (slots.mjs backupSkip)
   assert.equal(line(collect, 'if'), undefined);
@@ -705,7 +715,7 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   const backup = line(collect, 'BACKUP_HOURS');
   const events = [
     ...crons.map((c) => ({ event_name: 'schedule', schedule: c })),
-    { event_name: 'schedule', schedule: '17 10,16 * * *' }, // a cron of an older version of the file
+    { event_name: 'schedule', schedule: '17 10,16 * * *' }, // a cron of an older version of the file: like a quick pass
     { event_name: 'push' },
     { event_name: 'workflow_dispatch' },
     { event_name: 'workflow_dispatch', pass: 'full' },
@@ -717,7 +727,7 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   assert.deepEqual(got, [
     ['17 22 * * *', '2'], // the full run: unless a pass took over (or a run by hand) in the last 2 hours
     ['17 4 * * *', '12'], // quick pass + backup of the full run (collects only without daily data in 12 hours)
-    ['17 1,7,10,13,16,19 * * *', '24'], // quick passes; the full run only without daily data in 24 hours
+    ...QUICK.map((c) => [c, '24']), // quick passes; the full run only without daily data in 24 hours
     ['17 10,16 * * *', '24'],
     ['push', 'none'], // collect.mjs: its own push rule
     ['workflow_dispatch', 'none'], // always collects
@@ -728,7 +738,7 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   assert.deepEqual(events.map((ev) => [ev.schedule || ev.event_name, ghExpr(backupAt, ev, true)]), [
     ['17 22 * * *', '22:17'],
     ['17 4 * * *', '04:17'],
-    ['17 1,7,10,13,16,19 * * *', ''],
+    ...QUICK.map((c) => [c, '']),
     ['17 10,16 * * *', ''],
     ['push', ''],
     ['workflow_dispatch', ''],
@@ -739,7 +749,7 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   assert.deepEqual(events.map((ev) => [ev.schedule || ev.event_name, ghExpr(fullRun, ev, true)]), [
     ['17 22 * * *', true],
     ['17 4 * * *', false],
-    ['17 1,7,10,13,16,19 * * *', false],
+    ...QUICK.map((c) => [c, false]),
     ['17 10,16 * * *', false],
     ['push', false],
     ['workflow_dispatch', false],
@@ -752,11 +762,16 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   // right after the rule lets it collect, before its first request, collect.mjs tells the workflow it tried
   const tried = src.indexOf('`tried=true\\nago=${ago}\\n`');
   assert.ok(tried > src.indexOf('const wait = backupSkip(') && tried < src.indexOf('= batchClient();'));
+  // the lists' order: the apps' titles as searches come last, in the time that the others left (only this run reads the
+  // other countries' charts, the similar apps and the developer accounts)
+  const order = ['`Searches: ', '= topCharts(TOPICS, cfg)', '= wideCharts(TOPICS, cfg)', '`Similar apps of ', 'titleJobs(apps, TOPICS', '// ---- 5. '].map((x) => src.indexOf(x));
+  assert.ok(order[0] > 0);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
   // the snapshot slot: a collect within RERUN_HOURS of the latest snapshot replaces it (slots.mjs isRerun)
   assert.match(src, /\nconst rerun = isRerun\(hist\.snaps, now\);\nif \(!rerun\) \{\n  hist\.snaps\.push\(now\);/);
   // every 3 hours at :17: the full run and 7 quick passes a day (requests.mjs QUICK_PASSES), one rotating search
   // group each (config.json discovery.searchGroups)
-  const hours = crons.flatMap((c) => c.split(' ')[1].split(',').map(Number)).sort((a, b) => a - b);
+  const hours = crons.map((c) => Number(c.split(' ')[1])).sort((a, b) => a - b);
   assert.deepEqual(hours, [1, 4, 7, 10, 13, 16, 19, 22]);
   assert.ok(crons.every((c) => c.startsWith('17 ') && c.endsWith(' * * *')));
   assert.equal(hours.length, QUICK_PASSES + 1);
@@ -863,7 +878,7 @@ test('daily.yml + backupSkip + isRerun: who collects, and the snapshots it leave
   };
   const FULL = '17 22 * * *';
   const BACK = '17 4 * * *';
-  const QUICK = '17 1,7,10,13,16,19 * * *';
+  const QUICK = '17 13 * * *'; // (any of the six)
   const at = (d, h, m = 20) => Date.UTC(2026, 11, d, h, m);
   const collects = (cron, t, snaps, waiting = 0) => !backupSkip(envOf(cron), snaps, t, waiting);
   // runs one after the other ([cron, start]): the snapshots after them (a collect within 12 hours replaces the latest);
@@ -966,7 +981,7 @@ test('daily.yml: a failed collect does not stop the run: its files are put back,
   // red for the full run, its 04:17 backup, a code push and a run by hand; a quick pass that took over and failed
   // only warns (a long stop by Google would otherwise make 6 more failed runs, and emails, a day)
   const takeover = line(mark, 'TAKEOVER');
-  const evs = [['17 22 * * *', false], ['17 4 * * *', false], ['17 1,7,10,13,16,19 * * *', true], ['push', false], ['workflow_dispatch', false]];
+  const evs = [['17 22 * * *', false], ['17 4 * * *', false], ['17 1 * * *', true], ['17 19 * * *', true], ['push', false], ['workflow_dispatch', false]];
   for (const [ev, want] of evs) assert.equal(ghExpr(takeover, ev.includes(' ') ? { event_name: 'schedule', schedule: ev } : { event_name: ev }), want, ev);
   // its script, run as GitHub runs it (bash -e -o pipefail), with what collect.mjs reported: a pass that took over
   // (tried) only warns, except for 6 hours from 36 hours after the latest daily data, and again every 24 hours (a
@@ -1141,7 +1156,7 @@ test('collect.mjs: with no topic tracked daily there is nothing to collect, and 
 test('daily.yml: the time caps end every run well inside the job and step limits, also after "too many requests"', () => {
   const job = Number(YML.match(/^ {4}timeout-minutes: (\d+)$/m)[1]);
   const quickStep = Number(line(step('Quick pass (new apps, install counts)'), 'timeout-minutes'));
-  assert.equal(job, 120);
+  assert.equal(job, 130);
   const D = cfg.discovery;
   assert.deepEqual([D.listMaxMinutes, D.pageMaxMinutes, cfg.counts.slowEveryHours], [40, 56, 9]);
   // full run: no app page starts after pageMaxMinutes; one in flight may wait out the longest page pause (3 min) and
@@ -1175,7 +1190,7 @@ test('texts: the small apps\' counts, the quick pass\'s time limit and removals 
   assert.match(page, /apps with fewer than 200 installs a day three times a day/);
   assert.match(readme, /aankdo divas ma tran vaar levay chhe \(moto run ma, ane pachhi dar 9 kalake/);
   assert.ok(!/twice a day/.test(page) && !/divas ma be vaar/.test(readme));
-  // the quick pass's stop reason gives its real limit (16 minutes from its start, more after a long discovery)
+  // the quick pass's stop reason gives its real limit (10 minutes from its start, more after a long discovery)
   assert.match(fs.readFileSync(path.join(ROOT, 'scripts/quick.mjs'), 'utf8'), /st\.stop = `time limit \(\$\{Math\.round\(\(stopAt - now\) \/ 60e3\)\} min\)`/);
   // a daily topic's app is removed after 3 daily runs (gone.mjs missStep, 12 hours apart), not 3 of the day's 8 checks
   assert.match(page, /"Removed" after 3 daily runs in a row \(at least 12 hours apart\) without it in any country/);

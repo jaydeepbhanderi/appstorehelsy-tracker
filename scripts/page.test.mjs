@@ -759,7 +759,7 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   const sorts = lines.findIndex((l) => l.startsWith('const SORTS='));
   vm.runInContext(
     [
-      "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
+      "let RT={t:'gallery',s:'new',app:''},cur='',A=[],sort='d',fnd='',exo=false,ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       "let D={topic:{id:'gallery',label:'Gallery'},rules:{newDays:30,risingMaxAgeDays:60,risingMinDaily:2000,stableMinAgeDays:180},chk:1,gen:1,snaps:9};",
       'const $=id=>__el(id),usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`;',
       'const ctabs=b=>{OUT.tabs=b.map(a=>a.id)},coSel=b=>{OUT.sel=b.map(a=>a.id)},acSel=b=>{OUT.ac=b.map(a=>a.id)},qPut=(n,w)=>{OUT.q=[n,w]},qBar=(n,all,w)=>{OUT.bar=[n,all,w];return ""},grid=(L,o)=>{OUT.list=L.map(a=>a.id);OUT.empty=o.empty;return ""};',
@@ -828,6 +828,32 @@ test('page: New apps open with the apps released in the last 30 days, and every 
   const js = lines.join('\n');
   assert.deepEqual([...new Set(js.match(/\bageF=(?!=)[\w.]*/g))].sort(), ['ageF=AGE0', 'ageF=g.dataset.g']);
   assert.match(x('ageF=AGE0;xAges()'), /data-g="30" aria-pressed="true">≤ 30 /);
+  // apps that only have the topic as an extra: their number in the caption is a button that shows only them, or all again
+  const lead = (set) => text(run(set).lead);
+  assert.equal(lead("D.topic.also='Also with a gallery';LIST[4].x=1;LIST[5].x=1;ageF=AGE0;exo=false"), 'Gallery apps released in the last 30 days, most daily installs first. Gallery apps first, then 2 that only have it as an extra .');
+  assert.match(el.main.innerHTML, /<button type="button" class="un" data-exo>2 that only have it as an extra<\/button>\./);
+  assert.equal(lead('exo=true'), 'Gallery apps released in the last 30 days, most daily installs first. Shown now: only the 2 that have it as an extra. Show all 3');
+  assert.match(lead('exo=false;LIST[5].x=0'), /Gallery apps first, then 1 that only has it as an extra \.$/);
+  // (a list of extras alone, or without any, has no such button)
+  assert.doesNotMatch(run("__el('q').value='new.today'").lead + run("__el('q').value='new.start'").lead, /data-exo/);
+});
+
+test('page: a list of a topic with extras: the main apps first, or only the extras under their line', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(
+    ["let exo=false,limit=3,VW='grid',D={topic:{also:'Also <b>'}};const PAGE=3,tile=a=>`<li>${a.id}</li>`,table=(l,o)=>JSON.stringify([l.map(a=>a.id),o.at]);", ...['esc', 'fmt', 'extras', 'grid'].map(decl)].join('\n'),
+    ctx
+  );
+  ctx.L = [{ id: 'x1', x: 1 }, { id: 'm1' }, { id: 'x2', x: 1 }, { id: 'm2' }];
+  const x = (code) => vm.runInContext(code, ctx);
+  const line = '<li class="also"><h3>Also &#60;b&#62; <b>2</b></h3></li>';
+  assert.equal(x('grid(L)'), `<ul class="grid" aria-label="Apps"><li>m1</li><li>m2</li>${line}<li>x1</li></ul><button type="button" class="more" id="more">Show more (1 left)</button>`);
+  assert.equal(x('exo=true;grid(L)'), `<ul class="grid" aria-label="Apps">${line}<li>x1</li><li>x2</li></ul>`);
+  assert.equal(x("VW='list';grid(L)"), '[["x1","x2"],0]');
+  assert.equal(x('exo=false;limit=9;grid(L)'), '[["m1","m2","x1","x2"],2]');
+  // nothing here has it only as an extra (the filter's words): the list as always
+  assert.equal(x('exo=true;grid(L.filter(a=>!a.x))'), '[["m1","m2"],-1]');
+  assert.equal(x('D.topic.also=null;grid(L)'), '[["x1","m1","x2","m2"],-1]');
 });
 
 // ---- Storage & cost (scripts/usage.mjs writes u.json), in the owner's login only.
@@ -861,7 +887,7 @@ test("page: a topic's first two days, and an app's first two days in it: without
       "let RT={t:'t1',s:'',app:''},TI={topics:[{id:'t1',label:'Arrow'}]},D=null,cur='',allC=[],lastCt='',A=[],sort='d',fnd='',ONCE=false,FROZEN=false,FRESH=false,DLAB='',EC,VW='grid',AGEC=true,limit=84;",
       'const $=id=>__el(id),ls={get:()=>""},usee=()=>{},aiBtn=()=>{},topicRow=()=>{},notice=()=>{},onceBar=()=>"",cEst=()=>null,xTry=()=>"",cbar=()=>"",cap=x=>`<p class="lead">${x}</p>`,ctabs=()=>{},coSel=()=>{},acSel=()=>{},qPut=()=>{},qBar=()=>"";',
       'const grid=(L,o)=>{OUT.list=L.map(a=>[a.id,dayV(a),a.life]);OUT.tip=L.map(a=>dayT(a));OUT.card=L.map(a=>dayC(a));return ""};',
-      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'lateIn', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'lateBase', 'foundBits', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
+      ...['PAGE', 'GXSEL', 'esc', 'own', 'fmt', 'trim', 'sh', 'lc', 'DAY', 'MON', 'p2', 'uT', 'when', 'lk', 'dday', 'dstr', 'plural', 'flag', 'CN', 'CNA', 'cname', 'cin', 'cty', 'view', 'sub', 'vC', 'inC', 'cKeys', 'gLines', 'found', 'filtered', 'CO', 'coI', 'coN', 'coAsk', 'coFind', 'coBar', 'hotList', 'dayOk', 'defSort', 'EST_DAYS', 'DEF_RULES', 'PRE_TXT', 'CAT', 'CATL', 'catL', 'trk', 'tinfo', 'extras', 'ck', 'oldG', 'tools', 'draw', 'isLook', 'fresh', 'lateIn', 'setData', 'MTH', 'dnT', 'noChg', 'lastV', 'lastW', 'ZERO', 'dayT', 'LIFEN', 'daNote', 'dayC', 'dayV', 'lateBase', 'foundBits', 'aiApps', 'DCO', 'AC', 'ACP', 'acX', 'ACF', 'acIn', 'acW', 'acNo'].map(decl),
       lines.slice(sorts, lines.findIndex((l, i) => i >= sorts && l.endsWith('};')) + 1).join('\n'),
       'let ageF=AGE0;',
     ].join('\n'),
@@ -927,6 +953,39 @@ test("page: a topic's first two days, and an app's first two days in it: without
   r = run(30, { apps: [...long.slice(0, 2), wait[0], wait[3]] });
   assert.doesNotMatch(r.text, /filling in|joined this topic/);
   assert.deepEqual([r.lab, r.list.at(-1)[1]], ['Daily', '—']);
+  // apps that nobody has installed yet: 0, last in the list (the newest release first), no estimate, and not among those that wait
+  const zero = [app('z.old', { inst: 0, age: 900, est: 0, rel: '2024-07-01', fd: now - DAY / 4 }), app('z.new', { inst: 0, age: 2, est: 0, rel: '2026-12-20', fd: now - DAY / 4 })];
+  r = run(30, { apps: [...long, app('few', { inst: 3, age: 20, est: 0 }), ...zero] });
+  assert.deepEqual(r.list.slice(-3), [['few', '~0', false], ['z.new', '0', false], ['z.old', '0', false]]);
+  assert.deepEqual([r.tip.at(-1), r.card.at(-1)], Array(2).fill('No installs yet: Google Play shows 0 for this app.'));
+  assert.deepEqual([r.lab, r.lead], ['Daily', 'All arrow apps, by daily new installs.']);
+  assert.doesNotMatch(r.text, /filling in|joined this topic/);
+  assert.deepEqual(r.ai.slice(-2), [['z.old', 0], ['z.new', 0]]);
+  assert.match(run(30, { apps: [...long, ...wait, ...zero] }).text, /2 apps joined this topic in the last two days\./);
+  assert.match(run(0.1, { apps: [...apps, ...zero] }).text, /1 of 4 apps have a real number so far/);
+});
+
+test('page: "Why in this topic": a name without the topic\'s word, one with it in another category, by the search, by the id', () => {
+  const x = vm.createContext({});
+  vm.runInContext(
+    [
+      "let D={topic:{label:'Short drama'},rankTerm:'short drama',rules:{risingMaxAgeDays:180,risingMinDaily:2000}};const steady=()=>false,TAGL={vault:'vault'};",
+      ...['own', 'esc', 'lc', 'fmt', 'trim', 'sh', 'alsoOf', 'whyList'].map(decl),
+    ].join('\n'),
+    x
+  );
+  const why = (...fl) => {
+    x.a = { genre: 'Tools & <b>', fl };
+    return text(vm.runInContext('whyList(a)', x));
+  };
+  assert.equal(why('by-text'), 'Its name has no short drama word, but the first lines of its Play Store description do, so the tracker counts it as a short drama app.');
+  assert.equal(why('by-text', 'named'), 'Its name and the first lines of its Play Store description have a short drama word, so the tracker counts it as a short drama app, although Google Play lists it under Tools &#38; &#60;b&#62;.');
+  assert.equal(why('unchecked', 'by-text', 'named'), 'Its name has a short drama word, so the tracker counts it as a short drama app, although Google Play lists it under Tools &#38; &#60;b&#62; (its Play Store description was not checked).');
+  assert.match(why('unchecked', 'by-text'), /^Its name has no short drama word, but it is among the first apps of a Play Store search/);
+  assert.match(why('by-rank'), /near the top of the Play Store search for &#34;short drama&#34;, so/);
+  assert.match(why(), /^It passed the short drama rules/);
+  vm.runInContext("D.topic.label='alarm'", x);
+  assert.match(why('by-text'), /^Its name has no alarm word, .* counts it as an alarm app\.$/);
 });
 
 test('page: Storage & cost: sizes and small amounts of money are said plainly', () => {
@@ -1588,6 +1647,10 @@ test('page: Edit topic: the form holds the details as the tracker has them, and 
   assert.match(text(g), /One search in another language is built in and stays\. .*Title must contain optional The title words of this topic are built in and stay\. Apps with one of the words here in their name come in as well/);
   assert.match(text(v), /must have one of these words, separated by commas\. The other title rules of this topic are built in and stay\..*a new look: about 5–15 minutes/);
   assert.doesNotMatch(text(v), /other languages|another language/);
+  // apps come in by their description too: said where it is so
+  assert.doesNotMatch(text(a + g + v), /whose description/);
+  topicList({ ...DRAMA, edit: { ...DRAMA.edit, text: 1 } });
+  assert.match(text(h('short-drama')), /Leave empty to use the search words\. Apps whose description says it in its first lines come in too\. /);
   assert.match(v, /<option value="10000">From 10,000 installs<\/option><option value="50000" selected>From 50,000 installs<\/option><option value="100000">/);
   assert.equal(field(v, 'exclude'), 'music, x&#60;b');
   // not in the panel any more

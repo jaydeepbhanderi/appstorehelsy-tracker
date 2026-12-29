@@ -201,6 +201,30 @@ test('runLook: older apps of any size without a limit; the titles of the apps fo
   base.log.search.length = 0;
   await runLook({ topic, cfg, client, now: NOW, titlesCap: 3, ...FAST });
   assert.deepEqual(base.log.search.filter((s) => /[A-Z]/.test(s)), titles.slice(0, 3));
+  // then the same names in more countries (config countries.titles), 600 at a time, and the name of what they bring; a name that
+  // is one of the topic's searches there is not asked again
+  base.log.search.length = 0;
+  PAGES['com.fm.far'] = { title: 'Far File Manager', genre: 'Tools', maxInstalls: 700_000, rel: 400 };
+  const wide = {
+    ...client,
+    async search(term, cc, lang) {
+      if (cc !== 'jp' || term !== 'My File Browser') return client.search(term, cc, lang);
+      base.log.search.push(`${term}|${cc}`);
+      return [row('com.fm.far', lang)];
+    },
+  };
+  const more = (await runLook({ topic, cfg: { ...cfg, countries: { ...cfg.countries, titles: ['in', 'jp'] } }, client: wide, now: NOW, ...FAST })).data;
+  delete PAGES['com.fm.far'];
+  assert.deepEqual(more.apps['com.fm.far'].via, ['similar', 'com.fm.twin', 'jp']);
+  const all = base.log.search.filter((s) => /[A-Z]/.test(s));
+  assert.deepEqual(all.slice(0, 5), titles);
+  assert.deepEqual(all.slice(5, 15).sort(), titles.flatMap((t) => ['in', 'jp'].map((c) => t.replace('us', c))).sort());
+  assert.deepEqual(all.slice(15), ['Far File Manager|us', 'Far File Manager|in', 'Far File Manager|jp']);
+  // an app without a release date on its US page: the date of another country (config countries.dates)
+  const away = { ...client, async app(id, cc) { const p = await base.app(id, cc); return id === 'com.fm.new' && cc !== 'id' ? { ...p, released: null } : p; } };
+  const dated = async (dates) => (await runLook({ topic, cfg: { ...cfg, countries: { ...cfg.countries, dates } }, client: away, now: NOW, ...FAST })).data.apps['com.fm.new'];
+  assert.equal((await dated(['in', 'id'])).rel, new Date(Date.parse(relStr(PAGES['com.fm.new'].rel))).toISOString().slice(0, 10));
+  assert.equal((await dated(['in'])).rel, null); // no date there either: it joins without one
   // the icons stay at Google's own address
   const icons = { ...client, async app(id, cc) { return { ...(await base.app(id, cc)), icon: 'https://play-lh.googleusercontent.com/abc' }; } };
   const far = (await runLook({ topic, cfg, client: icons, now: NOW, ...FAST })).data.apps;
@@ -357,6 +381,20 @@ test('runLook: Google answers "not found" for very many app pages at once -> no 
   assert.equal(few.stat.missSkipped, undefined);
   assert.equal(few.stat.gone, 3);
   assert.deepEqual(few.data.apps['com.lost.0'].gone, { at: NOW, sure: false });
+});
+
+test('looks: an app that nobody has installed yet counts 0, without a release date it is left out; the next look gives its installs a day', () => {
+  const L = (at, inst, o = {}) => ({ at, apps: Object.fromEntries(Object.entries(inst).map(([id, n]) => [id, { t: id, rel: '2026-12-10', inst: n, readAt: at, via: ['search', 'us', 'x', 1], why: 'w', fl: [], ...o[id] }])) });
+  const one = mergeLook(null, L(NOW - 2 * DAY, { zero: 0, nodate: 0, none: null, some: 9 }, { nodate: { rel: null } }), { id: 'x' });
+  assert.deepEqual(Object.keys(one.apps), ['zero', 'some']);
+  const e = (d) => entriesOf(d).find((x) => x.e.id === 'zero').e;
+  assert.deepEqual([e(one).inst, e(one).d1, e(one).est], [0, null, 0]);
+  const two = mergeLook(one, L(NOW, { zero: 300, some: 9 }), { id: 'x' });
+  assert.deepEqual([e(two).inst, e(two).d1], [300, 150]);
+  // "Stop daily": the same for a daily topic's apps
+  const row = (o) => ({ t: 'Z', topics: { x: { fd: NOW - DAY, via: [] } }, ...o });
+  const f = freezeDaily('x', { apps: { zero: row({ rel: '2026-12-10' }), nodate: row({ rel: null }) }, hist: { snaps: [], apps: {} }, ticks: { apps: {} }, at: NOW });
+  assert.deepEqual(Object.entries(f.apps).map(([id, r]) => [id, r.c]), [['zero', [[NOW, 0]]]]);
 });
 
 test('freezeDaily: a daily topic view kept as its look gives the same daily numbers', () => {

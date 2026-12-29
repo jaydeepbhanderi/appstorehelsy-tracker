@@ -48,7 +48,8 @@ Panel: https://appstore.helsyreports.com/ (email code thi login; juno address ht
     sathe chhella 7 divas ma tracker e shodheli juni apps pan). Upar **"Found today N · Yesterday M · Last 7 days K"** (dabavo to
     khali te apps); aa aankda ane country button ni yaadi na aankda Released pramane badlay chhe. Sort: Daily (pehla, ahi pan; desh pasand
     karo to te desh nu Daily), Newest found, Newest released.
-    "Found today" dabavo to pan sort badlatu nathi. Darek tile par
+    "Found today" dabavo to pan sort badlatu nathi. Jene haju koi e install nathi kari (Google Play "0+" lakhe chhe) te app pan
+    release tarikh khabar hoy to dekhay chhe: "0 installs", list ma chhelle, sauthi navi pehla. Darek tile par
     **"Found 19 Dec, 14:17 via 🇮🇳 New apps chart"** jevi line: tracker e app kyare ane kyathi shodhi.
 - **Grid (tile)**: #kram, icon (navi app par NEW APP), naam, developer, genre + tag, patli line = roj na install (log scale,
   list ni top app sathe sarkhamani), "1.9B installs | 2.7K/day", "29 d release | upd 4 d", Top Free chart na 4 saara kram
@@ -178,10 +179,14 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 | Topic | Shu aave chhe | Shu nathi aavtu |
 |---|---|---|
 | Gallery | Gallery ane album apps, phone company ni gallery, Google Photos jevi photo library | Vault/lock/hide apps, calculator vault, editor, cleaner, slideshow, FamilyAlbum jevi photo-sharing apps |
-| Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar | "Calendar" shabd vagar na planner/agenda/to-do, period tracker, birthday, countdown |
+| Calendar | Calendar apps, Hijri, Panchang, Vietnamese lunar (Lịch Âm), shift calendar **pehla**. Pachhi, ek line ni niche, naam ma "calendar" hoy evi to-do list, notes ane habit apps | "Calendar" shabd vagar na planner/agenda/to-do, period/pregnancy tracker, birthday, countdown, moon phase |
 | PDF reader | PDF reader/viewer, all-document reader (editor/scanner vala reader "+ editor" / "+ scanner" tag sathe) | Mukhya kaam editor, sign, scanner, converter hoy evi apps, office suite, ebook reader |
+| Phone call & caller id | Dialer, caller ID, call blocker, call recorder jevi apps **pehla**. Pachhi, ek line ni niche, naam ma "call" hoy evi video chat, messenger, prank call, office ni apps | "Caller" ke "calling" no bijo arth hoy evi apps (bingo caller, darts caller, taxi, roll call) |
+| Message | SMS ane message ni apps **pehla**. Pachhi, ek line ni niche, naam ma "SMS" ke "message" hoy evi theme, keyboard, shubhechha ane school ni apps | - |
 | Video player | Video player apps **pehla** (naam ma "video" na hoy to pan: MX Player, VLC). Pachhi, ek line ni niche, evi apps jena naam ma video player pan hoy (video downloader, music player) | Khali music player, khali downloader, IPTV, TV channel ni apps, video editor |
 
+- **"Pachhi" vali apps** (topic file ma `first`) hajaro mukhya apps ni pachhal hoy chhe. List ni upar teni ginti chhe ("then 41 that
+  only have it as an extra"): te par click karo to khali e j dekhay, "Show all" thi pachhi badhi.
 - **Badhi size ni apps aave chhe**, navi ke juni, nani ke moti (28 Dec 2026 thi; pehla 30 divas thi juni ane 1 lakh thi ochha install
   vali apps bahar raheti hati). Had joie to **Manage → Edit → "Apps older than 30 days"** (file ma `follow.minInstallsOld`): te
   thi nani juni app nikli jaay chhe, ane install had par pahonche to fari aave chhe (pehli vaar kyare mali hati te yaad rahe chhe).
@@ -197,13 +202,19 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   - `apart`: jodela naam shabd pramane vanchay ("FreeDrama" = "Free Drama").
   - `like`: lakhela shabd na biji rite lakhata roop (bija desh ni bhasha pan); te shabd kadhi nakho to te pan jaay.
   - `clear`: naam ekdam saaf hoy to Google Play ni koi pan category ni app aave (wallpaper, ringtone, keyboard ... sivay).
-  - `about`: naam ma shabd na hoy pan description ni pehli line o kahe ke app aa j kaam ni chhe, to aave (page par kaaran lakhelu
-    hoy chhe). Khali topic ni potani search, sarkhi apps ane developer na page mathi maleli apps mate.
+  - `about`: naam ma topic no shabd na hoy ("Getcontact", "GoodTV") pan app potani description ni pehli line o ma kahe ke te aa j
+    kaam ni chhe, to aave (page par kaaran lakhelu hoy chhe). Naam ma saav halvo shabd to joie j (`about.title`, jem ke phone call
+    mate "phone", "contact", "spam"), ane biji jaat na shabd hoy to na aave (`about.not` naam ma, `about.veto` description ma, jem ke
+    internet calling, office phone). `about.first`: film ke live TV ni app je short drama ne khali ek vadhara tarike lakhe chhe
+    ("movies, series & short dramas"), te na aave. `about.named`: biji category ni app jena naam ma topic no shabd ane biju pan hoy
+    ("Short Drama & Video Player", Tools ma), te pan description ma topic nu kaam lakhelu hoy to aave.
+    Khali topic ni potani search, sarkhi apps ane developer na page mathi maleli apps mate.
 - Darek niyam badli shakay chhe (Claude ne kaho, te file badlashe):
   - Gallery + vault "hybrid" apps: `topics/gallery.json` → `"hybrids": "keep"` (atyare, "+ vault" tag sathe; 18 Dec 2026 e tame "rakhvi" pasand karyu) ke `"drop"` (kadhi nakho).
   - Family/event album apps (FamilyAlbum, PhotoCircle, MyAlbum): atyare **bahar** (`rules.not.sharing`).
-  - Video player ma kai apps pehla aave ane kai line ni niche: `topics/video-player.json` → `"first"` (`not` = aa shabd
-    naam ma hoy to app line ni niche jaay). Biji koi topic ma pan aa j rite umeri shakay.
+  - Kai apps pehla aave ane kai line ni niche: topic file ma `"first"` (video player, short drama, calendar, phone call, message):
+    `not` = aa shabd naam ma hoy to app line ni niche jaay; `genres` = khali aa category ni apps upar, baki niche; `is` = aa shabd
+    naam ma hoy to hamesha upar ("caller id"). Biji koi topic ma pan aa j rite umeri shakay. Aa badalva thi koi app kadhati nathi.
   - PDF reader jema editor/scanner pan hoy ("PDF Reader - PDF Editor"): atyare "+ editor" / "+ scanner" tag sathe.
     Kadhi nakhva: `topics/pdf-reader.json` → `"hybrids": "drop"` (naam ma khali editor/scanner hoy evi apps to atyare pan bahar chhe).
   - Juni apps ni size: `follow.minInstallsOld` (0 = badhi size; page par Manage → Edit thi pan).
@@ -227,22 +238,55 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Darek search chhek sudhi vanchay chhe** (28 Dec 2026 thi): ek search ni Google Play lagbhag 250 apps aape chhe; pehla khali pahela
   30 levata hata, etle moti apps pan rahi jati hati. Have `scripts/batch.mjs` **ek j request ma 20 search, 100 app na page, 10 chart
   ke 40 developer account** puchhe chhe: request ochhi, ane Google "too many requests" bhagye j kahe chhe.
-- **Darek 3 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart (12 desh) ane **"Movers & shakers"**
-  chart (6 desh), darek topic na mukhya search shabd (US, India, Brazil, Japan + local bhasha na shabd), divas ni search
-  no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu page joi ne topic na niyam.
-  Vadhu ma vadhu 16 minute.
-- **Roj ek vaar** (moto run): 22 desh na Top Free chart, topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
-  apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
-- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma ane 5,000 sudhi dar
-  3 kalake; kadi na thayela, navi ane moti pehla): Google tena jevi apps batave chhe, ane te apps na naam pachhi na run ma shodhay
-  chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati, badha naam thi search karya pachhi
-  97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
+- **Darek 3 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart ane **"Movers & shakers"** chart
+  (banne 22 desh: `countries.newChart`, `countries.movers`), darek topic na mukhya search shabd (US, India, Brazil, Japan + local
+  bhasha na shabd), divas ni search no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu
+  page joi ne topic na niyam. Vadhu ma vadhu 24 minute.
+- **Roj ek vaar** (moto run): 22 desh na Top Free chart, **baki na 49 desh na pan aa traney chart** (khali apps shodhva mate, rank
+  nathi levata: `scripts/discover.mjs` → `wideCharts`), topic ni aagal vadhti 200 apps ni **"similar apps"** (baki ni darek app
+  ni yadi 14 divase ek vaar: `config.json` → `discovery.similarEveryDays`), topic ni badhi apps na **developer account** (darek
+  account 3 divase, aagal vadhti apps na roj; US na store ma ane developer na potana desh na store ma: `discover.mjs` →
+  `devStores`), ane badha search shabd. 29 Dec 2026 ni tapas: 23,700 account potana desh ma puchhta 491 rahi gayeli apps mali
+  (temathi ghani tyare US ma pan nahoti puchhai; 243 account US ma khulta j nathi), ane 2,000 apps ni "similar apps" ma bija 97.
+- **Chart ni app nu naam kai na kahe to pan tenu page ek vaar vanchay chhe** (je topic ma `rules.about` chhe tena mate, category
+  barabar hoy to): "HoneyTV", "PocketCapLite", "Vanta Surf" jeva naam parthi khabar nathi padti ke e short drama app chhe. 28 Dec
+  2026 e 71 desh na chart (46,482 apps, 20,494 page) ma thi 124 evi apps mali je koi search ke similar apps ma nahoti aavi: 78
+  short drama, 20 phone call, 9 calendar, 17 biji; 71 short drama apps na naam ma topic no shabd j nahoto, ane temathi 18 na 1 lakh
+  thi vadhu installs hata. Je apps topic ni nathi te `data/seen.json` ma 45 divas yaad rahe chhe, etle page fari nathi vanchatu.
+- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma, chhelle baki na samay ma, ane 8,000
+  sudhi dar 3 kalake; kadi na thayela, navi ane moti pehla; ek j naam ni ghani apps hoy to ek j vaar): Google tena jevi apps batave chhe, ane te
+  apps na naam pachhi na run ma shodhay chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati,
+  badha naam thi search karya pachhi 97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
+- **Te j naam bija 19 desh ma pan** (India, Brazil, Indonesia, Vietnam, Japan, Nigeria, France, Germany, UK, Egypt, Korea, Italy,
+  Spain, Saudi Arabia, Taiwan, Thailand, Russia, Turkey, Poland: `config.json` → `countries.titles`; navo desh khali chhede umervo, vadhu ma vadhu 30 desh), moti apps na naam pehla: amuk apps khali thoda desh ni
+  search ma j aave chhe. 28 Dec 2026 ni tapas: short drama na 1,200 naam bija 5 desh ma shodhta 160 evi apps mali je America ni search
+  ma nahoti aavi, ane temathi 19 ne 1 lakh thi vadhu installs hata; 8 topics ma 13 desh mapya, temathi pehla 10 desh lagbhag badhi
+  evi apps lave chhe. Pachhi bija 10 desh mapya: 7 topics na 80-80 naam thi chhupayeli 88 apps mali, temathi 31 khali chhella 9 desh ma.
+  Darek desh potani jhadape aagal vadhe chhe (`countries.titlePace`: nano aankdo = jaldi): 28 Dec 2026 na run ma 1,000 naam e Bharat ma
+  53 navi apps mali, Brazil ma 23, Vietnam, Indonesia, Korea ane Japan ma 13–17, baki na desho ma 0–8 (pan temathi amuk moti). Etle Bharat ma
+  badha naam pehla 1–2 divas ma, bija desho ma pehla moti apps na. Badho round (lagbhag 4.3 lakh search) aashre 7 divas ma thay chhe.
+  **Je naam koi desh ni potani bhasha ma chhe te tya sauthi pehla shodhay chhe** (`scripts/words.mjs` → `homesOf`: naam na akshar parthi
+  ke topic na bija bhasha na shabd `find.local` parthi): 28 Dec 2026 e aava 2,970 naam thi 306 navi apps mali (Korean naam Korea ma: dar
+  1,000 naam e 561), biji koi rite aatli nathi malti.
+- **Topic na mukhya shabdo baki na 59 desh ma pan** (`find.quickTerms` × `countries.wide`, darek desh roj ek vaar; te desh ni bhasha na
+  `find.local` shabdo pan, jem ke "calendario" Argentina ma): ek j desh ma moti app khali tena desh ni search ma j aave chhe (jem ke
+  Malaysia nu calendar, Finland nu caller id).
+- **Release tarikh bija desh na page parthi** (`countries.dates`: India, Indonesia, Japan, Brazil, Korea, Vietnam, Germany, UK, ane je desh
+  ni search ma app mali te): Google "Released on" khali te desh ma batave chhe jya app release thai hoy. 28 Dec 2026 e dar 100 mathi 11
+  apps (3,166) na page par tarikh nahoti, etle te New apps ma aavti nahoti; 1,312 ni tarikh aa desho ma mali, temathi 209 apps chhella 30
+  divas ma release thayeli hati. Sauthi juni tarikh rakhay chhe (`scripts/discover.mjs` → `releaseDates`). Koi desh ma tarikh na hoy
+  to te app na row ma `rd` (te divas) lakhay chhe ane 14 divas pachhi fari puchhay chhe.
+- **Ek app nu bija desh ma biju naam**: amuk apps America ma "Deep Emotions" jevu naam rakhe chhe ane bija desh ma "Mini Drama: Big
+  Emotions". America na page ma topic no shabd na hoy (ane topic mathi bahar kadhe tevo shabd pan na hoy), pan koi desh ni yaadi ma naam
+  topic nu hoy to te desh nu page pan vanchay chhe (vadhu ma vadhu 2 desh: `scripts/discover.mjs` → `pageElsewhere`). Te page topic nu hoy to
+  app te naam thi aave chhe, ane tyar pachhi tenu page te j desh nu vanchay chhe (row ma `cc`). 29 Dec 2026 e aavi 18 apps mali, sauthi
+  moti 5.4 crore installs vali. Khali potani bhasha na page ma topic no shabd hoy (English page ma nahi) te apps `rules.allow` ma id thi.
 - Vadhara na search shabd 8 bhag ma vaheechayela chhe: darek bhag no roj eno run (moto run ke 3 kalak vala run), ane GitHub run
   chuke ke modu kare to pachhi no run te bhag pehla shodhe chhe. Etle **darek search shabd roj ek vaar** shodhay chhe (mukhya, rank
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi
   search ek j run ma** thay chhe.
 - **Ketli jaldi (pramanik vaat):**
-  - Navi app new-apps/movers chart ma (12 mathi koi desh ma) ke topic na search ma dekhay to **lagbhag 3 kalak ni andar**
+  - Navi app new-apps/movers chart ma (22 mathi koi desh ma; baki na desh roj ek vaar) ke topic na search ma dekhay to **lagbhag 3 kalak ni andar**
     page par aave chhe, uparant GitHub no 5–30 minute no vilamb.
   - Study ma badhi jhadap thi vadhti navi apps (3 divas ma 5K+ install) 1–3 divas ma te chart ma aavi gai hati.
   - **Khub nani apps** (5–50 install) khali roj na search, naam thi search ke developer na account thi male chhe.
@@ -264,6 +308,9 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   Google ek update ma aankdo vadhari ne 8 kalak ni andar thodo ghatade, to te update no vadharo ghatela aankda sudhi j
   ganay chhe (be vaar nahi). Update pehla na aankda thi pan niche jaay ane 8 kalak ma pachho vadhe, to vadharo te
   pehla na aankda thi j ganay.
+- Google kyarek navo aankdo batavi ne thodi j minute ma pachho juno batave chhe (tena badha server par navo aankdo ek sathe nathi
+  aavto; 28 Dec 2026: 3,600 mathi 60 apps). Te divas tyare **ganato nathi** (0 pan nahi): card ane chart pehla jeva j rahe chhe,
+  ane aankdo pachho dekhay tyare te divas ma umeray chhe (`updatesOf`, `shownDays`).
 - 19 Dec 2026 na data par chakasyu: 10K+ install vali 96–100% apps no aankdo divas ma barabar ek vaar badlayo, koi
   aankdo ghatyo nahi, ane badha desh ma e j aankdo.
 - **Preinstalled apps** (phone ma pehlethi aavti: Google Photos, Samsung / ColorOS / Xiaomi Gallery, Google Calendar …)
@@ -427,8 +474,10 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 | 06:00 | 00:30 | Search ma mali apps na install (Cloudflare par, GitHub vagar); modi apps 3-3 kalake fari, 17:30 sudhi |
 | 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda. Jo chhella 24 kalak ma moto run na thayo hoy to aa moto run kare chhe |
 
-- GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–6 kalak modu ke run j chhodi de chhe (19 Dec 2026 e
-  4 mathi 2 run chhuti gaya). Etle 22:17 no moto run chuke to pachhi no pehlo run te kare chhe: saamanya rite 01:17 no
+- GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–9 kalak modu ke run j chhodi de chhe (19 Dec 2026 e
+  4 mathi 2 run chhuti gaya). `daily.yml` ma **darek samay ni potani `cron` line** chhe: GitHub ek line no pachhi no samay
+  te line no modo run shuru thay pachhi j jue chhe, etle 6 samay ek line ma hata tyare (29 Dec 2026 sudhi) 6 ne badle 2–3
+  run j thata. Etle 22:17 no moto run chuke to pachhi no pehlo run te kare chhe: saamanya rite 01:17 no
   run (chhella 24 kalak ma moto run na thayo hoy to), te pan chuke to 04:17 no run (12 kalak no niyam), pachhi 07:17 vagere.
 - 22:17 no run moto run kare chhe, sivay ke 20:17 UTC pachhi j moto run thayo hoy (koi 3 kalak vala run e te karyo,
   ke hathe chalavyo, ke code push e data lidho; GitHub 22:17 na run ne modo chalave to pan): tyare te fari nathi karto.
@@ -536,9 +585,9 @@ Gallery ~7, Calendar ~16, message ~6; badha 8 topic = roj ~90 minute). Repo publ
   roj na topic ni koi minute-maryada nathi. (Private repo ma mahine 2,000 free minute hoy; 8 topic ~2,200 vapre.)
 - GitHub nu kaam: crawling chalave te computer (Google Play par jaay, data bhego kare, ganatri kare, Bunny par upload
   kare). Bunny: page ane data rakhe ane batave. Saachi maryada have Google ni chhe ("too many requests"), ane ek run
-  120 minute ni andar puro thavo joye (moto run: 8 topic ane 16,000 apps sathe 36 minute, uparant upload; 28 Dec 2026).
+  130 minute ni andar puro thavo joye (moto run: 8 topic ane 16,000 apps sathe 36 minute, uparant upload; 28 Dec 2026).
 - Minute bachava: ek request ma 100 app na page ke 20 search, nani apps no aankdo divas ma tran vaar, 3 kalak vala run ma navi apps ni
-  shodh vadhu ma vadhu 16 minute, desh na andaaj mate review vadhu ma vadhu 4 minute roj
+  shodh vadhu ma vadhu 24 minute, desh na andaaj mate review vadhu ma vadhu 4 minute roj
   (`config.json` → `geo.reviews.maxMinutes`). 120 divas sudhi koi list ma na dekhayeli ane roj 100 thi ochha install vali
   app no data bhuli javay chhe (`defaults.forgetAfterUnseenDays`).
 - Google "too many requests" kahe to tracker thobhe chhe (1, 2, 3, 4 minute) ane pachhi dhimo chale chhe. To pan
@@ -599,6 +648,7 @@ Gallery ~7, Calendar ~16, message ~6; badha 8 topic = roj ~90 minute). Repo publ
 | `data/dev-country.json` | Darek app na developer na account no desh (be akshar; "" = Google Play desh aaptu nathi); khali desh, sarnamu nahi |
 | `data/listings.json` | Store listing: darek app (ek line) na desh, listing na version (image link, naam, short description, bhasha) ane badlav no itihas |
 | `data/seen.json` | Tapaseli pan topic ma na aaveli apps (45 divas yaad, fari tapasvani jarur nahi), ane topic mathi nikleli apps kyare mali hati (`left`, 1 varas) |
+| `data/ask.json` | (hoy to) Apps na id je aavta 3 kalak vala run ma ek vaar tapasva chhe, naam game te hoy: `{ "app id": ["desh", "topic id", ...] }`. Tapasai jaay etle file ma thi nikli jaay chhe |
 | `data/topics-state.json` | Darek topic kyare sharu thayo, tena niyam/search shabd ni chhaap (badlay to tracker jaane chhe), off kyare thayo |
 | `data/` (baaki) | Itihas: install aankda, chart kram, desh no andaaj. Roj GitHub pote save kare chhe. |
 | `data/archive/` | Topic niyam pachhi bahar kadheli gallery apps no juno data (jarur pade to paachhu laavi shakay) |

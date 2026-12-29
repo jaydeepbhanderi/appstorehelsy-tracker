@@ -404,7 +404,8 @@ export function makeTopic(req, { id, order = 99, rows = [], suggestions = [], is
 
 // The details as the form shows them (topics.json "edit"): name, search terms, title words, words that leave an app out and
 // the installs an older app needs. own: the topic has hand-made title words besides (rules.is), so the typed ones may be
-// empty; both: its titles need one of the typed words and a hand-made one; local: how many searches in other languages.
+// empty; both: its titles need one of the typed words and a hand-made one; text: apps that say it in their description come in
+// too (rules.about); local: how many searches in other languages.
 export function editOf(topic) {
   const f = topic.find || {};
   return {
@@ -415,12 +416,14 @@ export function editOf(topic) {
     min: topic.follow?.minInstallsOld || 0,
     ...(topic.rules?.is ? { own: 1 } : {}),
     ...(topic.rules?.both ? { both: 1 } : {}),
+    ...(byText(topic) ? { text: 1 } : {}),
     ...(f.local?.length ? { local: f.local.length } : {}),
     ...(topic.made?.edited ? { at: topic.made.edited } : {}),
   };
 }
 
 const lc = (s) => clean(s).toLowerCase();
+const byText = ({ rules, words }) => Boolean(rules?.about?.yes && (!rules.about.word || (words?.must || []).map(lc).includes(rules.about.word)));
 const same = (a, b) => JSON.stringify((a || []).map(lc)) === JSON.stringify((b || []).map(lc));
 // A topic with the request's changes (parseFields of "edit"): { topic, changed: [the details that changed: name, search,
 // must, exclude, min] }. Hand-made parts (rules, searches in other languages, chart categories) stay. The terms with a
@@ -470,10 +473,10 @@ export function editTopic(topic, req, now = Date.now()) {
 export function aboutOf(topic) {
   const what = topic.rules?.games ? 'Games' : 'Apps';
   const q = (ws) => ws.map((w) => `"${w}"`).join(', ');
-  const { must, exclude, min } = editOf(topic);
+  const { must, exclude, min, text } = editOf(topic);
   const n = topic.follow?.newDays ?? 30;
   return [
-    topic.about || `${what} with ${q(must)} in their name${topic.rules?.byId ? ', or in their app id and description' : ''}.`,
+    topic.about || `${what} with ${q(must)} in their name${topic.rules?.byId ? ', or in their app id and description' : ''}${text ? ', and apps whose description says it in its first lines' : ''}.`,
     exclude.length ? `Not included: ${what.toLowerCase()} with ${q(exclude)} in their name.` : '',
     min ? `${what} older than ${n} days only from ${min.toLocaleString('en-US')} installs.` : `${what} of any size.`,
   ].filter(Boolean).join(' ');
@@ -546,7 +549,9 @@ export function dailyMinutes(topic, cfg, { members = 300, otherCats = [] } = {})
   const fixed = all.filter(isFixedSearch).length;
   const searches = fixed + (all.length - fixed) / Math.max(1, D.searchRotateDays ?? 1) + QUICK_PASSES * ((f.quickTerms || []).length * (C.quickSearch || ['us']).length + (f.local || []).length);
   const newCats = (f.chartCategories || []).filter((c) => !otherCats.includes(c)).length;
-  const charts = newCats * ((C.charts || []).length + (QUICK_PASSES + 1) * ((C.newChart || []).length + (C.movers || []).length));
+  // Top free, new-apps and movers charts; the full run asks all three once in all the countries (discover.mjs wideCharts)
+  const every = new Set([...(C.charts || []), ...(C.newChart || []), ...(C.movers || []), ...(C.wide || [])]).size;
+  const charts = newCats * (3 * every + QUICK_PASSES * ((C.newChart || []).length + (C.movers || []).length));
   const L = listingCfg(cfg);
   const listing = ((members / 3) * (Math.min(L.countries.length, L.maxCountries) + 1)) / Math.max(1, (L.everyDays + L.slowEveryDays) / 2);
   const pages = members * (1.2 + 0.25 * QUICK_PASSES + 0.75 * 2);
