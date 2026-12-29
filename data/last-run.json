@@ -163,32 +163,253 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798511116155,
-    "mode": "daily",
+    "at": 1798517149349,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41921
+        "rows": 41935
       },
       "movers": {
         "req": 264,
         "ok": 264,
         "fail": 0,
-        "rows": 42923
+        "rows": 43289
+      },
+      "search": {
+        "req": 2332,
+        "ok": 2332,
+        "fail": 0,
+        "rows": 580483
+      },
+      "title2": {
+        "req": 3556,
+        "ok": 3556,
+        "fail": 0,
+        "rows": 834150
+      },
+      "rot": {
+        "req": 247,
+        "ok": 247,
+        "fail": 0,
+        "rows": 61464
+      },
+      "title": {
+        "req": 179,
+        "ok": 179,
+        "fail": 0,
+        "rows": 42958
+      },
+      "similar": {
+        "req": 35,
+        "ok": 35,
+        "fail": 0,
+        "rows": 312
+      },
+      "dev": {
+        "req": 49,
+        "ok": 48,
+        "fail": 1,
+        "rows": 321
       }
     },
-    "rows": 25090,
-    "cands": 71,
-    "pages": 0,
+    "rows": 129095,
+    "cands": 3144,
+    "pages": 3144,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "alarm": 52,
+      "phone-call-and-caller-id": 19,
+      "arrow": 37,
+      "video-player": 15,
+      "gallery": 9,
+      "message": 7,
+      "calendar": 45,
+      "short-drama": 17
+    },
+    "found": [
+      [
+        "com.kreptile.NightAlarmDisplay",
+        "alarm"
+      ],
+      [
+        "com.sleep.recorder.sounds.dream.analysis.alarm",
+        "alarm"
+      ],
+      [
+        "chom.arikui.waffle.digitalclockapp",
+        "alarm"
+      ],
+      [
+        "com.codeheadlabs.robostopper",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.arrowbounce.darkgridrun.game",
+        "arrow"
+      ],
+      [
+        "com.timeweather.worldtimeweather",
+        "alarm"
+      ],
+      [
+        "shamsu.direct.english",
+        "alarm"
+      ],
+      [
+        "com.darkflame.digitalclock",
+        "alarm"
+      ],
+      [
+        "net.airplanez.android.pickupphone",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.haptic.video.player",
+        "video-player"
+      ],
+      [
+        "com.digiwh.worldclock",
+        "alarm"
+      ],
+      [
+        "yashri.ai.alarm.clock",
+        "alarm"
+      ],
+      [
+        "com.Orchestral_Games.Flecha",
+        "arrow"
+      ],
+      [
+        "com.ttmdev.digital_clock",
+        "alarm"
+      ],
+      [
+        "com.chushkin.arrows",
+        "arrow"
+      ],
+      [
+        "com.juro.digitalclock",
+        "alarm"
+      ],
+      [
+        "com.jason.digitalclock",
+        "alarm"
+      ],
+      [
+        "com.cpkr.leanimagedeck",
+        "gallery"
+      ],
+      [
+        "xyz.speakeasyapp.app",
+        "message"
+      ],
+      [
+        "com.yukiworldclock",
+        "alarm"
+      ],
+      [
+        "com.cedars.stuckarrows",
+        "arrow"
+      ],
+      [
+        "app.wakewin",
+        "alarm"
+      ],
+      [
+        "com.tinkeringkids.clockplus",
+        "alarm"
+      ],
+      [
+        "com.tempoappsstudio.worldclock",
+        "alarm"
+      ],
+      [
+        "com.al2apps.wordwake",
+        "alarm"
+      ],
+      [
+        "com.jiamianjia.world.clock",
+        "alarm"
+      ],
+      [
+        "com.frangames.seta_survival",
+        "arrow"
+      ],
+      [
+        "br.com.vonne.setas",
+        "arrow"
+      ],
+      [
+        "com.arrowfinish.puzzleescape",
+        "arrow"
+      ],
+      [
+        "com.okeyix.okix",
+        "arrow"
+      ],
+      [
+        "com.arrowmellow.tapaway.puzzle",
+        "arrow"
+      ],
+      [
+        "store.yltech.arrowgame",
+        "arrow"
+      ],
+      [
+        "com.adwaitalbumsapp",
+        "gallery"
+      ],
+      [
+        "com.dosumpin.flowalarm",
+        "alarm"
+      ],
+      [
+        "com.ostlertech.oklar",
+        "arrow"
+      ],
+      [
+        "com.agenciafadamadrinha.varinhasencantadas",
+        "arrow"
+      ],
+      [
+        "com.trescb.flechasalpunto",
+        "arrow"
+      ],
+      [
+        "com.ymobidev.arrowtact",
+        "arrow"
+      ],
+      [
+        "com.puzzle.RompecabezasdeFlechas",
+        "arrow"
+      ],
+      [
+        "app.petalism.arrowpuzzle",
+        "arrow"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 85299,
-    "req": 66
+    "cut": "lists",
+    "elsewhere": 2,
+    "dates": {
+      "asked": 36,
+      "found": 27
+    },
+    "ms": 1298913,
+    "req": 1719,
+    "slots": {
+      "groups": [
+        1
+      ],
+      "done": [
+        1
+      ],
+      "searches": 487,
+      "asked": 487
+    }
   },
   "suggest": 370,
   "titles": {
@@ -252,5 +473,18 @@
     "dropped": 0,
     "restarted": 3,
     "known": 6934
+  },
+  "quick": {
+    "at": 1798517148740,
+    "apps": 32511,
+    "due": 5119,
+    "later": 27392,
+    "ok": 4357,
+    "none": 757,
+    "fail": 5,
+    "stop": null,
+    "missing": 5,
+    "pauses": 0,
+    "series": 108
   }
 }
