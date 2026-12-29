@@ -163,47 +163,253 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798547518743,
+    "at": 1798559124657,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41706
+        "rows": 42174
       },
       "movers": {
         "req": 264,
-        "ok": 262,
-        "fail": 2,
-        "rows": 43374
+        "ok": 264,
+        "fail": 0,
+        "rows": 43788
       },
       "search": {
-        "req": 257,
-        "ok": 240,
-        "fail": 17,
-        "rows": 17990
+        "req": 378,
+        "ok": 378,
+        "fail": 0,
+        "rows": 94161
+      },
+      "rot": {
+        "req": 924,
+        "ok": 924,
+        "fail": 0,
+        "rows": 230136
+      },
+      "title2": {
+        "req": 6348,
+        "ok": 6348,
+        "fail": 0,
+        "rows": 1515366
+      },
+      "title": {
+        "req": 78,
+        "ok": 78,
+        "fail": 0,
+        "rows": 17836
+      },
+      "similar": {
+        "req": 49,
+        "ok": 49,
+        "fail": 0,
+        "rows": 483
+      },
+      "dev": {
+        "req": 88,
+        "ok": 86,
+        "fail": 2,
+        "rows": 520
       }
     },
-    "rows": 30846,
-    "cands": 271,
-    "pages": 0,
+    "rows": 161673,
+    "cands": 1392,
+    "pages": 1392,
     "pageFail": 0,
-    "added": {},
-    "found": [],
-    "stop": "HTTP 429",
-    "cut": null,
-    "ms": 133891,
-    "req": 100,
-    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
+    "added": {
+      "alarm": 28,
+      "calendar": 25,
+      "arrow": 19,
+      "message": 12,
+      "gallery": 4,
+      "phone-call-and-caller-id": 17,
+      "video-player": 9,
+      "short-drama": 12
+    },
+    "found": [
+      [
+        "com.yalintech.alarmclock",
+        "alarm"
+      ],
+      [
+        "app.wakemission.alarm",
+        "alarm"
+      ],
+      [
+        "com.renuka.vedic.calendar",
+        "calendar"
+      ],
+      [
+        "calendar.n2027alllanguages",
+        "calendar"
+      ],
+      [
+        "com.bb.gujaraticalender",
+        "calendar"
+      ],
+      [
+        "com.shiftcalendar.planner",
+        "calendar"
+      ],
+      [
+        "com.ananypathak.arrowoutpuzzle",
+        "arrow"
+      ],
+      [
+        "com.ea.hi.banner",
+        "message"
+      ],
+      [
+        "com.hijricalendar.Islamic.hijri.myapp",
+        "calendar"
+      ],
+      [
+        "com.as_nova_studio.arrowflow",
+        "arrow"
+      ],
+      [
+        "com.cozygames.arrowflow",
+        "arrow"
+      ],
+      [
+        "com.shadowmessage.app",
+        "message"
+      ],
+      [
+        "com.divyapanchang.app",
+        "calendar"
+      ],
+      [
+        "org.duckdns.panchangam.twa",
+        "calendar"
+      ],
+      [
+        "com.stardustpixel.rasoipanchang",
+        "calendar"
+      ],
+      [
+        "com.notescalendar.apk",
+        "calendar"
+      ],
+      [
+        "com.ligataxi.uman.sms.client",
+        "message"
+      ],
+      [
+        "com.abhirahtech.untangle",
+        "arrow"
+      ],
+      [
+        "com.stoneprograms.gallery",
+        "gallery"
+      ],
+      [
+        "com.applocker.galleryapp",
+        "gallery"
+      ],
+      [
+        "com.noncent.picasode",
+        "calendar"
+      ],
+      [
+        "com.pkk82.juya",
+        "calendar"
+      ],
+      [
+        "com.hollybyte.one2one",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.album.mania",
+        "gallery"
+      ],
+      [
+        "app.kiteplayer.tv",
+        "video-player"
+      ],
+      [
+        "uk.shareskills.chat",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.none.jinku.deskclock",
+        "alarm"
+      ],
+      [
+        "com.steptechnovision.photography.gallery",
+        "gallery"
+      ],
+      [
+        "com.downloader.video.hd.tool",
+        "video-player"
+      ],
+      [
+        "com.arrowpuzzle.game.erum",
+        "arrow"
+      ],
+      [
+        "es.aipp.shiftclock",
+        "alarm"
+      ],
+      [
+        "com.hypercore.wakeproof",
+        "alarm"
+      ],
+      [
+        "com.meansoup.bowwow",
+        "alarm"
+      ],
+      [
+        "top.ppplayer.app",
+        "video-player"
+      ],
+      [
+        "com.strvaa.app",
+        "alarm"
+      ],
+      [
+        "com.ivoexp.taskify",
+        "calendar"
+      ],
+      [
+        "com.cybs.shiftscan",
+        "calendar"
+      ],
+      [
+        "com.androtv.getreelfirePlaces",
+        "short-drama"
+      ],
+      [
+        "com.ffsdevelopers.cliente_control",
+        "calendar"
+      ],
+      [
+        "com.sciondevelopment.dawnvow",
+        "alarm"
+      ]
+    ],
+    "stop": null,
+    "cut": "lists",
+    "dates": {
+      "asked": 16,
+      "found": 10
+    },
+    "ms": 1359595,
+    "req": 1584,
     "slots": {
       "groups": [
         2,
         3
       ],
-      "done": [],
-      "searches": 934,
-      "asked": 7
+      "done": [
+        2,
+        3
+      ],
+      "searches": 927,
+      "asked": 927
     }
   },
   "suggest": 370,
@@ -270,16 +476,16 @@
     "known": 6934
   },
   "quick": {
-    "at": 1798547518290,
-    "apps": 32687,
-    "due": 32585,
-    "later": 102,
-    "ok": 1896,
-    "none": 0,
-    "fail": 507,
-    "stop": "HTTP 429",
-    "missing": 7,
-    "pauses": 1,
-    "series": 280
+    "at": 1798559124238,
+    "apps": 32813,
+    "due": 32148,
+    "later": 665,
+    "ok": 31309,
+    "none": 766,
+    "fail": 73,
+    "stop": null,
+    "missing": 73,
+    "pauses": 0,
+    "series": 6611
   }
 }
