@@ -474,8 +474,10 @@ Kod: `scripts/listing.mjs` (`scripts/listing.test.mjs`). Data: `data/listings.js
 | 06:00 | 00:30 | Search ma mali apps na install (Cloudflare par, GitHub vagar); modi apps 3-3 kalake fari, 17:30 sudhi |
 | 06:47, 12:47, 15:47, 18:47, 21:47, 00:47 | 01:17, 07:17, 10:17, 13:17, 16:17, 19:17 | Navi apps + install aankda. Jo chhella 24 kalak ma moto run na thayo hoy to aa moto run kare chhe |
 
-- GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–6 kalak modu ke run j chhodi de chhe (19 Dec 2026 e
-  4 mathi 2 run chhuti gaya). Etle 22:17 no moto run chuke to pachhi no pehlo run te kare chhe: saamanya rite 01:17 no
+- GitHub kyarek 5–30 minute modu chalave chhe, ane bhare samaye 3–9 kalak modu ke run j chhodi de chhe (19 Dec 2026 e
+  4 mathi 2 run chhuti gaya). `daily.yml` ma **darek samay ni potani `cron` line** chhe: GitHub ek line no pachhi no samay
+  te line no modo run shuru thay pachhi j jue chhe, etle 6 samay ek line ma hata tyare (29 Dec 2026 sudhi) 6 ne badle 2–3
+  run j thata. Etle 22:17 no moto run chuke to pachhi no pehlo run te kare chhe: saamanya rite 01:17 no
   run (chhella 24 kalak ma moto run na thayo hoy to), te pan chuke to 04:17 no run (12 kalak no niyam), pachhi 07:17 vagere.
 - 22:17 no run moto run kare chhe, sivay ke 20:17 UTC pachhi j moto run thayo hoy (koi 3 kalak vala run e te karyo,
   ke hathe chalavyo, ke code push e data lidho; GitHub 22:17 na run ne modo chalave to pan): tyare te fari nathi karto.
