@@ -762,6 +762,11 @@ test('daily.yml: every cron maps to the right run (full run, backup, quick pass)
   // right after the rule lets it collect, before its first request, collect.mjs tells the workflow it tried
   const tried = src.indexOf('`tried=true\\nago=${ago}\\n`');
   assert.ok(tried > src.indexOf('const wait = backupSkip(') && tried < src.indexOf('= batchClient();'));
+  // the lists' order: the apps' titles as searches come last, in the time that the others left (only this run reads the
+  // other countries' charts, the similar apps and the developer accounts)
+  const order = ['`Searches: ', '= topCharts(TOPICS, cfg)', '= wideCharts(TOPICS, cfg)', '`Similar apps of ', 'titleJobs(apps, TOPICS', '// ---- 5. '].map((x) => src.indexOf(x));
+  assert.ok(order[0] > 0);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
   // the snapshot slot: a collect within RERUN_HOURS of the latest snapshot replaces it (slots.mjs isRerun)
   assert.match(src, /\nconst rerun = isRerun\(hist\.snaps, now\);\nif \(!rerun\) \{\n  hist\.snaps\.push\(now\);/);
   // every 3 hours at :17: the full run and 7 quick passes a day (requests.mjs QUICK_PASSES), one rotating search

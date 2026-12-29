@@ -253,8 +253,8 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   2026 e 71 desh na chart (46,482 apps, 20,494 page) ma thi 124 evi apps mali je koi search ke similar apps ma nahoti aavi: 78
   short drama, 20 phone call, 9 calendar, 17 biji; 71 short drama apps na naam ma topic no shabd j nahoto, ane temathi 18 na 1 lakh
   thi vadhu installs hata. Je apps topic ni nathi te `data/seen.json` ma 45 divas yaad rahe chhe, etle page fari nathi vanchatu.
-- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma ane 8,000 sudhi dar
-  3 kalake; kadi na thayela, navi ane moti pehla; ek j naam ni ghani apps hoy to ek j vaar): Google tena jevi apps batave chhe, ane te
+- **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma, chhelle baki na samay ma, ane 8,000
+  sudhi dar 3 kalake; kadi na thayela, navi ane moti pehla; ek j naam ni ghani apps hoy to ek j vaar): Google tena jevi apps batave chhe, ane te
   apps na naam pachhi na run ma shodhay chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati,
   badha naam thi search karya pachhi 97% (`config.json` → `discovery.titlesDaily`, `titlesQuick`, `titleEveryDays`).
 - **Te j naam bija 19 desh ma pan** (India, Brazil, Indonesia, Vietnam, Japan, Nigeria, France, Germany, UK, Egypt, Korea, Italy,

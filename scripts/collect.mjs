@@ -260,9 +260,9 @@ const { client, gate: batchGate } = batchClient();
 // in one request (scripts/batch.mjs), and the list requests go one at a time, 0.7 s apart, like the Market's daily check
 // (about 900 requests without trouble). A 429 pauses them (1, 2, 3, 4 minutes) and slows them down; after 4 pauses they stop.
 // Time limits (minutes from the start), so the job (60+ minutes at most) always ends in time and saves what it has:
-// no search starts after LIST_MIN - 8 (the Top free charts keep 8 minutes; the apps' titles as searches at most
-// discovery.titleMaxMinutes of the time before), no list request after LIST_MIN (charts get at least 8 minutes,
-// similar/developer pages 3), no app page after PAGE_MIN; reviews then take 4 at most.
+// no search starts after LIST_MIN - 8 (the charts, similar and developer pages keep 8 minutes), no list request after LIST_MIN
+// (charts get at least 8 minutes, similar/developer pages 3; the apps' titles as searches come last, in the time left, at
+// most discovery.titleMaxMinutes), no app page after PAGE_MIN; reviews then take 4 at most.
 const LIST_MIN = cfg.discovery?.listMaxMinutes ?? 30;
 const PAGE_MIN = cfg.discovery?.pageMaxMinutes ?? 44;
 const listUntil = now + LIST_MIN * 60e3;
@@ -383,30 +383,6 @@ console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${g
     stats.searchCut = cut.map(([id]) => id);
   }
 }
-// The titles of the topics' own apps as searches: each brings the apps most like it (their candidates are judged below).
-{
-  const titleGate = listGate();
-  const T = (stats.titles = { jobs: 0, ok: 0, fail: 0 });
-  const before = cands.size;
-  const jobs = byCountry(titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst, more: cfg.countries?.titles, pace: cfg.countries?.titlePace }));
-  T.jobs = jobs.length;
-  await titleGate.each(jobs, async (j) => {
-    let rows;
-    try {
-      rows = await titleGate.ask(() => client.search(j.term, j.cc, j.lang));
-    } catch {
-      T.fail++;
-      return;
-    }
-    T.ok++;
-    titleAsked(apps, j, now);
-    for (const r of rows) if (noteRow(cands, r, titleVia(j), ctx, j.own).length || apps[r.appId]) seenToday.add(r.appId);
-  }, Math.min(searchUntil, Date.now() + (cfg.discovery?.titleMaxMinutes ?? 12) * 60e3));
-  T.cands = cands.size - before;
-  if (titleGate.stop) T.stop = titleGate.stop;
-  console.log(`Titles as searches: ${T.ok} of ${T.jobs} answered, ${T.cands} more candidates${T.stop ? ` (stopped: ${T.stop})` : ''}.`);
-}
-
 // ---- 3. Top free charts per country (country ranks; finds apps that search misses)
 // Failed charts are remembered per snapshot, so a failed request is not read as "dropped out of the top 200".
 const chartFailNow = [];
@@ -576,6 +552,32 @@ console.log(`Similar apps of ${stats.similar} of ${similarOf.size} apps, ${stats
 stats.listStop = gate.stop || chartGate.stop || graphGate.stop;
 stats.listPauses = gate.paused + chartGate.paused + graphGate.paused;
 if (Date.now() > listUntil) stats.listCut = `time limit (${LIST_MIN} min)`;
+
+// ---- 4b. The titles of the topics' own apps as searches: each brings the apps most like it. Last, in the time that the
+// lists above left: the quick passes search titles too, but only this run reads the other countries' charts, the similar
+// apps and the developer accounts (29 Dec 2026: with the titles before them, 7,000 of 15,000 account pages were cut).
+{
+  const titleGate = listGate();
+  const T = (stats.titles = { jobs: 0, ok: 0, fail: 0 });
+  const before = cands.size;
+  const jobs = byCountry(titleJobs(apps, TOPICS, now, { max: cfg.discovery?.titlesDaily ?? 1200, every: cfg.discovery?.titleEveryDays ?? 30, inst: lastInst, more: cfg.countries?.titles, pace: cfg.countries?.titlePace }));
+  T.jobs = jobs.length;
+  await titleGate.each(jobs, async (j) => {
+    let rows;
+    try {
+      rows = await titleGate.ask(() => client.search(j.term, j.cc, j.lang));
+    } catch {
+      T.fail++;
+      return;
+    }
+    T.ok++;
+    titleAsked(apps, j, now);
+    for (const r of rows) if (noteRow(cands, r, titleVia(j), ctx, j.own).length || apps[r.appId]) seenToday.add(r.appId);
+  }, Math.min(listUntil, Date.now() + (cfg.discovery?.titleMaxMinutes ?? 12) * 60e3));
+  T.cands = cands.size - before;
+  if (titleGate.stop) T.stop = titleGate.stop;
+  console.log(`Titles as searches: ${T.ok} of ${T.jobs} answered, ${T.cands} more candidates${T.stop ? ` (stopped: ${T.stop})` : ''}.`);
+}
 stats.listMin = Math.round((Date.now() - now) / 6e3) / 10;
 
 // ---- 5. App page + exact install count of every followed app and every candidate
