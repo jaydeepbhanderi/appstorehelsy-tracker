@@ -66,7 +66,7 @@
         "lead": "shar(e|ed|ing)\\b|family|friends|together|invite|guests|clients?\\b"
       },
       "other": {
-        "title": "wallpaper|ringtone|launcher|keyboard|\\btheme|icon pack|widget|\\bguide\\b|smart ?watch|wear ?os|watch image|\\bai edge|\\bprints?\\b|stampa|photo ?books?|album ?books?|date ?fixer|journal|diary|scanner|小黒板|blackboard|フォトブック|アルバム作成|\\bpsd\\b|\\bcdr\\b|construction|plugin|language pack|caller|\\bsms\\b|\\bvpn\\b|figurin|figurit|figusmatch|figur[oô]metro|\\bcopa\\b|\\bmundial\\b|\\bstickers? (?:&|and|e) cards?\\b|\\balbum cover|\\bsex tracker"
+        "title": "wallpaper|ringtone|\\bapp ?gallery\\b|launcher|keyboard|\\btheme|icon pack|widget|\\bguide\\b|smart ?watch|wear ?os|watch image|\\bai edge|\\bprints?\\b|stampa|photo ?books?|album ?books?|date ?fixer|journal|diary|scanner|小黒板|blackboard|フォトブック|アルバム作成|\\bpsd\\b|\\bcdr\\b|construction|plugin|language pack|caller|\\bsms\\b|\\bvpn\\b|figurin|figurit|figusmatch|figur[oô]metro|\\bcopa\\b|\\bmundial\\b|\\bstickers? (?:&|and|e) cards?\\b|\\balbum cover|\\bsex tracker"
       }
     },
     "lead": {

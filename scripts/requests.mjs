@@ -549,7 +549,9 @@ export function dailyMinutes(topic, cfg, { members = 300, otherCats = [] } = {})
   const fixed = all.filter(isFixedSearch).length;
   const searches = fixed + (all.length - fixed) / Math.max(1, D.searchRotateDays ?? 1) + QUICK_PASSES * ((f.quickTerms || []).length * (C.quickSearch || ['us']).length + (f.local || []).length);
   const newCats = (f.chartCategories || []).filter((c) => !otherCats.includes(c)).length;
-  const charts = newCats * ((C.charts || []).length + (QUICK_PASSES + 1) * ((C.newChart || []).length + (C.movers || []).length));
+  // Top free, new-apps and movers charts; the full run asks all three once in all the countries (discover.mjs wideCharts)
+  const every = new Set([...(C.charts || []), ...(C.newChart || []), ...(C.movers || []), ...(C.wide || [])]).size;
+  const charts = newCats * (3 * every + QUICK_PASSES * ((C.newChart || []).length + (C.movers || []).length));
   const L = listingCfg(cfg);
   const listing = ((members / 3) * (Math.min(L.countries.length, L.maxCountries) + 1)) / Math.max(1, (L.everyDays + L.slowEveryDays) / 2);
   const pages = members * (1.2 + 0.25 * QUICK_PASSES + 0.75 * 2);

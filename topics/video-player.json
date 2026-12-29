@@ -55,7 +55,7 @@
       "org.videolan.vlc", "org.xbmc.kodi", "com.soludens.movieview", "com.bolero.soulmoviepro", "com.lottie.speedplayvideo", "movidex.app2",
       "com.funplusplay.app", "com.xfplay.phone"
     ],
-    "block": [],
+    "block": ["radioenergy.app"],
     "about": {
       "word": "player",
       "title": "player",

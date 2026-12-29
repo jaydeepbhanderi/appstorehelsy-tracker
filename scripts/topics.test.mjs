@@ -443,6 +443,7 @@ test('topics/*.json: an app that says the topic\'s job comes in, whatever its na
         ['Productivity', 'WakeBox', 'The alarm clock for heavy sleepers.'],
         ['Health & Fitness', 'Zen Timer', 'Timer, stopwatch and alarm clock in one.'],
         ['Tools', '時計', 'シンプルなアラームとタイマー。毎朝使えます。よく聞こえる音です。'],
+        ['Productivity', 'Fajr WakeUp Alarm', 'A loud alarm clock for heavy sleepers who get up early.'],
       ],
       out: [
         ['Tools', 'Clock Wallpapers', 'A clock on your screen, with an alarm clock.'],
@@ -452,6 +453,8 @@ test('topics/*.json: an app that says the topic\'s job comes in, whatever its na
         ['Tools', 'Boxing Timer', 'Rounds, stopwatch and pauses.'],
         ['Business', 'Clock', 'An alarm clock for your team.'],
         ['Tools', 'Sofa', 'An alarm clock with a sofa.'],
+        ['Lifestyle', 'Casa Alarmas', 'Your home or business alarm: the Casa Alarms app turns it on and off.'],
+        ['Lifestyle', 'Namaz Alarm Times', 'Prayer times with a real alarm clock.'],
       ],
     },
     'phone-call-and-caller-id': {
@@ -472,6 +475,8 @@ test('topics/*.json: an app that says the topic\'s job comes in, whatever its na
         ['Tools', 'Find my phone by clap', 'Finds your phone. With caller ID.'],
         ['Tools', 'Phone Cleaner', 'Cleans your phone, with a call recorder.'],
         ['Tools', 'Contacts', 'All your contacts, sorted.'],
+        ['Tools', 'Clone My Phone', 'Moves your data to a new phone. Caller ID.'],
+        ['Tools', 'أكواد الهاتف', 'Copy a code of your network or open it in the dialer.'],
       ],
     },
     message: {
@@ -513,6 +518,7 @@ test('topics/*.json: an app that says the topic\'s job comes in, whatever its na
         ['Entertainment', 'HappyShort', 'Watch short dramas, one minute an episode.'],
         ['Video Players & Editors', 'TopShows', 'Original vertical series for your phone.'],
         ['Entertainment', 'Scroll Dramas', 'Dramas that you scroll through.'],
+        ['Entertainment', 'HoneyShow', 'Bite-sized dramas, big emotions.'],
       ],
       out: [
         ['Video Players & Editors', 'AI Short Drama Maker', 'Makes short dramas out of your text.'],
@@ -521,6 +527,10 @@ test('topics/*.json: an app that says the topic\'s job comes in, whatever its na
         ['Entertainment', 'ToonBox: Webtoons', 'Comics and short dramas.'],
         ['Music & Audio', 'Drama Ringtones', 'The songs of your short dramas.'],
         ['Casino', 'Reel Slots', 'Spin the reels.'],
+        ['Lifestyle', 'Sofa Home', 'Works with the 100, the 200 and the Mini series robots.'],
+        ['Productivity', 'QR Booster', 'A QR code scanner and a short drama hub.'],
+        ['Entertainment', 'ShowInfo', 'Information and helpful guides related to short dramas.'],
+        ['Entertainment', 'Storia', 'AI chat with your heroes: every scene is like a short drama.'],
       ],
     },
     'video-player': {

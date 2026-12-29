@@ -233,12 +233,18 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
 - **Darek search chhek sudhi vanchay chhe** (28 Dec 2026 thi): ek search ni Google Play lagbhag 250 apps aape chhe; pehla khali pahela
   30 levata hata, etle moti apps pan rahi jati hati. Have `scripts/batch.mjs` **ek j request ma 20 search, 100 app na page, 10 chart
   ke 40 developer account** puchhe chhe: request ochhi, ane Google "too many requests" bhagye j kahe chhe.
-- **Darek 3 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart (12 desh) ane **"Movers & shakers"**
-  chart (6 desh), darek topic na mukhya search shabd (US, India, Brazil, Japan + local bhasha na shabd), divas ni search
-  no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu page joi ne topic na niyam.
-  Vadhu ma vadhu 24 minute.
-- **Roj ek vaar** (moto run): 22 desh na Top Free chart, topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
+- **Darek 3 kalake** (`scripts/discover.mjs`): Google Play no **"Top new free"** chart ane **"Movers & shakers"** chart
+  (banne 22 desh: `countries.newChart`, `countries.movers`), darek topic na mukhya search shabd (US, India, Brazil, Japan + local
+  bhasha na shabd), divas ni search no potano bhag, ane topic ni apps na **naam thi search**. Pehla title thi chalni, pachhi app nu
+  page joi ne topic na niyam. Vadhu ma vadhu 24 minute.
+- **Roj ek vaar** (moto run): 22 desh na Top Free chart, **baki na 49 desh na pan aa traney chart** (khali apps shodhva mate, rank
+  nathi levata: `scripts/discover.mjs` → `wideCharts`), topic ni aagal vadhti 200 apps ni **"similar apps"**, topic ni badhi
   apps na **developer account** (darek account 3 divase, aagal vadhti apps na roj), ane badha search shabd.
+- **Chart ni app nu naam kai na kahe to pan tenu page ek vaar vanchay chhe** (je topic ma `rules.about` chhe tena mate, category
+  barabar hoy to): "HoneyTV", "PocketCapLite", "Vanta Surf" jeva naam parthi khabar nathi padti ke e short drama app chhe. 28 Dec
+  2026 e 71 desh na chart (46,482 apps, 20,494 page) ma thi 124 evi apps mali je koi search ke similar apps ma nahoti aavi: 78
+  short drama, 20 phone call, 9 calendar, 17 biji; 71 short drama apps na naam ma topic no shabd j nahoto, ane temathi 18 na 1 lakh
+  thi vadhu installs hata. Je apps topic ni nathi te `data/seen.json` ma 45 divas yaad rahe chhe, etle page fari nathi vanchatu.
 - **Naam thi search**: topic ni darek app nu naam 30 divas ma ek vaar search thay chhe (5,000 sudhi moto run ma ane 8,000 sudhi dar
   3 kalake; kadi na thayela, navi ane moti pehla; ek j naam ni ghani apps hoy to ek j vaar): Google tena jevi apps batave chhe, ane te
   apps na naam pachhi na run ma shodhay chhe. 28 Dec 2026 ni tapas: judaj shabdo thi shodheli short drama apps mathi 89% list ma hati,
@@ -267,7 +273,7 @@ vadhu install thay chhe, worldwide ane 22 desh pramane.
   ane local shabd roj moto run ma, sauthi pehla; `scripts/slots.mjs`). **Nava topic ni, ane jeni vigat badli hoy te topic ni, badhi
   search ek j run ma** thay chhe.
 - **Ketli jaldi (pramanik vaat):**
-  - Navi app new-apps/movers chart ma (12 mathi koi desh ma) ke topic na search ma dekhay to **lagbhag 3 kalak ni andar**
+  - Navi app new-apps/movers chart ma (22 mathi koi desh ma; baki na desh roj ek vaar) ke topic na search ma dekhay to **lagbhag 3 kalak ni andar**
     page par aave chhe, uparant GitHub no 5–30 minute no vilamb.
   - Study ma badhi jhadap thi vadhti navi apps (3 divas ma 5K+ install) 1–3 divas ma te chart ma aavi gai hati.
   - **Khub nani apps** (5–50 install) khali roj na search, naam thi search ke developer na account thi male chhe.

@@ -5,7 +5,8 @@
 // 1. Lists (title, genre and install bucket come free in every row):
 //    - Google Play's "Top new free" chart (apps released in about the last 30 days) for the union of the topics'
 //      chart categories plus discovery.extraNewChartCategories, in countries.newChart;
-//    - "Movers & shakers" for the topics' chart categories in countries.movers;
+//    - "Movers & shakers" for the topics' chart categories in countries.movers (both charts of all the other countries once a
+//      day in the full run: wideCharts);
 //    - each topic's find.quickTerms in countries.quickSearch, and its find.local terms in their own country/language;
 //    - this pass's share of the rotating daily searches (discovery.searchGroups: scripts/slots.mjs picks the groups),
 //      last, so the time cap cuts them first (the next run asks the rest of a group cut short).
@@ -267,19 +268,24 @@ export const topicCats = (topics) => [...new Set(topics.flatMap((t) => t.find?.c
 // The quick pass's list requests, most useful first (the time cap cuts the end). extra: more searches at the end
 // (searchJobs rows: the pass's rotating searches, scripts/slots.mjs, each keeping its group (grp) and its topic; titleJobs:
 // "of" = the app whose name it is, "nth" = which further country); one that is also a quick search is asked once, as the quick
-// search. own: the topics whose search it is (topics.mjs rules.about).
+// search. own: the topics whose list it is (topics.mjs rules.about): a search is its topic's, a chart is every such topic's. An
+// app of a chart whose name says nothing ("HoneyTV", "PocketCapLite", "Vanta Surf") shows what it is only on its page: on 28 Dec
+// 2026 the charts of 71 countries had 71 short drama apps like that which no search or similar-apps list had brought, 18 of
+// them with 100,000 installs or more, among 20,494 pages read once (data/seen.json keeps the others).
 const ofName = (j) => (j.of ? { of: j.of, ...(j.nth == null ? {} : { nth: j.nth }) } : {});
+export const byAbout = (topics) => topics.filter((t) => t.rules?.about).map((t) => t.id);
 export function listJobs(topics, cfg, { charts = true, searches = true, extra = [] } = {}) {
   const C = cfg.countries || {};
   const cats = topicCats(topics);
   const jobs = [];
+  const readers = byAbout(topics);
   if (charts) {
     // besides the topics' own categories: the new-apps chart of all apps (extraNewChartCategories), and for topics of games
     // the one of all games
     const more = [...(topics.every((t) => t.rules?.games) ? [] : cfg.discovery?.extraNewChartCategories || []), ...(topics.some((t) => t.rules?.games) ? ['GAME'] : [])];
     const newCats = [...new Set([...cats, ...more])];
-    for (const cc of C.newChart || []) for (const cat of newCats) jobs.push({ kind: 'newchart', coll: 'topselling_new_free', cat, cc });
-    for (const cc of C.movers || []) for (const cat of cats) jobs.push({ kind: 'movers', coll: 'movers_shakers', cat, cc });
+    for (const cc of C.newChart || []) for (const cat of newCats) jobs.push({ kind: 'newchart', coll: 'topselling_new_free', cat, cc, own: readers });
+    for (const cc of C.movers || []) for (const cat of cats) jobs.push({ kind: 'movers', coll: 'movers_shakers', cat, cc, own: readers });
   }
   if (searches) {
     for (const t of topics) {
@@ -297,6 +303,21 @@ export function listJobs(topics, cfg, { charts = true, searches = true, extra = 
     else if (j.own) have.set(k, { ...first, own: [...new Set([...first.own, ...j.own])], ...(first.of ? {} : ofName(j)) });
   }
   return [...have.values()];
+}
+
+// The full run's Top free charts (chart ranks) of the topics' chart categories, in countries.charts.
+const topJobs = (topics, ccs) => ccs.flatMap((cc) => topicCats(topics).map((cat) => ({ kind: 'top', coll: 'topselling_free', cat, cc, own: byAbout(topics) })));
+export const topCharts = (topics, cfg) => topJobs(topics, cfg.countries?.charts || []);
+
+// The same three charts in all the other countries (countries.wide), once a day in the full run, only to find apps: an app that
+// is new or rises in one country stands in that country's charts first. Without those that listJobs and topCharts ask already.
+export function wideCharts(topics, cfg) {
+  const C = cfg.countries || {};
+  const ccs = [...new Set([...(C.charts || []), ...(C.newChart || []), ...(C.movers || []), ...(C.wide || [])])];
+  const of = (c) => listJobs(topics, { ...cfg, countries: c }, { searches: false });
+  const key = (j) => `${j.coll}|${j.cat}|${j.cc}`;
+  const have = new Set([...of(C), ...topCharts(topics, cfg)].map(key));
+  return [...of({ ...C, newChart: ccs, movers: ccs }), ...topJobs(topics, ccs)].filter((j) => !have.has(key(j)));
 }
 
 // Searches of one country and language go out together, 20 in a request (scripts/batch.mjs). Within each block of jobs (the

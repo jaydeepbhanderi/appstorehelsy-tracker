@@ -42,9 +42,11 @@ import {
   titleAsked,
   titleJobs,
   titleVia,
+  topCharts,
   topicCats,
   topicStarts,
   viaCountry,
+  wideCharts,
 } from './discover.mjs';
 import { loadTopics, topicKeys } from './topics.mjs';
 import { SPOKEN, homesOf } from './words.mjs';
@@ -108,9 +110,42 @@ test('quick pass lists: new-apps chart first, union of categories, quick and loc
   assert.ok(n('search') <= quick && n('search') > quick - 10); // a few shared terms are asked once
   assert.equal(jobs[0].kind, 'newchart');
   assert.ok(jobs.findIndex((j) => j.kind === 'search') > jobs.findLastIndex((j) => j.kind === 'movers'));
-  assert.ok(jobs.length < 340, `${jobs.length} requests per quick pass`);
+  assert.ok(jobs.length - n('search') <= 440 && n('search') < 130, `${jobs.length} charts and searches per quick pass`); // 10 charts or 20 searches a request
   assert.ok(jobs.some((j) => j.kind === 'search' && j.term === 'lịch âm' && j.cc === 'vn' && j.lang === 'vi'));
   assert.deepEqual(listJobs(TOPICS, cfg, { charts: false, searches: false }), []);
+});
+
+test('charts: every row may belong to a topic with rules.about; the other countries\' charts, once a day', () => {
+  const C = { countries: { charts: ['us', 'in'], newChart: ['in'], movers: ['us'], quickSearch: ['us'], wide: ['be'] }, discovery: { extraNewChartCategories: ['APPLICATION'] } };
+  const drama = { id: 'drama', find: { chartCategories: ['ENTERTAINMENT'], quickTerms: ['drama'] }, rules: { is: '\\bdrama\\b', about: { yes: '\\bshort dramas?\\b', genres: ['Entertainment'], chars: 200 } } };
+  const app = { id: 'gallery', find: { chartCategories: ['PHOTOGRAPHY', 'ENTERTAINMENT'], quickTerms: ['gallery'] }, rules: { is: '\\bgallery\\b' } };
+  const T = [drama, app];
+  const quick = listJobs(T, C);
+  assert.deepEqual(quick.filter((j) => j.kind !== 'search').map((j) => [j.kind, j.cc, j.cat, j.own.join()]), [
+    ['newchart', 'in', 'ENTERTAINMENT', 'drama'],
+    ['newchart', 'in', 'PHOTOGRAPHY', 'drama'],
+    ['newchart', 'in', 'APPLICATION', 'drama'],
+    ['movers', 'us', 'ENTERTAINMENT', 'drama'],
+    ['movers', 'us', 'PHOTOGRAPHY', 'drama'],
+  ]);
+  assert.deepEqual(quick.filter((j) => j.kind === 'search').map((j) => j.own.join()), ['drama', 'gallery']); // a search stays its topic's
+  assert.deepEqual(topCharts(T, C).map((j) => `${j.kind} ${j.cc} ${j.cat}`), ['top us ENTERTAINMENT', 'top us PHOTOGRAPHY', 'top in ENTERTAINMENT', 'top in PHOTOGRAPHY']);
+  // the full run's other countries: all three charts of each, without those that it asks anyway, each once
+  const wide = wideCharts(T, C);
+  const key = (j) => `${j.coll} ${j.cat} ${j.cc}`;
+  const asked = [...quick.filter((j) => j.kind !== 'search'), ...topCharts(T, C)].map(key);
+  assert.equal(new Set([...wide.map(key), ...asked]).size, wide.length + asked.length);
+  assert.equal(wide.length + asked.length, 3 * (3 + 2 + 2)); // us, in, be: new apps with "all apps", movers, Top free
+  assert.deepEqual(wide.filter((j) => j.cc === 'be').map((j) => `${j.kind} ${j.cat}`), ['newchart ENTERTAINMENT', 'newchart PHOTOGRAPHY', 'newchart APPLICATION', 'movers ENTERTAINMENT', 'movers PHOTOGRAPHY', 'top ENTERTAINMENT', 'top PHOTOGRAPHY']);
+  assert.ok(wide.every((j) => j.own.join() === 'drama'));
+  assert.deepEqual(wideCharts(T, { countries: { charts: ['us'], newChart: ['us'], movers: ['us'] } }), []);
+  // a chart's app whose name says nothing is read for the drama topic only, when its category fits; a title still decides alone
+  const ctx = { topics: prepTopics(T, C), apps: {}, seen: { v: 1, apps: {} }, now: Date.now(), seenDays: 45 };
+  const row = (title, genre) => ({ appId: `x.${title.length}.${genre}`, title, genre, installs: '10+' });
+  assert.deepEqual(rowTopics(row('HoneyShow', 'Entertainment'), ctx, wide[0].own).todo, ['drama']);
+  assert.deepEqual(rowTopics(row('HoneyShow', 'Finance'), ctx, wide[0].own).todo, []);
+  assert.deepEqual(rowTopics(row('HoneyShow', 'Entertainment'), ctx).todo, []);
+  assert.deepEqual(rowTopics(row('Honey Gallery', 'Photography'), ctx, wide[0].own).todo, ['gallery']);
 });
 
 test('byCountry: the searches of one country and language stand together, block by block', () => {

@@ -12,7 +12,7 @@
 // Pacing as the daily run (makeGate): "too many requests" pauses (1, 2 minutes) and slows down, then stops. A look
 // that Google blocked before it had usable data throws a LookError (nothing is written). Time limit: maxMinutes.
 import { batchClient } from './batch.mjs';
-import { bucketNum, busy, byCountry, failRun, farIcon, firstDate, isNotFound, isoDate, listJobs, makeGate, prepTopics, releaseDates, searchJobs, searchYear, statusOf, titleAsked, titleJobs, titleVia, viaCountry } from './discover.mjs';
+import { bucketNum, busy, byCountry, failRun, farIcon, firstDate, isNotFound, isoDate, listJobs, makeGate, prepTopics, releaseDates, searchJobs, searchYear, statusOf, titleAsked, titleJobs, titleVia, topCharts, viaCountry } from './discover.mjs';
 import { tooManyMissing } from './gone.mjs';
 import { mergeLook } from './once.mjs';
 import { classify, followOk, isDaily, prefilter } from './topics.mjs';
@@ -82,8 +82,7 @@ export async function runLook(o) {
   stat.stop = sGate.stop;
 
   // ---- 2. Top Free charts (country ranks), then new-apps and movers charts
-  const cats = topic.find?.chartCategories || [];
-  const topJobs = (C.charts || []).flatMap((cc) => cats.map((cat) => ({ kind: 'top', coll: 'topselling_free', cat, cc })));
+  const topJobs = topCharts([topic], cfg);
   const cJobs = [...topJobs, ...listJobs([topic], cfg, { charts: true, searches: false })];
   const cGate = gateOf({ n: 1, gapMs: listGapMs, pauses: 2, pauseMs });
   const chartFail = [];
@@ -105,7 +104,7 @@ export async function runLook(o) {
       s.ok++;
       s.rows += list.length;
       list.forEach((x, i) => {
-        rowsAll.push([x, [j.kind, j.cc, j.cat, i + 1]]);
+        rowsAll.push([x, [j.kind, j.cc, j.cat, i + 1], j.own.length > 0]);
         if (j.kind !== 'top') return;
         const cr = (chartRank[x.appId] ||= {});
         if (!cr[j.cc] || cr[j.cc].p > i + 1) cr[j.cc] = { c: j.cat, p: i + 1 };

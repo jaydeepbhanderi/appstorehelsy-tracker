@@ -37,14 +37,14 @@
     "clear": {
       "not": "\\bringtones?\\b|\\bsounds?\\b(?!.*alarm clock app)|\\bwallpaper|\\banimator"
     },
-    "allow": [],
+    "allow": ["com.galarmapp"],
     "block": [],
     "about": {
       "word": "alarm clock",
       "title": "alarm|\\bclocks?\\b|clock$|\\bwak(?:e|ey|ing)\\b|wake ?up|\\bstop ?watch|chronom|cronom|cron[oô]metr|\\btimers?\\b|timer$|\\bwecker|r[eé]veil|despertador|sveglia|будильник|секундомер|часы|アラーム|目覚まし|時計|ストップウォッチ|알람|시계|스톱워치|闹钟|鬧鐘|時鐘|时钟|秒表|นาฬิกา|báo thức|đồng hồ|\\bsaat\\b|\\bbudzik|\\bwekker|منبه|المنبه|ساعة|الساعة|अलार्म|घड़ी",
-      "not": "\\bringtones?\\b|\\bsounds?\\b|\\bwallpapers?\\b|\\bwidgets?\\b|\\bthemes?\\b|\\bbattery\\b|\\bsmart ?watch(?:es)?\\b|\\bwatch ?faces?\\b|\\bwear ?os\\b|\\bhiit\\b|\\btabata\\b|\\binterval\\b|\\bworkout|\\bgym\\b|\\bboxing\\b|\\bfitness\\b|\\bchess\\b|\\bpomodoro\\b|\\bstudy|\\bfocus\\b|\\bprayer|\\bpray\\b|\\bazan\\b|\\badhan\\b|\\bathan\\b|\\bbible\\b|\\bscriptures?\\b|\\bgps\\b|\\blocation\\b|\\bearn\\b|\\bcash\\b|\\bcook|\\begg\\b|\\bgames?\\b|\\bsecurity\\b|\\bsensor\\b|\\btheft\\b|\\bthief\\b|\\bburglar\\b|\\bfire\\b|\\bsmoke\\b|\\bcar\\b|\\bhome alarm|\\bcalendar\\b|\\breminders?\\b|\\bpills?\\b|\\bmedic|\\bwater\\b|\\bmeditat|\\btime ?card|\\btime ?sheet|\\battendance\\b|\\bemployee|\\bpayroll\\b|\\bsprint\\b|\\bcub(?:e|ing)\\b|\\brubik|\\bspeedrun|\\bdebate\\b|\\btea\\b|\\banimator|\\bmotion\\b|\\bphone finder|\\bfind\\b|\\btouch\\b|\\bpocket\\b|\\brace\\b|\\broutine\\b|\\bk-?pop\\b|\\bidol\\b|\\bsystems?\\b|\\bpomo|\\bpoker\\b|\\bwobble\\b",
+      "not": "\\bringtones?\\b|\\bsounds?\\b|\\bwallpapers?\\b|\\bwidgets?\\b|\\bthemes?\\b|\\bbattery\\b|\\bsmart ?watch(?:es)?\\b|\\bwatch ?faces?\\b|\\bwear ?os\\b|\\bhiit\\b|\\btabata\\b|\\binterval\\b|\\bworkout|\\bgym\\b|\\bboxing\\b|\\bfitness\\b|\\bchess\\b|\\bpomodoro\\b|\\bstudy|\\bfocus\\b|\\bprayer|\\bnamaz|\\bezan\\b|\\bsahur\\b|\\bsuhoor\\b|\\btahajjud\\b|\\bquran\\b|\\bkuran\\b|\\bpray\\b|\\bazan\\b|\\badhan\\b|\\bathan\\b|\\bbible\\b|\\bscriptures?\\b|\\bgps\\b|\\blocation\\b|\\bearn\\b|\\bcash\\b|\\bcook|\\begg\\b|\\bgames?\\b|\\bsecurity\\b|\\bsensor\\b|\\btheft\\b|\\bthief\\b|\\bburglar\\b|\\bfire\\b|\\bsmoke\\b|\\bcar\\b|\\bhome alarm|\\bcalendar\\b|\\breminders?\\b|\\bpills?\\b|\\bmedic|\\bwater\\b|\\bmeditat|\\btime ?card|\\btime ?sheet|\\battendance\\b|\\bemployee|\\bpayroll\\b|\\bsprint\\b|\\bcub(?:e|ing)\\b|\\brubik|\\bspeedrun|\\bdebate\\b|\\btea\\b|\\banimator|\\bmotion\\b|\\bphone finder|\\bfind\\b|\\btouch\\b|\\bpocket\\b|\\brace\\b|\\broutine\\b|\\bk-?pop\\b|\\bidol\\b|\\bsystems?\\b|\\bpomo|\\bpoker\\b|\\bwobble\\b",
       "yes": "\\balarm[ -]?clocks?\\b|\\bstop ?watch(?:es)?\\b|\\bwake[ -]?up alarms?\\b|\\balarms? (?:app|to wake|for heavy sleepers)\\b|\\bheavy sleepers?\\b|\\b(?:loud|smart|gentle|talking|mission|puzzle|math) alarms?\\b|\\bwecker\\b|\\br[eé]veil\\b|\\bdespertador\\b|\\bsveglia\\b|будильник|目覚まし|アラーム|알람|闹钟|鬧鐘|นาฬิกาปลุก|báo thức|\\bçalar saat|\\bbudzik\\b|\\bwekker\\b|منبه|अलार्म",
-      "veto": "\\b(?:car|home|house|burglar|security|anti-?theft|fire|smoke) alarms?\\b|\\balarm systems?\\b|\\bintruders?\\b|\\bemployees?\\b|\\bnot an alarm clock\\b",
+      "veto": "\\b(?:car|home|house|business|burglar|security|anti-?theft|fire|smoke) alarms?\\b|\\balarm systems?\\b|\\bintruders?\\b|\\bemployees?\\b|\\bnot an alarm clock\\b",
       "first": "\\bwallpapers?\\b",
       "chars": 400,
       "genres": ["Tools", "Productivity", "Health & Fitness", "Lifestyle", "Personalization"]

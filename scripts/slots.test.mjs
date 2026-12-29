@@ -576,6 +576,8 @@ test('discover: a quick pass\'s lists use the time its candidates do not need, a
   // fixed lists of the 3 topics, then 600 rotating searches (more than fit). busyAt: list requests that answer "too many
   // requests"; candEvery: every n-th rotating search brings a new candidate (an older app under minInstallsOld: judged, not
   // added).
+  // (charts of 12 and 6 countries: here each stands for a request, really ten of them share one)
+  const few = { ...cfg, countries: { ...cfg.countries, newChart: cfg.countries.newChart.slice(0, 12), movers: cfg.countries.movers.slice(0, 6) } };
   const pass = (busyAt = [], candEvery = 0) => {
     const asked = [];
     let k = 0;
@@ -600,9 +602,9 @@ test('discover: a quick pass\'s lists use the time its candidates do not need, a
       devName: (x) => x,
     };
     const extra = Array.from({ length: 600 }, (_, i) => ({ term: `gallery z${i}`, cc: 'us', lang: 'en', grp: i % 8 }));
-    return mockClock(t, T0, async () => ({ asked, r: await discover({ cfg, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, extra, client, gate: makeGate({ ...QUICK_GATE, n: 1 }), now: T0, deadline: T0 + 10 * MIN }) }));
+    return mockClock(t, T0, async () => ({ asked, r: await discover({ cfg: few, topics: TOPICS, apps: {}, seen: { v: 1, apps: {} }, extra, client, gate: makeGate({ ...QUICK_GATE, n: 1 }), now: T0, deadline: T0 + 10 * MIN }) }));
   };
-  const fixed = listJobs(TOPICS, cfg).length;
+  const fixed = listJobs(TOPICS, few).length;
   assert.ok(fixed > 150 && fixed < 300, String(fixed));
   // no candidates: list requests until a minute before the deadline (60% stopped them at 6 minutes before)
   const a = await pass();

@@ -3,7 +3,8 @@
 //    in countries.search, its rank term in every chart country, local-language terms, "new / 2027 / lite ..."
 //    modifier terms, Google's suggestions refreshed weekly in data/suggest.json), the titles of the topics' own apps as
 //    searches (discover.mjs titleJobs, each once in discovery.titleEveryDays), the Top free charts of the topics'
-//    categories in countries.charts (country ranks), similar apps of each topic's leaders, and the other apps of the
+//    categories in countries.charts (country ranks), all three charts of the other countries (discover.mjs wideCharts: only
+//    to find apps), similar apps of each topic's leaders, and the other apps of the
 //    topics' developers (each account every third day, the leaders' every day). A search gives all apps that Google Play has
 //    for it, about 250; many searches or apps go in one request (scripts/batch.mjs).
 // 2. Judges every app page per topic (topics.mjs classify; the page never shows or saves the description). An app
@@ -63,9 +64,10 @@ import {
   titleAsked,
   titleJobs,
   titleVia,
-  topicCats,
+  topCharts,
   topicStarts,
   viaCountry,
+  wideCharts,
 } from './discover.mjs';
 import { est30, r30, relMsOf, reviewsDue, rowDate } from './geo.mjs';
 import { backupSkip, isRerun, searchSlots, slotLooks } from './slots.mjs';
@@ -404,12 +406,11 @@ console.log(`Searches: ${stats.search} answered, ${stats.searchFail} failed, ${g
 // ---- 3. Top free charts per country (country ranks; finds apps that search misses)
 // Failed charts are remembered per snapshot, so a failed request is not read as "dropped out of the top 200".
 const chartFailNow = [];
-const cats = topicCats(TOPICS);
-const chartJobs = (cfg.countries?.charts || []).flatMap((c) => cats.map((cat) => ({ c, cat })));
+const chartJobs = topCharts(TOPICS, cfg);
 // Own gate: when the searches were stopped by "too many requests", the charts still get their own try.
 const chartGate = listGate();
 const chartTried = new Set();
-await chartGate.each(chartJobs, async ({ c, cat }) => {
+await chartGate.each(chartJobs, async ({ cc: c, cat, own }) => {
   chartTried.add(`${c}|${cat}`);
   let list;
   try {
@@ -422,7 +423,7 @@ await chartGate.each(chartJobs, async ({ c, cat }) => {
   stats.chart++;
   stats.chartHits += list.length;
   list.forEach((x, i) => {
-    const pass = noteRow(cands, x, ['top', c, cat, i + 1], ctx);
+    const pass = noteRow(cands, x, ['top', c, cat, i + 1], ctx, own);
     if (!(pass.length || apps[x.appId])) return;
     seenToday.add(x.appId);
     const cr = (chartRank[x.appId] ||= {});
@@ -431,7 +432,7 @@ await chartGate.each(chartJobs, async ({ c, cat }) => {
 }, Math.max(listUntil, Date.now() + 8 * 60e3));
 // charts never asked (time limit, or the chart gate stopped): remembered like failed ones, so their apps do not look
 // like they dropped out of the chart
-for (const { c, cat } of chartJobs) {
+for (const { cc: c, cat } of chartJobs) {
   if (chartTried.has(`${c}|${cat}`)) continue;
   chartFailNow.push(`${c}|${cat}`);
   stats.chartCut = (stats.chartCut || 0) + 1;
@@ -449,6 +450,30 @@ for (const { c, cat } of chartJobs) {
     console.error(`Data not saved: ${early.join(', ')}${why ? ` (stopped: ${why})` : ''}. Google Play may be blocking or has changed its pages.`);
     process.exit(1);
   }
+}
+
+// ---- 3b. The same charts of all the other countries, only to find apps (discover.mjs wideCharts): no chart ranks, and one
+// that does not answer is not remembered.
+{
+  const jobs = wideCharts(TOPICS, cfg);
+  const wideGate = batchGate({ n: 2, gapMs: 700, pauses: 1 });
+  const W = (stats.wide = { jobs: jobs.length, ok: 0, fail: 0, rows: 0 });
+  const before = cands.size;
+  await wideGate.each(jobs, async (j) => {
+    let list;
+    try {
+      list = await wideGate.ask(() => client.chart(j.coll, j.cat, j.cc, cfg.chartNum || 200));
+    } catch {
+      W.fail++;
+      return;
+    }
+    W.ok++;
+    W.rows += list.length;
+    list.forEach((x, i) => {
+      if (noteRow(cands, x, [j.kind, j.cc, j.cat, i + 1], ctx, j.own).length || apps[x.appId]) seenToday.add(x.appId);
+    });
+  }, Math.max(listUntil, Date.now() + 5 * 60e3));
+  console.log(`Charts of the other countries: ${W.ok} of ${W.jobs} answered${wideGate.stop ? ` (stopped: ${wideGate.stop})` : ''}, ${W.rows} rows, ${cands.size - before} more candidates.`);
 }
 
 // ---- 4. "Similar apps" of each topic's leaders, and the other apps of the topics' developers (brand-new apps show up there)
