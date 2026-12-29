@@ -163,241 +163,47 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798519955770,
+    "at": 1798547518743,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41235
+        "rows": 41706
       },
       "movers": {
         "req": 264,
-        "ok": 264,
-        "fail": 0,
-        "rows": 43367
+        "ok": 262,
+        "fail": 2,
+        "rows": 43374
       },
       "search": {
-        "req": 377,
-        "ok": 377,
-        "fail": 0,
-        "rows": 93942
-      },
-      "title2": {
-        "req": 7875,
-        "ok": 7875,
-        "fail": 0,
-        "rows": 1883887
-      },
-      "title": {
-        "req": 87,
-        "ok": 87,
-        "fail": 0,
-        "rows": 20716
-      },
-      "similar": {
-        "req": 19,
-        "ok": 19,
-        "fail": 0,
-        "rows": 259
-      },
-      "dev": {
-        "req": 37,
-        "ok": 32,
-        "fail": 5,
-        "rows": 212
+        "req": 257,
+        "ok": 240,
+        "fail": 17,
+        "rows": 17990
       }
     },
-    "rows": 176143,
-    "cands": 2042,
-    "pages": 2042,
+    "rows": 30846,
+    "cands": 271,
+    "pages": 0,
     "pageFail": 0,
-    "added": {
-      "calendar": 20,
-      "message": 15,
-      "short-drama": 11,
-      "phone-call-and-caller-id": 16,
-      "gallery": 2,
-      "video-player": 2,
-      "arrow": 4,
-      "alarm": 13
-    },
-    "found": [
-      [
-        "com.tolgaonar.takvimgorev",
-        "calendar"
-      ],
-      [
-        "com.zmiterfreeman.penocletrial",
-        "calendar"
-      ],
-      [
-        "com.techbran.firealarmmessages",
-        "message"
-      ],
-      [
-        "com.gtsport.app",
-        "message"
-      ],
-      [
-        "com.shorts.gp.drama.pip",
-        "short-drama"
-      ],
-      [
-        "com.anjaney.contacts.dialer.phonebook",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "app.ilogbook.android",
-        "gallery"
-      ],
-      [
-        "com.wooseung.planapp",
-        "calendar"
-      ],
-      [
-        "com.Birth.Day.sms.messages",
-        "message"
-      ],
-      [
-        "com.rheadrama.watch",
-        "short-drama"
-      ],
-      [
-        "com.dramagoVmd",
-        "short-drama"
-      ],
-      [
-        "com.asdigi.astivi",
-        "video-player"
-      ],
-      [
-        "com.aurora.videotv",
-        "short-drama"
-      ],
-      [
-        "com.abubakr.moonarrows",
-        "arrow"
-      ],
-      [
-        "com.vividdrama.drama.vruci",
-        "short-drama"
-      ],
-      [
-        "com.moow.task",
-        "calendar"
-      ],
-      [
-        "com.ekamfactory.daycanvas",
-        "calendar"
-      ],
-      [
-        "com.alphacalabs.overlap",
-        "calendar"
-      ],
-      [
-        "com.kp_corp.anglealarm",
-        "alarm"
-      ],
-      [
-        "com.smsdroptaxi.customerapp",
-        "message"
-      ],
-      [
-        "om.dramamix.drama_mix",
-        "short-drama"
-      ],
-      [
-        "gomi.cal",
-        "calendar"
-      ],
-      [
-        "com.doctorsbiotech.dsh.message",
-        "message"
-      ],
-      [
-        "com.obelo.smsvox",
-        "message"
-      ],
-      [
-        "com.moseratum.seguimientosueno",
-        "alarm"
-      ],
-      [
-        "com.app.alarmemotivacional",
-        "alarm"
-      ],
-      [
-        "com.kamran.shiftcalendar",
-        "calendar"
-      ],
-      [
-        "ru.taximaster.tmtaxicaller.id2165",
-        "message"
-      ],
-      [
-        "com.scamslayer.android",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.uyanivo.app",
-        "alarm"
-      ],
-      [
-        "com.aistudio.notescalendar.app",
-        "calendar"
-      ],
-      [
-        "org.nyxteridas.shadowmsg",
-        "message"
-      ],
-      [
-        "ua.alphasms.app",
-        "message"
-      ],
-      [
-        "com.indianshortfilms.app",
-        "short-drama"
-      ],
-      [
-        "com.kushasms",
-        "message"
-      ],
-      [
-        "com.rezplayer.purelocalvision",
-        "video-player"
-      ],
-      [
-        "com.naga.video.call",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.fatjon.casaviva",
-        "calendar"
-      ],
-      [
-        "com.bilalcreations.sendme",
-        "message"
-      ],
-      [
-        "com.tnctrkr.calleridbridge",
-        "phone-call-and-caller-id"
-      ]
-    ],
-    "stop": null,
-    "cut": "lists",
-    "dates": {
-      "asked": 26,
-      "found": 22
-    },
-    "ms": 1333959,
-    "req": 1545,
+    "added": {},
+    "found": [],
+    "stop": "HTTP 429",
+    "cut": null,
+    "ms": 133891,
+    "req": 100,
+    "warn": "Google Play asked to slow down (HTTP 429); discovery stopped early",
     "slots": {
-      "groups": [],
+      "groups": [
+        2,
+        3
+      ],
       "done": [],
-      "searches": 0,
-      "asked": 0
+      "searches": 934,
+      "asked": 7
     }
   },
   "suggest": 370,
@@ -464,16 +270,16 @@
     "known": 6934
   },
   "quick": {
-    "at": 1798519955286,
+    "at": 1798547518290,
     "apps": 32687,
-    "due": 5069,
-    "later": 27618,
-    "ok": 4321,
-    "none": 741,
-    "fail": 7,
-    "stop": null,
+    "due": 32585,
+    "later": 102,
+    "ok": 1896,
+    "none": 0,
+    "fail": 507,
+    "stop": "HTTP 429",
     "missing": 7,
-    "pauses": 0,
-    "series": 48
+    "pauses": 1,
+    "series": 280
   }
 }
