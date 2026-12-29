@@ -163,235 +163,236 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798499580201,
+    "at": 1798503513705,
     "mode": "quick",
     "lists": {
       "newchart": {
-        "req": 168,
-        "ok": 168,
+        "req": 308,
+        "ok": 308,
         "fail": 0,
-        "rows": 25099
+        "rows": 41873
       },
       "movers": {
+        "req": 264,
+        "ok": 264,
+        "fail": 0,
+        "rows": 43118
+      },
+      "search": {
+        "req": 3314,
+        "ok": 3314,
+        "fail": 0,
+        "rows": 825158
+      },
+      "title": {
+        "req": 1042,
+        "ok": 1042,
+        "fail": 0,
+        "rows": 253047
+      },
+      "title2": {
+        "req": 1888,
+        "ok": 1888,
+        "fail": 0,
+        "rows": 440223
+      },
+      "similar": {
         "req": 72,
         "ok": 72,
         "fail": 0,
-        "rows": 12993
-      },
-      "search": {
-        "req": 3200,
-        "ok": 3200,
-        "fail": 0,
-        "rows": 797439
-      },
-      "title2": {
-        "req": 2310,
-        "ok": 2310,
-        "fail": 0,
-        "rows": 545170
-      },
-      "title": {
-        "req": 80,
-        "ok": 80,
-        "fail": 0,
-        "rows": 19664
-      },
-      "similar": {
-        "req": 107,
-        "ok": 107,
-        "fail": 0,
-        "rows": 1708
+        "rows": 1059
       },
       "dev": {
-        "req": 107,
-        "ok": 104,
-        "fail": 3,
-        "rows": 1367
+        "req": 72,
+        "ok": 68,
+        "fail": 4,
+        "rows": 614
       }
     },
-    "rows": 99931,
-    "cands": 6083,
-    "pages": 6083,
+    "rows": 133634,
+    "cands": 16416,
+    "pages": 16416,
     "pageFail": 0,
     "added": {
-      "alarm": 474,
-      "phone-call-and-caller-id": 341,
-      "short-drama": 88,
-      "video-player": 74,
-      "message": 16,
-      "calendar": 210,
-      "arrow": 6
+      "short-drama": 100,
+      "phone-call-and-caller-id": 67,
+      "arrow": 8,
+      "alarm": 126,
+      "calendar": 49,
+      "video-player": 28,
+      "message": 10,
+      "gallery": 1
     },
     "found": [
       [
-        "com.google.android.deskclock",
+        "ai.hovix.app",
+        "short-drama"
+      ],
+      [
+        "co.goldenads.phonel.receiver",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "co.owlcaller.owlcaller",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.app.flickshow.drama",
+        "short-drama"
+      ],
+      [
+        "com.appdrama.scenebreak",
+        "short-drama"
+      ],
+      [
+        "com.appscode.minireel",
+        "short-drama"
+      ],
+      [
+        "com.arrowspuzzle.horizon",
+        "arrow"
+      ],
+      [
+        "com.att.mobilesecurity",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.b.fableshort.drama",
+        "short-drama"
+      ],
+      [
+        "com.bd6000.gisanglog",
         "alarm"
       ],
       [
-        "com.smartapps.alarmclock.timer",
+        "com.beike.sortdrama",
+        "short-drama"
+      ],
+      [
+        "com.bingebucks.app",
+        "short-drama"
+      ],
+      [
+        "com.brandoapp.shorts.drama.reels",
+        "short-drama"
+      ],
+      [
+        "com.brandoapplication1.movibyte",
+        "short-drama"
+      ],
+      [
+        "com.brisora.romance.app",
+        "short-drama"
+      ],
+      [
+        "com.brow.peak_browser",
+        "short-drama"
+      ],
+      [
+        "com.cerealslab.dreamingprincess",
         "alarm"
       ],
       [
-        "com.coloros.alarmclock",
+        "com.christools.shift",
+        "calendar"
+      ],
+      [
+        "com.cinemawalk.app.android",
+        "short-drama"
+      ],
+      [
+        "com.cizdizi.android",
+        "short-drama"
+      ],
+      [
+        "com.cobaltpine.media",
+        "short-drama"
+      ],
+      [
+        "com.copperlane.client",
+        "short-drama"
+      ],
+      [
+        "com.copperlane.watchnest",
+        "short-drama"
+      ],
+      [
+        "com.corabel.dailystory.app",
+        "short-drama"
+      ],
+      [
+        "com.crystalraymaze",
+        "short-drama"
+      ],
+      [
+        "com.drama.shortplay",
+        "short-drama"
+      ],
+      [
+        "com.emergent.rotamanager.hu9bb3",
+        "calendar"
+      ],
+      [
+        "com.en.bingebee.app",
+        "short-drama"
+      ],
+      [
+        "com.en.bingejoy.app",
+        "short-drama"
+      ],
+      [
+        "com.en.bravipn.app",
+        "short-drama"
+      ],
+      [
+        "com.en.dravix.app",
+        "short-drama"
+      ],
+      [
+        "com.en.kipzo.app",
+        "short-drama"
+      ],
+      [
+        "com.en.popmio.app",
+        "short-drama"
+      ],
+      [
+        "com.en.roguereel.app",
+        "short-drama"
+      ],
+      [
+        "com.en.sinvora.app",
+        "short-drama"
+      ],
+      [
+        "com.en.yovio.app",
+        "short-drama"
+      ],
+      [
+        "com.episa.watch.app",
+        "short-drama"
+      ],
+      [
+        "com.episodebites.app.android",
+        "short-drama"
+      ],
+      [
+        "com.galarmapp",
         "alarm"
       ],
       [
-        "com.urbandroid.sleep",
-        "alarm"
-      ],
-      [
-        "com.simplemobiletools.clock",
-        "alarm"
-      ],
-      [
-        "com.adeeteya.awake",
-        "alarm"
-      ],
-      [
-        "com.ingyomate.shakeit",
-        "alarm"
-      ],
-      [
-        "com.jetkite.fuse",
-        "alarm"
-      ],
-      [
-        "com.alarmclock.heavysleepers",
-        "alarm"
-      ],
-      [
-        "com.laironcorp.sunrisealarm",
-        "alarm"
-      ],
-      [
-        "com.sleepwave.app",
-        "alarm"
-      ],
-      [
-        "com.clock.alarm.deskclock",
-        "alarm"
-      ],
-      [
-        "net.fredericosilva.mornify",
-        "alarm"
-      ],
-      [
-        "com.cama.app.huge80sclockPro",
-        "alarm"
-      ],
-      [
-        "com.simple.alarm.clock.app.timer",
-        "alarm"
-      ],
-      [
-        "com.alarm.alarmme",
-        "alarm"
-      ],
-      [
-        "com.vk.alarm",
-        "alarm"
-      ],
-      [
-        "com.alarm.wakeup",
-        "alarm"
-      ],
-      [
-        "de.program_co.nightclockfree",
-        "alarm"
-      ],
-      [
-        "com.jupiterapps.clock",
-        "alarm"
-      ],
-      [
-        "xyz.tberghuis.floatingtimer",
-        "alarm"
-      ],
-      [
-        "com.persapps.multitimer",
-        "alarm"
-      ],
-      [
-        "org.catfantom.multitimer",
-        "alarm"
-      ],
-      [
-        "com.bananaskinz.android.timer",
-        "alarm"
-      ],
-      [
-        "com.vgsoft.cleantimer",
-        "alarm"
-      ],
-      [
-        "com.zetabitapps.timer",
-        "alarm"
-      ],
-      [
-        "com.brunnock.bigtimer",
-        "alarm"
-      ],
-      [
-        "com.onemoretimer",
-        "alarm"
-      ],
-      [
-        "com.one2coding.ultimatetimer",
-        "alarm"
-      ],
-      [
-        "com.dt.alarm.clock.timer",
-        "alarm"
-      ],
-      [
-        "mulitplefloatingclock.floatinggamingtimer.homescreenstopwatch",
-        "alarm"
-      ],
-      [
-        "com.ramkrishna.timercountdown",
-        "alarm"
-      ],
-      [
-        "com.appworkroom.tictactimer",
-        "alarm"
-      ],
-      [
-        "com.moonfoxer.wowclock",
-        "alarm"
-      ],
-      [
-        "com.yassineabou.clock",
-        "alarm"
-      ],
-      [
-        "digital.alarm.clock",
-        "alarm"
-      ],
-      [
-        "com.oneplus.deskclock",
-        "alarm"
-      ],
-      [
-        "com.ai.clock.emoalarm",
-        "alarm"
-      ],
-      [
-        "com.blink22.alarmapp",
-        "alarm"
-      ],
-      [
-        "com.b2spirit.alarmly",
-        "alarm"
+        "com.galaxysteed.shortdrama",
+        "short-drama"
       ]
     ],
     "stop": null,
     "cut": "lists",
     "dates": {
-      "asked": 94,
-      "found": 48
+      "asked": 47,
+      "found": 29
     },
-    "ms": 1197196,
-    "req": 1428,
+    "ms": 964991,
+    "req": 1660,
     "slots": {
       "groups": [],
       "done": [],
@@ -457,16 +458,16 @@
     "known": 2612
   },
   "quick": {
-    "at": 1798499579852,
-    "apps": 30376,
-    "due": 12494,
-    "later": 17882,
-    "ok": 11864,
-    "none": 626,
-    "fail": 4,
+    "at": 1798503513279,
+    "apps": 30764,
+    "due": 6829,
+    "later": 23935,
+    "ok": 6193,
+    "none": 631,
+    "fail": 5,
     "stop": null,
-    "missing": 4,
+    "missing": 5,
     "pauses": 0,
-    "series": 418
+    "series": 23
   }
 }
