@@ -163,32 +163,253 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798598492579,
-    "mode": "daily",
+    "at": 1798617600155,
+    "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41850
+        "rows": 41233
       },
       "movers": {
         "req": 264,
         "ok": 264,
         "fail": 0,
-        "rows": 43056
+        "rows": 43508
+      },
+      "search": {
+        "req": 378,
+        "ok": 378,
+        "fail": 0,
+        "rows": 94061
+      },
+      "rot": {
+        "req": 948,
+        "ok": 948,
+        "fail": 0,
+        "rows": 235733
+      },
+      "title2": {
+        "req": 7692,
+        "ok": 7692,
+        "fail": 0,
+        "rows": 1848618
+      },
+      "title": {
+        "req": 84,
+        "ok": 84,
+        "fail": 0,
+        "rows": 19551
+      },
+      "similar": {
+        "req": 54,
+        "ok": 54,
+        "fail": 0,
+        "rows": 272
+      },
+      "dev": {
+        "req": 106,
+        "ok": 103,
+        "fail": 3,
+        "rows": 962
       }
     },
-    "rows": 25373,
-    "cands": 142,
-    "pages": 0,
+    "rows": 175657,
+    "cands": 1029,
+    "pages": 1029,
     "pageFail": 0,
-    "added": {},
-    "found": [],
+    "added": {
+      "short-drama": 12,
+      "alarm": 11,
+      "phone-call-and-caller-id": 24,
+      "calendar": 24,
+      "arrow": 22,
+      "message": 7,
+      "video-player": 10
+    },
+    "found": [
+      [
+        "com.alyeskagrup.aladdindrama",
+        "short-drama"
+      ],
+      [
+        "gap.utilities.timer",
+        "alarm"
+      ],
+      [
+        "com.blokit",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.fatihyasar.multiclock",
+        "alarm"
+      ],
+      [
+        "com.municorn.secondPhone",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.apptuvi.huyenbi",
+        "calendar"
+      ],
+      [
+        "com.lingjue.calendar",
+        "calendar"
+      ],
+      [
+        "com.sriganesh.arrowmaze",
+        "arrow"
+      ],
+      [
+        "com.universl.kinday",
+        "calendar"
+      ],
+      [
+        "com.codecell.arrowtapaway",
+        "arrow"
+      ],
+      [
+        "com.sparksgames.arrowpuzzle",
+        "arrow"
+      ],
+      [
+        "com.colombiacalendario",
+        "calendar"
+      ],
+      [
+        "com.slisapps.crewcalendar",
+        "calendar"
+      ],
+      [
+        "aero.sita.sitatex",
+        "message"
+      ],
+      [
+        "com.phone.contacts.call.dialpad.lookup",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.alrighttech.wayk",
+        "alarm"
+      ],
+      [
+        "com.purehero.bluetalk",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.taketoristudio.yajirushipuzzle",
+        "arrow"
+      ],
+      [
+        "com.kaushalvasava.org.apps.arrowpuzzle",
+        "arrow"
+      ],
+      [
+        "com.fvvcl.flickverse",
+        "short-drama"
+      ],
+      [
+        "com.twocoffeesin.hushlines",
+        "arrow"
+      ],
+      [
+        "com.sipstack.whois",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.vn.disable_call",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.kdcstudio.arrowescape",
+        "arrow"
+      ],
+      [
+        "com.akrinity.loosethreads",
+        "arrow"
+      ],
+      [
+        "com.lmcforge.arrowmaze",
+        "arrow"
+      ],
+      [
+        "com.dvdinfotech.shivflow_calling",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.aistudio.arrowescape.vkpzmx",
+        "arrow"
+      ],
+      [
+        "com.appstation.cal_event",
+        "calendar"
+      ],
+      [
+        "app.rosterpilot",
+        "calendar"
+      ],
+      [
+        "com.littleexplorer.arrowmaster",
+        "arrow"
+      ],
+      [
+        "com.aistudio.arrowmaster.vqrnzk",
+        "arrow"
+      ],
+      [
+        "com.dreamapps.dreamvideoplayer",
+        "video-player"
+      ],
+      [
+        "com.civilcost.calendar",
+        "calendar"
+      ],
+      [
+        "xyz.emayadi.IPtvPlayerPro",
+        "video-player"
+      ],
+      [
+        "com.obaylabs.hardwake",
+        "alarm"
+      ],
+      [
+        "com.hojasoft.alarmgeniefree",
+        "alarm"
+      ],
+      [
+        "com.messages.text.sms.mms",
+        "message"
+      ],
+      [
+        "com.carlosveron.torrentflow",
+        "video-player"
+      ],
+      [
+        "me.mansatv.android",
+        "short-drama"
+      ]
+    ],
     "stop": null,
-    "cut": null,
-    "ms": 118665,
-    "req": 67
+    "cut": "lists",
+    "dates": {
+      "asked": 24,
+      "found": 17
+    },
+    "ms": 1372436,
+    "req": 1805,
+    "slots": {
+      "groups": [
+        1,
+        2
+      ],
+      "done": [
+        1,
+        2
+      ],
+      "searches": 953,
+      "asked": 953
+    }
   },
   "suggest": 247,
   "wide": {
@@ -247,5 +468,18 @@
     "dropped": 0,
     "restarted": 2,
     "known": 17852
+  },
+  "quick": {
+    "at": 1798617599605,
+    "apps": 33109,
+    "due": 4924,
+    "later": 28185,
+    "ok": 4111,
+    "none": 731,
+    "fail": 82,
+    "stop": null,
+    "missing": 82,
+    "pauses": 0,
+    "series": 406
   }
 }
