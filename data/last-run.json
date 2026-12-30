@@ -163,251 +163,250 @@
   ],
   "disc": {
     "v": 1,
-    "at": 1798652476700,
+    "at": 1798661788046,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41419
+        "rows": 41753
       },
       "movers": {
         "req": 264,
-        "ok": 258,
-        "fail": 6,
-        "rows": 42884
+        "ok": 264,
+        "fail": 0,
+        "rows": 42431
       },
       "search": {
         "req": 378,
         "ok": 378,
         "fail": 0,
-        "rows": 94177
+        "rows": 94195
       },
       "rot": {
-        "req": 464,
-        "ok": 464,
+        "req": 468,
+        "ok": 468,
         "fail": 0,
-        "rows": 115535
-      },
-      "title2": {
-        "req": 5207,
-        "ok": 5207,
-        "fail": 0,
-        "rows": 1240214
+        "rows": 116675
       },
       "title": {
-        "req": 68,
-        "ok": 68,
+        "req": 59,
+        "ok": 59,
         "fail": 0,
-        "rows": 16236
+        "rows": 14007
+      },
+      "title2": {
+        "req": 7008,
+        "ok": 7008,
+        "fail": 0,
+        "rows": 1673324
       },
       "similar": {
-        "req": 27,
-        "ok": 27,
+        "req": 29,
+        "ok": 29,
         "fail": 0,
-        "rows": 286
+        "rows": 336
       },
       "dev": {
-        "req": 45,
-        "ok": 43,
-        "fail": 2,
-        "rows": 756
+        "req": 58,
+        "ok": 58,
+        "fail": 0,
+        "rows": 460
       }
     },
-    "rows": 140330,
-    "cands": 473,
-    "pages": 473,
+    "rows": 161705,
+    "cands": 686,
+    "pages": 686,
     "pageFail": 0,
     "added": {
-      "alarm": 20,
-      "calendar": 16,
-      "video-player": 6,
-      "arrow": 12,
-      "phone-call-and-caller-id": 10,
-      "gallery": 2,
+      "phone-call-and-caller-id": 8,
       "short-drama": 7,
-      "message": 2
+      "arrow": 10,
+      "alarm": 16,
+      "calendar": 6,
+      "message": 11,
+      "video-player": 3
     },
     "found": [
       [
-        "com.neuroapps.alarm",
-        "alarm"
-      ],
-      [
-        "com.raygram.swamicalendar",
-        "calendar"
-      ],
-      [
-        "com.ulfad.malayalamcalendar2027",
-        "calendar"
-      ],
-      [
-        "com.sfsoftbd.newcalendarwithholidays",
-        "calendar"
-      ],
-      [
-        "com.zuki.apps.triggerlab",
-        "alarm"
-      ],
-      [
-        "app.motionplayer.video",
-        "video-player"
-      ],
-      [
-        "app.zglab.dayfold",
-        "calendar"
-      ],
-      [
-        "com.sifeware.alarmora",
-        "alarm"
-      ],
-      [
-        "com.mdai.alarmora",
-        "alarm"
-      ],
-      [
-        "com.araamualarm.app",
-        "alarm"
-      ],
-      [
-        "com.soleares.alarm",
-        "alarm"
-      ],
-      [
-        "com.lakshmisellerss.arrowpath",
-        "arrow"
-      ],
-      [
-        "com.anhrice.arrowout",
-        "arrow"
-      ],
-      [
-        "com.arrowescapemaster.mygame",
-        "arrow"
-      ],
-      [
-        "com.sananmammadov.arrowout",
-        "arrow"
-      ],
-      [
-        "xyz.varmexol.arrowout",
-        "arrow"
-      ],
-      [
-        "com.JiangWenyou.LuckyDesk",
-        "alarm"
-      ],
-      [
-        "com.callative",
+        "com.youflip.app",
         "phone-call-and-caller-id"
       ],
       [
-        "com.unionlinecalls.app",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.aprunner.tenshoku",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.rcuenca.krono",
-        "calendar"
-      ],
-      [
-        "com.rostrik.app",
-        "alarm"
-      ],
-      [
-        "com.nuclex.shiftcalendar",
-        "calendar"
-      ],
-      [
-        "com.awero.alarm",
-        "alarm"
-      ],
-      [
-        "com.stanntech.daylap",
-        "calendar"
-      ],
-      [
-        "com.sh00t3rs.calendarapp",
-        "calendar"
-      ],
-      [
-        "com.kaptanoglu.gallery",
-        "gallery"
-      ],
-      [
-        "com.muhurtakala.alarm",
-        "alarm"
-      ],
-      [
-        "com.nightreel.app",
+        "com.en.davelo.app",
         "short-drama"
       ],
       [
-        "io.hbgames.arrowrush",
+        "com.vayuwebsolution.arrowind",
         "arrow"
       ],
       [
-        "com.abcrgames.rangolicube",
+        "com.arrowvyn.puzzle",
         "arrow"
       ],
       [
-        "com.panthom.arrowix",
+        "com.zaka.dowhat",
         "arrow"
       ],
       [
-        "com.lukidigital.spinwise",
+        "com.bubblegumgames.vektormatrisi",
         "arrow"
       ],
       [
-        "com.ic.player",
+        "com.brahmawake.app",
+        "alarm"
+      ],
+      [
+        "com.codeversehub.cvhstopwatch",
+        "alarm"
+      ],
+      [
+        "com.um.arrow.out.escape.maze",
+        "arrow"
+      ],
+      [
+        "com.nagilab.arrowout",
+        "arrow"
+      ],
+      [
+        "com.db.alarm.worldclock.timer",
+        "alarm"
+      ],
+      [
+        "com.esetu.goleclock",
+        "alarm"
+      ],
+      [
+        "com.luna.alarms",
+        "alarm"
+      ],
+      [
+        "xyz.blueju.sayitalarm",
+        "alarm"
+      ],
+      [
+        "me.aulig.grindyalarm",
+        "alarm"
+      ],
+      [
+        "com.gaaapps.alarm",
+        "alarm"
+      ],
+      [
+        "com.bruisergames.risio.alarm",
+        "alarm"
+      ],
+      [
+        "smart.clock",
+        "alarm"
+      ],
+      [
+        "app.flemby.callanytime",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "kr.zerocket.beolddeok",
+        "alarm"
+      ],
+      [
+        "com.aurora.marblepop",
+        "short-drama"
+      ],
+      [
+        "com.kanloopstudio.kanarrow",
+        "arrow"
+      ],
+      [
+        "com.techcraft.myanmarcalendar",
+        "calendar"
+      ],
+      [
+        "com.xvoyager.nextcue",
+        "calendar"
+      ],
+      [
+        "com.kawanlabs.napora",
+        "alarm"
+      ],
+      [
+        "com.ikeyboard.theme.sms.chat.new",
+        "message"
+      ],
+      [
+        "com.lxd.viofamily",
         "video-player"
       ],
       [
-        "com.abl.videoplayer.all.format",
-        "video-player"
-      ],
-      [
-        "com.awaytix.sleep",
-        "alarm"
-      ],
-      [
-        "com.naumanx.wayfarearrows",
+        "com.whizool.runeflight.game",
         "arrow"
       ],
       [
-        "uz.megy.app",
+        "com.bbi.european_heart_rhythm_association_keymessages",
+        "message"
+      ],
+      [
+        "app.habittracker.android",
         "alarm"
       ],
       [
-        "com.eryzanlabs.align",
-        "alarm"
+        "com.mtaden.apps.arrowhead",
+        "arrow"
       ],
       [
-        "com.wakepilot.smartalarm",
-        "alarm"
+        "com.callerid.spamblock.dillo",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.lebaraplay.android",
+        "short-drama"
+      ],
+      [
+        "com.numbox.mobile",
+        "message"
+      ],
+      [
+        "com.numbox.mobile",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.dramaearn.cash",
+        "short-drama"
+      ],
+      [
+        "com.dramatrail.app",
+        "short-drama"
+      ],
+      [
+        "com.slotapp.takvim",
+        "calendar"
+      ],
+      [
+        "com.vietbm.liquid.idialer",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "stream.pushnova.app",
+        "message"
       ]
     ],
     "stop": null,
     "cut": "lists",
     "dates": {
-      "asked": 17,
-      "found": 12
+      "asked": 9,
+      "found": 7
     },
-    "ms": 1397408,
-    "req": 1249,
+    "ms": 1380588,
+    "req": 1516,
     "slots": {
       "groups": [
-        5
+        6
       ],
       "done": [
-        5
+        6
       ],
-      "searches": 470,
-      "asked": 470
+      "searches": 474,
+      "asked": 474
     }
   },
   "suggest": 247,
@@ -469,16 +468,16 @@
     "known": 17852
   },
   "quick": {
-    "at": 1798652476127,
-    "apps": 33357,
-    "due": 4819,
-    "later": 28538,
-    "ok": 3891,
-    "none": 813,
-    "fail": 115,
+    "at": 1798661787454,
+    "apps": 33417,
+    "due": 32557,
+    "later": 860,
+    "ok": 31606,
+    "none": 831,
+    "fail": 120,
     "stop": null,
-    "missing": 115,
+    "missing": 120,
     "pauses": 0,
-    "series": 1112
+    "series": 10904
   }
 }
