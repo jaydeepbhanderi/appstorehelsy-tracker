@@ -154,221 +154,203 @@
   "settle": [],
   "disc": {
     "v": 1,
-    "at": 1798908935292,
+    "at": 1798916283216,
     "mode": "quick",
     "lists": {
       "newchart": {
         "req": 308,
         "ok": 308,
         "fail": 0,
-        "rows": 41664
+        "rows": 41552
       },
       "movers": {
         "req": 264,
         "ok": 264,
         "fail": 0,
-        "rows": 44891
+        "rows": 44133
       },
       "search": {
         "req": 378,
         "ok": 378,
         "fail": 0,
-        "rows": 94158
-      },
-      "rot": {
-        "req": 464,
-        "ok": 464,
-        "fail": 0,
-        "rows": 115569
-      },
-      "title": {
-        "req": 38,
-        "ok": 38,
-        "fail": 0,
-        "rows": 8661
+        "rows": 94199
       },
       "title2": {
-        "req": 7962,
-        "ok": 7962,
+        "req": 7971,
+        "ok": 7971,
         "fail": 0,
-        "rows": 1893916
+        "rows": 1912855
+      },
+      "title": {
+        "req": 29,
+        "ok": 29,
+        "fail": 0,
+        "rows": 7016
       },
       "similar": {
-        "req": 11,
-        "ok": 11,
+        "req": 15,
+        "ok": 15,
         "fail": 0,
-        "rows": 38
+        "rows": 74
       },
       "dev": {
-        "req": 22,
-        "ok": 20,
-        "fail": 2,
-        "rows": 187
+        "req": 30,
+        "ok": 25,
+        "fail": 5,
+        "rows": 100
       }
     },
-    "rows": 158052,
-    "cands": 201,
-    "pages": 201,
+    "rows": 160153,
+    "cands": 253,
+    "pages": 253,
     "pageFail": 0,
     "added": {
+      "arrow": 4,
+      "phone-call-and-caller-id": 7,
+      "video-player": 2,
+      "short-drama": 8,
       "calendar": 9,
-      "message": 1,
-      "phone-call-and-caller-id": 12,
-      "arrow": 6,
-      "short-drama": 3,
-      "alarm": 2
+      "alarm": 1
     },
     "found": [
       [
-        "vn.lichamduongvn.app",
-        "calendar"
-      ],
-      [
-        "com.application.jiopy",
-        "message"
-      ],
-      [
-        "com.orbenlogic.callrecordingsexplorer",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.vivantcorp.phone.app.android",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "jp.pathfinder.hitokoe",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.umarinayat.tapout3d",
+        "com.elhosary.arrowpuzzle",
         "arrow"
       ],
       [
-        "com.lumio.reelflame.shortdrama",
+        "com.kaashcalling.mobile",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.vexlabs.arrowpuzzle",
+        "arrow"
+      ],
+      [
+        "com.ceomrx.klamtube",
+        "video-player"
+      ],
+      [
+        "app.biskit.app",
         "short-drama"
       ],
       [
-        "com.vexogames.arrow.puzzle.game",
-        "arrow"
-      ],
-      [
-        "com.modernidadeweb.flechix",
-        "arrow"
-      ],
-      [
-        "com.textingmsg.instantsend",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.appcraft31.motfleche",
-        "arrow"
-      ],
-      [
-        "com.uygulama.shiftloom",
+        "com.fierychili.simplecalendar",
         "calendar"
       ],
       [
-        "com.dialconnect.callio_app",
-        "phone-call-and-caller-id"
+        "com.localcalendar.tv",
+        "calendar"
       ],
       [
-        "com.ainsoft.onsai",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.valenta.dramaseries.app",
+        "com.reelunaclub.android",
         "short-drama"
       ],
       [
-        "com.lifembo.rpg",
-        "calendar"
-      ],
-      [
-        "com.hungerdata.tamilcalendar",
-        "calendar"
-      ],
-      [
-        "com.scenory.short.drama",
+        "co.cinematic.silverreel",
         "short-drama"
       ],
       [
-        "com.sidenet.phoneapp",
-        "phone-call-and-caller-id"
+        "com.gameagelayer.elccalendar",
+        "calendar"
       ],
       [
-        "com.zaaztech.voip",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.malik.sleepcalculator",
+        "com.xvoyager.nextcue",
         "alarm"
       ],
       [
-        "com.gyesanpyo.missionalarm",
-        "alarm"
+        "com.axno.app.aacs",
+        "calendar"
       ],
       [
-        "io.pingbox.momentum",
+        "com.sitara.lumameet.video.chat",
         "phone-call-and-caller-id"
       ],
       [
-        "com.puredev.namaz_huzur_app",
-        "calendar"
+        "com.vyora.localmedia",
+        "video-player"
       ],
       [
-        "com.trzonur.islamicapp",
-        "calendar"
+        "com.unions.callpromise",
+        "phone-call-and-caller-id"
       ],
       [
-        "com.risingember.arrowpuzzle.petsescape.tapaway.iqgames",
+        "com.yorkshiregames.arrows",
         "arrow"
       ],
       [
-        "com.unicope.onephone",
-        "phone-call-and-caller-id"
-      ],
-      [
-        "com.teerpath.app",
+        "com.mo.sudokublocks",
         "arrow"
       ],
       [
-        "com.ekta.ektacall",
+        "com.finestack.cinebox",
+        "short-drama"
+      ],
+      [
+        "com.imtsinstitute.imtscalldesk",
         "phone-call-and-caller-id"
       ],
       [
-        "dev.teamcampfire.seorab",
-        "calendar"
-      ],
-      [
-        "uk.co.repcall.app",
+        "com.mdtel.vivait",
         "phone-call-and-caller-id"
       ],
       [
-        "com.base69e097ea2fdb011e15b6265d.app",
+        "com.eplaner.app",
         "calendar"
       ],
       [
-        "net.uocusa.app",
+        "co.mstation.reels_market",
+        "short-drama"
+      ],
+      [
+        "com.cendikia.calendar.qatar",
+        "calendar"
+      ],
+      [
+        "com.bonodrama.shortreelstvs",
+        "short-drama"
+      ],
+      [
+        "com.cnshorts",
+        "short-drama"
+      ],
+      [
+        "com.miradrama.reels.play",
+        "short-drama"
+      ],
+      [
+        "app.facilabo.android",
+        "calendar"
+      ],
+      [
+        "com.eurocaller.phone",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.tnplatform.GaonjaeFamily",
+        "calendar"
+      ],
+      [
+        "pl.sentrix.caller",
+        "phone-call-and-caller-id"
+      ],
+      [
+        "com.moalab.jibanil",
         "calendar"
       ]
     ],
     "stop": null,
     "cut": null,
     "dates": {
-      "asked": 12,
-      "found": 10
+      "asked": 14,
+      "found": 13
     },
-    "ms": 1009456,
-    "req": 1667,
+    "ms": 1298130,
+    "req": 1527,
     "slots": {
-      "groups": [
-        5
-      ],
-      "done": [
-        5
-      ],
-      "searches": 470,
-      "asked": 470
+      "groups": [],
+      "done": [],
+      "searches": 0,
+      "asked": 0
     }
   },
   "wide": {
@@ -428,16 +410,16 @@
     "dropped": 0
   },
   "quick": {
-    "at": 1798908934727,
-    "apps": 34682,
-    "due": 4533,
-    "later": 30149,
-    "ok": 3583,
-    "none": 844,
-    "fail": 106,
+    "at": 1798916282674,
+    "apps": 34712,
+    "due": 34081,
+    "later": 631,
+    "ok": 33119,
+    "none": 850,
+    "fail": 112,
     "stop": null,
-    "missing": 106,
-    "pauses": 0,
-    "series": 1203
+    "missing": 112,
+    "pauses": 1,
+    "series": 12343
   }
 }
